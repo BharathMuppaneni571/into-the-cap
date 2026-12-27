@@ -7,3 +7,8 @@
 #al-flow .fl-table th, #al-flow .fl-table td { padding-left: 6px; padding-right: 6px; }
 #al-flow .fl-st-code { overflow-wrap: anywhere; }
 
+
+/* tap-for-details table names: a long name with its "i" mark wraps instead of pushing the row count out */
+.flow .fl-table-name { flex-wrap: wrap; row-gap: 2px; }
+.flow .fl-table-btn { min-width: 0; max-width: 100%; text-align: left; }
+.flow .fl-table-btn code { overflow-wrap: anywhere; min-width: 0; }

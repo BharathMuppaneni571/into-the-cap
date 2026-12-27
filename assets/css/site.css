@@ -574,3 +574,4 @@ p code, li code, td code, .inline-code {
 .quiz-score { font-weight: 700; margin: 22px 0 0; }
 .quiz-score:empty { display: none; }
 .quiz { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.player-text { overflow-wrap: anywhere; } .player-text code { overflow-wrap: anywhere; word-break: break-word; }

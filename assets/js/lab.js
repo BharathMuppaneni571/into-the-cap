@@ -111,7 +111,7 @@ export class Lab {
       if (!r || !r.steps?.length) throw new LabError('Nothing to show for this input.');
       return { ok: true, r };
     } catch (err) {
-      if (err instanceof LabError || err instanceof SyntaxError) return { ok: false, msg: err instanceof SyntaxError ? `That isn't valid JSON: ${err.message}` : err.message };
+      if (err instanceof LabError || err instanceof SyntaxError) return { ok: false, msg: err instanceof SyntaxError ? `Couldn't read that as JSON: ${err.message}` : err.message };
       console.error(err);
       return { ok: false, msg: 'The simulation could not model this input.' };
     }
@@ -124,7 +124,7 @@ export class Lab {
       return;
     }
     const { r } = res;
-    const tone = /^(2\d\d|ok|done)/i.test(r.outcome) ? 'is-ok' : 'is-fail';
+    const tone = r.tone ? (r.tone === 'ok' ? 'is-ok' : 'is-fail') : /^(2\d\d|ok|done)/i.test(r.outcome) ? 'is-ok' : 'is-fail';
     this.out.innerHTML = `<p class="lab-msg ${tone}"><span class="lab-outcome">${esc(r.outcome)}</span>${preset?.note ? ` ${preset.note}` : r.summary ? ` ${r.summary}` : ''}</p>`;
     this.o.onRun(r, this.values, how);
   }
@@ -153,7 +153,7 @@ export class Lab {
 export function parseJson(text, what = 'The body') {
   const t = String(text ?? '').trim();
   if (!t) return undefined;
-  try { return JSON.parse(t); } catch (e) { throw new LabError(`${what} isn't valid JSON (${e.message.replace(/^JSON\.parse: /, '')}).`); }
+  try { return JSON.parse(t); } catch (e) { throw new LabError(`Couldn't read ${what.charAt(0).toLowerCase() + what.slice(1)} as JSON (${e.message.replace(/^JSON\.parse: /, '')}).`); }
 }
 
 // Put a collapsible lab right above the stage's flow, and bring the flow into view on each run.

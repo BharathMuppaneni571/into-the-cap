@@ -207,10 +207,16 @@ export class Flow {
   setupInfo() {
     const h = this.host;
     h.classList.add('has-info');
-    h.addEventListener('click', (e) => {
-      const b = e.target.closest('.fl-tap[data-info]');
-      if (b && h.contains(b)) this.openInfo(b.dataset.info, b);
-    });
+    // a flow can be rebuilt on the same host: keep one listener and one hint per host
+    h._flow = this;
+    if (!h._flInfo) {
+      h._flInfo = true;
+      h.addEventListener('click', (e) => {
+        const b = e.target.closest('.fl-tap[data-info]');
+        if (b && h.contains(b)) h._flow.openInfo(b.dataset.info, b);
+      });
+    }
+    if (h.parentNode?.querySelector(':scope > .fl-hint')) return;
     // a one-time hint, so first-time readers know the blocks open
     try {
       if (!localStorage.getItem('itc-tap-hint')) {

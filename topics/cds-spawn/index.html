@@ -139,6 +139,91 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
 .dim{opacity:.35;transition:opacity 300ms ease}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 pre,code,.ln,.hl{font-variant-ligatures:no-common-ligatures no-contextual!important;font-feature-settings:"liga" 0,"calt" 0,"clig" 0!important}
+
+/* tap for details on the stage */
+.ov .hot{position:absolute;pointer-events:auto;background:transparent;border:0;border-radius:14px;min-height:0;padding:0;cursor:pointer}
+.ov .hot span{position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;background:rgb(255 255 255/.92);color:#2443d6;font:italic 700 13px/22px Georgia,serif;text-align:center;box-shadow:0 2px 6px rgb(10 20 80/.35)}
+.ov .hot:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.ov .hot:hover{background:rgb(255 255 255/.08)}}
+.spi{border:0;padding:0;border-radius:18px;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--ink)}
+.spi::backdrop{background:rgb(8 16 50/.55)}
+.spi-card{position:relative;padding:22px 22px 20px}
+.spi-x{position:absolute;right:12px;top:12px;width:44px;padding:0;border-color:var(--line);background:transparent;font-size:24px;line-height:1}
+.spi h2{font-size:24px;margin:0 52px 12px 0}
+.spi h3{font-size:14px;color:var(--soft);margin:14px 0 4px}
+.spi p{font-size:16px}
+.spi .like{border-left:4px solid var(--cob);padding-left:12px}
+.spi blockquote{margin:0;background:var(--panel);border-radius:10px;padding:10px 12px;font-size:15px}
+.spi pre{margin:14px 0 0;background:#0f1736;color:#d6dcf7;border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace}
+.spi a{display:inline-block;margin-top:16px;font-weight:700}
+@media(max-width:640px){.spi{margin:auto auto 0;border-radius:18px 18px 0 0;max-width:100vw}}
+.simple-sw{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 16px;font-size:14px;color:#dfe5ff;border-top:1px solid rgb(255 255 255/.08)}
+.simple-sw input{width:18px;height:18px;accent-color:var(--hi)}
+
+/* the lab (same look as the other topics) */
+.labwrap{margin-top:20px}
+.lab-box{border:1px solid rgb(255 255 255/.22);border-radius:14px;background:rgb(255 255 255/.06)}
+.lab-box>summary{display:grid;gap:2px;padding:14px 48px 14px 16px;cursor:pointer;list-style:none;position:relative;min-height:44px}
+.lab-box>summary::-webkit-details-marker{display:none}
+.lab-box>summary::after{content:"";position:absolute;right:20px;top:50%;width:10px;height:10px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-70%) rotate(45deg);transition:transform 200ms var(--eo)}
+.lab-box[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.lab-sum-t{font:700 17px/1.3 "Schibsted Grotesk",sans-serif}
+.lab-sum-s{font-size:14px;color:#c9d2ff}
+.lab-body{padding:0 16px 16px}
+.lab{display:grid;gap:14px}
+.lab-head .lab-title{display:none}
+.lab-intro{margin:0;font-size:15px;color:#dfe5ff}
+.lab-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab-presets-l{font-size:14px;color:#c9d2ff}
+.lab button{background:transparent;color:#fff;border-color:rgb(255 255 255/.35);font-size:15px}
+.lab button code{font-size:14px}
+@media(hover:hover) and (pointer:fine){.lab button:hover{background:rgb(255 255 255/.12)}}
+.lab .lab-run{background:var(--hi);color:#14213d;border-color:var(--hi);font-weight:700;padding:0 20px}
+.lab-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+.lab-field{display:grid;gap:6px;align-content:start}
+.lab-field>label{font-size:14px;color:#c9d2ff}
+.lab-field input,.lab-field select,.lab-field textarea{min-height:44px;border-radius:10px;border:1px solid rgb(255 255 255/.3);background:#fff;color:#14213d;padding:0 12px;font:15px "JetBrains Mono",monospace}
+.lab-field select{font-family:"Schibsted Grotesk",sans-serif}
+.lab-hint{font-size:13px;color:#c9d2ff}
+.lab-toggle{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.35;cursor:pointer;padding:10px 0;grid-column:1/-1}
+.lab-toggle input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--hi)}
+.lab-toggle code{background:rgb(255 255 255/.16);padding:0 .3em;border-radius:4px}
+.lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lab-out:empty{display:none}
+.lab-msg{margin:0;padding:12px 14px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;border-left:5px solid var(--ok)}
+.lab-msg.is-fail,.lab-msg.is-error{border-left-color:var(--bad)}
+.lab-outcome{font:700 14px/1.4 "JetBrains Mono",monospace;margin-right:6px;overflow-wrap:anywhere}
+.lab-checks{background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px}
+.lab-checks-sum{margin:0 0 8px;font-weight:700}
+.lab-checklist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lab-checklist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lab-checklist li:first-child{border-top:0}
+.lab-mark{font-weight:700;color:var(--ok);text-align:center}
+.lab-checklist li.is-miss .lab-mark{color:var(--bad)}
+.lab-check-t{display:grid;gap:2px;font-size:15px}
+.lab-check-t span{font-size:13px;color:var(--soft);font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.lab-checklist button{color:var(--ink);border-color:var(--line);min-height:40px}
+.lab-sim{margin:0;font-size:13px;color:#c9d2ff}
+.lab-plan{margin:14px 0 0;padding:14px 16px 14px 36px;background:#0f1736;border-radius:14px;display:grid;gap:8px;font-size:15px;color:#dfe5ff}
+.lab-plan code{color:var(--hi)}
+
+/* quick check */
+.quiz{border-top:2px solid var(--ink);padding-top:28px}
+.quiz-intro{color:var(--soft);margin:6px 0 18px}
+.quiz-list{list-style:none;margin:0;padding:0;display:grid;gap:22px;counter-reset:q}
+.quiz-q{counter-increment:q}
+.quiz-ask{font-weight:700;margin:0 0 10px}
+.quiz-ask::before{content:counter(q) ". ";color:var(--cob)}
+.quiz-opts{display:flex;flex-wrap:wrap;gap:8px}
+.quiz-opts button{background:var(--bg);border-color:var(--line);text-align:start}
+@media(hover:hover) and (pointer:fine){.quiz-opts button:hover{background:var(--panel)}}
+.quiz-opts button.is-right{background:color-mix(in srgb,var(--ok) 18%,var(--bg));border-color:var(--ok)}
+.quiz-opts button.is-wrong{background:color-mix(in srgb,var(--bad) 14%,var(--bg));border-color:var(--bad)}
+.quiz-why{margin:10px 0 0;font-size:16px}
+.quiz-why:empty,.quiz-score:empty{display:none}
+.quiz-score{font-weight:700;margin:22px 0 0}
+.quiz-more{margin-top:14px;font-size:15px;color:var(--soft)}
+.lab,.quiz,.spi{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 </style>
 </head>
 <body>
@@ -171,15 +256,23 @@ pre,code,.ln,.hl{font-variant-ligatures:no-common-ligatures no-contextual!import
     <label><input type="checkbox" id="fail"> MailServer.send throws on the next run</label>
     <label><input type="checkbox" id="add" checked> app keeps adding mails</label>
    </div>
-   <p class="note">Simplified: time is slowed down so you can follow each run, and the rows and mails are sample data.</p>
+   <p class="note">Simplified: time is slowed down so you can follow each run, and the rows and mails are sample data. Tap a part marked <b>i</b> for details. The lab below is a simulation that follows capire; it doesn’t run CAP.</p>
   </div>
 
   <div class="code" aria-live="off">
    <div class="bar"><span>srv/mailer.js</span><button id="copy">Copy</button></div>
    <pre id="pre"></pre>
    <div class="say" id="say" aria-live="polite">Press play to start the job.</div>
+   <label class="simple-sw"><input type="checkbox" id="simpleSw"> Simple words</label>
    <ul class="log" id="log" aria-label="Events from job"></ul>
   </div>
+ </div>
+ <div class="in labwrap">
+  <details class="lab-box" id="spLabBox">
+   <summary><span class="lab-sum-t">Edit and run it yourself</span><span class="lab-sum-s">Change the options, make a run fail, stop the job, run checks</span></summary>
+   <div class="lab-body" id="spLab"></div>
+  </details>
+  <ol class="lab-plan" id="spPlan" hidden></ol>
  </div>
 </section>
 
@@ -240,6 +333,8 @@ pre,code,.ln,.hl{font-variant-ligatures:no-common-ligatures no-contextual!import
  </ul>
 </section>
 
+<section class="blk in" id="quizHost"></section>
+
 <section class="blk in" id="more">
  <h2>When cds.spawn isn’t enough</h2>
  <div class="alt">
@@ -251,6 +346,7 @@ await srv.schedule('someEvent', { some: 'message' }).every('1h')</pre><p class="
 </section>
 </main>
 
+<dialog id="spInfo" class="spi" aria-label="Details"><div class="spi-card"><button type="button" class="spi-x" aria-label="Close">×</button><div class="spi-body"></div></div></dialog>
 <footer><div class="in"><span>Into the CAP, an unofficial learning aid built from <a href="https://cap.cloud.sap/docs/node.js/cds-tx">capire</a>. Based on CAP release October 2026 (@sap/cds 10.2).</span><a href="../../">Back to all topics</a></div></footer>
 
 <script>
@@ -261,12 +357,19 @@ const NS='http://www.w3.org/2000/svg';
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 /* ---------- code ---------- */
-const state={mode:'every',ms:1000};
+const state={mode:'every',ms:1000,user:null,tenant:"'t0'",clearAfter:0};
+// what the caller's cds.context holds in this picture (sample values)
+const CALLER={user:"'alice'",tenant:"'t1'"};
+const ctxOpts=()=>[state.user&&`user:${state.user}`,state.tenant&&`tenant:${state.tenant}`].filter(Boolean);
+function ctxSay(){const o=ctxOpts();const u=state.user||CALLER.user,t=state.tenant||CALLER.tenant;
+ return `User ${u} and tenant ${t}: ${o.length?`the option${o.length>1?'s':''} <b>${o.join(', ')}</b> override${o.length>1?'':'s'} the caller’s value${o.length>1?'s':''}, the rest is copied from the caller.`:'both copied from the caller, since no option overrides them.'}`}
+function ctxSaySimple(){const u=(state.user||CALLER.user).replace(/'/g,''),t=(state.tenant||CALLER.tenant).replace(/'/g,'');return `It works as user <b>${u}</b> for customer <b>${t}</b>.`}
 function codeLines(){
- const opt=state.mode==='every'?`, every: ${state.ms} /* ms */`:state.mode==='after'?`, after: ${state.ms} /* ms */`:'';
+ const t=state.mode==='every'?`every: ${state.ms} /* ms */`:state.mode==='after'?`after: ${state.ms} /* ms */`:'';
+ const parts=[...ctxOpts().map(x=>x.replace(/'([^']*)'/g,"<s>'$1'</s>")),t].filter(Boolean);
  const stop=state.mode==='after'?'clearTimeout (job.timer)':'clearInterval (job.timer) <c>// stops the background job loop</c>';
  return [
-  ['spawn',`<k>let</k> job = cds.spawn ({ tenant:<s>'t0'</s>${opt} }, <k>async</k> (tx) => {`],
+  ['spawn',`<k>let</k> job = cds.spawn (${parts.length?`{ ${parts.join(', ')} }, `:''}<k>async</k> (tx) => {`],
   ['select',`  <k>const</k> mails = <k>await</k> SELECT.from(<s>'Outbox'</s>)`],
   ['send',`  <k>await</k> MailServer.send(mails)`],
   ['delete',"  <k>await</k> DELETE.from(<s>'Outbox'</s>).where (<s>`ID in ${mails.map(m => m.ID)}`</s>)"],
@@ -285,6 +388,9 @@ function renderCode(){
  $('#copy').dataset.txt=$('#pre').innerText;
 }
 function hl(...ids){$$('#pre .ln').forEach(e=>e.classList.toggle('on',ids.includes(e.dataset.id)))}
+$('#simpleSw').checked=simpleOnInit();
+function simpleOnInit(){try{if(localStorage.getItem('itc-simple'))document.documentElement.classList.add('is-simple')}catch(e){}return document.documentElement.classList.contains('is-simple')}
+$('#simpleSw').onchange=e=>{document.documentElement.classList.toggle('is-simple',e.target.checked);try{localStorage.setItem('itc-simple',e.target.checked?'1':'')}catch(_){}document.dispatchEvent(new Event('itc-simple'))};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#pre').innerText);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy',1400)}catch(e){$('#copy').textContent='Copy failed'}};
 
 /* ---------- 3D stage ---------- */
@@ -384,6 +490,15 @@ function build(){
   const ex=0,ey=-S*1.2;el('path',{d:`M${ex-16} ${ey-11}h32v22h-32z M${ex-16} ${ey-11}l16 12l16-12`,fill:'none',stroke:'#2443d6','stroke-width':2.4,'stroke-linejoin':'round'},R.tower);
   R.tLabel=label(['MailServer',sent+' sent']);place(R.tLabel,x,y-S*2.6-S*.6-26);R.towerSlot=[x,y+sy+S*.9]}
  R.fly=el('g',{},svg);
+ // tap for details: one button over each part
+ {const S=LY.S,[vw,vh]=LY.vb;
+  const hot=(id,cx,cy,w,h)=>{const b=document.createElement('button');b.type='button';b.className='hot';b.dataset.info=id;b.setAttribute('aria-label',INFO[id].title+': what it does');
+   b.style.left=((cx-w/2)/vw*100)+'%';b.style.top=((cy-h/2)/vh*100)+'%';b.style.width=(w/vw*100)+'%';b.style.height=(h/vh*100)+'%';b.innerHTML='<span aria-hidden="true">i</span>';ov.appendChild(b)};
+  const [tx,ty]=scr(...LY.timer,1.6);hot('timer',tx,ty,S*3,S*3);
+  const [cx,cy]=scr(...LY.caller);hot('caller',cx,cy-S*.1,1.732*S*1.3,S*1.3);
+  const [bx,by]=scr(...LY.table);hot('table',bx,by-S*.6,1.732*S*R.tw*.9,S*(R.tdepth+.8));
+  const [mx,my]=scr(...LY.tower);hot('tower',mx,my-S*1.6,1.732*S*1.15,S*3.6);
+  const [rx,ry]=scr(...LY.way.start);hot('run',rx,ry-S*.3,1.732*S*1.3,S*1.4)}
  // capsule
  R.cap=el('g',{},svg);R.capG=el('g',{},R.cap);R.capBoxes={};
  const cb=box(R.capG,1.1,.6,.62,'#ffd23f','#c99a12');R.capTop=cb.children[1];R.capFront=cb.children[2];
@@ -451,7 +566,10 @@ async function capOut(){ await tween(R.capState,{s:.4},300,EO); R.capState.vis=f
 
 /* ---------- the job ---------- */
 let runN=0, stopped=false, ranOnce=false, started=false;
-const say=t=>$('#say').innerHTML=t;
+let lastSay=['',''];
+const simpleOn=()=>document.documentElement.classList.contains('is-simple');
+const say=(t,simple)=>{lastSay=[t,simple||t];$('#say').innerHTML=simpleOn()&&simple?simple:t};
+document.addEventListener('itc-simple',()=>say(...lastSay));
 function log(ev,txt){const li=document.createElement('li');li.innerHTML=`<span class="ev ${ev}">${ev}</span><span>${txt}</span>`;$('#log').prepend(li)}
 async function ringFill(ms){
  if(state.mode==='none'){ringTo(1);return}
@@ -460,27 +578,29 @@ async function ringFill(ms){
 async function oneRun(){
  const g=gen; runN++; const ok=()=>g===gen;
  hl('spawn');
- say(state.mode==='none'?'With no option the job is queued with <b>setImmediate(fn)</b> and runs once.':state.mode==='after'?`<b>setTimeout(fn, ${state.ms})</b>: the job waits ${state.ms} ms, then runs once.`:`<b>setInterval(fn, ${state.ms})</b>: every ${state.ms} ms the timer starts a new run.`);
+ say(state.mode==='none'?'With no option the job is queued with <b>setImmediate(fn)</b> and runs once.':state.mode==='after'?`<b>setTimeout(fn, ${state.ms})</b>: the job waits ${state.ms} ms, then runs once.`:`<b>setInterval(fn, ${state.ms})</b>: every ${state.ms} ms the timer starts a new run.`,
+  state.mode==='none'?'No timer is set, so the job runs <b>once</b>, as soon as it can.':state.mode==='after'?`A timer waits ${state.ms} ms, then the job runs <b>once</b>.`:`An alarm rings every ${state.ms} ms, and each ring starts the job <b>again</b>.`);
  await ringFill(1500); if(!ok())return;
  capLabel('run '+runN,'new root tx'); capColor(C.yellow);
  await capIn(); if(!ok())return;
- say(`Run ${runN} starts. cds.tx() opens a <b>new root transaction</b>, makes it cds.context and passes it in as <b>tx</b>. User and tenant are copied from the caller, and the option <b>tenant:'t0'</b> overrides the tenant.`);
+ say(`Run ${runN} starts. cds.tx() opens a <b>new root transaction</b>, makes it cds.context and passes it in as <b>tx</b>. ${ctxSay()}`,
+  `Run ${runN} starts with a <b>fresh, empty work session</b> of its own, so it can't mix with anything else. ${ctxSaySimple()}`);
  await beat(1500); if(!ok())return;
- hl('select'); say('<b>SELECT.from(\'Outbox\')</b> reads every row, inside this run’s own transaction.');
+ hl('select'); say('<b>SELECT.from(\'Outbox\')</b> reads every row, inside this run’s own transaction.','The job reads <b>all the waiting mails</b> from the Outbox table.');
  await capTo('table'); if(!ok())return;
  hot(true); const picked=rows.map(r=>r.id);
  await copiesToCap(picked.length); if(!ok())return;
  capLabel('run '+runN, picked.length+' mails read');
  await beat(1100); if(!ok())return;
  const fail=$('#fail').checked;
- hl('send'); say(fail?'<b>MailServer.send(mails)</b> throws an error.':'<b>MailServer.send(mails)</b> hands the mails to the mail server.');
+ hl('send'); say(fail?'<b>MailServer.send(mails)</b> throws an error.':'<b>MailServer.send(mails)</b> hands the mails to the mail server.',fail?'Sending the mails <b>goes wrong</b>.':'The job hands the mails to the <b>mail server</b>.');
  await capTo('tower'); if(!ok())return;
  if(fail){
   capColor(C.red); capLabel('run '+runN,'send threw','#ff9a9a');
   await shake(); if(!ok())return;
   await beat(900); if(!ok())return;
   hot(false);
-  hl('failed'); say('The error ends the run. Its transaction is <b>rolled back</b>, so nothing is deleted and the rows wait in Outbox for the next run. <b>failed</b> fires, then <b>done</b>.');
+  hl('failed'); say('The error ends the run. Its transaction is <b>rolled back</b>, so nothing is deleted and the rows wait in Outbox for the next run. <b>failed</b> fires, then <b>done</b>.','Because of the error, everything this run did is <b>undone</b>. The mails stay in the Outbox for next time. The job reports <b>failed</b>, then <b>done</b>.');
   capLabel('run '+runN,'rolled back','#ff9a9a');
   log('failed','run '+runN+' · rolled back'); await beat(1300); if(!ok())return;
   hl('done'); log('done','run '+runN); $('#fail').checked=false;
@@ -488,15 +608,15 @@ async function oneRun(){
   await envelopes(picked.length); if(!ok())return;
   sent+=picked.length; R.tLabel.draw(['MailServer',sent+' sent']); flashTower();
   await beat(800); if(!ok())return;
-  hl('delete'); say('<b>DELETE</b> removes exactly the rows this run read, by their IDs.');
+  hl('delete'); say('<b>DELETE</b> removes exactly the rows this run read, by their IDs.','The job <b>crosses off</b> exactly the mails it sent.');
   await capTo('table'); if(!ok())return;
   await removeRows(picked); if(!ok())return;
   await beat(700); if(!ok())return;
   hl('end'); capColor(C.green); capLabel('run '+runN,'commit','#86ecc0');
-  say('The function returns, so the transaction <b>commits</b> on its own.');
+  say('The function returns, so the transaction <b>commits</b> on its own.','The job finished without errors, so its work is <b>saved</b> for good.');
   await tween(R.capState,{s:1.12},160,EO);await tween(R.capState,{s:1},260,EO);
   await beat(900); if(!ok())return;
-  hl('succeeded'); log('succeeded','run '+runN+' · '+picked.length+' sent'); say('The job’s event emitter fires <b>succeeded</b>, then <b>done</b>.');
+  hl('succeeded'); log('succeeded','run '+runN+' · '+picked.length+' sent'); say('The job’s event emitter fires <b>succeeded</b>, then <b>done</b>.','The job reports <b>succeeded</b>, then <b>done</b>.');
   await beat(900); if(!ok())return;
   hl('done'); log('done','run '+runN);
  }
@@ -506,10 +626,11 @@ async function oneRun(){
 async function loop(){
  const g=gen;
  while(g===gen){
-  if(stopped){say(`The job is stopped. ${state.mode==='after'?'clearTimeout':'clearInterval'} cancelled <b>job.timer</b>, so no new runs start.`);hl('stop');setPlaying(false);break}
-  if(state.mode!=='every'&&ranOnce){say(`That was the only run: <b>${state.mode==='none'?'setImmediate':'setTimeout'}</b> fires once. Pick <b>every</b> to repeat.`);hl('');setPlaying(false);break}
+  if(stopped){say(`The job is stopped. ${state.mode==='after'?'clearTimeout':'clearInterval'} cancelled <b>job.timer</b>, so no new runs start.`,'The alarm was <b>switched off</b>, so the job doesn\'t start again.');hl('stop');setPlaying(false);break}
+  if(state.mode!=='every'&&ranOnce){say(`That was the only run: <b>${state.mode==='none'?'setImmediate':'setTimeout'}</b> fires once. Pick <b>every</b> to repeat.`,'That was the <b>only</b> run. Pick <b>every</b> to make it repeat.');hl('');setPlaying(false);break}
   if($('#add').checked&&rows.length<3){addMail();await wait(160);addMail()}
   ranOnce=true; await oneRun();
+  if(g===gen&&state.clearAfter&&runN>=state.clearAfter&&!stopped){$('#stopJob').click()}
  }
  if(g===gen)started=false;
 }
@@ -517,17 +638,17 @@ function setPlaying(p){playing=p;$('#play').textContent=p?'Pause':'Play';$('#pla
 function ensure(){if(!started){started=true;loop()}}
 $('#play').onclick=()=>{setPlaying(!playing);ensure()};
 $('#step').onclick=()=>{setPlaying(false);stepping=true;if(gateR){const r=gateR;gateR=null;r()}ensure()};
-$('#stopJob').onclick=()=>{stopped=true;$('#stopJob').disabled=true;timerDim(true);log('done','timer cleared');if(!started)say('Stopped before it ran.')};
+$('#stopJob').onclick=()=>{stopped=true;$('#stopJob').disabled=true;timerDim(true);log('done','timer cleared');if(!started)say('Stopped before it ran.','Switched off before it ever ran.')};
 function reset(){
  gen++; if(gateR){gateR();gateR=null} playing=false;stepping=false;started=false;stopped=false;ranOnce=false;runN=0;sent=0;
  $('#play').textContent='Play';$('#log').innerHTML='';
  $('#stopJob').disabled=state.mode==='none';$('#stopJob').textContent=state.mode==='after'?'clearTimeout(job.timer)':'clearInterval(job.timer)';
  if(LY){R.capState.vis=false;R.fly.innerHTML='';rows.forEach(r=>{r.el&&r.el.remove();if(r.L){r.L.e.remove();labels.splice(labels.indexOf(r.L),1)}});R.tLabel.draw(['MailServer','0 sent']);timerDim(false)}
  rows=[];nextId=1;timerText();ringTo(0);
- renderCode();hl('');say('Press play to start the job, or step through it.');
+ renderCode();hl('');say('Press play to start the job, or step through it.','Press play to start the job, or go one step at a time.');
 }
 async function seed(){ const g=gen; for(let i=0;i<3;i++){ if(g!==gen)return; addMail(); playing||(stepping=true); await wait(140) } stepping=false }
-$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));state.mode=b.dataset.mode;reset();seed()});
+$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));state.mode=b.dataset.mode;state.clearAfter=0;reset();seed()});
 $('#ms').onchange=e=>{state.ms=+e.target.value;reset();seed()};
 $('#reset').onclick=()=>{reset();seed()};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,button'))return;if(e.key==='ArrowRight'){e.preventDefault();$('#step').click()}if(e.key===' '){e.preventDefault();$('#play').click()}});
@@ -545,6 +666,41 @@ async function intro(){
  build(); new ResizeObserver(()=>build()).observe(host); reset(); requestAnimationFrame(t=>{last=t;tick(t)}); intro();
 });
 
+/* ---------- tap for details ---------- */
+const TX='https://cap.cloud.sap/docs/node.js/cds-tx#cds-spawn';
+const INFO={
+ timer:{title:'The timer',what:'Decides when runs start. With <code>every</code> it is <code>setInterval</code> and repeats; with <code>after</code> it is <code>setTimeout</code> and runs once later; with neither, <code>setImmediate</code> runs it once right away.',
+  like:'An alarm clock: ring once now, ring once after a while, or ring again and again.',capire:'Options <code>every</code> or <code>after</code> allow to run the function repeatedly or deferred.',code:"every: <n>  →  setInterval(fn,n)\nafter: <n>  →  setTimeout(fn,n)\nneither     →  setImmediate(fn)"},
+ caller:{title:'The caller',what:'The code that called <code>cds.spawn</code>. It has its own <code>cds.context</code> and transaction. The job doesn\'t join them: it copies user and tenant and starts fresh.',
+  like:'A parent sending a child on an errand: the child takes the family name and address, but carries a shopping bag of their own.',capire:'By default, the nested context inherits all values except <code>timestamp</code> from <code>cds.context</code>, especially user and tenant.'},
+ run:{title:'Each run',what:'Every time the timer fires, CAP builds a new root transaction with <code>cds.tx()</code>, makes it the run\'s <code>cds.context</code>, and calls your function with it as <code>tx</code>.',
+  like:'Each errand gets a fresh, empty shopping bag. If something goes wrong, that bag is emptied out, not the others.',capire:'Think of it as if each run happens in an own thread with own context, with automatic transaction management.'},
+ table:{title:'Outbox',what:'Sample table of mails waiting to be sent, from capire\'s example. A run reads all rows and deletes the ones it sent, in its own transaction.',
+  like:'The tray of outgoing letters on a desk.',code:"const mails = await SELECT.from('Outbox')\nawait DELETE.from('Outbox').where (`ID in ${mails.map(m => m.ID)}`)"},
+ tower:{title:'MailServer',what:'Stands for an outside system in capire\'s example. <code>MailServer.send</code> is not a CAP API; it is whatever your app uses to send mail. Like every async call in the job, it is awaited.',
+  like:'The post office that takes the letters.',capire:'Even though the callback function is executed as a background job, all asynchronous operations inside the callback function must be awaited.'},
+};
+function openInfo(id){
+ const d=INFO[id],dlg=$('#spInfo');
+ dlg.querySelector('.spi-body').innerHTML=`<h2>${d.title}</h2><h3>In plain words</h3><p>${d.what}</p><h3>Think of it like</h3><p class="like">${d.like}</p>${d.capire?`<h3>capire says</h3><blockquote>${d.capire}</blockquote>`:''}${d.code?`<pre>${esc(d.code)}</pre>`:''}<a href="${TX}" target="_blank" rel="noopener">Read this on capire</a>`;
+ dlg.showModal();dlg.querySelector('.spi-x').focus();
+}
+host.addEventListener('click',e=>{const b=e.target.closest('.hot');if(b)openInfo(b.dataset.info)});
+$('#spInfo').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('.spi-x'))e.currentTarget.close()});
+
+/* ---------- driven by the lab below ---------- */
+window.itcSpawn={apply(v){
+ state.mode=v.mode;state.ms=v.ms||state.ms;state.user=v.user||null;state.tenant=v.tenant||null;state.clearAfter=v.clearAfter||0;
+ const sel=$('#ms');if(![...sel.options].some(o=>+o.value===state.ms)){const o=document.createElement('option');o.textContent=state.ms;sel.appendChild(o)}sel.value=String(state.ms);
+ $$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===state.mode));
+ $('#fail').checked=!!v.fail;
+ reset();
+ if(v.clearFirst){$('#stopJob').click()}
+ seed().then(()=>{setPlaying(true);ensure()});
+ ctxCustom(state.user,state.tenant);
+ document.querySelector('.stage').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+}};
+
 /* ---------- context ---------- */
 const base={user:"'alice'",tenant:"'t1'",timestamp:'10:00:00.000',tx:'caller’s'};
 function ctx(k){
@@ -554,6 +710,12 @@ function ctx(k){
  if(k==='t0')o.tenant="'t0'";
  const row=(obj,cmp)=>Object.entries(obj).map(([a,v])=>`<dt>${a}</dt><dd class="${cmp&&cmp[a]!==v?'chg':''}">${esc(v)}</dd>`).join('');
  $('#kvA').innerHTML=row(b);$('#kvB').innerHTML=row(o,b);
+}
+function ctxCustom(user,tenant){
+ const o={user:user||base.user,tenant:tenant||base.tenant,timestamp:'new per run',tx:'new root tx'};
+ const row=(obj,cmp)=>Object.entries(obj).map(([a,v])=>`<dt>${a}</dt><dd class="${cmp&&cmp[a]!==v?'chg':''}">${esc(v)}</dd>`).join('');
+ $('#kvA').innerHTML=row(base);$('#kvB').innerHTML=row(o,base);
+ $$('.chips button').forEach(x=>x.setAttribute('aria-pressed','false'));
 }
 $$('.chips button').forEach(b=>b.onclick=()=>{$$('.chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));ctx(b.dataset.ctx)});
 ctx('none');
@@ -580,6 +742,95 @@ function tl(){
 }
 ['#rN','#rD','#rS'].forEach(s=>$(s).oninput=tl);tl();
 }
+</script>
+<script type="module">
+import { Lab, LabError } from '../../assets/js/lab.js';
+import { mountQuiz } from '../../assets/js/quiz.js';
+
+const CALLER = { user: 'alice', tenant: 't1' };
+const plain = (x) => String(x).replace(/'/g, '');
+function simulate(v) {
+  if (v.mode === 'both') throw new LabError('capire describes every, after, or neither. It doesn\'t say what happens with both, so pick one.');
+  const timed = v.mode !== 'none';
+  if (timed && (v.ms === '' || !Number.isInteger(v.ms) || v.ms < 1 || v.ms > 600000)) throw new LabError('Give the milliseconds as a whole number from 1 to 600000, like 1000.');
+  if (!timed && v.stop !== 'never') throw new LabError('capire describes job.timer only for after (setTimeout) and every (setInterval). With no option there is no timer to clear here.');
+  if (v.mode === 'after' && v.stop === '2') throw new LabError('With after the job runs only once, so it can\'t be stopped after run 2. Pick "before the first run" or "never".');
+  const opts = [v.user && `user: ${v.user}`, v.tenant && `tenant: ${v.tenant}`, timed && `${v.mode}: ${v.ms}`].filter(Boolean);
+  const call = `cds.spawn (${opts.length ? `{ ${opts.join(', ')} }, ` : ''}async (tx) => {…})`;
+  const timer = v.mode === 'every' ? `setInterval(fn, ${v.ms})` : v.mode === 'after' ? `setTimeout(fn, ${v.ms})` : 'setImmediate(fn)';
+  const u = v.user ? plain(v.user) : CALLER.user, t = v.tenant ? plain(v.tenant) : CALLER.tenant;
+  const steps = [
+    { caption: `<code>${call}</code> returns <code>job</code>, an event emitter for <code>succeeded</code>, <code>failed</code> and <code>done</code>.${timed ? ` <code>job.timer</code> holds what <code>${v.mode === 'every' ? 'setInterval' : 'setTimeout'}</code> returned.` : ''}`, simple: 'Starting the job gives you a handle you can listen to.' },
+    { caption: `The job is scheduled with <code>${timer}</code>.`, simple: v.mode === 'every' ? `An alarm will ring every ${v.ms} ms.` : v.mode === 'after' ? `A timer will ring once, after ${v.ms} ms.` : 'It will run once, as soon as it can.' },
+  ];
+  if (!v.awaited) {
+    steps.push({ caption: 'An async call inside the function isn\'t awaited. capire: all asynchronous operations inside the callback must be awaited, otherwise transaction handling does not work properly.', simple: 'Something in the job isn\'t waited for, so the job\'s work session can close too early.' });
+    return { steps, outcome: 'Not awaited: transaction handling does not work properly', apply: null };
+  }
+  if (v.stop === 'first') {
+    steps.push({ caption: `<code>${v.mode === 'every' ? 'clearInterval' : 'clearTimeout'} (job.timer)</code> runs before the timer fires, so no run starts.`, simple: 'The alarm is switched off before it ever rings.' });
+    return { steps, outcome: `OK: ${timer}, cleared before it runs`, apply: { ...v, clearFirst: true } };
+  }
+  steps.push({ caption: `Each run: <code>cds.tx()</code> builds a new root transaction, sets it as <code>cds.context</code> and passes it in as <code>tx</code>. User <code>${u}</code>${v.user ? ' (option)' : ' (copied from the caller)'}, tenant <code>${t}</code>${v.tenant ? ' (option)' : ' (copied from the caller)'}; <code>timestamp</code> is not copied.`, simple: `Each run gets a fresh work session, working as ${u} for customer ${t}.` });
+  steps.push(v.fail
+    ? { caption: 'Run 1 throws, so its transaction is rolled back and <code>failed</code>, then <code>done</code>, fire. The next run starts clean.', simple: 'The first run goes wrong, so its work is undone. The job reports failed, then done.' }
+    : { caption: 'The function returns, so the run\'s transaction commits; <code>succeeded</code>, then <code>done</code>, fire.', simple: 'The run finishes fine, its work is saved, and the job reports succeeded, then done.' });
+  const runs = v.mode !== 'every' ? 'runs once' : v.stop === '2' ? '2 runs, then cleared' : 'repeats';
+  steps.push({ caption: v.mode === 'every' ? (v.stop === '2' ? '<code>clearInterval (job.timer)</code> after run 2 stops the loop.' : '<code>setInterval</code> keeps starting runs until <code>clearInterval (job.timer)</code> is called.') : `<code>${v.mode === 'after' ? 'setTimeout' : 'setImmediate'}</code> fires once, so that was the only run.`,
+    simple: v.mode === 'every' ? (v.stop === '2' ? 'After two runs the alarm is switched off.' : 'The alarm keeps ringing until you switch it off.') : 'It rings only once.' });
+  const outcome = `${v.fail ? 'Failed' : 'OK'}: ${timer}, ${runs}${v.fail ? '; run 1 rolled back, failed, done' : ''}; user ${u}, tenant ${t}`;
+  return { steps, outcome, apply: { ...v, clearAfter: v.stop === '2' ? 2 : 0 } };
+}
+
+const DEFAULTS = { mode: 'every', ms: 1000, user: '', tenant: "'t0'", fail: false, stop: 'never', awaited: true };
+const PRESETS = [
+  { label: 'capire\'s Outbox job', values: {}, expect: 'OK: setInterval(fn, 1000), repeats; user alice, tenant t0', note: 'The option <code>tenant:\'t0\'</code> overrides the tenant; the user is copied from the caller.' },
+  { label: 'Privileged user', values: { user: 'cds.User.privileged', tenant: '' }, expect: 'OK: setInterval(fn, 1000), repeats; user cds.User.privileged, tenant t1', note: 'capire\'s first example: run in the current tenant, with a privileged user.' },
+  { label: 'after: 3000', values: { mode: 'after', ms: 3000, tenant: '' }, expect: 'OK: setTimeout(fn, 3000), runs once; user alice, tenant t1', note: '<code>after</code> uses <code>setTimeout</code>: deferred, once.' },
+  { label: 'No option', values: { mode: 'none', tenant: '' }, expect: 'OK: setImmediate(fn), runs once; user alice, tenant t1', note: 'With neither option, <code>setImmediate(fn)</code> runs the job.' },
+  { label: 'Stop after 2 runs', values: { ms: 500, stop: '2' }, expect: 'OK: setInterval(fn, 500), 2 runs, then cleared; user alice, tenant t0', note: '<code>clearInterval (job.timer)</code> stops the background job loop.' },
+  { label: 'Cancel an after job', values: { mode: 'after', ms: 3000, stop: 'first' }, expect: 'OK: setTimeout(fn, 3000), cleared before it runs', note: '<code>job.timer</code> holds the response of <code>setTimeout</code>, so clearing it first cancels the run.' },
+  { label: 'Run 1 throws', values: { fail: true }, expect: 'Failed: setInterval(fn, 1000), repeats; run 1 rolled back, failed, done; user alice, tenant t0', note: 'Each run has its own transaction, so only run 1 is rolled back.' },
+  { label: 'Forget an await', values: { awaited: false }, expect: 'Not awaited: transaction handling does not work properly', note: 'capire\'s tip: all asynchronous operations inside the callback must be awaited.' },
+];
+
+const plan = document.getElementById('spPlan');
+const isSimple = () => document.documentElement.classList.contains('is-simple');
+let lastSteps = null;
+const drawPlan = () => { if (!lastSteps) return; plan.hidden = false; plan.innerHTML = lastSteps.map((x) => `<li>${isSimple() ? x.simple : x.caption}</li>`).join(''); };
+document.addEventListener('itc-simple', drawPlan);
+const lab = new Lab(document.getElementById('spLab'), {
+  intro: 'Pick the options, make run 1 throw, decide when <code>job.timer</code> is cleared, then run it. The stage above replays what you set, and the steps appear below.',
+  fields: [
+    { id: 'mode', label: 'Timing option', type: 'select', options: [['every', 'every: n'], ['after', 'after: n'], ['none', 'neither'], ['both', 'both every and after']] },
+    { id: 'ms', label: 'n (milliseconds)', type: 'number' },
+    { id: 'user', label: 'Option user', type: 'select', options: [['', 'not set (copied)'], ['cds.User.privileged', 'cds.User.privileged'], ["'bob'", "'bob'"]] },
+    { id: 'tenant', label: 'Option tenant', type: 'select', options: [['', 'not set (copied)'], ["'t0'", "'t0'"], ["'t2'", "'t2'"]] },
+    { id: 'stop', label: 'Clear job.timer', type: 'select', options: [['never', 'never'], ['first', 'before the first run'], ['2', 'after run 2']] },
+    { id: 'fail', label: 'Run 1 throws (<code>MailServer.send</code> fails)', type: 'toggle' },
+    { id: 'awaited', label: 'All async calls inside the job are <code>await</code>ed', type: 'toggle' },
+  ],
+  defaults: DEFAULTS, presets: PRESETS, run: simulate,
+  simulated: 'This is a simulation in your browser that follows capire. It does not run CAP. The caller is alice in tenant t1, sample values.',
+  onRun(r) {
+    lastSteps = r.steps; drawPlan();
+    if (r.apply && window.itcSpawn) window.itcSpawn.apply(r.apply);
+  },
+  onReset() { lastSteps = null; plan.hidden = true; },
+});
+
+mountQuiz(document.getElementById('quizHost'), [
+  { q: 'Which Node.js function runs a job started with <code>{ every: 1000 }</code>?', options: ['setTimeout', 'setInterval', 'setImmediate'], answer: 1,
+    why: 'capire: <code>every: &lt;n&gt;</code> is the number of milliseconds to use in <code>setInterval(fn,n)</code>; <code>after</code> uses <code>setTimeout</code>, and neither uses <code>setImmediate</code>.' },
+  { q: 'Your request handler calls <code>cds.spawn</code>. Does the job run in the handler\'s transaction?', options: ['Yes, it joins it', 'No, each run gets a new root transaction'], answer: 1,
+    why: 'capire: a new root transaction <code>tx</code> is constructed per run using <code>cds.tx()</code> and set as the run\'s <code>cds.context</code>.' },
+  { q: 'The caller is user alice in tenant t1. You spawn with <code>{ tenant:\'t0\' }</code>. Who runs the job?', options: ['alice in t0', 'alice in t1', 'An anonymous user in t0'], answer: 0,
+    why: 'The nested context inherits all values except <code>timestamp</code>, especially user and tenant; options override them.' },
+  { q: 'How do you stop a job started with <code>every</code>?', options: ['job.stop()', 'clearInterval (job.timer)', 'It stops after the first failure'], answer: 1,
+    why: '<code>job.timer</code> returns the response of <code>setInterval</code>, so <code>clearInterval (job.timer)</code> stops the background job loop.' },
+  { q: 'What does <code>cds.spawn</code> return?', options: ['A promise of the result', 'An event emitter', 'Nothing'], answer: 1,
+    why: 'capire: an event emitter which allows to register handlers on <code>succeeded</code>, <code>failed</code>, and <code>done</code> events.' },
+], { href: 'https://cap.cloud.sap/docs/node.js/cds-tx#cds-spawn' });
 </script>
 </body>
 </html>

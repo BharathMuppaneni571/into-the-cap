@@ -4,13 +4,19 @@
 // bookstore, whose messaging.on handler updates the Books table.
 // Code is capire's (node.js/messaging: Emitting Events, Receiving Events); configuration,
 // resilience and transaction behaviour follow guides/events/messaging and node.js/messaging.
+// Every run, the four buttons included, comes from one simulation of those rules.
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
 import { Flow } from '../flow.js';
 import { reducedMotion } from '../motion.js';
+import { mountLab, LabError, parseJson } from '../lab.js';
+import { mountQuiz } from '../quiz.js';
 
-const EMITTER = `const messaging = await cds.connect.to('messaging')
+const MSG = 'https://cap.cloud.sap/docs/node.js/messaging';
+const GUIDE = 'https://cap.cloud.sap/docs/guides/events/messaging';
+
+const emitterFor = (topic, payload) => `const messaging = await cds.connect.to('messaging')
 
 this.after(['CREATE', 'UPDATE', 'DELETE'], 'Reviews', async (_, req) => {
   const { ID } = req.data
@@ -20,15 +26,15 @@ this.after(['CREATE', 'UPDATE', 'DELETE'], 'Reviews', async (_, req) => {
     .where({ ID }))
 
   // send to a topic
-  await messaging.emit('my/custom/topic',
-   { ID, rating })
+  await messaging.emit('${topic}',
+   ${payload})
 })`;
 
-const RECEIVER = `const messaging = await cds.connect.to('messaging')
+const receiverFor = (topic, handler) => `const messaging = await cds.connect.to('messaging')
 
 // listen to a topic
-messaging.on('my/custom/topic', msg => {
-  const { ID, rating } = msg.data
+messaging.on('${topic}', msg => {
+  const { ID, rating } = msg.data${handler === 'always' ? "\n  throw new Error('database unavailable') // every time" : handler === 'once' ? "\n  // throws once: database briefly unavailable" : ''}
   return cds.run(UPDATE(Books, ID).with({ rating }))
 })`;
 
@@ -45,87 +51,169 @@ const BOOKS = [
   { ID: 207, title: 'Jane Eyre', rating: 3.5 },
   { ID: 251, title: 'The Raven', rating: 4.2 },
 ];
-const UPDATED = BOOKS.map((b) => (b.ID === 201 ? { ...b, rating: 4.5 } : b));
 
 const ACTORS = [
-  { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 0.8, min: 150 },
-  { id: 'rev', kind: 'service', title: 'reviews', sub: 'ReviewsService', grow: 1.15, stations: [
-    { id: 'after', title: 'after', code: "'UPDATE', 'Reviews'" },
-  ] },
-  { id: 'msg', kind: 'service', title: 'messaging', sub: 'file-based-messaging', grow: 1.15, stations: [
-    { id: 'box', title: 'queue', code: '~/.cds-msg-box' },
-  ] },
-  { id: 'bs', kind: 'service', title: 'bookstore', sub: 'cds watch bookstore', grow: 1.15, stations: [
-    { id: 'on', title: 'on', code: "'my/custom/topic'" },
-  ] },
+  { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 0.8, min: 150,
+    info: { what: 'Someone using the reviews app. Changing a review\'s rating is what sets everything off.', like: 'A shopper who drops a review card into a box at the shop door.' } },
+  { id: 'rev', kind: 'service', title: 'reviews', sub: 'ReviewsService', grow: 1.15,
+    info: { what: 'The reviews app, running as its own process. It doesn\'t know who will listen; it just announces what happened.',
+      like: 'A radio station: it broadcasts on a channel without knowing who is tuned in.',
+      capire: 'Emitters of event messages are decoupled from the receivers and don\'t need to know them at the time of sending.', href: GUIDE },
+    stations: [
+      { id: 'after', title: 'after', code: "'UPDATE', 'Reviews'",
+        info: { what: 'An <code>after</code> handler that runs once a review is written. It works out the new average rating and emits it to a topic.',
+          like: 'Writing a postcard after the event happened, and handing it to the post office.',
+          capire: 'The messages are sent once the transaction is successful.',
+          code: "await messaging.emit('my/custom/topic',\n { ID, rating })", href: `${MSG}#emitting-events` } },
+    ] },
+  { id: 'msg', kind: 'service', title: 'messaging', sub: 'file-based-messaging', grow: 1.15,
+    info: { what: 'The message channel between the two apps. In development it\'s <code>file-based-messaging</code>, which keeps messages in a file in your home folder.',
+      like: 'The post office between two towns.',
+      capire: 'It creates a file and uses it as a simple message broker.', code: '"[development]": { "kind": "file-based-messaging" }', href: `${MSG}#file-based` },
+    stations: [
+      { id: 'box', title: 'queue', code: '~/.cds-msg-box',
+        info: { what: 'Where messages wait until the receiver takes them. If the receiver is down, they stay here and are delivered when it\'s back.',
+          like: 'A post-office box that keeps your letters while you\'re on holiday.',
+          capire: 'If a receiving service goes offline for a while, event messages are safely stored, and guaranteed to be delivered to the receiver as soon as it goes online again.', href: GUIDE } },
+    ] },
+  { id: 'bs', kind: 'service', title: 'bookstore', sub: 'cds watch bookstore', grow: 1.15,
+    info: { what: 'The bookstore app, another process. It listens to the topic and keeps each book\'s rating up to date.', like: 'A listener tuned in to the radio channel.' },
+    stations: [
+      { id: 'on', title: 'on', code: "'my/custom/topic'",
+        info: { what: 'The receiving handler. Registering it on a topic subscribes the bookstore to that topic. The payload arrives in <code>msg.data</code>.',
+          like: 'A mailbox labelled with one address: only letters for that address land in it.',
+          capire: 'The necessary topic subscriptions are automatically created.',
+          code: "messaging.on('my/custom/topic', msg => {\n  const { ID, rating } = msg.data\n  return cds.run(UPDATE(Books, ID).with({ rating }))\n})", href: `${MSG}#receiving-events` } },
+    ] },
   { id: 'db', kind: 'db', title: 'Database', sub: "bookstore's db", grow: 1.65, min: 250, inCaption: 'SQL in', outCaption: 'Done',
-    table: { name: 'Books', key: 'ID', columns: ['ID', 'title', 'rating'], rows: BOOKS } },
+    info: { what: 'The bookstore\'s own database. The reviews app never writes to it directly.', like: 'The bookstore\'s own notebook, which only the bookstore writes in.' },
+    table: { name: 'Books', key: 'ID', columns: ['ID', 'title', 'rating'], rows: BOOKS,
+      info: { what: 'Books with their average rating, kept up to date from the messages.', like: 'A price board that is updated whenever a note comes in.' } } },
 ];
 
-function steps(k) {
-  const S = [];
+/* ---------- the simulation ---------- */
+
+const TOPIC_RE = /^[\w/.-]+$/;
+
+function simulate(v) {
+  const et = String(v.emitTopic ?? '').trim(), rt = String(v.onTopic ?? '').trim();
+  if (!et || !TOPIC_RE.test(et) || !rt || !TOPIC_RE.test(rt)) throw new LabError('Write topics with letters, digits and / . - _ only, like my/custom/topic.');
+  const p = parseJson(v.payload, 'The payload');
+  if (!p || typeof p !== 'object' || Array.isArray(p)) throw new LabError('The payload must be one JSON object, like { "ID": 201, "rating": 4.5 }.');
+  if (!('ID' in p) || !('rating' in p)) throw new LabError('The receiver reads ID and rating from msg.data: put both in the payload.');
+  const book = BOOKS.find((b) => b.ID === p.ID);
+  if (!book) throw new LabError('Use an ID of a book in the bookstore: 201, 207 or 251. Updates of missing rows aren\'t modelled here.');
+  if (typeof p.rating !== 'number') throw new LabError('Make rating a number, like 4.5.');
+  const extra = Object.keys(p).filter((k) => !['ID', 'rating'].includes(k));
+  if (!['running', 'down'].includes(v.receiver) || !['ok', 'once', 'always'].includes(v.handler) || !['commit', 'rollback'].includes(v.tx)) throw new LabError('Pick one of the options offered.');
+
+  const payload = JSON.stringify(p).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ');
+  const code = { emit: emitterFor(et, payload), recv: receiverFor(rt, v.handler) };
+  const UPDATED = BOOKS.map((b) => (b.ID === p.ID ? { ...b, rating: p.rating } : b));
   const T = (rows = BOOKS, x = {}) => ({ db: { rows, ...x } });
-  const http = { title: 'HTTP request', meta: 'PATCH', pill: 'PATCH Reviews', lines: ['/reviews/', 'Reviews(201)', '{"rating":5}'] };
+  const http = { title: 'HTTP request', meta: 'PATCH', pill: 'PATCH Reviews', lines: ['/reviews/', `Reviews(${p.ID})`, '{"rating":5}'] };
   const g0 = { user: { ...http, title: 'Sent' } };
-  const msg = (meta = 'message') => ({ title: "'my/custom/topic'", meta, pill: 'message', lines: [['ID', '201'], ['rating', '4.5']] });
+  const msgLines = [['ID', String(p.ID)], ['rating', String(p.rating)], ...extra.map((k) => [k, JSON.stringify(p[k])])];
+  const msg = (meta = 'message') => ({ title: `'${et}'`, meta, pill: 'message', lines: msgLines });
   const ok = { title: 'Response', meta: '200 OK', lines: ['review updated'] };
-  const emitted = { title: 'Emitted', meta: 'sent', lines: ['my/custom/', '  topic', '{ ID, rating }'] };
+  const emitted = { title: 'Emitted', meta: 'sent', lines: [et, payload.length > 22 ? `${payload.slice(0, 21)}…` : payload] };
+  const S = [];
+  const out = (outcome, summary) => ({ steps: S, outcome, summary, code });
 
   S.push({ at: 'user', token: http, tables: T(), file: 'emit', code: [],
-    cap: 'A user changes a review\'s rating in the reviews app. The reviews app and the bookstore run as separate processes.' });
-  S.push({ at: 'after', token: { title: 'req', meta: 'cds.Request', pill: 'req', lines: [['event', "'UPDATE'"], ['target', 'Reviews'], ['data', '{ ID: 201, … }']] }, ghosts: g0,
+    cap: 'A user changes a review\'s rating in the reviews app. The reviews app and the bookstore run as separate processes.',
+    simple: 'Someone changes a review in the reviews app.' });
+  S.push({ at: 'after', token: { title: 'req', meta: 'cds.Request', pill: 'req', lines: [['event', "'UPDATE'"], ['target', 'Reviews'], ['data', `{ ID: ${p.ID}, … }`]] }, ghosts: g0,
     notes: { after: 'Runs after the update' }, tables: T(), file: 'emit', code: ["this.after(['CREATE', 'UPDATE', 'DELETE'], 'Reviews'", 'const { ID } = req.data', 'SELECT.one'],
-    cap: 'The review is updated. Then the <code>after</code> handler runs and reads the new average rating with <code>SELECT.one</code>.' });
-  S.push({ at: 'after', token: { ...msg('emit'), lines: ['messaging.emit', "('my/custom/", "  topic', {", '  ID: 201,', '  rating: 4.5 })'] }, ghosts: g0,
-    notes: { after: 'Emits, sends once committed' }, tables: T(), file: 'emit', code: ["await messaging.emit('my/custom/topic'", '{ ID, rating })'],
-    cap: 'It emits the new rating to a topic. The message isn\'t sent yet: messages are sent once the transaction is successful. By default, a persistent queue is used.' });
+    cap: 'The review is updated. Then the <code>after</code> handler runs and reads the new average rating with <code>SELECT.one</code>.',
+    simple: 'The reviews app saves it, then works out the book\'s new average rating.' });
+  S.push({ at: 'after', token: { ...msg('emit'), lines: ['messaging.emit', `('${et}',`, ...msgLines.map(([k, x]) => `  ${k}: ${x}`)] }, ghosts: g0,
+    notes: { after: 'Emits, sends once committed' }, tables: T(), file: 'emit', code: [`await messaging.emit('${et}'`],
+    cap: `It emits the payload to the topic <code>${et}</code>. The message isn't sent yet: messages are sent once the transaction is successful. By default, a persistent queue is used.`,
+    simple: `It writes a note for the topic "${et}", but holds it until its own work is safely saved.` });
 
-  if (k === 'rollback') {
+  if (v.tx === 'rollback') {
     S.push({ at: 'user:back', route: 'direct', token: { title: 'Error response', meta: 'rolled back', pill: 'error', lines: ['the transaction fails', 'and is rolled back'] }, ghosts: g0,
-      dim: ['box', 'on'], notes: { after: 'Emitted, never sent', box: 'Nothing arrives', on: 'Never called' }, tables: T(), file: 'emit', code: ["await messaging.emit('my/custom/topic'"],
-      cap: 'Suppose something later in the same request fails and the transaction is rolled back. The message was waiting for a successful transaction, so it\'s never sent: the bookstore never hears about a rating that didn\'t happen.' });
-    return S;
+      dim: ['box', 'on'], notes: { after: 'Emitted, never sent', box: 'Nothing arrives', on: 'Never called' }, tables: T(), file: 'emit', code: [`await messaging.emit('${et}'`],
+      cap: 'Something later in the same request fails and the transaction is rolled back. The message was waiting for a successful transaction, so it\'s never sent: the bookstore never hears about a rating that didn\'t happen.',
+      simple: 'Then something goes wrong and the change is undone. The note is thrown away, so the bookstore never hears about it.' });
+    return out('Not sent: transaction rolled back', 'Messages are sent once the transaction is successful.');
   }
 
   const g1 = { ...g0, after: emitted, 'user:back': ok };
-  S.push({ at: 'box', token: { ...msg('in the queue'), lines: ['{"data":{"ID":201,', '"rating":4.5},…}'] }, ghosts: g1,
+  S.push({ at: 'box', token: { ...msg('in the queue'), lines: [`{"data":{"ID":${p.ID},`, `"rating":${p.rating}…},…}`] }, ghosts: g1,
     notes: { box: 'Stored in the file' }, tables: T(), file: 'config', code: ['"file-based-messaging"'],
-    cap: 'The transaction succeeds: the user gets the response, and the message goes to the message channel. With <code>file-based-messaging</code>, a simple broker for development, that\'s the file <code>~/.cds-msg-box</code>.' });
+    cap: 'The transaction succeeds: the user gets the response, and the message goes to the message channel. With <code>file-based-messaging</code>, a simple broker for development, that\'s the file <code>~/.cds-msg-box</code>.',
+    simple: 'The change is saved, so the note goes to the post office: a file on your computer.' });
 
-  if (k === 'down') {
+  if (et !== rt) {
+    S.push({ at: 'box', token: { ...msg('no subscriber'), lines: [`topic: ${et}`, `bookstore listens to:`, `  ${rt}`], em: [2] }, ghosts: g1,
+      dim: ['on'], notes: { box: `No one on ${et.length > 14 ? 'this topic' : et}`, on: 'Not subscribed' }, tables: T(), file: 'recv', code: [`messaging.on('${rt}'`],
+      cap: `The bookstore registered its handler on <code>${rt}</code>, so that is the topic it is subscribed to. Nothing receives <code>${et}</code>, and the handler never runs. capire doesn't say what this development broker does with such a message, so the picture stops here.`,
+      simple: `The bookstore only listens for "${rt}", not "${et}", so it never gets the note.` });
+    return out('Not received: no handler for this topic', 'Topics must match exactly.');
+  }
+
+  if (v.receiver === 'down') {
     S.push({ at: 'box', token: { ...msg('waiting'), lines: ['receiver is down', 'message stays', 'in the queue'] }, ghosts: g1,
       dim: ['on'], notes: { box: 'Keeps the message', on: 'Server terminated' }, tables: T(), file: 'config', code: ['"file-based-messaging"'],
-      cap: 'The bookstore server is down, terminated with <code>Ctrl + C</code>. If a receiving service goes offline for a while, event messages are safely stored.' });
+      cap: 'The bookstore server is down, terminated with <code>Ctrl + C</code>. If a receiving service goes offline for a while, event messages are safely stored.',
+      simple: 'The bookstore is switched off, so the note waits at the post office.' });
     S.push({ at: 'box', token: { ...msg('delivered'), lines: ['cds watch bookstore', 'receiver is back:', 'deliver the message'] }, ghosts: g1,
       notes: { box: 'Delivers it now', on: 'Restarted' }, tables: T(), file: 'config', code: ['"file-based-messaging"'],
-      cap: 'Restart the receiver with <code>cds watch bookstore</code>. All messages emitted while the receiver was down stayed in the messaging queue and are delivered when the server is back.' });
+      cap: 'Restart the receiver with <code>cds watch bookstore</code>. Messages emitted while it was down stayed in the queue and are delivered when the server is back.',
+      simple: 'When the bookstore is switched on again, the waiting note is delivered.' });
   }
 
-  const recv = (again) => S.push({ at: 'on', token: { title: 'msg.data', meta: again ? 'sent again' : 'received', pill: 'msg', lines: [['ID', '201'], ['rating', '4.5']] }, ghosts: g1,
-    notes: { on: again ? 'Second try' : 'Handler runs' }, tables: T(), file: 'recv', code: ["messaging.on('my/custom/topic'", 'const { ID, rating } = msg.data'],
-    cap: again ? 'The broker sends the message again, and the handler runs once more.'
-      : 'The bookstore registered a handler on the same topic; the necessary topic subscription was created automatically. The payload is in <code>msg.data</code>.' });
-
-  recv(false);
-  if (k === 'throws') {
+  const recv = (n) => S.push({ at: 'on', token: { title: 'msg.data', meta: n ? 'sent again' : 'received', pill: 'msg', lines: msgLines }, ghosts: g1,
+    notes: { on: n ? `Try ${n + 1}` : 'Handler runs' }, tables: T(), file: 'recv', code: [`messaging.on('${rt}'`, 'const { ID, rating } = msg.data'],
+    cap: n ? 'The broker sends the message again, and the handler runs once more.'
+      : `The bookstore registered a handler on the same topic; the necessary topic subscription was created automatically. The payload is in <code>msg.data</code>${extra.length ? `; the handler only reads <code>ID</code> and <code>rating</code>, so ${extra.map((k) => `<code>${k}</code>`).join(', ')} is ignored` : ''}.`,
+    simple: n ? 'The post office delivers the same note again.' : 'The bookstore gets the note and opens it.' });
+  const fail = (last) => {
     S.push({ at: 'on', token: { title: 'Error', meta: 'thrown', pill: 'error', lines: ['the handler throws'] }, ghosts: g1,
-      notes: { on: 'Throws' }, tables: T(), file: 'recv', code: ['return cds.run(UPDATE(Books, ID)'],
-      cap: 'Suppose the handler throws an error, for example because the database is briefly unavailable. Nothing is written.' });
+      notes: { on: 'Throws' }, tables: T(), file: 'recv', code: [v.handler === 'always' ? 'throw new Error' : 'return cds.run(UPDATE(Books, ID)'],
+      cap: 'The handler throws an error, for example because the database is briefly unavailable. Nothing is written.', simple: 'Something goes wrong in the bookstore, and nothing is written.' });
     S.push({ at: 'box', route: 'direct', token: { ...msg('not consumed'), lines: ['not consumed properly:', 'the broker sends', 'the message again'] }, ghosts: g1,
-      notes: { box: 'Sends it again', on: 'Failed' }, tables: T(), file: 'recv', code: ["messaging.on('my/custom/topic'"],
-      cap: 'If one handler throws an error, the message broker is informed that the message couldn\'t be consumed properly, and sends it again. To avoid endless cycles, consider catching all errors.' });
-    recv(true);
+      notes: { box: last ? 'Again and again' : 'Sends it again', on: 'Failed' }, tables: T(), file: 'recv', code: [`messaging.on('${rt}'`],
+      cap: 'If one handler throws an error, the message broker is informed that the message couldn\'t be consumed properly, and sends it again.',
+      simple: 'The post office hears it didn\'t work and sends the note again.' });
+  };
+
+  recv(0);
+  if (v.handler === 'always') {
+    fail(false); recv(1); fail(true);
+    S.push({ at: 'box', token: { ...msg('endless'), lines: ['throws every time:', 'sent again,', 'and again…'] }, ghosts: g1,
+      notes: { box: 'Endless cycle', on: 'Throws every time' }, tables: T(), file: 'recv', code: ['throw new Error'],
+      cap: 'The handler throws every time, so the message is never acknowledged and keeps coming back. To avoid endless cycles, consider catching all errors.',
+      simple: 'Because it fails every time, the note keeps coming back forever. Catching errors stops this.' });
+    return out('Error: sent again and again', 'To avoid endless cycles, consider catching all errors.');
   }
-  S.push({ at: 'db', token: { title: 'SQL', meta: 'to the db', pill: 'UPDATE', lines: ['UPDATE Books', 'SET rating = ?', 'WHERE ID = ?', '[4.5, 201]'], em: [3] }, ghosts: g1, active: ['on'],
-    tables: T(UPDATED, { cells: { 201: ['rating'] }, old: { 201: { rating: 4 } } }), file: 'recv', code: ['return cds.run(UPDATE(Books, ID).with({ rating }))'],
-    cap: 'The handler updates the book: in row 201, <code>rating</code> goes from 4 to 4.5.' });
-  S.push({ at: 'box', route: 'direct', token: { title: 'acknowledged', meta: 'consumed', pill: 'ack', lines: ['all handlers succeeded:', 'message acknowledged'] }, ghosts: { ...g1, db: { title: 'Updated', meta: 'Books', lines: ['rating 4.5'] } },
-    notes: { box: 'Acknowledged' }, tables: T(UPDATED), file: 'recv', code: ["messaging.on('my/custom/topic'"],
-    cap: 'Once all handlers are executed successfully, the message is acknowledged. The emitter never knew who received it: emitters are decoupled from receivers.' });
-  return S;
+  if (v.handler === 'once') { fail(false); recv(1); }
+  S.push({ at: 'db', token: { title: 'SQL', meta: 'to the db', pill: 'UPDATE', lines: ['UPDATE Books', 'SET rating = ?', 'WHERE ID = ?', `[${p.rating}, ${p.ID}]`], em: [3] }, ghosts: g1, active: ['on'],
+    tables: T(UPDATED, { cells: { [p.ID]: ['rating'] }, old: { [p.ID]: { rating: book.rating } } }), file: 'recv', code: ['return cds.run(UPDATE(Books, ID).with({ rating }))'],
+    cap: `The handler updates the book: in row ${p.ID}, <code>rating</code> goes from ${book.rating} to ${p.rating}.`,
+    simple: `The bookstore writes the new rating, ${p.rating}, next to book ${p.ID}.` });
+  S.push({ at: 'box', route: 'direct', token: { title: 'acknowledged', meta: 'consumed', pill: 'ack', lines: ['all handlers succeeded:', 'message acknowledged'] }, ghosts: { ...g1, db: { title: 'Updated', meta: 'Books', lines: [`rating ${p.rating}`] } },
+    notes: { box: 'Acknowledged' }, tables: T(UPDATED), file: 'recv', code: [`messaging.on('${rt}'`],
+    cap: 'Once all handlers are executed successfully, the message is acknowledged. The emitter never knew who received it: emitters are decoupled from receivers.',
+    simple: 'The bookstore says "got it", and the post office crosses the note off.' });
+  return out('Done: Books updated, message acknowledged');
 }
 
-const CASES = ['online', 'down', 'throws', 'rollback'];
+/* ---------- presets and the four buttons ---------- */
+
+const DEFAULTS = { emitTopic: 'my/custom/topic', onTopic: 'my/custom/topic', payload: '{ "ID": 201, "rating": 4.5 }', receiver: 'running', handler: 'ok', tx: 'commit' };
+const PRESETS = [
+  { label: 'Receiver running', values: {}, expect: 'Done: Books updated, message acknowledged', note: 'The topics match, the handler succeeds, and the message is acknowledged.' },
+  { label: 'Receiver down', values: { receiver: 'down' }, expect: 'Done: Books updated, message acknowledged', note: 'The message is safely stored and delivered when the receiver is back online.' },
+  { label: 'Handler throws once', values: { handler: 'once' }, expect: 'Done: Books updated, message acknowledged', note: 'The broker sends the message again, and the second try succeeds.' },
+  { label: 'Handler always throws', values: { handler: 'always' }, expect: 'Error: sent again and again', note: 'Every failure makes the broker send the message again: an endless cycle unless you catch errors.' },
+  { label: 'Emitter rolls back', values: { tx: 'rollback' }, expect: 'Not sent: transaction rolled back', note: 'Messages are sent once the transaction is successful, so a rolled-back emit is never sent.' },
+  { label: 'Topic typo', values: { onTopic: 'my/custom/topics' }, expect: 'Not received: no handler for this topic', note: 'The bookstore is subscribed only to the topic its handler is registered on.' },
+  { label: 'Rating for 251', values: { payload: '{ "ID": 251, "rating": 3.9, "reviewer": "bob" }' }, expect: 'Done: Books updated, message acknowledged', note: 'The handler only reads <code>ID</code> and <code>rating</code>; other fields in <code>msg.data</code> are ignored by this code.' },
+];
+const BUTTONS = { online: {}, down: { receiver: 'down' }, throws: { handler: 'once' }, rollback: { tx: 'rollback' } };
 
 // let a table wider than its card scroll sideways inside the card
 function wrapTables(host) {
@@ -145,33 +233,75 @@ export function mountMessaging(stage) {
   const choices = stage.querySelector('#ms-choices');
   const flow = new Flow(host, { actors: ACTORS, label: 'An event from the reviews app through the message broker to the bookstore and its table' });
   wrapTables(host);
-  const S = Object.fromEntries(CASES.map((k) => [k, steps(k)]));
-  let k = 'online';
+  const S = Object.fromEntries(Object.entries(BUTTONS).map(([k, x]) => [k, simulate({ ...DEFAULTS, ...x })]));
+  let run = S.online;
   const code = codePanel(stage.querySelector('#ms-code'), [
-    { id: 'emit', label: 'reviews: emitter', lang: 'js', code: EMITTER },
-    { id: 'recv', label: 'bookstore: receiver', lang: 'js', code: RECEIVER },
+    { id: 'emit', label: 'reviews: emitter', lang: 'js', code: emitterFor('my/custom/topic', '{ ID, rating }') },
+    { id: 'recv', label: 'bookstore: receiver', lang: 'js', code: receiverFor('my/custom/topic', 'ok') },
     { id: 'config', label: 'package.json', lang: 'js', code: CONFIG },
   ], { label: 'Emitter, receiver and messaging configuration' });
-  flow.reserve(Object.values(S).flat());
+  const station = host.querySelector('.fl-station[data-station="on"] .fl-st-code');
+  flow.reserve(Object.values(S).flatMap((r) => r.steps));
 
   async function render(i, { animate, direction, isCurrent }) {
-    const st = S[k][i];
+    const st = run.steps[i];
     flow.settle();
     code.show(st.file, st.code);
     await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
-  const caps = () => S[k].map((s) => ({ caption: s.cap }));
+  const caps = () => run.steps.map((s) => ({ caption: s.cap, simple: s.simple }));
   const player = new Player(stage, { steps: caps(), render, hold: 2600, name: 'Event flow' });
+  const load = (r, custom) => {
+    code.setCode('emit', custom ? r.code.emit : emitterFor('my/custom/topic', '{ ID, rating }'));
+    code.setCode('recv', r.code.recv);
+    const t = r.code.recv.match(/messaging\.on\('([^']+)'/)[1];
+    if (station) station.textContent = `'${t}'`;
+    run = r;
+    flow.state = null;
+    player.setSteps(caps());
+    if (!reducedMotion()) player.play();
+  };
 
   choices.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-sc]');
     if (!b) return;
     choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    k = b.dataset.sc;
-    flow.state = null;
-    player.setSteps(caps());
-    if (!reducedMotion()) player.play();
+    load(S[b.dataset.sc], false);
   });
+
+  mountLab(stage, {
+    summary: 'Change the topics, the payload and what goes wrong',
+    intro: 'Pick the topic the reviews app emits to and the topic the bookstore listens on, edit the payload, and decide what fails. The flow and the code follow.',
+    fields: [
+      { id: 'emitTopic', label: '<code>emit</code> topic', type: 'text', hint: 'In the reviews app' },
+      { id: 'onTopic', label: '<code>on</code> topic', type: 'text', hint: 'In the bookstore' },
+      { id: 'payload', label: 'Payload (JSON)', type: 'json', rows: 2, wide: true, hint: 'The receiver reads ID and rating. Books: 201, 207, 251.' },
+      { id: 'tx', label: "Emitter's transaction", type: 'select', options: [['commit', 'succeeds'], ['rollback', 'fails, rolled back']] },
+      { id: 'receiver', label: 'Bookstore server', type: 'select', options: [['running', 'running'], ['down', 'down, then restarted']] },
+      { id: 'handler', label: 'Receiving handler', type: 'select', options: [['ok', 'succeeds'], ['once', 'throws once, then succeeds'], ['always', 'throws every time']] },
+    ],
+    defaults: DEFAULTS,
+    presets: PRESETS,
+    run: (v) => simulate(v),
+    onRun(r) {
+      choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      flow.reserve([...Object.values(S).flatMap((x) => x.steps), ...r.steps]);
+      load(r, true);
+    },
+    onReset() { choices.querySelector('[data-sc="online"]').click(); },
+  });
+
+  mountQuiz(document.querySelector('article.doc'), [
+    { q: 'The emitter calls <code>messaging.emit()</code>, then its transaction is rolled back. Does the receiver get the message?', options: ['Yes, it was already emitted', 'No, it is never sent'], answer: 1,
+      why: 'The messages are sent once the transaction is successful. A rolled-back transaction sends nothing.' },
+    { q: 'The receiving server is down when the message is emitted. What happens?', options: ['The message is lost', 'It waits and is delivered later'], answer: 1,
+      why: 'If a receiving service goes offline for a while, event messages are safely stored, and delivered as soon as it goes online again.' },
+    { q: 'A <code>messaging.on</code> handler throws. What does the broker do?', options: ['Drops the message', 'Sends the message again', 'Sends it to the emitter'], answer: 1,
+      why: 'The broker is informed that the message couldn\'t be consumed properly and sends it again. To avoid endless cycles, consider catching all errors.' },
+    { q: 'How does the bookstore get subscribed to <code>my/custom/topic</code>?', options: ['By registering messaging.on on it', 'By configuring the emitter', 'By a manual broker setting only'], answer: 0,
+      why: 'When you use the <code>on</code> method on the connected service, the necessary topic subscriptions are automatically created.' },
+  ], { href: MSG });
+
   if (!reducedMotion() && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((en) => {
       if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }

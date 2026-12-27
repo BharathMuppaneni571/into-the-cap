@@ -5,3 +5,5 @@
 .td-reqflow .fl-table th, .td-reqflow .fl-table td { white-space: nowrap; }
 .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
 .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+/* the lab's time-slice JSON wraps on narrow screens instead of scrolling sideways */
+#td-stage .lab textarea[data-f="slices"] { white-space: pre-wrap; overflow-wrap: anywhere; }

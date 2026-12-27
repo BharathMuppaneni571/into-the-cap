@@ -97,7 +97,7 @@
           <div id="as-code"></div>
         </div>
       </div>
-      <p class="simplified">sample rows (the authors, the existing books and their IDs are made up; capire's request bodies are used as written). The UUID is cut to its first 8 characters, the SQL is illustrative, and the to-many read uses OData's key syntax; capire's Deep READ expands the same way.</p>
+      <p class="simplified">sample rows (the authors, the existing books and their IDs are made up; capire's request bodies are used as written). The UUID is cut to its first 8 characters, the SQL is illustrative, and the to-many read uses OData's key syntax; capire's Deep READ expands the same way. In the lab, a book that refers to a missing author is stored when neither <code>@assert.target</code> nor <code>cds.features.assert_integrity = db</code> is on, since capire describes both as things you switch on. The database's FOREIGN KEY error text isn't shown, because capire says such messages are presented as-is.</p>
     </div>
   </section>
 

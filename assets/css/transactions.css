@@ -5,3 +5,6 @@
 .tx-flow .fl-table td, .tx-flow .fl-table th { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .tx-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
 .tx-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+/* tap-for-details: in the row layout, the "i" badge sits on the head's corner so narrow columns keep room for the name */
+.flow.fl-row .fl-head.fl-tap { padding-right: 22px; }
+.flow.fl-row .fl-head.fl-tap > .fl-more { position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg); }

@@ -2,6 +2,8 @@ import { Player } from '../player.js';
 import { codePanel } from '../code.js';
 import { Flow } from '../flow.js';
 import { reducedMotion } from '../motion.js';
+import { mountLab, LabError, parseJson } from '../lab.js';
+import { mountQuiz } from '../quiz.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -41,12 +43,15 @@ function keepLit(host) {
   });
 }
 
-// a second table inside the database card, drawn like the first one
-function addTable(host, actorId, t) {
+// a second table inside the database card, drawn like the first one; with `info` its name opens a detail panel
+function addTable(host, actorId, t, flow) {
   const dbEl = host.querySelector(`.fl-actor[data-actor="${actorId}"]`);
   const el = document.createElement('div');
   el.className = 'fl-table fl-table2';
-  el.innerHTML = `<div class="fl-table-name"><code>${esc(t.name)}</code><span class="fl-table-count"></span></div>
+  const infoId = `${actorId}:table2`;
+  if (t.info && flow) flow.info[infoId] = { title: t.name, sub: 'table', ...t.info };
+  const name = t.info ? `<button type="button" class="fl-tap fl-table-btn" data-info="${infoId}" aria-haspopup="dialog" aria-label="Table ${esc(t.name)}: what it holds"><code>${esc(t.name)}</code><span class="fl-more" aria-hidden="true">i</span></button>` : `<code>${esc(t.name)}</code>`;
+  el.innerHTML = `<div class="fl-table-name">${name}<span class="fl-table-count"></span></div>
     <table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
   dbEl.appendChild(el);
   return {
@@ -67,10 +72,14 @@ function addTable(host, actorId, t) {
 }
 
 /**
- * One stage: scenario buttons, an actor flow, the shared player and a code panel.
+ * One stage: scenario buttons, an actor flow, the shared player, a code panel,
+ * the lab (edit the input and run it) and the quick check.
  * cfg: { flow, code, choices, initial, label, name, hold, oneway,
- *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k) }
- * Each step is a flow state plus { file, code: [needles], cap, tables2? }.
+ *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k),
+ *        simple?: { k: [one plain sentence per step] },
+ *        lab?: { mountLab options, run(values) -> { steps, outcome, scene, summary? }, labCode?(code, result, values) },
+ *        quiz?: [questions], quizHref }
+ * Each step is a flow state plus { file, code: [needles], cap, simple?, tables2? }.
  */
 function mountScene(stage, cfg) {
   const host = stage.querySelector(cfg.flow);
@@ -78,9 +87,9 @@ function mountScene(stage, cfg) {
   let k = cfg.initial, flow, S, player, second = null;
   const code = codePanel(stage.querySelector(cfg.code), cfg.files, { label: cfg.codeLabel || 'Code' });
 
-  function build() {
+  function build(scene, steps) {
     if (flow) { flow.ro.disconnect(); flow.settle(); }
-    const actors = cfg.actors(k);
+    const actors = cfg.actors(scene);
     flow = new Flow(host, { actors, label: cfg.label });
     host.classList.toggle('flow-oneway', !!cfg.oneway);
     host.classList.toggle('flow-noback', actors.some((a) => a.noBack));
@@ -89,8 +98,8 @@ function mountScene(stage, cfg) {
       if (a.plain) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-plainbox');
       if (a.noBack) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-noback');
     });
-    const t2 = cfg.second?.(k);
-    second = t2 ? addTable(host, t2.actor, t2) : null;
+    const t2 = cfg.second?.(scene);
+    second = t2 ? addTable(host, t2.actor, t2, flow) : null;
     wrapTables(host);
     const set = flow.set.bind(flow);
     flow.set = (st) => {
@@ -98,9 +107,16 @@ function mountScene(stage, cfg) {
       if (second) second.render(st.tables2);
       keepLit(host);
     };
-    S = cfg.steps(k);
+    S = steps;
     flow.reserve(S);
   }
+
+  // plain captions, one per step, from cfg.simple unless a step brings its own
+  const withSimple = (scene, steps) => {
+    const list = cfg.simple?.[scene] || [];
+    steps.forEach((st, i) => { if (!st.simple && list[i]) st.simple = list[i]; });
+    return steps;
+  };
 
   async function render(i, { animate, direction, isCurrent }) {
     const st = S[i];
@@ -108,11 +124,11 @@ function mountScene(stage, cfg) {
     code.show(st.file, st.code || []);
     await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
-  const caps = () => S.map((s) => ({ caption: s.cap }));
+  const caps = () => S.map((s) => ({ caption: s.cap, simple: s.simple }));
 
   function setup(play) {
     cfg.setCode?.(code, k);
-    build();
+    build(k, withSimple(k, cfg.steps(k)));
     if (!player) player = new Player(stage, { steps: caps(), render, hold: cfg.hold ?? 2600, name: cfg.name });
     else player.setSteps(caps());
     if (play && !reducedMotion()) player.play();
@@ -126,6 +142,26 @@ function mountScene(stage, cfg) {
     setup(true);
   });
   setup(false);
+
+  // manual controls: edit the input, run it, and the flow plays the result
+  if (cfg.lab) {
+    const { labCode, ...opts } = cfg.lab;
+    mountLab(stage, {
+      ...opts,
+      onRun(r, v) {
+        choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+        k = r.scene;
+        cfg.setCode?.(code, k);
+        labCode?.(code, r, v);
+        build(r.scene, r.steps);
+        player.setSteps(caps());
+        if (!reducedMotion()) player.play();
+      },
+      onReset() { choices.querySelector(`[data-sc="${cfg.initial}"]`)?.click(); },
+    });
+  }
+  if (cfg.quiz) mountQuiz(document.querySelector('article.doc'), cfg.quiz, { href: cfg.quizHref });
+
   if (!reducedMotion() && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((en) => {
       if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
@@ -194,15 +230,30 @@ const inc = (patch = {}) => INC.map((r) => (r.ID === A ? { ...r, ...patch } : { 
 const ch = (ID, attribute, from, to, label, entityKey, by, modification = 'update') => ({ ID, attribute, valueChangedFrom: from, valueChangedTo: to, valueChangedToLabel: label, modification, entityKey, createdBy: by });
 const OLDLOG = [ch('c1', 'status', 'N', 'A', '', B, 'bob'), ch('c2', 'title', 'Inverter broken', 'Inverter not functional', '', A, 'alice')];
 
+const CT_HREF = 'https://cap.cloud.sap/docs/plugins/#change-tracking';
+const CT_SAYS = 'The Change Tracking plugin provides out-of-the-box support for automated capturing, storing, and viewing of the change records of modeled entities.';
 const ACTORS = () => [
-  { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 0.8, min: 160 },
-  { id: 'srv', kind: 'service', title: 'ProcessorService', sub: 'generic handlers', grow: 1.2, min: 250, stations: [
-    { id: 'on', title: 'on', code: 'generic handler' },
-  ] },
+  { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 0.8, min: 160,
+    info: { what: 'Someone working with incidents in a browser. They change, delete or look at an incident, and never write change records themselves.',
+      like: 'A person editing a shared notebook. They just write; somebody else keeps the diary of who changed what.' } },
+  { id: 'srv', kind: 'service', title: 'ProcessorService', sub: 'generic handlers', grow: 1.2, min: 250,
+    info: { what: 'The service that exposes <code>Incidents</code>. Its generic handlers turn requests into queries. The plugin adds no handler code here: since version 2 it tracks changes on the database layer.',
+      like: 'A shop counter that passes your order to the storeroom. The counter staff don\'t keep the diary.', capire: CT_SAYS, href: CT_HREF },
+    stations: [
+      { id: 'on', title: 'on', code: 'generic handler',
+        info: { what: 'CAP\'s built-in handler. It turns a PATCH into an UPDATE and a DELETE into a DELETE on the database, exactly as without the plugin.',
+          like: 'A clerk who knows every standard order form by heart.', href: CT_HREF } },
+    ] },
   { id: 'db', kind: 'db', title: 'Database', sub: 'with triggers', grow: 3, min: 300, inCaption: 'SQL in', outCaption: 'Result out',
-    table: { name: 'sap_capire_incidents_Incidents', key: 'ID', columns: ['ID', 'title', 'status_code', 'customer_ID', 'urgency_code'], rows: INC } },
+    info: { what: 'The database, with native triggers the plugin generated from your <code>@changelog</code> annotations when it built the model. The triggers fire whenever a tracked element changes, whoever writes to the table.',
+      like: 'A diary that writes itself: every time a page of the notebook changes, a line appears saying what changed, from what to what, and who did it.', href: CT_HREF },
+    table: { name: 'sap_capire_incidents_Incidents', key: 'ID', columns: ['ID', 'title', 'status_code', 'customer_ID', 'urgency_code'], rows: INC,
+      info: { what: 'The table behind the <code>Incidents</code> entity: one row per incident. <code>title</code>, <code>status</code> and <code>customer</code> are annotated with <code>@changelog</code>; <code>urgency</code> isn\'t.',
+        like: 'The pages of the notebook itself.', code: ANN, href: CT_HREF } } },
 ];
-const SECOND = () => ({ actor: 'db', name: 'sap_changelog_Changes', key: 'ID', columns: ['attribute', 'valueChangedFrom', 'valueChangedTo', 'valueChangedToLabel', 'modification', 'entityKey', 'createdBy'] });
+const SECOND = () => ({ actor: 'db', name: 'sap_changelog_Changes', key: 'ID', columns: ['attribute', 'valueChangedFrom', 'valueChangedTo', 'valueChangedToLabel', 'modification', 'entityKey', 'createdBy'],
+  info: { what: 'Where the change records land: one row per changed element, with the old and new value, a readable label where you asked for one, the kind of change, the key of the changed record, and who made it.',
+    like: 'The diary itself: "alice changed status from N to I".', href: CT_HREF } });
 
 const PATCHES = {
   status: { body: [['status_code', "'I'"]], set: { status_code: 'I' }, cells: ['status_code'], old: { status_code: 'N' },
@@ -268,6 +319,170 @@ function steps(k) {
   return S;
 }
 
+/* ----- simple words: one plain sentence per step ----- */
+const SIMPLE = {
+  status: [
+    'The user changes the status of an incident. Status is on the list of things to track.',
+    'The service turns the request into a change for the database, like always.',
+    'The incident\'s row in the table gets the new status.',
+    'A trigger in the database notices and writes one line in the change log: status went from N to I.',
+    'The user gets the changed incident back, and the change shows up in the history.',
+  ],
+  two: [
+    'The user changes the title and the status at once. Both are tracked.',
+    'The service turns the request into a change for the database, like always.',
+    'The incident\'s row gets the new title and status.',
+    'The trigger writes one line per changed thing: one for the title, one for the status.',
+    'The user gets the changed incident back, and both changes are in the history.',
+  ],
+  customer: [
+    'The user gives the incident to a different customer. Customer is tracked, with the customer\'s name as a label.',
+    'The service turns the request into a change for the database, like always.',
+    'The incident\'s row now points to the other customer.',
+    'The trigger writes one line. The values are customer keys, so it adds the readable name Daniel Watts next to them.',
+    'The user gets the changed incident back, and the history shows the new customer by name.',
+  ],
+  untracked: [
+    'The user changes the urgency. Urgency is not on the list of things to track.',
+    'The service turns the request into a change for the database, like always.',
+    'The incident\'s row gets the new urgency.',
+    'Urgency has no <code>@changelog</code>, so the trigger writes nothing in the change log.',
+    'The incident changed, but the change log stays empty.',
+  ],
+  delete: [
+    'The incident already has one line in the change log. Now the user deletes the incident.',
+    'The service turns it into a delete, like always.',
+    'The incident\'s row is removed from the table.',
+    'By default, the incident\'s change log lines are deleted too.',
+    'The incident and its change log lines are gone. The other incident keeps its line.',
+  ],
+  history: [
+    'The user opens the incident and looks at its Change History.',
+    'The service reads the change log lines that belong to this incident.',
+    'Only this incident\'s lines match. The other incident\'s line stays where it is.',
+    'The user sees who changed which field, from what to what.',
+  ],
+};
+
+/* ----- the lab: change the request, the annotations and the options ----- */
+const CUSTOMERS = { [SUNNY]: 'Sunny Sunshine', [DANIEL]: 'Daniel Watts' };
+const STATUS = ['N', 'A', 'I', 'H', 'R', 'C'];
+const URGENCY = ['H', 'M', 'L'];
+const FIELDS = { title: 'title', status_code: 'status', customer_ID: 'customer', urgency_code: 'urgency' };
+
+function annFor(v) {
+  const L = ['annotate my.Incidents {'];
+  if (v.annCustomer === 'label') L.push('  customer @changelog: [customer.name];');
+  if (v.annCustomer === 'plain') L.push('  customer @changelog;');
+  if (v.annTitle) L.push('  title    @changelog;');
+  if (v.annStatus) L.push('  status   @changelog;');
+  if (v.annUrgency) L.push('  urgency  @changelog;');
+  if (L.length === 1) L.push('  // no element is annotated');
+  L.push('}');
+  return L.join('\n');
+}
+function pkgFor(v) {
+  const o = [];
+  if (v.disableUpdate) o.push('      "disableUpdateTracking": true');
+  if (v.preserveDeletes) o.push('      "preserveDeletes": true');
+  if (!o.length) return '"cds": {\n  "requires": {\n    "change-tracking": true\n  }\n}\n// no options set: the defaults apply';
+  return `"cds": {\n  "requires": {\n    "change-tracking": {\n${o.join(',\n')}\n    }\n  }\n}`;
+}
+const tracked = (v, el) => ({ title: v.annTitle, status: v.annStatus, customer: v.annCustomer !== 'off', urgency: v.annUrgency })[el];
+const annNeedle = (el, v) => ({ title: 'title    @changelog', status: 'status   @changelog', urgency: 'urgency  @changelog', customer: v.annCustomer === 'label' ? 'customer @changelog: [customer.name]' : 'customer @changelog' })[el];
+
+function simulateCT(v) {
+  const S = [];
+  const E = { empty: 'No change records yet' };
+  if (v.op === 'DELETE') {
+    if (String(v.body).trim()) throw new LabError('A DELETE has no body. Clear the body, or pick PATCH.');
+    const keep = v.preserveDeletes;
+    S.push({ at: 'user', token: { title: 'HTTP request', meta: 'DELETE', pill: 'DELETE', lines: [`DELETE Incidents(${A})`] }, tables: { db: { rows: INC } }, tables2: { rows: OLDLOG }, file: 'pkg', code: [],
+      cap: 'The incident already has a change record for its title. The user deletes the incident.', simple: 'The incident has one line in the change log. The user deletes the incident.' });
+    S.push({ at: 'on', token: { title: 'DELETE', meta: 'query', pill: 'DELETE', lines: ['DELETE.from(Incidents)', `  .where({ ID: '${A}' })`] }, tables: { db: { rows: INC } }, tables2: { rows: OLDLOG }, file: 'pkg', code: [],
+      cap: 'The generic handler runs the delete as usual.', simple: 'The service turns it into a delete, like always.' });
+    S.push({ at: 'db', token: { title: 'SQL', meta: 'DELETE', pill: 'DELETE', lines: ['DELETE FROM', '  sap_capire_incidents_Incidents', `WHERE ID = '${A}'`] }, tables: { db: { rows: INC, struck: [A] } }, tables2: { rows: OLDLOG }, file: 'pkg', code: [],
+      cap: 'The row is deleted from the Incidents table.', simple: 'The incident\'s row is removed.' });
+    S.push({ at: 'db', token: { title: keep ? 'kept' : 'trigger', meta: 'change logs', pill: keep ? 'kept' : 'trigger', lines: keep ? ['preserveDeletes: true', 'change logs stay'] : ['delete the change logs', `of entityKey '${A}'`] }, tables: { db: { rows: INC, struck: [A] } }, tables2: keep ? { rows: OLDLOG, hi: ['c2'] } : { rows: OLDLOG, struck: ['c2'] }, file: 'pkg', code: keep ? ['"preserveDeletes": true'] : [],
+      cap: keep ? 'With <code>preserveDeletes: true</code>, the change logs of the deleted record are kept. You now need your own data retention strategy for the change log table. Whether a delete record is added as well isn\'t shown here.'
+        : 'By default, deleting a record also automatically deletes all associated change logs, which helps reduce the size of the database.',
+      simple: keep ? 'Because of <code>preserveDeletes</code>, the incident\'s change log line stays.' : 'By default, the incident\'s change log lines are deleted too.' });
+    const left = keep ? OLDLOG : OLDLOG.filter((r) => r.ID !== 'c2');
+    S.push({ at: 'user:back', token: { title: 'HTTP response', meta: 'deleted', pill: 'deleted', lines: ['incident deleted', keep ? 'change logs kept' : 'change logs deleted'] }, tables: { db: { rows: INC.filter((r) => r.ID !== A) } }, tables2: { rows: left }, file: 'pkg', code: keep ? ['"preserveDeletes": true'] : [],
+      cap: keep ? 'The incident is gone; its change record stays in <code>sap.changelog.Changes</code>.' : 'The incident and its change logs are gone. The other incident keeps its record.',
+      simple: keep ? 'The incident is gone, but its history stays.' : 'The incident and its history are gone.' });
+    return { steps: S, outcome: keep ? 'Done: change logs kept' : 'Done: change logs deleted', scene: 'delete' };
+  }
+  const body = parseJson(v.body, 'The request body');
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new LabError('The body must be one JSON object, like { "status_code": "I" }.');
+  const keys = Object.keys(body);
+  if (!keys.length) throw new LabError('Put at least one element to change in the body, like { "status_code": "I" }.');
+  const extra = keys.filter((x) => !(x in FIELDS));
+  if (extra.length) throw new LabError(`This example only changes title, status_code, customer_ID and urgency_code, not ${extra.join(', ')}.`);
+  const set = {};
+  for (const x of keys) {
+    let val = body[x];
+    if (typeof val !== 'string') throw new LabError(`Give ${x} as a string, like "I".`);
+    if (x === 'status_code' && !STATUS.includes(val)) throw new LabError(`Use one of the sample status codes ${STATUS.join(', ')}.`);
+    if (x === 'urgency_code' && !URGENCY.includes(val)) throw new LabError(`Use one of the sample urgency codes ${URGENCY.join(', ')}.`);
+    if (x === 'customer_ID') {
+      const id = Object.keys(CUSTOMERS).find((c) => c === val || c.replace('…', '') === val);
+      if (!id) throw new LabError('Use one of the two sample customers: "1004" (Sunny Sunshine) or "1001" (Daniel Watts).');
+      val = id;
+    }
+    if (x === 'title' && !val.trim()) throw new LabError('Give the title some text.');
+    if (INC[0][x] === val) throw new LabError(`${x} is already ${JSON.stringify(val.replace('…', ''))}. Setting the same value isn't modelled: pick a different one.`);
+    set[x] = val;
+  }
+  const after = inc(set);
+  const cells = keys;
+  const old = Object.fromEntries(keys.map((x) => [x, INC[0][x]]));
+  const show = (x) => (x === 'title' ? `'${set[x]}'` : `'${set[x]}'`);
+  const bodyLines = keys.map((x) => [x, show(x)]);
+  const els = keys.map((x) => FIELDS[x]);
+  const trackedEls = els.filter((el) => tracked(v, el));
+  const log = v.disableUpdate ? [] : keys.filter((x) => tracked(v, FIELDS[x])).map((x, i) => ch(`n${i + 1}`, FIELDS[x], INC[0][x], set[x], x === 'customer_ID' && v.annCustomer === 'label' ? CUSTOMERS[set[x]] : '', A, 'alice'));
+  const needles = trackedEls.map((el) => annNeedle(el, v));
+  S.push({ at: 'user', token: { title: 'HTTP request', meta: 'PATCH', pill: 'PATCH', lines: [`PATCH Incidents(${A})`, ...bodyLines] }, tables: { db: { rows: INC } }, tables2: { rows: [], ...E }, file: 'ann', code: needles,
+    cap: `The user changes ${els.map((e) => `<code>${e}</code>`).join(' and ')}. ${trackedEls.length ? `Annotated with <code>@changelog</code>: ${trackedEls.map((e) => `<code>${e}</code>`).join(', ')}.` : 'None of them is annotated with <code>@changelog</code>.'}`,
+    simple: `The user changes ${els.join(' and ')}. ${trackedEls.length ? `Tracked: ${trackedEls.join(', ')}.` : 'None of it is on the list of things to track.'}` });
+  S.push({ at: 'on', token: { title: 'UPDATE', meta: 'query', pill: 'UPDATE', lines: ['UPDATE(Incidents)', `  .where({ ID: '${A}' })`, ...bodyLines.map(([a, b]) => `  .set ${a} = ${b}`)] }, tables: { db: { rows: INC } }, tables2: { rows: [], ...E }, file: 'ann', code: [],
+    cap: 'The generic handler of <code>ProcessorService</code> turns the request into an UPDATE. Changes are tracked on the database layer, not here.', simple: 'The service turns the request into a change for the database, like always.' });
+  S.push({ at: 'db', token: { title: 'SQL', meta: 'UPDATE', pill: 'UPDATE', lines: ['UPDATE', '  sap_capire_incidents_Incidents', `SET ${cells.join(', ')}`, `WHERE ID = '${A}'`] }, tables: { db: { rows: after, cells: { [A]: cells }, old: { [A]: old } } }, tables2: { rows: [], ...E }, file: 'ann', code: needles,
+    cap: 'The database changes the row.', simple: 'The incident\'s row in the table changes.' });
+  if (v.disableUpdate && trackedEls.length) {
+    S.push({ at: 'db', token: { title: 'not tracked', meta: 'updates off', pill: 'trigger', lines: ['disableUpdateTracking', 'no change record'] }, tables: { db: { rows: after, cells: { [A]: cells } } }, tables2: { rows: [], empty: 'Still no change records' }, file: 'pkg', code: ['"disableUpdateTracking": true'],
+      cap: 'With <code>disableUpdateTracking</code>, updates are a type of change you chose not to track, so no change record is written, although the elements are annotated.',
+      simple: 'Tracking changes of this kind is switched off, so nothing is written in the change log.' });
+  } else if (!log.length) {
+    S.push({ at: 'db', token: { title: 'not tracked', meta: 'no @changelog', pill: 'trigger', lines: [`${els.join(', ')}: no @changelog`, 'no change record'] }, tables: { db: { rows: after, cells: { [A]: cells } } }, tables2: { rows: [], empty: 'Still no change records' }, file: 'ann', code: ['annotate my.Incidents'],
+      cap: 'Only what you annotate is change-tracked, so no row is written to <code>sap.changelog.Changes</code>.', simple: 'Nothing changed is on the tracking list, so nothing is written in the change log.' });
+  } else {
+    const assoc = log.some((r) => r.attribute === 'customer');
+    S.push({ at: 'db', token: { title: 'trigger', meta: 'sap.changelog.Changes', pill: 'trigger', lines: log.flatMap((r) => [['attribute', `'${r.attribute}'`], ['from', `'${r.valueChangedFrom}'`], ['to', `'${r.valueChangedTo}'`], ...(r.valueChangedToLabel ? [['toLabel', `'${r.valueChangedToLabel}'`]] : [])]) },
+      tables: { db: { rows: after, cells: { [A]: cells } } }, tables2: { rows: log, fresh: log.map((r) => r.ID) }, file: 'ann', code: needles,
+      cap: `A database trigger writes ${log.length === 1 ? 'a row' : 'one row per changed tracked element'} into <code>sap.changelog.Changes</code>, in the same transaction.${assoc ? (v.annCustomer === 'label' ? ' <code>customer</code> is an association, so the values are keys; <code>[customer.name]</code> adds a human-readable label.' : ' <code>customer</code> is an association and has no identifier, so the record shows only the keys.') : ''}${trackedEls.length < els.length ? ' The elements without <code>@changelog</code> get no record.' : ''}`,
+      simple: `The trigger writes ${log.length === 1 ? 'one line' : `${log.length} lines`} in the change log${assoc ? (v.annCustomer === 'label' ? ', with the customer\'s name as a label' : ', showing only customer keys, not names') : ''}.` });
+  }
+  S.push({ at: 'user:back', token: { title: 'HTTP response', meta: 'changed', pill: 'changed', lines: [`ID: '${A}'`, ...bodyLines.map(([a, b]) => `${a}: ${b}`)] }, tables: { db: { rows: after } }, tables2: log.length ? { rows: log } : { rows: [], ...E }, file: 'ann', code: needles,
+    cap: log.length ? 'The user gets the changed incident back, and the change records show up in the Change History view.' : 'The incident changed, and the change log stayed empty.',
+    simple: log.length ? 'The user gets the changed incident back, with the change in its history.' : 'The incident changed, but its history stays empty.' });
+  const n = log.length;
+  return { steps: S, outcome: n ? `Done: ${n} change record${n === 1 ? '' : 's'}` : 'Done: no change record', scene: 'status' };
+}
+
+const CT_DEFAULTS = { op: 'PATCH', body: '{ "status_code": "I" }', annCustomer: 'label', annTitle: true, annStatus: true, annUrgency: false, disableUpdate: false, preserveDeletes: false };
+const CT_PRESETS = [
+  { label: 'Change status', values: {}, expect: 'Done: 1 change record', note: '<code>status</code> carries <code>@changelog</code>, so one record is written.' },
+  { label: 'Title and status', values: { body: '{ "title": "Inverter replaced", "status_code": "R" }' }, expect: 'Done: 2 change records', note: 'One record per changed tracked element.' },
+  { label: 'Customer, with label', values: { body: '{ "customer_ID": "1001" }' }, expect: 'Done: 1 change record', note: '<code>[customer.name]</code> adds a readable label next to the keys.' },
+  { label: 'Customer, no label', values: { body: '{ "customer_ID": "1001" }', annCustomer: 'plain' }, expect: 'Done: 1 change record', note: 'Associations can\'t be uniquely mapped, so plain <code>@changelog</code> shows the keys only.' },
+  { label: 'Urgency, not annotated', values: { body: '{ "urgency_code": "L" }' }, expect: 'Done: no change record', note: 'Only what you annotate is tracked.' },
+  { label: 'Annotate urgency too', values: { body: '{ "urgency_code": "L" }', annUrgency: true }, expect: 'Done: 1 change record', note: 'Now <code>urgency</code> carries <code>@changelog</code>.' },
+  { label: 'Updates switched off', values: { body: '{ "title": "Inverter replaced" }', disableUpdate: true }, expect: 'Done: no change record', note: '<code>disableUpdateTracking</code> turns off tracking for that type of change.' },
+  { label: 'Delete, keep logs', values: { op: 'DELETE', body: '', preserveDeletes: true }, expect: 'Done: change logs kept', note: 'By default the logs would be deleted with the record.' },
+];
+
 export function mountChangeTracking(stage) {
   mountScene(stage, {
     flow: '#ct2-flow', code: '#ct2-code', choices: '#ct2-choices', initial: 'status',
@@ -279,6 +494,36 @@ export function mountChangeTracking(stage) {
       { id: 'pkg', label: 'package.json', lang: 'js', code: PKG },
       { id: 'term', label: 'terminal', lang: 'text', code: TERM },
     ],
-    actors: ACTORS, second: SECOND, steps,
+    setCode(code) { code.setCode('ann', ANN); code.setCode('pkg', PKG); },
+    actors: ACTORS, second: SECOND, steps, simple: SIMPLE,
+    lab: {
+      summary: 'Change the request, the annotations and the options',
+      intro: 'Write the PATCH body, choose which elements carry <code>@changelog</code> and which options are set, then run it. The change log table and the code follow what you set.',
+      fields: [
+        { id: 'op', label: 'Request', type: 'select', options: [['PATCH', 'PATCH Incidents(3b23…)'], ['DELETE', 'DELETE Incidents(3b23…)']] },
+        { id: 'annCustomer', label: '<code>customer</code> annotation', type: 'select', options: [['label', '@changelog: [customer.name]'], ['plain', '@changelog'], ['off', 'none']] },
+        { id: 'body', label: 'PATCH body (JSON)', type: 'json', rows: 3, wide: true, hint: 'title, status_code (N A I H R C), customer_ID ("1004" or "1001"), urgency_code (H M L)' },
+        { id: 'annTitle', label: '<code>title @changelog</code>', type: 'toggle' },
+        { id: 'annStatus', label: '<code>status @changelog</code>', type: 'toggle' },
+        { id: 'annUrgency', label: '<code>urgency @changelog</code>', type: 'toggle' },
+        { id: 'disableUpdate', label: '<code>disableUpdateTracking: true</code>', type: 'toggle' },
+        { id: 'preserveDeletes', label: '<code>preserveDeletes: true</code>', type: 'toggle' },
+      ],
+      defaults: CT_DEFAULTS,
+      presets: CT_PRESETS,
+      run: simulateCT,
+      labCode(code, r, v) { code.setCode('ann', annFor(v)); code.setCode('pkg', pkgFor(v)); },
+    },
+    quiz: [
+      { q: 'The user changes <code>urgency</code>, which has no <code>@changelog</code>. What lands in <code>sap.changelog.Changes</code>?', options: ['A record for urgency', 'Nothing'], answer: 1,
+        why: 'Only the entities and elements you annotate with <code>@changelog</code> are change-tracked.' },
+      { q: 'Where does the plugin capture the changes, since version 2?', options: ['In an after handler of the service', 'In database triggers generated from the model'], answer: 1,
+        why: 'The README that capire links to: changes are tracked on the database layer via triggers generated at build time, so any write to the tracked tables is captured.' },
+      { q: '<code>customer @changelog;</code> without an identifier. What do the old and new values show?', options: ['The customer names', 'The keys (UUIDs)'], answer: 1,
+        why: 'Values of an association can\'t be uniquely mapped, so they show up as keys. <code>@changelog: [customer.name]</code> adds a readable label.' },
+      { q: 'An incident with change records is deleted, with default options. What happens to its records?', options: ['They are deleted too', 'They stay'], answer: 0,
+        why: 'By default, deleting a record also deletes its change logs. Set <code>preserveDeletes: true</code> to keep them, with your own data retention strategy.' },
+    ],
+    quizHref: CT_HREF,
   });
 }

@@ -16,6 +16,7 @@ const TYPES = {
   Timezone: { el: 'timezone', list: 'Timezones', key: 'String(100)', sql: 'NVARCHAR(100)', extra: [] },
 };
 const brk = (s) => s.replace(/([_.])/g, '$1\u200b'); // let long names wrap at _ and .
+const CT = 'https://cap.cloud.sap/docs/cds/common';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function files(T) {
@@ -41,15 +42,15 @@ function steps(T) {
   const same = T === 'Country' ? '' : ' It\'s the same as for <code>Country</code>.';
   return [
     { at: 'app', token: { title: 'db/schema.cds', meta: 'CDL', pill: 'model', lines: ['entity Addresses {', '  street : String;', '  town   : String;', `  ${t.el} : ${T};`, '}'], em: [3] }, tables: notYet, code: ['schema', [`: ${T};`]],
-      cap: `<code>Addresses</code> uses the reuse type <code>${T}</code> from <code>@sap/cds/common</code> for its element <code>${t.el}</code>.` },
+      cap: `<code>Addresses</code> uses the reuse type <code>${T}</code> from <code>@sap/cds/common</code> for its element <code>${t.el}</code>.`, simple: `An address has a ${t.el} field. Instead of plain text, it uses a ready-made type called ${T}.` },
     { at: 'resolve', token: { title: t.el, meta: 'element', pill: T, lines: [`${t.el} : ${T}`, '= Association to', `  sap.common.${t.list}`], em: [1, 2] }, ghosts: { app: g0 }, notes: { resolve: 'A managed association' }, tables: notYet, code: ['common', [`type ${T}`]],
-      cap: `The reuse type <code>${T}</code> is defined as a simple managed association to the code list <code>sap.common.${t.list}</code>.${same}` },
+      cap: `The reuse type <code>${T}</code> is defined as a simple managed association to the code list <code>sap.common.${t.list}</code>.${same}`, simple: `${T} is really a link to a ready-made list of all ${t.list.toLowerCase()}.` },
     { at: 'fk', token: { title: t.el, meta: 'managed association', pill: fk, lines: [`target key: code : ${t.key}`, `adds ${fk}`], em: [1] }, ghosts: { app: g0 }, notes: { fk: `Adds ${fk}` }, tables: notYet, code: ['common', ['key code']],
-      cap: `The code lists define a key element <code>code</code>, which results in a foreign key column <code>${fk}</code> in the SQL table for <code>Addresses</code>.` },
+      cap: `The code lists define a key element <code>code</code>, which results in a foreign key column <code>${fk}</code> in the SQL table for <code>Addresses</code>.`, simple: `Each entry in that list has a short code. The address keeps just that code, in a column called ${fk}.` },
     { at: 'db', token: { title: 'SQL DDL', meta: 'CREATE TABLE', pill: 'DDL', lines: ['CREATE TABLE Addresses (', '  street NVARCHAR(5000),', '  town NVARCHAR(5000),', `  ${fk} ${t.sql}`, ')'], em: [3] }, ghosts: { app: g0 }, active: ['fk'], tables: created, thHi: { db: [fk], list: ['code'] }, code: ['sql', [`${fk} `]],
-      cap: `Deployed, <code>Addresses</code> has the foreign key column <code>${fk} ${t.sql}</code>, and the code list table <code>sap_common_${t.list}</code> has the primary key <code>code</code> it refers to.` },
+      cap: `Deployed, <code>Addresses</code> has the foreign key column <code>${fk} ${t.sql}</code>, and the code list table <code>sap_common_${t.list}</code> has the primary key <code>code</code> it refers to.`, simple: `Two tables are made: Addresses with the ${fk} column, and the list itself, keyed by code.` },
     { at: 'app:back', token: { title: 'Result', meta: 'two tables', pill: fk, lines: [brk(`Addresses.${fk}`), 'refers to the key code of', brk(`sap_common_${t.list}`)], em: [0] }, ghosts: { app: g0, db: { title: 'Deployed', meta: 'SQL DDL', lines: ['CREATE TABLE Addresses', brk(`CREATE TABLE sap_common_${t.list}`)] } }, tables: created, thHi: { db: [fk], list: ['code'] }, code: ['sql', [`${fk} `, '  code ']],
-      cap: `One element in your model, one foreign key column in the database. An address stores the ${t.el} as its <code>code</code>${T === 'Country' ? ', for example <code>\'GB\'</code>' : ''}.` },
+      cap: `One element in your model, one foreign key column in the database. An address stores the ${t.el} as its <code>code</code>${T === 'Country' ? ', for example <code>\'GB\'</code>' : ''}.`, simple: `One field in your model becomes one code column in the database${T === 'Country' ? ', like GB for the United Kingdom' : ''}.` },
   ];
 }
 
@@ -74,16 +75,25 @@ export function mountReuseTypes(stage) {
   function makeFlow() {
     if (flow) { flow.ro.disconnect(); flow.settle(); }
     const t = TYPES[T];
+    host.previousElementSibling?.classList.contains('fl-hint') && host.previousElementSibling.remove(); // the rebuilt flow adds its own tip
     flow = new Flow(host, {
       label: `The reuse type ${T} compiled to tables`,
       actors: [
-        { id: 'app', kind: 'app', title: 'Your model', sub: 'db/schema.cds', outCaption: 'Model in', inCaption: 'Compiled result', grow: 1.2, min: 200 },
-        { id: 'cmp', kind: 'service', title: 'cds compiler', sub: 'cds compile, cds deploy', grow: 2, stations: [
-          { id: 'resolve', title: 'resolve type', code: `${T}` },
-          { id: 'fk', title: 'foreign key', code: 'managed association' },
-        ] },
+        { id: 'app', kind: 'app', title: 'Your model', sub: 'db/schema.cds', outCaption: 'Model in', inCaption: 'Compiled result', grow: 1.2, min: 200,
+          info: { what: `Your model: an <code>Addresses</code> entity whose element <code>${t.el}</code> uses the reuse type <code>${T}</code>.`, like: 'Writing "country: pick from the list" on a form, instead of a blank line.', href: `${CT}#code-types` } },
+        { id: 'cmp', kind: 'service', title: 'cds compiler', sub: 'cds compile, cds deploy', grow: 2,
+          info: { what: 'The CDS compiler turns the model into tables when it is deployed.', like: 'A builder who reads the plan and builds the shelves.', href: `${CT}#code-types` },
+          stations: [
+            { id: 'resolve', title: 'resolve type', code: `${T}`, info: { what: `<code>${T}</code> is looked up in <code>@sap/cds/common</code>: it is an association to the code list <code>sap.common.${t.list}</code>.`, like: 'Looking up a word in the dictionary and finding "see list of countries".',
+              capire: 'The reuse type <code>Country</code> is defined in <em>@sap/cds/common</em> as a simple managed Association to the code list for countries as follows:', code: `type ${T} : Association to sap.common.${t.list};`, href: `${CT}#code-types` } },
+            { id: 'fk', title: 'foreign key', code: 'managed association', info: { what: `A managed association stores the target's key. The code list's key is <code>code</code>, so <code>Addresses</code> gets the column <code>${t.el}_code</code>.`, like: 'Writing only the short code, like GB, instead of the whole country name.',
+              capire: 'The code lists define a key element <code>code</code>, which results in a foreign key column <code>country_code</code> in your SQL table for Addresses.', href: `${CT}#code-types` } },
+          ] },
         { id: 'db', kind: 'db', title: 'Database', sub: 'deployed tables', grow: 1.9, min: 270, inCaption: 'DDL in', outCaption: 'Tables out',
-          table: { name: 'Addresses', key: 'street', columns: ['street', 'town', `${t.el}_code`], rows: [] } },
+          info: { what: `The deployed tables: <code>Addresses</code> and the code list table <code>sap_common_${t.list}</code> it refers to.`, like: 'Two shelves: one for addresses, one for the list of codes.', href: `${CT}#code-lists` },
+          table: { name: 'Addresses', key: 'street', columns: ['street', 'town', `${t.el}_code`], rows: [],
+            info: { what: `The Addresses table. Its <code>${t.el}_code</code> column holds the code of a row in <code>sap_common_${t.list}</code>.`, like: 'An address card with a box for a short code.',
+              capire: 'You rarely have to refer to the code lists in consuming models, but always only do so transitively by using the corresponding reuse types as shown previously.', href: `${CT}#code-lists` } } },
       ],
     });
     // a second table in the same database: the code list the foreign key refers to
@@ -120,7 +130,7 @@ export function mountReuseTypes(stage) {
     const f = files(T);
     if (!code) code = codePanel(stage.querySelector('#rt-code'), f, { label: 'Model and SQL' });
     else f.forEach((x) => code.setCode(x.id, x.code));
-    const caps = S.map((s) => ({ caption: s.cap }));
+    const caps = S.map((s) => ({ caption: s.cap, simple: s.simple }));
     if (!player) player = new Player(stage, { steps: caps, render, hold: 2600, name: 'Reuse type to tables' });
     else player.setSteps(caps);
     if (play && !reducedMotion()) player.play();

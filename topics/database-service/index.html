@@ -82,7 +82,7 @@
           <div id="db-code"></div>
         </div>
       </div>
-      <p class="simplified">the statements for <code>tx.create</code> and <code>tx.read</code> are shortened and the rows are samples; in "an error, rollback", <code>tx.read</code> is made to throw to show the <code>catch</code> path. The pool picture follows the generic-pool options capire lists; those defaults don't apply to <code>@cap-js</code> database implementations.</p>
+      <p class="simplified">the statements for <code>tx.create</code> and <code>tx.read</code> are shortened and the rows are samples; in "an error, rollback", <code>tx.read</code> is made to throw to show the <code>catch</code> path. The pool picture follows the generic-pool options capire lists; those defaults don't apply to <code>@cap-js</code> database implementations. The lab is a simulation in your browser: a statement "throws" because you pick it, and duplicate keys or pool timeouts aren't modelled.</p>
     </div>
   </section>
 
@@ -179,7 +179,7 @@ await db.run (tx => {
   "testOnBorrow": true,
   "fifo": false
 }</pre>
-        <blockquote><p>This default pool configuration does not apply to <code>@cap-js</code> database implementations.</p></blockquote>
+        <blockquote><p>This default pool configuration does not apply to <code>@cap-js</code> database implementations. The lab is a simulation in your browser: a statement "throws" because you pick it, and duplicate keys or pool timeouts aren't modelled.</p></blockquote>
         <table>
           <thead><tr><th>Option</th><th>From capire</th></tr></thead>
           <tbody>

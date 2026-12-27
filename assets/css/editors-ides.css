@@ -24,3 +24,8 @@
 /* an end that sends nothing back on the response wire: the result goes back on a shortcut */
 .flow-noback .fl-noback .fl-slotwrap.fl-out, .flow-noback .fl-wire-out { visibility: hidden; }
 .flow .fl-plainbox .fl-table td { white-space: pre; }
+
+/* tap-for-details table names: a long name with its "i" mark wraps instead of pushing the row count out */
+.flow .fl-table-name { flex-wrap: wrap; row-gap: 2px; }
+.flow .fl-table-btn { min-width: 0; max-width: 100%; text-align: left; }
+.flow .fl-table-btn code { overflow-wrap: anywhere; min-width: 0; }

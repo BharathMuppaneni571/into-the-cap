@@ -322,3 +322,6 @@ button.fl-st-head { background: none; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .fl-info[open] { animation: none; } }
 .lab, .fl-info, .fl-hint { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+/* wide layout: the info mark sits on the head's corner so narrow actor names don't wrap */
+.flow.fl-row .fl-head.fl-tap { position: relative; padding-right: 22px; }
+.flow.fl-row .fl-head.fl-tap > .fl-more { position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg); }

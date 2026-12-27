@@ -2,6 +2,8 @@ import { Player } from '../player.js';
 import { codePanel } from '../code.js';
 import { Flow } from '../flow.js';
 import { reducedMotion } from '../motion.js';
+import { mountLab, LabError, parseJson } from '../lab.js';
+import { mountQuiz } from '../quiz.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -41,12 +43,15 @@ function keepLit(host) {
   });
 }
 
-// a second table inside the database card, drawn like the first one
-function addTable(host, actorId, t) {
+// a second table inside the database card, drawn like the first one; with `info` its name opens a detail panel
+function addTable(host, actorId, t, flow) {
   const dbEl = host.querySelector(`.fl-actor[data-actor="${actorId}"]`);
   const el = document.createElement('div');
   el.className = 'fl-table fl-table2';
-  el.innerHTML = `<div class="fl-table-name"><code>${esc(t.name)}</code><span class="fl-table-count"></span></div>
+  const infoId = `${actorId}:table2`;
+  if (t.info && flow) flow.info[infoId] = { title: t.name, sub: 'table', ...t.info };
+  const name = t.info ? `<button type="button" class="fl-tap fl-table-btn" data-info="${infoId}" aria-haspopup="dialog" aria-label="Table ${esc(t.name)}: what it holds"><code>${esc(t.name)}</code><span class="fl-more" aria-hidden="true">i</span></button>` : `<code>${esc(t.name)}</code>`;
+  el.innerHTML = `<div class="fl-table-name">${name}<span class="fl-table-count"></span></div>
     <table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
   dbEl.appendChild(el);
   return {
@@ -67,10 +72,14 @@ function addTable(host, actorId, t) {
 }
 
 /**
- * One stage: scenario buttons, an actor flow, the shared player and a code panel.
+ * One stage: scenario buttons, an actor flow, the shared player, a code panel,
+ * the lab (edit the input and run it) and the quick check.
  * cfg: { flow, code, choices, initial, label, name, hold, oneway,
- *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k) }
- * Each step is a flow state plus { file, code: [needles], cap, tables2? }.
+ *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k),
+ *        simple?: { k: [one plain sentence per step] },
+ *        lab?: { mountLab options, run(values) -> { steps, outcome, scene, summary? }, labCode?(code, result, values) },
+ *        quiz?: [questions], quizHref }
+ * Each step is a flow state plus { file, code: [needles], cap, simple?, tables2? }.
  */
 function mountScene(stage, cfg) {
   const host = stage.querySelector(cfg.flow);
@@ -78,9 +87,9 @@ function mountScene(stage, cfg) {
   let k = cfg.initial, flow, S, player, second = null;
   const code = codePanel(stage.querySelector(cfg.code), cfg.files, { label: cfg.codeLabel || 'Code' });
 
-  function build() {
+  function build(scene, steps) {
     if (flow) { flow.ro.disconnect(); flow.settle(); }
-    const actors = cfg.actors(k);
+    const actors = cfg.actors(scene);
     flow = new Flow(host, { actors, label: cfg.label });
     host.classList.toggle('flow-oneway', !!cfg.oneway);
     host.classList.toggle('flow-noback', actors.some((a) => a.noBack));
@@ -89,8 +98,8 @@ function mountScene(stage, cfg) {
       if (a.plain) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-plainbox');
       if (a.noBack) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-noback');
     });
-    const t2 = cfg.second?.(k);
-    second = t2 ? addTable(host, t2.actor, t2) : null;
+    const t2 = cfg.second?.(scene);
+    second = t2 ? addTable(host, t2.actor, t2, flow) : null;
     wrapTables(host);
     const set = flow.set.bind(flow);
     flow.set = (st) => {
@@ -98,9 +107,16 @@ function mountScene(stage, cfg) {
       if (second) second.render(st.tables2);
       keepLit(host);
     };
-    S = cfg.steps(k);
+    S = steps;
     flow.reserve(S);
   }
+
+  // plain captions, one per step, from cfg.simple unless a step brings its own
+  const withSimple = (scene, steps) => {
+    const list = cfg.simple?.[scene] || [];
+    steps.forEach((st, i) => { if (!st.simple && list[i]) st.simple = list[i]; });
+    return steps;
+  };
 
   async function render(i, { animate, direction, isCurrent }) {
     const st = S[i];
@@ -108,11 +124,11 @@ function mountScene(stage, cfg) {
     code.show(st.file, st.code || []);
     await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
-  const caps = () => S.map((s) => ({ caption: s.cap }));
+  const caps = () => S.map((s) => ({ caption: s.cap, simple: s.simple }));
 
   function setup(play) {
     cfg.setCode?.(code, k);
-    build();
+    build(k, withSimple(k, cfg.steps(k)));
     if (!player) player = new Player(stage, { steps: caps(), render, hold: cfg.hold ?? 2600, name: cfg.name });
     else player.setSteps(caps());
     if (play && !reducedMotion()) player.play();
@@ -126,6 +142,26 @@ function mountScene(stage, cfg) {
     setup(true);
   });
   setup(false);
+
+  // manual controls: edit the input, run it, and the flow plays the result
+  if (cfg.lab) {
+    const { labCode, ...opts } = cfg.lab;
+    mountLab(stage, {
+      ...opts,
+      onRun(r, v) {
+        choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+        k = r.scene;
+        cfg.setCode?.(code, k);
+        labCode?.(code, r, v);
+        build(r.scene, r.steps);
+        player.setSteps(caps());
+        if (!reducedMotion()) player.play();
+      },
+      onReset() { choices.querySelector(`[data-sc="${cfg.initial}"]`)?.click(); },
+    });
+  }
+  if (cfg.quiz) mountQuiz(document.querySelector('article.doc'), cfg.quiz, { href: cfg.quizHref });
+
   if (!reducedMotion() && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((en) => {
       if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
@@ -221,18 +257,38 @@ service.before('CREATE', Ticket, (req) => {
 npm i`,
 };
 
+const TY_HREF = 'https://cap.cloud.sap/docs/tools/cds-typer';
+// a scene key is a scenario, or '<scenario>:<output directory>' from the lab
 function actors(k) {
-  const cli = k === 'cli' || k === 'facet';
-  const facet = k === 'facet';
+  const [base, dir] = k.split(':');
+  const out = dir || '@cds-models';
+  const cli = base === 'cli' || base === 'facet';
+  const facet = base === 'facet';
+  const st = facet
+    ? [{ id: 'a', title: 'facet', code: 'typer', info: { what: '<code>cds add typer</code> adds type generation to your project as a facet.', like: 'Signing up for a delivery service: it sets up the mailbox, but nothing arrives yet.', capire: 'Type generation can be added to your project as facet via <code>cds add typer</code>.', href: `${TY_HREF}#typer-facet` } },
+      { id: 'b', title: 'adds', code: 'four things', info: { what: 'It adds <code>@cap-js/cds-typer</code> as a dev-dependency, creates or modifies <code>jsconfig.json</code>, sets up the <code>#cds-models/</code> subpath import in <code>package.json</code>, and adds <code>@cds-models</code> to <code>.gitignore</code>.', like: 'Four boxes ticked on the sign-up form.', href: `${TY_HREF}#typer-facet` } },
+      { id: 'c', title: 'npm i', code: 'you still run it', lane: 'out', info: { what: 'The dev-dependency is only listed. You install it yourself with <code>npm i</code>.', like: 'The parcel is ordered, but you still have to pick it up.', href: `${TY_HREF}#typer-facet` } }]
+    : [{ id: 'a', title: 'compile', code: 'your model', info: { what: 'cds-typer compiles your CDS model. In VS Code, its output, warnings and errors show in the output window called <code>CDS</code>.', like: 'Reading the whole recipe book before writing the index.', href: `${TY_HREF}#cds-typer-vscode` } },
+      { id: 'b', title: 'emit', code: 'one file per namespace', info: { what: 'For each entity it writes two classes: a singular one for one entity and a plural one for a collection, like <code>Book</code> and <code>Books</code>. One <code>index.ts</code> (and <code>index.js</code>) per namespace.', like: 'Making two labels for each shelf: "a book" and "the books".',
+        capire: 'Each <em>index.ts</em> file will contain type information for one namespace.', href: `${TY_HREF}#emitted-type-files` } },
+      { id: 'c', title: 'import', code: '#cds-models/…', lane: 'out', info: { what: 'Your service code imports the generated classes through the subpath <code>#cds-models/</code>, which the facet maps to the output folder.', like: 'A shortcut on your desktop that opens the right folder.',
+        capire: 'Adding type support via <code>cds add typer</code> includes configuring subpath imports.', href: `${TY_HREF}#subpath-imports` } }];
   return [
-    cli ? { id: 'user', kind: 'app', icon: 'terminal', title: k === 'cli' ? 'Build script' : 'Developer', sub: k === 'cli' ? 'your CI' : 'terminal', outCaption: 'Runs a command', inCaption: 'Ready', grow: 1, min: 200 }
-      : { id: 'user', kind: 'app', icon: 'editor', title: 'VS Code', sub: 'SAP CDS Language Support', outCaption: 'You save', inCaption: 'Your code gets', grow: 1, min: 200 },
-    { id: 'tp', kind: 'service', title: facet ? 'cds add typer' : 'cds-typer', sub: facet ? '@sap/cds-dk' : '@cap-js/cds-typer', grow: 1.7, min: 250, stations: facet
-      ? [{ id: 'a', title: 'facet', code: 'typer' }, { id: 'b', title: 'adds', code: 'four things' }, { id: 'c', title: 'npm i', code: 'you still run it', lane: 'out' }]
-      : [{ id: 'a', title: 'compile', code: 'your model' }, { id: 'b', title: 'emit', code: 'one file per namespace' }, { id: 'c', title: 'import', code: '#cds-models/…', lane: 'out' }] },
-    { id: 'out', kind: 'db', icon: 'folder', plain: true, title: facet ? 'Project folder' : '@cds-models', sub: facet ? 'bookshop/' : 'emitted type files', inCaption: 'Written', outCaption: facet ? 'Ready' : 'Imported', grow: 2, min: 280,
-      table: facet ? { name: 'bookshop/', key: 'file', columns: ['file', 'change'], rows: [{ file: 'package.json', change: '' }, { file: '.gitignore', change: '' }] }
-        : { name: '@cds-models/', key: 'file', columns: ['file', 'exports'], rows: [] } },
+    cli ? { id: 'user', kind: 'app', icon: 'terminal', title: base === 'cli' ? 'Build script' : 'Developer', sub: base === 'cli' ? 'your CI' : 'terminal', outCaption: 'Runs a command', inCaption: 'Ready', grow: 1, min: 200,
+      info: base === 'cli' ? { what: 'A build step in your pipeline that runs <code>cds-typer</code> from the command line, because the generated types are not in version control.', like: 'A factory robot that prints the labels before the boxes are checked.', href: `${TY_HREF}#integrate-into-your-ci` }
+        : { what: 'You, at a terminal in your project\'s root.', like: 'Setting up a new tool once, before you use it every day.', href: `${TY_HREF}#typer-facet` } }
+      : { id: 'user', kind: 'app', icon: 'editor', title: 'VS Code', sub: 'SAP CDS Language Support', outCaption: 'You save', inCaption: 'Your code gets', grow: 1, min: 200,
+        info: { what: 'VS Code with the SAP CDS Language Support extension. With <em>CDS &gt; Type Generator &gt; Enabled</em> set, saving a <code>.cds</code> file of your model runs cds-typer.', like: 'A notebook that updates its own index every time you save a page.',
+          capire: 'Saving any <em>.cds</em> file of your model from VS Code triggers the type generation process.', href: `${TY_HREF}#cds-typer-vscode` } },
+    { id: 'tp', kind: 'service', title: facet ? 'cds add typer' : 'cds-typer', sub: facet ? '@sap/cds-dk' : '@cap-js/cds-typer', grow: 1.7, min: 250, stations: st,
+      info: facet ? { what: 'The <code>typer</code> facet of <code>cds add</code>. It prepares the project so cds-typer can run and your code can import its output.', like: 'An installer that sets things up once.', href: `${TY_HREF}#typer-facet` }
+        : { what: 'cds-typer turns your CDS model into JavaScript classes with TypeScript types, so your editor knows what fields an entity has.', like: 'A label maker that reads your shelf plan and prints a label for every shelf.', href: TY_HREF } },
+    { id: 'out', kind: 'db', icon: 'folder', plain: true, title: facet ? 'Project folder' : out, sub: facet ? 'bookshop/' : 'emitted type files', inCaption: 'Written', outCaption: facet ? 'Ready' : 'Imported', grow: 2, min: 280,
+      info: facet ? { what: 'Your project folder, where the facet changes files.', like: 'Your desk after setting up the new tool.' }
+        : { what: 'The output folder, <code>@cds-models</code> in the project root by default. Its folders mimic the namespaces of your model. The files are meant to be ephemeral: you can delete and recreate them any time.', like: 'A box of printed labels you can always reprint.',
+          capire: 'The generated types <em>are meant to be ephemeral</em>.', href: `${TY_HREF}#emitted-type-files` },
+      table: facet ? { name: 'bookshop/', key: 'file', columns: ['file', 'change'], rows: [{ file: 'package.json', change: '' }, { file: '.gitignore', change: '' }], info: { what: 'The project files the facet touches, with what changes in each.', like: 'A checklist of what was set up.' } }
+        : { name: `${out}/`, key: 'file', columns: ['file', 'exports'], rows: [], info: { what: 'The generated files: one <code>index.ts</code> with the types and one <code>index.js</code> for runtime, per namespace, with the classes each exports.', like: 'The labels, sorted into one envelope per shelf.' } } },
   ];
 }
 
@@ -308,6 +364,147 @@ function steps(k) {
   return S;
 }
 
+/* ----- simple words: one plain sentence per step ----- */
+const SIMPLE = {
+  save: [
+    'You save a model file in VS Code, and that starts the type maker.',
+    'The type maker reads your whole model: books, authors and the rest.',
+    'For each kind of thing it makes two names: one for a single book and one for many books.',
+    'The files land in the @cds-models folder, in sub-folders named after your model\'s namespace.',
+    'Your code can load them with a short path that starts with #cds-models.',
+    'Now your handler knows what a book looks like.',
+    'The editor can help you: it knows a book has a title and an author. Without the types it would know nothing.',
+  ],
+  plural: [
+    'This model calls its things Mice and Sheep, where guessing the single form would go wrong, so it says the names itself.',
+    'The type maker reads the model, with the names you gave.',
+    'It makes Mouse and Mice, and Sheep and FlockOfSheep.',
+    'The files land in @cds-models/farm.',
+    'Your code loads them from #cds-models/farm.',
+    'You get exactly the names you chose.',
+    'The type files can be thrown away and made again at any time.',
+  ],
+  enum: [
+    'This model has fixed lists of allowed values, like a priority of Low, Medium or High.',
+    'The type maker reads the model, lists included.',
+    'The lists are kept when your app runs too, so you can pick a value by name.',
+    'The files land in @cds-models/incidents.',
+    'Your code loads them from #cds-models/incidents.',
+    'While you type, the editor offers the allowed values.',
+    'Ticket.status.UNASSIGNED stands for the letter U, so you never mistype it.',
+  ],
+  cli: [
+    'In your build pipeline, a script runs the type maker from the command line, because the type files aren\'t saved in version control.',
+    'The type maker reads your whole model.',
+    'For each kind of thing it makes a single and a plural name.',
+    'The files land in @cds-models.',
+    'Now the files exist for the rest of the build.',
+    'Your code\'s imports of #cds-models work when the tests run.',
+    'If the typescript package is there, cds build also runs a TypeScript build step.',
+  ],
+  facet: [
+    'You run cds add typer to set up type making in your project.',
+    'It notices this is a JavaScript project, so it will create a jsconfig.json.',
+    'It does four things for you.',
+    'It updates package.json and .gitignore, and creates jsconfig.json.',
+    'The type maker is only written down as needed, not installed yet.',
+    'You install it yourself with npm i.',
+    'From now on, saving a model file in VS Code makes the types.',
+  ],
+};
+
+/* ----- the lab: edit a small model and the options ----- */
+// pairs capire shows; other names need @singular or @plural
+const KNOWN = { Books: 'Book', Authors: 'Author', Tickets: 'Ticket' };
+function parseModel(text) {
+  let ns = null, pend = {}; const ents = [];
+  String(text).split('\n').forEach((raw, i) => {
+    const line = raw.replace(/\/\/.*$/, '').trim();
+    if (!line) return;
+    let m;
+    if ((m = line.match(/^namespace\s+([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)*)\s*;$/))) {
+      if (ns || ents.length) throw new LabError('Put one namespace line first.');
+      ns = m[1]; return;
+    }
+    if ((m = line.match(/^@(singular|plural)\s*:\s*'([A-Za-z_]\w*)'$/))) { pend[m[1]] = m[2]; return; }
+    if ((m = line.match(/^entity\s+([A-Za-z_]\w*)\s*(?::\s*\w+\s*)?\{[^{}]*\}\s*;?$/))) { ents.push({ name: m[1], ...pend }); pend = {}; return; }
+    throw new LabError(`Line ${i + 1} isn't modelled here. This lab reads: namespace x.y;  @singular: 'Name'  @plural: 'Name'  entity Name {}`);
+  });
+  if (Object.keys(pend).length) throw new LabError('An @singular or @plural line must come right before an entity.');
+  if (!ns) throw new LabError('Start with a namespace line, like namespace sap.capire.bookshop; capire shows the output folders by namespace.');
+  if (!ents.length) throw new LabError('Add at least one entity, like entity Books {}.');
+  return { ns, ents };
+}
+function names(e) {
+  if (e.singular && e.plural) throw new LabError(`${e.name} has both @singular and @plural. capire shows one of the two per entity; use one.`);
+  if (e.singular) return [e.singular, e.name];
+  if (e.plural) return [e.name, e.plural];
+  if (KNOWN[e.name]) return [KNOWN[e.name], e.name];
+  throw new LabError(`capire doesn't spell out the singular/plural heuristic, only that it assumes English plural nouns and can fail. Give ${e.name} an @singular or @plural, or use a name capire shows: Books, Authors, Tickets.`);
+}
+
+function simulateTy(v) {
+  const { ns, ents } = parseModel(v.model);
+  const dir = String(v.outDir).trim();
+  if (!/^[@\w][\w@./-]*$/.test(dir) || dir.includes('..')) throw new LabError('Give the output directory as a simple folder name, like @cds-models.');
+  const cls = ents.flatMap(names);
+  const dup = cls.find((c, i) => cls.indexOf(c) !== i);
+  if (dup) throw new LabError(`Two exports would both be called ${dup}. Rename one entity or change its annotation.`);
+  const path = ns.replace(/\./g, '/');
+  const cli = v.trigger === 'cli';
+  const scene = `${cli ? 'cli' : 'save'}:${dir}`;
+  const S = [];
+  const empty = { out: { rows: [], empty: 'No types generated yet' } };
+  const cmdLine = `npx @cap-js/cds-typer "*" --outputDirectory ${dir}`;
+  S.push({ at: 'user', token: cli ? { title: 'cds-typer', meta: 'build step', pill: 'cds-typer', lines: [`$ ${cmdLine}`] } : { title: 'save', meta: 'db/schema.cds', pill: 'save', lines: ['saved a .cds file of', `namespace ${ns}`] }, tables: empty, file: cli ? 'use' : 'model', code: [],
+    cap: cli ? 'A build step runs cds-typer on the command line. Quote the asterisk so your shell does not expand it.' : 'You save a <code>.cds</code> file of your model in VS Code.',
+    simple: cli ? 'A build script runs the type maker.' : 'You save a model file in VS Code.' });
+  if (!cli && !v.enabled) {
+    S.push({ at: 'a', token: { title: 'not run', meta: 'setting off', pill: 'off', lines: ['CDS > Type Generator >', 'Enabled is off'] }, notes: { a: 'Not triggered' }, dim: ['a', 'b', 'c'], tables: empty, file: 'model', code: [],
+      cap: 'The extension triggers type generation on save only when cds-typer is enabled in your VS Code settings: <em>CDS &gt; Type Generator &gt; Enabled</em>.', simple: 'The type maker is switched off in the settings, so saving does nothing.' });
+    S.push({ at: 'user:back', route: 'direct', token: { title: 'no types', meta: 'nothing new', pill: 'none', lines: [`${dir}/ unchanged`] }, dim: ['a', 'b', 'c'], tables: empty, file: 'model', code: [],
+      cap: 'No types are generated. Switch the setting on, then save again.', simple: 'No types are made.' });
+    return { steps: S, outcome: 'Nothing generated: Type Generator off', scene };
+  }
+  const anns = ents.filter((e) => e.singular || e.plural);
+  S.push({ at: 'a', token: { title: 'model', meta: 'compiled', pill: 'compile', lines: ents.map((e) => `${e.name}${e.singular ? `  @singular ${e.singular}` : ''}${e.plural ? `  @plural ${e.plural}` : ''}`) }, tables: empty, file: 'model', code: [],
+    cap: `cds-typer compiles the model: namespace <code>${ns}</code>, ${ents.length} entit${ents.length === 1 ? 'y' : 'ies'}.`, simple: `The type maker reads the model: ${ents.map((e) => e.name).join(', ')}.` });
+  S.push({ at: 'b', token: { title: 'classes', meta: 'singular and plural', pill: 'emit', lines: cls.map((c) => `export class ${c}`) }, tables: empty, file: 'gen', code: [],
+    cap: `For each entity there are two exports, a singular and a plural form.${anns.length ? ` <code>@singular</code> / <code>@plural</code> set the names for ${anns.map((e) => `<code>${e.name}</code>`).join(', ')}.` : ''}`,
+    simple: `It makes two names for each: ${ents.map((e) => names(e).join(' and ')).join('; ')}.` });
+  const rows = [{ file: `${path}/index.ts`, exports: cls.join(', ') }, { file: `${path}/index.js`, exports: 'the same, at runtime' }];
+  S.push({ at: 'out', token: { title: 'files', meta: `${dir}/${path}`, pill: 'files', lines: [`${path}/index.js`, `${path}/index.ts`] }, tables: { out: { rows, fresh: rows.map((r) => r.file) } }, file: 'gen', code: [],
+    cap: `The files land in <code>${dir}</code>, in folders that mimic the namespace <code>${ns}</code>.${dir !== '@cds-models' ? ' That is not the default <code>@cds-models</code>.' : ''}`, simple: `The files land in ${dir}/${path}.` });
+  const imp = `require('#cds-models/${path}')`;
+  if (!v.facet || dir !== '@cds-models') {
+    S.push({ at: 'out:back', token: { title: 'subpath import', meta: '#cds-models/', pill: 'not mapped', lines: [imp, v.facet ? `maps to @cds-models, not ${dir}` : 'no mapping configured'] }, tables: { out: { rows } }, file: 'use', code: [],
+      cap: v.facet ? `The facet mapped <code>#cds-models/</code> to the default path <code>&lt;project root&gt;/@cds-models/</code>. If you are generating your types to another path and want to use subpath imports, you have to adjust this setting in your <code>package.json</code> and <code>jsconfig.json</code>.`
+        : 'Without <code>cds add typer</code>, the <code>#cds-models/</code> subpath import isn\'t configured, so this import has nothing to point to. You could import the files by their absolute paths instead.',
+      simple: v.facet ? `The #cds-models shortcut still points to @cds-models, not ${dir}. You have to change it in two settings files.` : 'The #cds-models shortcut was never set up, so the import can\'t find the files.' });
+    S.push({ at: 'user:back', route: 'direct', token: { title: 'types emitted', meta: 'import needs work', pill: 'fix import', lines: v.facet ? ['adjust package.json', 'and jsconfig.json'] : ['run cds add typer,', 'or import by path'] }, tables: { out: { rows } }, file: 'use', code: [],
+      cap: 'The types exist, but your code can\'t use the short import yet.', simple: 'The types are made, but your code can\'t reach them by the short path yet.' });
+    return { steps: S, outcome: v.facet ? `Emitted: map #cds-models/ to ${dir}` : 'Emitted: #cds-models/ not set up', scene };
+  }
+  S.push({ at: 'out:back', token: { title: 'subpath import', meta: '#cds-models/', pill: '#cds-models', lines: [imp] }, tables: { out: { rows, hi: [`${path}/index.ts`] } }, file: 'use', code: [],
+    cap: 'Your code imports the generated files through the subpath <code>#cds-models/</code>, which the facet configured. These imports behave like <code>cds.entities(…)</code> at runtime.', simple: 'Your code loads them by the short path #cds-models.' });
+  S.push({ at: 'c', token: { title: 'classes', meta: path, pill: 'import', lines: [`const { ${cls.slice(0, 2).join(', ')} } =`, `  ${imp}`] }, tables: { out: { rows } }, file: 'use', code: [],
+    cap: 'The CRUD handlers <code>before</code>, <code>on</code> and <code>after</code> accept the generated types.', simple: 'Your handlers can use the new classes.' });
+  S.push({ at: 'user:back', token: { title: 'IntelliSense', meta: 'design time', pill: 'types', lines: cls.slice(0, 4) }, tables: { out: { rows } }, file: 'use', code: [],
+    cap: 'Your editor now knows these types. All properties are optional by default, as entities can be partial in handlers.', simple: 'The editor now knows what each of them looks like.' });
+  return { steps: S, outcome: `Done: ${cls.length} classes in ${dir}/${path}`, scene };
+}
+
+const TY_MODEL = 'namespace sap.capire.bookshop;\n\nentity Books {}\nentity Authors {}';
+const TY_DEFAULTS = { trigger: 'save', enabled: true, facet: true, outDir: '@cds-models', model: TY_MODEL };
+const TY_PRESETS = [
+  { label: 'Save the bookshop', values: {}, expect: 'Done: 4 classes in @cds-models/sap/capire/bookshop', note: 'Book and Books, Author and Authors.' },
+  { label: 'Mice and Sheep', values: { model: "namespace farm;\n\n@singular: 'Mouse'\nentity Mice {}\n\n@plural: 'FlockOfSheep'\nentity Sheep {}" }, expect: 'Done: 4 classes in @cds-models/farm', note: 'The annotations set the names the heuristic would get wrong.' },
+  { label: 'Type Generator off', values: { enabled: false }, expect: 'Nothing generated: Type Generator off', note: 'Saving triggers generation only when the setting is enabled.' },
+  { label: 'From the CLI, in CI', values: { trigger: 'cli' }, expect: 'Done: 4 classes in @cds-models/sap/capire/bookshop', note: 'The same output, without VS Code.' },
+  { label: 'Other output folder', values: { outDir: 'gen/types' }, expect: 'Emitted: map #cds-models/ to gen/types', note: 'The facet maps <code>#cds-models/</code> to <code>@cds-models</code>; you adjust it for another path.' },
+  { label: 'No facet', values: { facet: false }, expect: 'Emitted: #cds-models/ not set up', note: 'The subpath import comes with <code>cds add typer</code>.' },
+];
+
 export function mountTyper(stage) {
   mountScene(stage, {
     flow: '#ty-flow', code: '#ty-code', choices: '#ty-choices', initial: 'save',
@@ -318,7 +515,8 @@ export function mountTyper(stage) {
       { id: 'gen', label: 'index.ts', lang: 'js', code: GEN.save },
       { id: 'use', label: 'srv/cat-service.js', lang: 'js', code: USE.save },
     ],
-    setCode(code, k) {
+    setCode(code, kk) {
+      const k = kk.split(':')[0];
       code.setCode('model', MODEL[k]);
       code.setCode('gen', GEN[k]);
       code.setCode('use', USE[k]);
@@ -326,6 +524,43 @@ export function mountTyper(stage) {
       if (tabs[1]) tabs[1].textContent = k === 'facet' ? '@cds-models/' : k === 'save' || k === 'cli' ? 'index.ts' : 'generated classes';
       if (tabs[2]) tabs[2].textContent = k === 'cli' || k === 'facet' ? 'terminal' : 'your code';
     },
-    actors, steps,
+    actors, steps, simple: SIMPLE,
+    lab: {
+      summary: 'Edit a small model, the trigger and the output folder',
+      intro: 'Write a small model (a namespace, entities, optional <code>@singular</code> / <code>@plural</code>), pick how cds-typer runs and where it writes, then run it.',
+      fields: [
+        { id: 'model', label: 'Model (db/schema.cds)', type: 'textarea', rows: 6, wide: true, hint: "namespace x.y;  @singular: 'Name'  @plural: 'Name'  entity Name {}" },
+        { id: 'trigger', label: 'Runs by', type: 'select', options: [['save', 'saving in VS Code'], ['cli', 'npx @cap-js/cds-typer (CLI)']] },
+        { id: 'outDir', label: 'Output directory', type: 'text', hint: 'Default: @cds-models' },
+        { id: 'enabled', label: '<code>CDS &gt; Type Generator &gt; Enabled</code>', type: 'toggle' },
+        { id: 'facet', label: 'Ran <code>cds add typer</code> (subpath import)', type: 'toggle' },
+      ],
+      defaults: TY_DEFAULTS,
+      presets: TY_PRESETS,
+      run: simulateTy,
+      labCode(code, r, v) {
+        code.setCode('model', String(v.model));
+        let ents = [];
+        try { ents = parseModel(v.model).ents; } catch { /* the run already reported it */ }
+        const ns = (String(v.model).match(/namespace\s+([\w.]+)/) || [])[1] || '';
+        const dir = String(v.outDir).trim();
+        code.setCode('gen', `// ${dir}/${ns.replace(/\./g, '/')}/index.ts\n${ents.flatMap(names).map((c) => `export class ${c} { … }`).join('\n')}`);
+        code.setCode('use', v.trigger === 'cli' ? `npx @cap-js/cds-typer "*" --outputDirectory ${dir}` : `const { ${ents.length ? names(ents[0]).join(', ') : '…'} } = require('#cds-models/${ns.replace(/\./g, '/')}')`);
+        const tabs = document.querySelectorAll('#ty-code [role="tab"]');
+        if (tabs[1]) tabs[1].textContent = 'index.ts';
+        if (tabs[2]) tabs[2].textContent = v.trigger === 'cli' ? 'terminal' : 'your code';
+      },
+    },
+    quiz: [
+      { q: 'For <code>entity Books</code>, which classes does cds-typer emit?', options: ['Books only', 'Book and Books'], answer: 1,
+        why: 'capire: for each entity there are two exports, a singular and a plural form.' },
+      { q: 'Your entity is called <code>Mice</code>. How do you get the class name <code>Mouse</code>?', options: ['Rename the entity', "Annotate it with @singular: 'Mouse'"], answer: 1,
+        why: 'The heuristic can fail; you specify custom identifiers with <code>@singular</code> or <code>@plural</code>.' },
+      { q: 'Should <code>@cds-models</code> go into version control?', options: ['Yes, commit it', 'No, the types are ephemeral'], answer: 1,
+        why: 'capire: the generated types are meant to be ephemeral; the facet adds <code>@cds-models</code> to <code>.gitignore</code>, so CI has to run cds-typer.' },
+      { q: 'You generate the types into <code>gen/types</code>. Does <code>#cds-models/…</code> still work unchanged?', options: ['Yes', 'No, adjust package.json and jsconfig.json'], answer: 1,
+        why: 'The facet maps <code>#cds-models/</code> to the default path; for another path you adjust the setting in package.json and jsconfig.json/tsconfig.json.' },
+    ],
+    quizHref: TY_HREF,
   });
 }

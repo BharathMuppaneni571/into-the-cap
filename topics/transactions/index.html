@@ -83,7 +83,7 @@
           <div id="tx-code"></div>
         </div>
       </div>
-      <p class="simplified"><code>data</code> is <code>{ stock: 5 }</code>, and tenant <code>t1</code> with user <code>alice</code> stands in for whatever <code>cds.context</code> holds. The SQL is illustrative: the database service builds the real statements, and how a database locks rows for <code>forUpdate()</code> isn't shown. The function returns from the database step without drawing each way back to your code.</p>
+      <p class="simplified">tenant <code>t1</code> with user <code>alice</code> stands in for whatever <code>cds.context</code> holds, and the <code>ctx</code> button uses tenant <code>t0</code> and user <code>u2</code>. The SQL is illustrative: the database service builds the real statements, and how a database locks rows for <code>forUpdate()</code> isn't shown. The function returns from the database step without drawing each way back to your code. The lab is a simulation in your browser that follows capire; it refuses cases capire doesn't describe.</p>
     </div>
   </section>
 

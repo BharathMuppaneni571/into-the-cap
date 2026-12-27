@@ -83,7 +83,7 @@
           <div id="cn-code"></div>
         </div>
       </div>
-      <p class="simplified">capire's xtravels excerpt on one Travels table with two sample rows; the Bookings branch isn't exercised. The SQL is illustrative: capire shows the validation query with "..." and doesn't print the exact statement or its where clause. The error responses follow the shape of capire's @assert.target example; the status code and the default @mandatory text aren't given by capire for these cases, so the message is shown as "…" where capire doesn't give it.</p>
+      <p class="simplified">capire's xtravels excerpt on one Travels table with two sample rows; the Bookings branch isn't exercised. The SQL is illustrative: capire shows the validation query with "..." and doesn't print the exact statement or its where clause. The error responses follow the shape of capire's @assert.target example; the status code and the default @mandatory text aren't given by capire for these cases, so the message is shown as "…" where capire doesn't give it. The lab is a simulation in your browser: agencies 070001 to 070003 exist, BookingFee isn't drawn in the table, and the case expressions follow SQL's null rules, so a missing value makes a comparison null rather than true; a missing agency without @mandatory therefore fails <code>not exists Agency</code>. Whitespace-only input and explicit nulls aren't modelled.</p>
     </div>
   </section>
 

@@ -10,3 +10,6 @@
 #at-flow .fl-table td s { display: block; }
 #at-flow .fl-table th, #at-flow .fl-table td { padding-left: 6px; padding-right: 6px; }
 
+/* tap-for-details: in the row layout, the "i" badge sits on the head's corner so narrow columns keep room for the name */
+.flow.fl-row .fl-head.fl-tap { padding-right: 22px; }
+.flow.fl-row .fl-head.fl-tap > .fl-more { position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg); }

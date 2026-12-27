@@ -2,6 +2,8 @@ import { Player } from '../player.js';
 import { codePanel } from '../code.js';
 import { Flow } from '../flow.js';
 import { reducedMotion } from '../motion.js';
+import { mountLab, LabError, parseJson } from '../lab.js';
+import { mountQuiz } from '../quiz.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -41,12 +43,15 @@ function keepLit(host) {
   });
 }
 
-// a second table inside the database card, drawn like the first one
-function addTable(host, actorId, t) {
+// a second table inside the database card, drawn like the first one; with `info` its name opens a detail panel
+function addTable(host, actorId, t, flow) {
   const dbEl = host.querySelector(`.fl-actor[data-actor="${actorId}"]`);
   const el = document.createElement('div');
   el.className = 'fl-table fl-table2';
-  el.innerHTML = `<div class="fl-table-name"><code>${esc(t.name)}</code><span class="fl-table-count"></span></div>
+  const infoId = `${actorId}:table2`;
+  if (t.info && flow) flow.info[infoId] = { title: t.name, sub: 'table', ...t.info };
+  const name = t.info ? `<button type="button" class="fl-tap fl-table-btn" data-info="${infoId}" aria-haspopup="dialog" aria-label="Table ${esc(t.name)}: what it holds"><code>${esc(t.name)}</code><span class="fl-more" aria-hidden="true">i</span></button>` : `<code>${esc(t.name)}</code>`;
+  el.innerHTML = `<div class="fl-table-name">${name}<span class="fl-table-count"></span></div>
     <table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
   dbEl.appendChild(el);
   return {
@@ -67,10 +72,14 @@ function addTable(host, actorId, t) {
 }
 
 /**
- * One stage: scenario buttons, an actor flow, the shared player and a code panel.
+ * One stage: scenario buttons, an actor flow, the shared player, a code panel,
+ * the lab (edit the input and run it) and the quick check.
  * cfg: { flow, code, choices, initial, label, name, hold, oneway,
- *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k) }
- * Each step is a flow state plus { file, code: [needles], cap, tables2? }.
+ *        files: [{ id, label, lang, code }], actors(k), steps(k), second?(k) -> table def, setCode?(code, k),
+ *        simple?: { k: [one plain sentence per step] },
+ *        lab?: { mountLab options, run(values) -> { steps, outcome, scene, summary? }, labCode?(code, result, values) },
+ *        quiz?: [questions], quizHref }
+ * Each step is a flow state plus { file, code: [needles], cap, simple?, tables2? }.
  */
 function mountScene(stage, cfg) {
   const host = stage.querySelector(cfg.flow);
@@ -78,9 +87,9 @@ function mountScene(stage, cfg) {
   let k = cfg.initial, flow, S, player, second = null;
   const code = codePanel(stage.querySelector(cfg.code), cfg.files, { label: cfg.codeLabel || 'Code' });
 
-  function build() {
+  function build(scene, steps) {
     if (flow) { flow.ro.disconnect(); flow.settle(); }
-    const actors = cfg.actors(k);
+    const actors = cfg.actors(scene);
     flow = new Flow(host, { actors, label: cfg.label });
     host.classList.toggle('flow-oneway', !!cfg.oneway);
     host.classList.toggle('flow-noback', actors.some((a) => a.noBack));
@@ -89,8 +98,8 @@ function mountScene(stage, cfg) {
       if (a.plain) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-plainbox');
       if (a.noBack) host.querySelector(`.fl-actor[data-actor="${a.id}"]`).classList.add('fl-noback');
     });
-    const t2 = cfg.second?.(k);
-    second = t2 ? addTable(host, t2.actor, t2) : null;
+    const t2 = cfg.second?.(scene);
+    second = t2 ? addTable(host, t2.actor, t2, flow) : null;
     wrapTables(host);
     const set = flow.set.bind(flow);
     flow.set = (st) => {
@@ -98,9 +107,16 @@ function mountScene(stage, cfg) {
       if (second) second.render(st.tables2);
       keepLit(host);
     };
-    S = cfg.steps(k);
+    S = steps;
     flow.reserve(S);
   }
+
+  // plain captions, one per step, from cfg.simple unless a step brings its own
+  const withSimple = (scene, steps) => {
+    const list = cfg.simple?.[scene] || [];
+    steps.forEach((st, i) => { if (!st.simple && list[i]) st.simple = list[i]; });
+    return steps;
+  };
 
   async function render(i, { animate, direction, isCurrent }) {
     const st = S[i];
@@ -108,11 +124,11 @@ function mountScene(stage, cfg) {
     code.show(st.file, st.code || []);
     await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
-  const caps = () => S.map((s) => ({ caption: s.cap }));
+  const caps = () => S.map((s) => ({ caption: s.cap, simple: s.simple }));
 
   function setup(play) {
     cfg.setCode?.(code, k);
-    build();
+    build(k, withSimple(k, cfg.steps(k)));
     if (!player) player = new Player(stage, { steps: caps(), render, hold: cfg.hold ?? 2600, name: cfg.name });
     else player.setSteps(caps());
     if (play && !reducedMotion()) player.play();
@@ -126,6 +142,26 @@ function mountScene(stage, cfg) {
     setup(true);
   });
   setup(false);
+
+  // manual controls: edit the input, run it, and the flow plays the result
+  if (cfg.lab) {
+    const { labCode, ...opts } = cfg.lab;
+    mountLab(stage, {
+      ...opts,
+      onRun(r, v) {
+        choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+        k = r.scene;
+        cfg.setCode?.(code, k);
+        labCode?.(code, r, v);
+        build(r.scene, r.steps);
+        player.setSteps(caps());
+        if (!reducedMotion()) player.play();
+      },
+      onReset() { choices.querySelector(`[data-sc="${cfg.initial}"]`)?.click(); },
+    });
+  }
+  if (cfg.quiz) mountQuiz(document.querySelector('article.doc'), cfg.quiz, { href: cfg.quizHref });
+
   if (!reducedMotion() && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((en) => {
       if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
@@ -194,23 +230,32 @@ const DEFS = [
   { name: 'CatalogService.Books', kind: 'entity', file: 'srv/cat-service.cds' },
 ];
 
+const ED_HREF = 'https://cap.cloud.sap/docs/tools/cds-editors';
 const FEATURE = {
-  complete: { title: 'completion', code: 'identifiers' },
-  hover: { title: 'hover', code: 'doc comments' },
-  refs: { title: 'where-used', code: 'references' },
-  quickfix: { title: 'quick fix', code: 'using statement' },
-  format: { title: 'format', code: 'on ; or }' },
+  complete: { title: 'completion', code: 'identifiers', info: { what: 'Code completion: while you type, the language server proposes keywords, annotations, identifiers (also ones from <code>using</code> references), <code>using</code> paths and i18n translation IDs.', like: 'A phone keyboard suggesting the next word.', href: `${ED_HREF}#cds-editor` } },
+  hover: { title: 'hover', code: 'doc comments', info: { what: 'Hover information: point at a name and a card shows its doc comment, <code>@title</code> and <code>@description</code> annotations, and translations. For keywords it shows extracts of capire.', like: 'A label that pops up when you hold your finger over a museum exhibit.', href: `${ED_HREF}#cds-editor` } },
+  refs: { title: 'where-used', code: 'references', info: { what: 'Where-used navigation: go to a definition, find all references to it, and highlight its occurrences.', like: 'A book index: every page where a word appears.', href: `${ED_HREF}#cds-editor` } },
+  quickfix: { title: 'quick fix', code: 'using statement', info: { what: 'Quick fixes: create a <code>using</code> statement for unknown artifacts, maintain missing translations, convert <code>@cds.doc</code> and <code>@description</code> to doc comments.', like: 'A spell checker that offers the right word with one click.',
+    capire: 'Enable to get quickfix proposals for artifact names, like entities, that aren\'t imported via a <code>using</code> statement.', href: `${ED_HREF}#settings` } },
+  format: { title: 'format', code: 'on ; or }', info: { what: 'Code formatting for the whole document, a selected range, or on the fly when you complete a statement with <code>;</code> or <code>}</code>. Options come from command line options, then <code>.cdsprettier.json</code>, then the defaults.', like: 'A tidy friend who straightens the books on the shelf each time you put one back.', href: `${ED_HREF}#cds-formatter` } },
 };
 
 function actors(k) {
   return [
-    { id: 'user', kind: 'app', icon: 'editor', title: 'VS Code', sub: 'srv/cat-service.cds', outCaption: 'You type', inCaption: 'Editor shows', grow: 1.15, min: 210 },
-    { id: 'ls', kind: 'service', title: 'CDS language server', sub: 'SAP CDS Language Support', grow: 1.6, min: 250, stations: [
-      { id: 'check', title: 'validate', code: '.cds sources' },
-      { id: 'feat', ...FEATURE[k], lane: 'out' },
-    ] },
+    { id: 'user', kind: 'app', icon: 'editor', title: 'VS Code', sub: 'srv/cat-service.cds', outCaption: 'You type', inCaption: 'Editor shows', grow: 1.15, min: 210,
+      info: { what: 'Your editor, with the SAP CDS Language Support extension installed. You type, point and click; the extension asks the language server for help.', like: 'The notebook you write in, with a helpful tutor looking over your shoulder.', href: `${ED_HREF}#vscode` } },
+    { id: 'ls', kind: 'service', title: 'CDS language server', sub: 'SAP CDS Language Support', grow: 1.6, min: 250,
+      info: { what: 'A helper program that understands CDS. It checks your <code>.cds</code> files and answers the editor\'s questions: what fits here, what is this, where is it used.', like: 'The tutor who knows the whole textbook by heart.',
+        capire: 'Using the CDS language server implementation, editors can provide additional source code validation and Intellisense for .cds files.', href: `${ED_HREF}#cds-editor` },
+      stations: [
+        { id: 'check', title: 'validate', code: '.cds sources', info: { what: 'Validation: the language server compiles the sources and marks problems, like a name it can\'t find. By default only changes in the active editor are validated immediately.', like: 'The tutor reading what you just wrote and underlining mistakes.',
+          capire: 'Keeps track of the active editor in focus. Only changes there are immediately validated.', href: `${ED_HREF}#settings` } },
+        { id: 'feat', ...FEATURE[k], lane: 'out' },
+      ] },
     { id: 'ws', kind: 'db', icon: 'folder', plain: true, title: 'Workspace', sub: 'your CDS model', inCaption: 'Looks up', outCaption: 'Found', grow: 2, min: 280,
-      table: { name: 'definitions', key: 'name', columns: ['name', 'kind', 'file'], rows: DEFS } },
+      info: { what: 'Your project folder with all its CDS files. The language server looks definitions up here.', like: 'The library the tutor runs to when looking something up.', href: `${ED_HREF}#cds-editor` },
+      table: { name: 'definitions', key: 'name', columns: ['name', 'kind', 'file'], rows: DEFS,
+        info: { what: 'The definitions found in the workspace: the entities of <code>db/schema.cds</code> and the service in <code>srv/cat-service.cds</code>, with their full names.', like: 'The library\'s card catalogue.', code: SCHEMA } } },
   ];
 }
 
@@ -283,6 +328,187 @@ function steps(k) {
   return S;
 }
 
+/* ----- simple words: one plain sentence per step ----- */
+const SIMPLE = {
+  complete: [
+    'You are typing and reach <code>my.</code>, the short name your file gave to the bookshop model.',
+    'The helper checks your file and follows the <code>using</code> line to the model file.',
+    'It finds the things defined in the bookshop model.',
+    'It offers what fits here: Authors and Books.',
+    'The editor shows a small list to pick from.',
+  ],
+  hover: [
+    'You hold the mouse over <code>my.Books</code>.',
+    'The helper works out which Books you mean.',
+    'It reads the definition, with the comment written above it.',
+    'It turns the comment and the title into a small card.',
+    'The editor shows the card: "Books for sale in the bookshop".',
+  ],
+  refs: [
+    'In the model file, you ask where Books is used.',
+    'The helper re-checks the files that might have changed.',
+    'It finds two places that use Books.',
+    'It collects where they are: file and line.',
+    'The editor lists both places, and you can jump to each.',
+  ],
+  quickfix: [
+    'You write <code>projection on Books</code>, but your file never said where Books comes from.',
+    'The helper underlines Books as unknown.',
+    'It searches the whole project for something called Books. That can be slow, so it\'s switched off by default.',
+    'It finds it and offers a fix: add a <code>using</code> line.',
+    'You click the light bulb and the line is added at the top of the file.',
+  ],
+  format: [
+    'You finish a line with a semicolon. That is a sign the statement is complete.',
+    'The helper reads the finished statement.',
+    'It looks up how you like your code laid out, from your settings.',
+    'It works out which spaces to add or remove.',
+    'The line is tidied up right away.',
+  ],
+};
+
+/* ----- the lab: pick a feature, what you type, and the settings ----- */
+const DOCS = { Books: '/** Books for sale in the bookshop */', Authors: '' };
+const REFS = { Books: [['Authors.books', 'db/schema.cds:14'], ['CatalogService.Books', 'srv/cat-service.cds:4']], Authors: [['Books.author', 'db/schema.cds:8']] };
+const STMT = /^\s*entity\s+(\w+)\s+as\s+projection\s+on\s+my\.(\w+)\s*(;?)\s*$/;
+const settingsFor = (v) => SETTINGS.replace(/ImportArtifact\s+off\s+\(on for quick fixes\)/, `ImportArtifact           ${v.importArtifact ? 'on' : 'off'}`);
+function srvFor(v) {
+  const using = v.using ? "using { sap.capire.bookshop as my } from '../db/schema';\n\n" : '';
+  const tgt = String(v.target).trim();
+  if (v.feature === 'format') return `${using}service CatalogService {\n  entity Books as projection on my.Books;\n  ${tgt}\n}`;
+  if (v.feature === 'complete') return `${using}service CatalogService {\n  entity Books as projection on ${tgt}|\n}`;
+  if (v.feature === 'quickfix' || v.feature === 'hover') return `${using}service CatalogService {\n  entity Books as projection on ${tgt};\n}`;
+  return `${using}service CatalogService {\n  entity Books as projection on my.Books;\n}`;
+}
+
+function simulateEd(v) {
+  const tgt = String(v.target).trim();
+  const T = (x = {}) => ({ ws: { rows: DEFS, ...x } });
+  const S = [];
+  const f = v.feature;
+  if (f === 'complete') {
+    const m = tgt.match(/^my\.(\w*)$/);
+    if (!m) throw new LabError('For completion, type my. and optionally the first letters, like my.B');
+    if (!v.using) throw new LabError('Without the using statement, my isn\'t defined in this file. What the editor proposes then isn\'t modelled: switch the using statement on.');
+    const all = ['Authors', 'Books'];
+    const hits = all.filter((x) => x.toLowerCase().startsWith(m[1].toLowerCase()));
+    S.push({ at: 'user', token: { title: 'typing', meta: 'line 4', pill: tgt, lines: ['entity Books as', `  projection on ${tgt}`] }, tables: T(), file: 'srv', code: [`projection on ${tgt}`],
+      cap: `You type <code>${tgt}</code>.`, simple: `You type ${tgt}.` });
+    S.push({ at: 'check', token: { title: 'using', meta: 'resolved', pill: 'using', lines: ['sap.capire.bookshop as my'] }, tables: T(), file: 'srv', code: ['using { sap.capire.bookshop as my }'],
+      cap: 'The language server follows the <code>using</code> statement: <code>my</code> stands for <code>sap.capire.bookshop</code>.', simple: 'The helper knows that my means the bookshop model.' });
+    S.push({ at: 'ws', token: { title: 'lookup', meta: 'sap.capire.bookshop.*', pill: 'lookup', lines: all.map((x) => `sap.capire.bookshop.${x}`) }, tables: T({ hi: hits.map((x) => `sap.capire.bookshop.${x}`) }), file: 'schema', code: hits.map((x) => `entity ${x} {`),
+      cap: 'It finds the definitions in that namespace.', simple: 'It finds what the bookshop model defines.' });
+    S.push({ at: 'feat', token: { title: 'proposals', meta: 'completion', pill: 'proposals', lines: hits.length ? hits : ['(none match)'] }, tables: T(), file: 'srv', code: [],
+      cap: m[1] ? `Identifiers from the <code>using</code> reference are proposed; the list keeps those starting with <code>${m[1]}</code>.` : 'Identifiers defined in the <code>using</code> reference are proposed.',
+      simple: hits.length ? `It offers ${hits.join(' and ')}.` : 'Nothing in the model starts with those letters.' });
+    S.push({ at: 'user:back', token: { title: 'suggest list', meta: tgt, pill: 'list', lines: hits.length ? hits.map((x, i) => `${i ? ' ' : '▸'} ${x}   entity`) : ['no suggestions'] }, tables: T(), file: 'srv', code: [],
+      cap: hits.length ? 'The editor shows the list to pick from.' : 'No identifier fits what you typed.', simple: hits.length ? 'The editor shows the list.' : 'There is nothing to pick.' });
+    return { steps: S, outcome: hits.length ? `Done: ${hits.length} proposal${hits.length === 1 ? '' : 's'}` : 'Done: no matching proposals', scene: 'complete' };
+  }
+  if (f === 'hover') {
+    const m = tgt.match(/^my\.(Books|Authors)$/);
+    if (!m) throw new LabError('Point at my.Books or my.Authors.');
+    if (!v.using) throw new LabError('Without the using statement, my isn\'t defined, so there is nothing to resolve. Switch the using statement on.');
+    const n = m[1];
+    const doc = DOCS[n];
+    S.push({ at: 'user', token: { title: 'hover', meta: tgt, pill: 'hover', lines: [`pointer over ${tgt}`] }, tables: T(), file: 'srv', code: [tgt], cap: `You hover over <code>${tgt}</code>.`, simple: `You hold the mouse over ${tgt}.` });
+    S.push({ at: 'check', token: { title: 'resolve', meta: tgt, pill: 'resolve', lines: [`${tgt} =`, `sap.capire.bookshop.${n}`] }, tables: T(), file: 'srv', code: ['using { sap.capire.bookshop as my }'],
+      cap: 'The language server resolves the name to its definition.', simple: `The helper works out which ${n} you mean.` });
+    S.push({ at: 'ws', token: { title: 'definition', meta: 'db/schema.cds', pill: n, lines: doc ? [doc.slice(0, 26) + ' … */', "@title: 'Books'"] : [`entity ${n} {`, '(no doc comment)'] }, tables: T({ hi: [`sap.capire.bookshop.${n}`] }), file: 'schema', code: [doc ? '/** Books for sale' : `entity ${n} {`],
+      cap: doc ? 'It reads the definition with its doc comment and annotations.' : `It reads the definition. <code>${n}</code> has no doc comment and no <code>@title</code> in this model.`,
+      simple: doc ? 'It reads the definition, with the comment above it.' : `${n} has no comment written above it.` });
+    S.push({ at: 'feat', token: { title: 'hover text', meta: 'markdown', pill: 'hover', lines: [`entity sap.capire.bookshop.${n}`, ...(doc ? ['Books for sale in the bookshop'] : [])] }, tables: T(), file: 'schema', code: [],
+      cap: doc ? 'Hover information shows doc comments and <code>@title</code>.' : 'There is no doc comment, <code>@title</code> or <code>@description</code> to add to the card.', simple: doc ? 'It makes a small card from the comment.' : 'The card only has the name.' });
+    S.push({ at: 'user:back', token: { title: 'hover card', meta: 'shown', pill: 'card', lines: [`entity sap.capire.bookshop.${n}`, ...(doc ? ['Books for sale in the bookshop'] : [])] }, tables: T(), file: 'srv', code: [],
+      cap: doc ? 'The editor shows the card with the doc comment.' : 'The editor shows the card with the definition only. Add a doc comment to <code>Authors</code> to see it here.', simple: doc ? 'The editor shows the card.' : 'The card shows the name, without a description.' });
+    return { steps: S, outcome: doc ? 'Done: shows the doc comment' : 'Done: no doc comment to show', scene: 'hover' };
+  }
+  if (f === 'refs') {
+    if (!REFS[tgt]) throw new LabError('Ask for the references of Books or Authors.');
+    if (!v.using) throw new LabError('Without the using statement, the projection in srv/cat-service.cds doesn\'t resolve. Switch it on.');
+    const r = REFS[tgt];
+    S.push({ at: 'user', token: { title: 'Find All References', meta: tgt, pill: 'references', lines: [`on sap.capire.bookshop.${tgt}`] }, tables: T(), file: 'schema', code: [`entity ${tgt} {`],
+      cap: `In <code>db/schema.cds</code>, you ask for the references of <code>${tgt}</code>.`, simple: `You ask where ${tgt} is used.` });
+    S.push({ at: 'check', token: { title: 'recompile', meta: 'depending models', pill: 'compile', lines: ['models that might have', 'changed are compiled'] }, tables: T(), file: 'settings', code: [],
+      cap: '<em>Find All References</em> recompiles all models that might have changed due to a change in a depending model.', simple: 'The helper re-checks the files that might have changed.' });
+    S.push({ at: 'ws', token: { title: 'where used', meta: `${r.length} place${r.length === 1 ? '' : 's'}`, pill: 'search', lines: r.map((x) => x[0]) }, tables: T({ hi: tgt === 'Books' ? ['sap.capire.bookshop.Authors', 'CatalogService.Books'] : ['sap.capire.bookshop.Books'] }), file: 'schema', code: tgt === 'Books' ? ['books  : Association to many Books'] : ['author : Association to Authors'],
+      cap: tgt === 'Books' ? 'Two definitions use <code>Books</code>: the association <code>books</code> in <code>Authors</code>, and the projection in <code>CatalogService</code>.' : 'One definition uses <code>Authors</code>: the association <code>author</code> in <code>Books</code>. <code>Authors.books</code> points back with <code>$self</code>, which doesn\'t name Authors.',
+      simple: `It finds ${r.length === 1 ? 'one place' : 'two places'} that use ${tgt}.` });
+    S.push({ at: 'feat', token: { title: 'locations', meta: 'references', pill: 'locations', lines: r.map((x) => x[1]) }, tables: T(), file: 'schema', code: [],
+      cap: 'Where-used navigation collects the locations.', simple: 'It collects the file and line of each.' });
+    S.push({ at: 'user:back', token: { title: 'references', meta: `${r.length} result${r.length === 1 ? '' : 's'}`, pill: 'results', lines: r.map((x) => `${x[1]}  ${x[0]}`) }, tables: T(), file: 'srv', code: [],
+      cap: 'The editor lists them, and you can navigate to each.', simple: 'The editor lists them, and you can jump to each.' });
+    return { steps: S, outcome: `Done: ${r.length} reference${r.length === 1 ? '' : 's'}`, scene: 'refs' };
+  }
+  if (f === 'quickfix') {
+    const m = tgt.match(/^(my\.)?(Books|Authors)$/);
+    if (!m) throw new LabError('Write the name after "projection on": Books, Authors, my.Books or my.Authors.');
+    if (m[1] && !v.using) throw new LabError('my. needs the using statement that defines it. Switch the using statement on, or write Books without my.');
+    const n = m[2];
+    S.push({ at: 'user', token: { title: 'typing', meta: n, pill: tgt, lines: [`projection on ${tgt}`] }, tables: T(), file: 'srv', code: [`projection on ${tgt}`],
+      cap: `You write <code>projection on ${tgt}</code>.`, simple: `You write projection on ${tgt}.` });
+    if (m[1]) {
+      S.push({ at: 'check', token: { title: 'resolved', meta: 'no error', pill: 'ok', lines: [`${tgt} =`, `sap.capire.bookshop.${n}`] }, notes: { check: 'No problem' }, dim: ['feat'], tables: T(), file: 'srv', code: ['using { sap.capire.bookshop as my }'],
+        cap: `<code>${tgt}</code> resolves through the <code>using</code> statement, so nothing is underlined.`, simple: 'The name is known, so nothing is underlined.' });
+      S.push({ at: 'user:back', token: { title: 'nothing to fix', meta: 'no light bulb', pill: 'ok', lines: ['no diagnostic'] }, dim: ['feat'], tables: T(), file: 'srv', code: [],
+        cap: 'There is no unknown artifact, so there is no quick fix to offer.', simple: 'There is nothing to fix.' });
+      return { steps: S, outcome: 'Done: nothing to fix', scene: 'quickfix' };
+    }
+    S.push({ at: 'check', token: { title: 'diagnostic', meta: 'error', pill: 'error', lines: [`artifact ${n} not found`] }, notes: { check: 'Underlined' }, tables: T(), file: 'srv', code: [`projection on ${tgt}`],
+      cap: `<code>${n}</code> isn't imported via a <code>using</code> statement, so validation marks it.`, simple: `${n} is underlined: the file doesn't say where it comes from.` });
+    if (!v.importArtifact) {
+      S.push({ at: 'feat', token: { title: 'no proposal', meta: 'setting off', pill: 'off', lines: ['Quickfix: ImportArtifact', 'is off'] }, notes: { feat: 'Off' }, tables: T(), file: 'settings', code: ['Quickfix: ImportArtifact'],
+        cap: '<em>Cds &gt; Quickfix: ImportArtifact</em> is off by default, because all definitions in the workspace need to be considered, which might be slow. So no import is proposed.', simple: 'Searching the whole project for a fix is switched off, so no fix is offered.' });
+      S.push({ at: 'user:back', token: { title: 'underlined', meta: 'no fix', pill: 'error', lines: [`${n} stays underlined`] }, tables: T(), file: 'settings', code: ['Quickfix: ImportArtifact'],
+        cap: 'The error stays, without a light bulb. Switch the setting on to get the proposal.', simple: 'The mistake stays underlined, with no fix to click.' });
+      return { steps: S, outcome: 'No proposal: ImportArtifact is off', scene: 'quickfix' };
+    }
+    S.push({ at: 'ws', token: { title: 'candidates', meta: 'whole workspace', pill: 'search', lines: [`sap.capire.bookshop.${n}`] }, tables: T({ hi: [`sap.capire.bookshop.${n}`] }), file: 'schema', code: [`entity ${n} {`],
+      cap: 'With the setting on, all definitions in the workspace are considered.', simple: `It searches the whole project and finds ${n}.` });
+    S.push({ at: 'feat', token: { title: 'quick fix', meta: 'proposal', pill: 'fix', lines: ['Create using statement', `for ${n}`] }, tables: T(), file: 'srv', code: [],
+      cap: 'Quick fix: create a <code>using</code> statement for the unknown artifact.', simple: 'It offers a fix: add a using line.' });
+    S.push({ at: 'user:back', token: { title: 'light bulb', meta: 'click to apply', pill: 'apply', lines: [`using { sap.capire.bookshop.${n} }`, "  from '../db/schema';"] }, tables: T(), file: 'srv', code: [],
+      cap: 'You pick the proposal and the <code>using</code> statement is added.', simple: 'You click it and the line is added.' });
+    return { steps: S, outcome: 'Done: using statement proposed', scene: 'quickfix' };
+  }
+  // format on type
+  const m = tgt.match(STMT);
+  if (!m) throw new LabError('Type a projection like: entity   Authors as    projection on my.Authors;');
+  if (m[1] !== m[2] || !['Books', 'Authors'].includes(m[2])) throw new LabError('Use Books or Authors, with the same name on both sides, like entity Authors as projection on my.Authors;');
+  if (!v.using) throw new LabError('my. needs the using statement. Switch it on.');
+  const done = `entity ${m[1]} as projection on my.${m[2]};`;
+  S.push({ at: 'user', token: { title: 'typing', meta: m[3] ? 'ends with ;' : 'not finished', pill: m[3] || '…', lines: [tgt] }, tables: T(), file: 'srv', code: [tgt.slice(0, 12)],
+    cap: m[3] ? 'You finish the statement with <code>;</code>.' : 'The statement isn\'t finished yet: there is no <code>;</code>.', simple: m[3] ? 'You finish the line with a semicolon.' : 'The line has no semicolon yet.' });
+  if (!m[3]) {
+    S.push({ at: 'check', token: { title: 'waiting', meta: 'no ; or }', pill: 'wait', lines: ['statement not complete'] }, dim: ['feat'], tables: T(), file: 'srv', code: [],
+      cap: 'On-the-fly formatting happens when you complete statements with <code>;</code> or <code>}</code>, so nothing happens yet.', simple: 'Tidying only happens when a line is finished with ; or }.' });
+    S.push({ at: 'user:back', token: { title: 'unchanged', meta: 'as typed', pill: 'as typed', lines: [tgt] }, dim: ['feat'], tables: T(), file: 'srv', code: [],
+      cap: 'The line stays as you typed it. Format the document or a range to tidy it anyway.', simple: 'The line stays as you typed it.' });
+    return { steps: S, outcome: 'Not formatted yet: no ; or }', scene: 'format' };
+  }
+  S.push({ at: 'check', token: { title: 'parse', meta: 'statement', pill: 'parse', lines: [`entity ${m[1]}`, `as projection on my.${m[2]}`] }, tables: T(), file: 'srv', code: [],
+    cap: 'The language server parses the completed statement.', simple: 'The helper reads the finished line.' });
+  S.push({ at: 'ws', token: { title: 'options', meta: 'precedence', pill: 'options', lines: ['1 command line options', '2 .cdsprettier.json', '3 default options'] }, tables: T(), file: 'settings', code: [],
+    cap: 'The effective formatting options are calculated in order: command line options, then <code>.cdsprettier.json</code>, then the defaults.', simple: 'It checks how you like your code laid out.' });
+  S.push({ at: 'feat', token: { title: 'edits', meta: 'whitespace', pill: 'edits', lines: [done] }, tables: T(), file: 'srv', code: [],
+    cap: 'It returns the whitespace edits for that statement.', simple: 'It works out which spaces to change.' });
+  S.push({ at: 'user:back', token: { title: 'formatted', meta: 'on type', pill: 'formatted', lines: [done] }, tables: T(), file: 'srv', code: [],
+    cap: 'The statement is formatted. The exact spacing depends on your formatting options.', simple: 'The line is tidied up.' });
+  return { steps: S, outcome: 'Done: statement formatted', scene: 'format' };
+}
+
+const ED_DEFAULTS = { feature: 'complete', target: 'my.', using: true, importArtifact: false };
+const ED_PRESETS = [
+  { label: 'Complete my.', values: {}, expect: 'Done: 2 proposals', note: 'Identifiers defined in <code>using</code> references.' },
+  { label: 'Complete my.B', values: { target: 'my.B' }, expect: 'Done: 1 proposal', note: 'Only Books starts with B.' },
+  { label: 'Hover an entity with no doc comment', values: { feature: 'hover', target: 'my.Authors' }, expect: 'Done: no doc comment to show', note: 'Hover shows doc comments, <code>@title</code> and <code>@description</code>; Authors has none.' },
+  { label: 'References of Authors', values: { feature: 'refs', target: 'Authors' }, expect: 'Done: 1 reference', note: 'Only <code>Books.author</code> names Authors.' },
+  { label: 'Quick fix, setting off', values: { feature: 'quickfix', target: 'Books', using: false }, expect: 'No proposal: ImportArtifact is off', note: 'The setting is off by default.' },
+  { label: 'Quick fix, setting on', values: { feature: 'quickfix', target: 'Books', using: false, importArtifact: true }, expect: 'Done: using statement proposed', note: 'Now all definitions in the workspace are considered.' },
+  { label: 'Format, no ;', values: { feature: 'format', target: 'entity   Authors as    projection on my.Authors' }, expect: 'Not formatted yet: no ; or }', note: 'On the fly means when you complete the statement.' },
+  { label: 'Format on ;', values: { feature: 'format', target: 'entity   Authors as    projection on my.Authors;' }, expect: 'Done: statement formatted', note: 'Completing with <code>;</code> triggers it.' },
+];
+
 export function mountEditors(stage) {
   mountScene(stage, {
     flow: '#ed-flow', code: '#ed-code', choices: '#ed-choices', initial: 'complete',
@@ -293,7 +519,32 @@ export function mountEditors(stage) {
       { id: 'schema', label: 'db/schema.cds', lang: 'cds', code: SCHEMA },
       { id: 'settings', label: 'settings', lang: 'text', code: SETTINGS },
     ],
-    setCode(code, k) { code.setCode('srv', SRV[k]); },
-    actors, steps,
+    setCode(code, k) { code.setCode('srv', SRV[k]); code.setCode('settings', SETTINGS); },
+    actors, steps, simple: SIMPLE,
+    lab: {
+      summary: 'Pick a feature, type something, change the settings',
+      intro: 'Choose a feature, type what you would type or point at in <code>srv/cat-service.cds</code>, switch the <code>using</code> statement and the quick fix setting, then run it.',
+      fields: [
+        { id: 'feature', label: 'Feature', type: 'select', options: [['complete', 'Code completion'], ['hover', 'Hover information'], ['refs', 'Find All References'], ['quickfix', 'Quick fix'], ['format', 'Format on type']] },
+        { id: 'target', label: 'You type or point at', type: 'text', wide: true, hint: 'my.B · my.Authors · Books · entity   Authors as projection on my.Authors;' },
+        { id: 'using', label: "File has <code>using { sap.capire.bookshop as my }</code>", type: 'toggle' },
+        { id: 'importArtifact', label: '<code>Cds &gt; Quickfix: ImportArtifact</code> on', type: 'toggle' },
+      ],
+      defaults: ED_DEFAULTS,
+      presets: ED_PRESETS,
+      run: simulateEd,
+      labCode(code, r, v) { code.setCode('srv', srvFor(v)); code.setCode('settings', settingsFor(v)); },
+    },
+    quiz: [
+      { q: 'Where does the editor get the proposals after <code>my.</code>?', options: ['From a fixed keyword list', 'From the definitions the using statement refers to'], answer: 1,
+        why: 'capire: code completion covers identifiers, including ones defined in <code>using</code> references.' },
+      { q: 'You write <code>projection on Books</code> without importing it. Default settings. Do you get a quick fix to add the using statement?', options: ['Yes', 'No, ImportArtifact is off by default'], answer: 1,
+        why: '<em>Cds &gt; Quickfix: ImportArtifact</em> defaults to off, because all definitions in the workspace need to be considered, which might be slow.' },
+      { q: 'When does on-the-fly formatting kick in?', options: ['On every key you press', 'When you complete a statement with ; or }'], answer: 1,
+        why: 'capire lists formatting on the fly when completing statements using <code>;</code> or <code>}</code>.' },
+      { q: 'A <code>.cdsprettier.json</code> and command line options set the same option. Which wins?', options: ['.cdsprettier.json', 'The command line option'], answer: 1,
+        why: 'The effective options are calculated in order of precedence: command line options, options from .cdsprettier.json, default options.' },
+    ],
+    quizHref: ED_HREF,
   });
 }

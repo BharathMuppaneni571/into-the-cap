@@ -12,6 +12,10 @@ import { Player } from '../player.js';
 import { codePanel } from '../code.js';
 import { Flow } from '../flow.js';
 import { reducedMotion } from '../motion.js';
+import { mountLab, LabError } from '../lab.js';
+import { mountQuiz } from '../quiz.js';
+
+const CAP = 'https://cap.cloud.sap/docs/';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const KW = new Set(['and', 'or', 'not', 'is', 'like', 'between', 'in', 'exists', 'case', 'when', 'then', 'else', 'end', 'escape']);
@@ -450,16 +454,44 @@ function wrapText(t, max = 20) {
   return out;
 }
 
+const SIMPLE_KIND = {
+  xpr: 'The expression is cut into pieces, in the same order you wrote them: names, values and operators.',
+  ternary: 'The short form <code>a ? b : c</code> is turned into a CASE: when a is true, then b, else c.',
+  op: 'Operators like <code>&gt;</code> or <code>*</code> are kept as plain text.',
+  ref: 'A name like <code>price</code> points to a column of each book.',
+  val: 'A fixed value, like <code>10</code>, is kept as a value.',
+  func: 'A function call keeps its name and its inputs.',
+  list: 'A list in brackets is kept as a list.',
+  param: 'A placeholder is kept, to be filled in later.',
+  star: 'The <code>*</code> in <code>count(*)</code> is kept as text.',
+};
+
 const KIND_ORDER = ['xpr', 'op', 'ref', 'val', 'func', 'list', 'param', 'star'];
 
-const ACTORS = [
-  { id: 'app', kind: 'app', title: 'Your code', sub: 'query.js', outCaption: 'Sends the query', inCaption: 'Gets the rows', grow: 1.2, min: 210 },
-  { id: 'srv', kind: 'service', title: 'cds.db', sub: 'database service', grow: 2.2, stations: [
-    { id: 'run', title: 'run', code: 'cds.db.run (q)' },
-    { id: 'sql', title: 'render', code: 'CXN to SQL' },
-  ] },
+const ACTORS = (rows = SHOWN) => [
+  { id: 'app', kind: 'app', title: 'Your code', sub: 'query.js', outCaption: 'Sends the query', inCaption: 'Gets the rows', grow: 1.2, min: 210,
+    info: { what: 'Your code writes the expression inside a query with <code>cds.ql</code>. Parsing turns the text into CXN: plain objects for values, names, operators and functions.',
+      like: 'Writing a question on a card, then cutting it into word tiles so a machine can read each tile.',
+      capire: '<code>CXL</code> is based on the SQL expression language, so many syntax elements from SQL are also available in <code>CXL</code>.', code: 'let q = cds.ql `SELECT from Books where price > 10`\nlet rows = await q', href: `${CAP}cds/cxl` } },
+  { id: 'srv', kind: 'service', title: 'cds.db', sub: 'database service', grow: 2.2,
+    info: { what: 'The primary database service. It takes the query with the expression in it and turns it into SQL for the database.',
+      like: 'A librarian who takes your question card and looks it up in the catalogue for you.',
+      capire: 'No matter where <code>CXL</code> is used, it always manifests in queries.', href: `${CAP}cds/cxl#preliminaries` },
+    stations: [
+      { id: 'run', title: 'run', code: 'cds.db.run (q)',
+        info: { what: 'Awaiting the query hands it to <code>cds.db.run()</code>. The expression travels inside the query as CXN.',
+          like: 'Handing your card over the counter.',
+          capire: 'Alternatively, you can just <code>await</code> a constructed query, which by default passes the query to <code>cds.db.run()</code>.', href: `${CAP}node.js/cds-ql` } },
+      { id: 'sql', title: 'render', code: 'CXN to SQL',
+        info: { what: 'The CXN is written back as SQL text. Operators stay as written; functions are translated for the database where needed.',
+          like: 'Translating your tiles back into a sentence in the library\'s own language.',
+          capire: 'The CAP compiler, and the CAP runtimes, automatically translate these functions to database-specific native equivalents', href: `${CAP}cds/cxl` } },
+    ] },
   { id: 'db', kind: 'db', title: 'Database', sub: 'SQLite', grow: 1.75, min: 280, inCaption: 'SQL in', outCaption: 'Rows out',
-    table: { name: 'Books', key: 'ID', columns: COLS, rows: SHOWN } },
+    info: { what: 'The database evaluates the expression on every row. As in SQL, anything combined with null gives null, and a null condition doesn\'t match.',
+      like: 'A clerk who checks every card in a box against your question.' },
+    table: { name: 'Books', key: 'ID', columns: COLS, rows,
+      info: { what: 'Five sample books. Catweazle has no price (null), which shows how expressions treat missing values.', like: 'A box of index cards, one per book, one of them with a blank price.' } } },
 ];
 
 function refsOf(n, out = new Set()) {
@@ -473,10 +505,11 @@ export function mountCxl(stage) {
   const input = stage.querySelector('#cxl-expr');
   const hint = stage.querySelector('#cxl-hint');
   const presets = stage.querySelector('#cxl-presets');
-  const flow = new Flow(stage.querySelector('#cxl-flow'), { actors: ACTORS, label: 'A CXL expression travelling from your code to the Books table and back' });
+  const flow = new Flow(stage.querySelector('#cxl-flow'), { actors: ACTORS(), label: 'A CXL expression travelling from your code to the Books table and back' });
   let code, player, S;
 
-  function build(src, tree, alias) {
+  function build(src, tree, alias, books = BOOKS, strict = false) {
+    const shown = books.map((b) => ({ ...b, price: b.price ?? 'null' }));
     const where = isBool(tree);
     const isCount = tree.k === 'func' && tree.name.toLowerCase() === 'count';
     const as = alias || (isCount ? 'count' : 'value');
@@ -490,11 +523,14 @@ export function mountCxl(stage) {
     ];
     const cxnLines = outLines.map((l) => l.t);
     const steps = [];
-    const tables = (x = {}) => ({ db: { rows: SHOWN, ...x } });
+    const tables = (x = {}) => ({ db: { rows: shown, ...x } });
     steps.push({ at: 'app', token: { title: 'CQL', meta: 'string', pill: 'CQL', lines: wrapText(isCount ? `SELECT from Books { ${src} as ${as} }` : cql) }, tables: tables(), file: 'js', code: [1],
       cap: where
         ? `Your code uses the expression <code>${esc(src)}</code> as the <code>where</code> condition of a query.`
-        : `Your code uses the expression <code>${esc(src)}</code> as a column of a query, named <code>${esc(as)}</code>.` });
+        : `Your code uses the expression <code>${esc(src)}</code> as a column of a query, named <code>${esc(as)}</code>.`,
+      simple: where
+        ? `Your code asks for the books where <code>${esc(src)}</code> is true.`
+        : `Your code asks for every book plus a computed value called <code>${esc(as)}</code>.` });
     // one step per kind of CXN node, in order of first appearance
     const nodes = walk(tree).map((w) => w.n);
     const kinds = [];
@@ -507,32 +543,35 @@ export function mountCxl(stage) {
       const idSet = new Set(ofKind.map((x) => x.id));
       const em = []; outLines.forEach((l, j) => { if ([...l.ids].some((id) => idSet.has(id)) && (k !== 'xpr' || l.ids.size === 1 || j === 0)) em.push(j); });
       steps.push({ at: 'app', token: { title: 'CXN', meta: 'cds.parse.expr', pill: 'CXN', lines: cxnLines, em: em.length ? em : [0], tree: true }, tables: tables(), file: 'repl', code: em.map((j) => j + 2),
-        cap: `${k === 'xpr' || k === 'op' ? '' : ''}${caption(n, null, tree)}` });
+        cap: caption(n, null, tree), simple: SIMPLE_KIND[k] });
     });
     const cxnGhost = { title: 'CXN', meta: where ? 'where' : 'column', lines: cxnLines.length > 6 ? [...cxnLines.slice(0, 5), '…'] : cxnLines, tree: true };
     const g = { app: cxnGhost };
     steps.push({ at: 'run', token: { title: 'q', meta: 'CQN', pill: 'await q', lines: ['{ SELECT: {', `  from: {ref:['Books']},`, where ? '  where: [ …CXN ]' : '  columns: [ …CXN ]', '} }'], em: [2] }, ghosts: g, notes: { run: 'Receives q' }, tables: tables(), file: 'js', code: [2],
-      cap: `Inside the query, the expression is CXN under <code>${where ? 'where' : 'columns'}</code>. Awaiting <code>q</code> passes it to <code>cds.db.run()</code>.` });
+      cap: `Inside the query, the expression is CXN under <code>${where ? 'where' : 'columns'}</code>. Awaiting <code>q</code> passes it to <code>cds.db.run()</code>.`,
+      simple: 'The whole query, with the expression inside it, goes to the database service.' });
     const exprSql = toSql(tree);
     const sql = where ? ['SELECT * FROM Books', ...wrapText(`WHERE ${exprSql}`)] : [`SELECT ID,`, ...wrapText(`  ${exprSql} AS ${as}`), 'FROM Books'];
     const sqlEm = sql.map((_, j) => j).filter((j) => (where ? j >= 1 : j >= 1 && j < sql.length - 1));
     steps.push({ at: 'sql', token: { title: 'SQL', pill: 'SQL', lines: sql, em: sqlEm }, ghosts: g, notes: { sql: 'Renders the expression' }, tables: tables(), file: 'js', code: [2],
-      cap: `The database service renders the CXN into SQL: <code>${esc(exprSql)}</code>${ternary ? ', with the ternary already a <code>CASE</code> expression' : ''}.` });
+      cap: `The database service renders the CXN into SQL: <code>${esc(exprSql)}</code>${ternary ? ', with the ternary already a <code>CASE</code> expression' : ''}.`,
+      simple: 'The service writes the expression back as text in the database\'s own language, SQL.' });
     const sqlGhost = { title: 'SQL', lines: sql };
     // evaluate
     let res = null, why = '';
     try {
       if (isCount) {
         if (!(tree.args.length === 1 && tree.args[0].k === 'star')) throw new NotHere('Only count(*) is evaluated here.');
-        res = { count: BOOKS.length };
+        res = { count: books.length };
       } else {
-        const vals = BOOKS.map((r) => evalNode(tree, r));
+        const vals = books.map((r) => evalNode(tree, r));
         res = { vals };
       }
     } catch (e) { if (e instanceof NotHere) why = e.message; else throw e; }
+    if (!res && strict) throw new LabError(why);
     if (!res) {
       steps.push({ at: 'db', token: { title: 'SQL', meta: 'not run here', pill: 'SQL', lines: sql }, ghosts: { ...g, sql: sqlGhost }, active: ['sql'], tables: tables(), file: 'js', code: [2],
-        cap: `This page stops here: ${esc(why)}` });
+        cap: `This page stops here: ${esc(why)}`, simple: 'This page can\'t work out the answer for this expression, so it stops here.' });
       return { steps, files };
     }
     const refs = [...refsOf(tree)].filter((c) => COLS.includes(c));
@@ -540,30 +579,35 @@ export function mountCxl(stage) {
     if (isCount) {
       n = 1;
       rowsOut = ['count', String(res.count)];
-      dbStep = { tables: tables({ hi: BOOKS.map((b) => b.ID) }), cap: `<code>count(*)</code> counts the rows: all ${BOOKS.length} rows of <code>Books</code> light up and become one number.` };
+      dbStep = { tables: tables({ hi: books.map((b) => b.ID) }), simple: `The database counts the rows: ${books.length}.`, cap: `<code>count(*)</code> counts the rows: all ${books.length} rows of <code>Books</code> light up and become one number.` };
     } else if (where) {
-      const t = BOOKS.filter((_, j) => res.vals[j] === true);
-      const nul = BOOKS.filter((_, j) => res.vals[j] === null);
+      const t = books.filter((_, j) => res.vals[j] === true);
+      const nul = books.filter((_, j) => res.vals[j] === null);
       n = t.length;
       rowsOut = ['ID, title', ...t.map((b) => `${b.ID}  ${b.title}`)];
       dbStep = { tables: tables({ hi: t.map((b) => b.ID) }),
+        simple: `The database checks every book. ${n} of them pass${nul.length ? `; for ${nul.length === 1 ? 'one' : nul.length} the answer is \'unknown\' because a value is missing, so ${nul.length === 1 ? 'it doesn\'t' : 'they don\'t'} pass either` : ''}.`,
         cap: `The database evaluates the condition on every row. It is true for ${n} row${n === 1 ? '' : 's'}, which light up${nul.length ? `; for ${nul.map((b) => esc(b.title)).join(', ')} it is null, because <code>price</code> is null there, so ${nul.length === 1 ? 'that row doesn\'t' : 'those rows don\'t'} match either` : ''}.` };
     } else {
-      n = BOOKS.length;
-      rowsOut = [`ID, ${as}`, ...BOOKS.map((b, j) => `${b.ID}  ${fmt(res.vals[j])}`)];
-      const cells = Object.fromEntries(BOOKS.map((b) => [b.ID, refs]));
-      const nul = BOOKS.filter((_, j) => res.vals[j] === null && refs.some((c) => BOOKS[j][c] === null));
+      n = books.length;
+      rowsOut = [`ID, ${as}`, ...books.map((b, j) => `${b.ID}  ${fmt(res.vals[j])}`)];
+      const cells = Object.fromEntries(books.map((b) => [b.ID, refs]));
+      const nul = books.filter((_, j) => res.vals[j] === null && refs.some((c) => books[j][c] === null));
       dbStep = { tables: tables({ cells }),
+        simple: `The database works out <code>${esc(as)}</code> for every book${nul.length ? '. Where a value it needs is missing, the answer is missing too' : ''}.`,
         cap: `The database computes <code>${esc(as)}</code> for every row from the cells it reads${refs.length ? `: <code>${refs.map(esc).join('</code> and <code>')}</code>` : ''}.${nul.length ? ` Where an operand is null, as <code>price</code> for ${esc(nul[0].title)}, the result is null.` : ''}` };
     }
     steps.push({ at: 'db', token: { title: 'SQL', meta: 'runs', pill: 'SQL', lines: sql }, ghosts: { ...g, sql: sqlGhost }, active: ['sql'], ...dbStep, file: 'js', code: [2] });
     const tok = (title, meta) => ({ title, meta, pill: n ? `${n} row${n === 1 ? '' : 's'}` : 'no rows', lines: n || isCount ? rowsOut : ['[ ]'] });
     const g2 = { ...g, sql: sqlGhost };
     steps.push({ at: 'db:back', token: tok('result', 'rows'), ghosts: g2, tables: tables(), file: 'js', code: [2],
-      cap: n ? 'The result rows come back out of the database.' : 'No row matches, so an empty result comes back.' });
+      cap: n ? 'The result rows come back out of the database.' : 'No row matches, so an empty result comes back.',
+      simple: n ? 'The answers come back out of the database.' : 'Nothing matched, so an empty list comes back.' });
     steps.push({ at: 'app:back', token: tok('rows', 'array'), ghosts: g2, tables: tables(), file: 'js', code: [2],
-      cap: '<code>await q</code> resolves with the rows. The table is unchanged: an expression only reads.' });
-    return { steps, files };
+      cap: '<code>await q</code> resolves with the rows. The table is unchanged: an expression only reads.',
+      simple: 'Your code gets the rows. Nothing in the table changed: an expression only reads.' });
+    const outcome = isCount ? `OK: count = ${res.count}` : where ? `OK: ${n} of ${books.length} rows match` : `OK: ${books.length} values, ${res.vals.filter((x) => x === null).length} null`;
+    return { steps, files, outcome };
   }
 
   async function render(i, { animate, direction, isCurrent }) {
@@ -591,7 +635,7 @@ export function mountCxl(stage) {
     flow.reserve(S);
     if (!code) code = codePanel(stage.querySelector('#cxl-code'), built.files, { label: 'Query and CXN' });
     else built.files.forEach((f) => code.setCode(f.id, f.code));
-    const caps = S.map((s) => ({ caption: s.cap }));
+    const caps = S.map((s) => ({ caption: s.cap, simple: s.simple }));
     if (!player) player = new Player(stage, { steps: caps, render, hold: 2400, name: 'Expression in a query' });
     else player.setSteps(caps);
     if (autoplay && !reducedMotion()) player.play();
@@ -610,6 +654,67 @@ export function mountCxl(stage) {
     setup(true);
   });
   setup(false);
+
+  // manual controls: the expression, its alias, and two values in the table
+  const labRun = (v) => {
+    const src = String(v.expr).trim();
+    if (!src) throw new LabError('Type an expression, like price > 10.');
+    if (src.length > 90) throw new LabError('Keep the expression under 90 characters.');
+    let tree;
+    try { tree = parse(src); } catch (err) { throw new LabError(`That isn't CXL this page can read: ${err.message}`); }
+    const alias = String(v.alias).trim();
+    if (alias && !/^[$A-Za-z_]\w*$/.test(alias)) throw new LabError('An alias is an identifier, like total. Or leave it empty.');
+    if (alias && isBool(tree)) throw new LabError('This expression is a condition, so it is used in where and gets no column name. Clear the alias.');
+    const p = String(v.price).trim();
+    if (!/^(null|\d{1,4}(\.\d{1,2})?)$/.test(p)) throw new LabError('Give Catweazle\'s price as a number up to 9999.99, like 20, or null.');
+    if (!Number.isInteger(v.stock) || v.stock < 0 || v.stock > 99999) throw new LabError('Give The Raven\'s stock as a whole number from 0 to 99999.');
+    const books = BOOKS.map((b) => (b.ID === 271 ? { ...b, price: p === 'null' ? null : Number(p) } : b.ID === 251 ? { ...b, stock: v.stock } : b));
+    const r = build(src, tree, alias || null, books, true);
+    return { ...r, code: r.files };
+  };
+  mountLab(stage, {
+    summary: 'Change the expression, its name and the data',
+    intro: 'Type any expression over ID, title, price and stock, name the column, and change two values in the table. Conditions become a <code>where</code>; anything else becomes a column.',
+    fields: [
+      { id: 'expr', label: 'Expression (CXL)', type: 'text', wide: true },
+      { id: 'alias', label: 'Column name (as …)', type: 'text', hint: 'For columns only. Empty: value' },
+      { id: 'price', label: 'Price of Catweazle (271)', type: 'text', hint: 'A number, or null' },
+      { id: 'stock', label: 'Stock of The Raven (251)', type: 'number' },
+    ],
+    defaults: { expr: 'price > 10', alias: '', price: 'null', stock: 333 },
+    presets: [
+      { label: 'price > 10', values: {}, expect: 'OK: 3 of 5 rows match', note: 'Catweazle\'s price is null, so <code>null &gt; 10</code> is null, not true: the row doesn\'t match.' },
+      { label: 'Give Catweazle a price', values: { price: '20' }, expect: 'OK: 4 of 5 rows match', note: 'With a price of 20 the condition is true for Catweazle too.' },
+      { label: 'price is null', values: { expr: 'price is null' }, expect: 'OK: 1 of 5 rows match', note: '<code>is null</code> is the way to test for a missing value.' },
+      { label: 'price * stock', values: { expr: 'price * stock', alias: 'total' }, expect: 'OK: 5 values, 1 null', note: 'Arithmetic with a null operand gives null.' },
+      { label: 'coalesce first', values: { expr: 'coalesce(price, 0) * stock', alias: 'total' }, expect: 'OK: 5 values, 0 null', note: '<code>coalesce</code> replaces the missing price with 0 before multiplying.' },
+      { label: 'Ternary', values: { expr: "stock > 100 ? 'many' : 'few'", alias: 'supply', stock: 50 }, expect: 'OK: 5 values, 0 null', note: 'The ternary becomes a CASE expression. With stock 50, The Raven is \'few\' now.' },
+      { label: 'count(*)', values: { expr: 'count(*)' }, expect: 'OK: count = 5', note: '<code>count(*)</code> aggregates all rows into one number.' },
+      { label: "title like 'W%'", values: { expr: "title like 'W%'" }, expect: 'OK: 1 of 5 rows match', note: 'Only Wuthering Heights starts with W.' },
+    ],
+    run: labRun,
+    onRun(r) {
+      presets.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      r.files.forEach((f) => code.setCode(f.id, f.code));
+      S = r.steps;
+      flow.state = null;
+      flow.reserve(S);
+      player.setSteps(S.map((s) => ({ caption: s.cap, simple: s.simple })));
+      if (!reducedMotion()) player.play();
+    },
+    onReset() { input.value = 'price > 10'; setup(false); },
+  });
+
+  mountQuiz(document.querySelector('article.doc'), [
+    { q: 'Catweazle\'s <code>price</code> is null. Does it match <code>where price &gt; 10</code>?', options: ['Yes', 'No', 'It causes an error'], answer: 1,
+      why: '<code>CXL</code> is based on the SQL expression language: a comparison with null is null, not true, so the row isn\'t selected. Use <code>price is null</code> to find it.' },
+    { q: 'How does CXN represent the operator in <code>price &gt; 10</code>?', options: ['As a plain string <code>\'&gt;\'</code>', 'As <code>{op:\'gt\'}</code>', 'As a function call'], answer: 0,
+      why: 'Operators are represented as plain strings, like <code>\'=\'</code> or <code>\'and\'</code>, inside an <code>{xpr:[…]}</code> sequence.' },
+    { q: 'What happens to <code>stock &gt; 100 ? \'many\' : \'few\'</code>?', options: ['It stays a ternary in SQL', 'It is converted to a CASE expression', 'It is evaluated in JavaScript'], answer: 1,
+      why: 'capire: CDS supports the ternary conditional operator on source level, but immediately converts it to the corresponding CASE expression in CXN.' },
+    { q: 'Where does a CXL expression in a query get evaluated?', options: ['In your code, row by row', 'In the database, as part of the SQL'], answer: 1,
+      why: 'No matter where CXL is used, it always manifests in queries. The database service renders it into SQL, and the database evaluates it.' },
+  ], { href: `${CAP}cds/cxl` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((en) => {
