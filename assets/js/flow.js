@@ -1,8 +1,10 @@
 // Actor flow: who sends what to whom, and where the data lands.
 //
-// A flow is a row of actors (a user or your code, a service with handler stations,
-// a database with a real table). A yellow token carries the data along the wires:
-// requests travel one way (left to right, or down on phones), responses travel back.
+// A flow shows actors (a user or your code, a service with handler stations,
+// a database with a real table). On wide screens they sit in a zigzag: who starts it
+// top left beside the card panel, the steps in rows of three (left to right, then right
+// to left), the database across the bottom. On phones they stack in one column.
+// A yellow card carries the data along the wires; responses travel back.
 // Each step is a plain state object; the flow renders it, and animates the token
 // from the previous node to the new one.
 //
@@ -24,6 +26,16 @@ const ICON = {
   service: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="24" height="22" rx="4"/><path d="M4 12h24"/><path d="M10 18h4M10 22h8" stroke-linecap="round"/></svg>',
   db: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="16" cy="7" rx="10" ry="4"/><path d="M6 7v18c0 2.2 4.5 4 10 4s10-1.8 10-4V7"/><path d="M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4"/></svg>',
 };
+
+// one small icon per handler phase: before checks, on does the work, after adds to the result
+const PHASE = {
+  before: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>',
+  on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>',
+  after: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
+  step: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6" stroke-linecap="round"/></svg>',
+};
+const phaseOf = (s) => { const t = String(s.title || '').trim().toLowerCase(); return t === 'before' || t === 'on' || t === 'after' ? t : 'step'; };
+const FAIL = /\b(error|errors|forbidden|reject|rejected|unauthori[sz]ed|denied|conflict|fail|failed|[45]\d\d)\b/i;
 
 /* ---------- token and card markup ---------- */
 
@@ -86,10 +98,11 @@ function dedupe(pts) {
 /* ---------- the component ---------- */
 
 export class Flow {
-  constructor(host, { actors, label = 'Request flow', rowMin = 820 }) {
+  constructor(host, { actors, label = 'Request flow', rowMin = 820, snakeMin = 860 }) {
     this.host = host;
     this.actors = actors;
     this.rowMin = rowMin;
+    this.snakeMin = snakeMin;
     this.nodes = {};      // id -> { slot, lane, actor, station }
     this.chain = [];      // node ids in travel order
     this.state = null;
@@ -133,7 +146,7 @@ export class Flow {
           const tag = s.info ? 'button' : 'div';
           const attrs = s.info ? ` type="button" class="fl-st-head fl-tap" data-info="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.title)} ${esc(s.code || '')}: what it does"` : ' class="fl-st-head"';
           return `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
-            <${tag}${attrs}><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.does ? `<span class="fl-st-does">${esc(s.does)}</span>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
+            <${tag}${attrs}><span class="fl-st-ic" aria-hidden="true">${PHASE[phaseOf(s)]}</span><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.does ? `<span class="fl-st-does">${esc(s.does)}</span>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
             <div class="fl-slot" data-node="${s.id}"></div>
           </div>`;
         };
@@ -164,7 +177,7 @@ export class Flow {
         this.tableState[a.id] = { rows: t.rows.map((r) => ({ ...r })) };
       } else {
         // user or app: where requests start and responses end
-        el.innerHTML = `${head}
+        el.innerHTML = `${head.replace('</small>' + (a.sub ? '' : ''), '</small>')}<span class="fl-end-cap" aria-hidden="true">${esc(a.outCaption ?? 'Sends')}</span>
           <div class="fl-ends">
             <div class="fl-slotwrap"><span class="fl-slotcap">${esc(a.outCaption ?? 'Sends')}</span><div class="fl-slot" data-node="${a.id}"></div></div>
             <div class="fl-slotwrap fl-out"><span class="fl-slotcap">${esc(a.inCaption ?? 'Receives')}</span><div class="fl-slot" data-node="${a.id}:back"></div></div>
@@ -177,6 +190,10 @@ export class Flow {
       grid.appendChild(el);
     });
     grid.style.setProperty('--fl-cols', cols.join(' '));
+    this.now = document.createElement('div');
+    this.now.className = 'fl-now';
+    this.now.setAttribute('aria-live', 'polite');
+    grid.appendChild(this.now);
     h.appendChild(grid);
     this.grid = grid;
     this.fx = document.createElement('div');
@@ -286,10 +303,13 @@ export class Flow {
     const w = this.host.clientWidth;
     if (!w) return;
     // one row only when every block gets enough room; otherwise the flow continues downwards
-    const row = w >= Math.max(this.rowMin, this.rowNeed());
-    this.mode = row ? 'row' : 'col';
-    this.host.classList.toggle('fl-row', row);
-    this.host.classList.toggle('fl-col', !row);
+    // wide screens: the zigzag layout; narrow screens: one column
+    const snake = w >= this.snakeMin;
+    this.mode = snake ? 'snake' : 'col';
+    this.host.classList.toggle('fl-snake', snake);
+    this.host.classList.toggle('fl-row', false);
+    this.host.classList.toggle('fl-col', !snake);
+    if (snake) this.place(); else this.unplace();
     this.measure();
     this.align();
     this.drawWires();
@@ -306,6 +326,21 @@ export class Flow {
   }
 
   measure() {
+    if (this.mode === 'snake') {
+      Object.values(this.nodes).forEach((n) => { n.slot.style.minHeight = ''; });
+      // the card panel keeps the height of its tallest card, so the flow below never jumps
+      const key = `snake:${this.host.clientWidth}`;
+      if (!this.reserved || this.measured === key) return;
+      this.measured = key;
+      const keep = this.now.innerHTML;
+      this.now.style.minHeight = '';
+      let max = 0;
+      this.reserved.forEach((st) => { if (!st.token) return; this.now.innerHTML = cardHtml(st.token, 'fl-card fl-token'); max = Math.max(max, this.now.offsetHeight); });
+      this.now.innerHTML = keep;
+      this.now.style.minHeight = `${Math.ceil(max)}px`;
+      return;
+    }
+    this.now.style.minHeight = '';
     if (this.mode === 'col') {
       // phones: no reserved boxes; a slot only takes room while it holds a card
       this.measured = null;
@@ -378,7 +413,116 @@ export class Flow {
 
   rect(id) {
     const n = this.nodes[id];
-    return n && rel(this.mode === 'col' ? n.anchor : n.slot, this.host.getBoundingClientRect());
+    if (!n) return null;
+    if (this.mode === 'snake') return rel(this.box(id), this.host.getBoundingClientRect());
+    return rel(this.mode === 'col' ? n.anchor : n.slot, this.host.getBoundingClientRect());
+  }
+
+  /* ----- the zigzag layout ----- */
+
+  // the block that stands for a node: a station, or the whole actor for ends and databases
+  box(id) {
+    const n = this.nodes[id];
+    if (n.station) return n.slot.closest('.fl-station');
+    return this.host.querySelector(`.fl-actor[data-actor="${CSS.escape(n.actor.id)}"]`);
+  }
+
+  // Who starts it sits top left, next to the card panel. Then the steps run in rows of three,
+  // left to right, then right to left. Handlers on the way back share the row above the
+  // database, away from the wire that goes down. Databases span the bottom.
+  place() {
+    const h = this.host;
+    const ends = this.actors.filter((a) => a.kind !== 'service' && a.kind !== 'db').map((a) => h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`));
+    const ins = [], outs = [];
+    this.chain.forEach((id) => { const n = this.nodes[id]; if (n.station) (n.lane === 'out' ? outs : ins).push(this.box(id)); });
+    const dbs = this.actors.filter((a) => a.kind === 'db').map((a) => h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`));
+    const put = (el, col, row, span = 2) => { el.style.gridColumn = `${(col - 1) * 2 + 1} / span ${span}`; el.style.gridRow = String(row); el.dataset.col = col; el.dataset.row = row; };
+    this.pos = new Map();
+    // row 1: the first end and the card panel
+    const seq = [...ends.slice(1), ...ins];
+    if (ends[0]) { put(ends[0], 1, 1); this.pos.set(ends[0], [1, 1]); }
+    this.now.style.gridColumn = ends[0] ? '3 / span 4' : '1 / span 6';
+    this.now.style.gridRow = '1';
+    let row = 2, col = 1, dirn = 1;
+    seq.forEach((el) => {
+      put(el, col, row); this.pos.set(el, [col, row]);
+      if ((dirn > 0 && col === 3) || (dirn < 0 && col === 1)) { row += 1; dirn = -dirn; } else col += dirn;
+    });
+    const lastRow = seq.length ? row - (((dirn > 0 && col === 1) || (dirn < 0 && col === 3)) ? 1 : 0) : 1;
+    const last = seq.length ? this.pos.get(seq[seq.length - 1]) : (ends[0] ? [1, 1] : [1, 1]);
+    let dbRow = lastRow + 1;
+    if (outs.length) {
+      const avail = [3, 2, 1].filter((c) => c !== last[0]);
+      if (outs.length <= avail.length) {
+        const cols = avail.slice(-outs.length);
+        outs.forEach((el, i) => { put(el, cols[i], dbRow); this.pos.set(el, [cols[i], dbRow]); });
+        dbRow += 1;
+      } else {
+        // many handlers on the way back: their own rows, right to left
+        let c = 3, r = dbRow, d = -1;
+        outs.forEach((el) => { put(el, c, r); this.pos.set(el, [c, r]); if ((d < 0 && c === 1) || (d > 0 && c === 3)) { r += 1; d = -d; } else c += d; });
+        dbRow = r + (c === (d < 0 ? 3 : 1) ? 0 : 1);
+        this.sideDown = true;
+      }
+    }
+    const span = dbs.length === 2 ? 3 : dbs.length >= 3 ? 2 : 6;
+    dbs.forEach((el, i) => { el.style.gridColumn = `${(i * span) % 6 + 1} / span ${span}`; el.style.gridRow = String(dbRow + Math.floor((i * span) / 6)); });
+    this.dbRow = dbRow;
+  }
+
+  unplace() {
+    this.host.querySelectorAll('.fl-actor, .fl-station').forEach((el) => { el.style.gridColumn = ''; el.style.gridRow = ''; });
+    this.now.style.gridColumn = ''; this.now.style.gridRow = '';
+    this.host.querySelectorAll('.fl-service > .fl-head').forEach((e) => { e.style.left = ''; e.style.top = ''; });
+  }
+
+  // a forward wire between two blocks, whichever way they sit
+  snakeLink(a, b) {
+    const ra = this.rect(a), rb = this.rect(b);
+    if (!ra || !rb) return [];
+    if (Math.abs(ra.cy - rb.cy) < 24 && ra.h < 400 && rb.h < 400) { const y = Math.min(ra.cy, rb.cy) ; return rb.cx > ra.cx ? [[ra.r, y], [rb.l, y]] : [[ra.l, y], [rb.r, y]]; }
+    const down = rb.t >= ra.b - 2;
+    const lo = Math.max(ra.l, rb.l) + 36, hi = Math.min(ra.r, rb.r) - 36;
+    if (hi > lo) {
+      // just right of the icons, so the wire never runs through a lane's name
+      const x = Math.min(hi, Math.max(ra.l, rb.l) + 70);
+      return down ? [[x, ra.b], [x, rb.t]] : [[x, ra.t], [x, rb.b]];
+    }
+    if (down) { const y = (ra.b + rb.t) / 2; return [[ra.cx, ra.b], [ra.cx, y], [rb.cx, y], [rb.cx, rb.t]]; }
+    const y = (ra.t + rb.b) / 2;
+    return [[ra.cx, ra.t], [ra.cx, y], [rb.cx, y], [rb.cx, rb.b]];
+  }
+
+  // a way back to an end (or an error going straight back): up the left rail
+  snakeBack(a, b) {
+    const ra = this.rect(a), rb = this.rect(b);
+    if (!ra || !rb) return [];
+    // straight up when the target sits right above
+    const rowA = Number(this.box(a)?.dataset.row), rowB = Number(this.box(b)?.dataset.row);
+    if (rb.b <= ra.t && rb.l < ra.cx && ra.l < rb.r && rowA - rowB === 1) {
+      const lo = Math.max(ra.l, rb.l) + 24, hi = Math.min(ra.r, rb.r) - 24;
+      const x = Math.max(lo, Math.min(hi, Math.min(ra.cx, rb.cx) - 60));
+      return [[x, ra.t], [x, rb.b]];
+    }
+    const rail = this.railX();
+    const gy = ra.t - 52; // in the gap above the lane, clear of the lane's name
+    const startsLeft = ra.l - rail < 60 || ra.h >= 400;
+    const pts = startsLeft ? [[ra.l, Math.min(ra.cy, ra.t + 40)], [rail, Math.min(ra.cy, ra.t + 40)]] : [[ra.cx - 40, ra.t], [ra.cx - 40, gy], [rail, gy]];
+    pts.push([rail, rb.cy], [rb.l, rb.cy]);
+    return pts;
+  }
+
+  railX() {
+    const g = this.grid.getBoundingClientRect(), b = this.host.getBoundingClientRect();
+    return g.left - b.left - 26;
+  }
+
+  isBackTo(b) { return /:back$/.test(b) && !this.nodes[b].station && this.nodes[b].actor.kind !== 'db'; }
+
+  snakeEdge(a, b) {
+    if (this.isInner(a, b)) return [];
+    if (this.isBackTo(b)) return this.snakeBack(a, b);
+    return this.snakeLink(a, b);
   }
 
   // phones: the request rail runs down the left edge, the response rail up the right edge
@@ -450,6 +594,14 @@ export class Flow {
   }
 
   route(a, b, how) {
+    if (this.mode === 'snake') {
+      if (how === 'direct') return dedupe(this.isBackTo(b) || this.nodes[b]?.actor?.kind !== 'db' ? this.snakeBack(a, b) : this.snakeLink(a, b));
+      const i = this.chain.indexOf(a), j = this.chain.indexOf(b);
+      if (i < 0 || j < 0 || j <= i) return dedupe(this.snakeBack(a, b));
+      let pts = [];
+      for (let k = i; k < j; k++) pts = pts.concat(this.snakeEdge(this.chain[k], this.chain[k + 1]));
+      return dedupe(pts);
+    }
     if (how === 'direct') return dedupe(this.direct(a, b));
     const i = this.chain.indexOf(a), j = this.chain.indexOf(b);
     if (i < 0 || j < 0 || j <= i) return dedupe(this.direct(a, b));
@@ -466,6 +618,7 @@ export class Flow {
   }
 
   drawWires() {
+    if (this.mode === 'snake') return this.drawSnake();
     const r = this.host.getBoundingClientRect();
     const svg = this.wires;
     svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
@@ -486,9 +639,96 @@ export class Flow {
 
   mid() { this._mid ??= `fl-arrow-${Math.random().toString(36).slice(2, 8)}`; return this._mid; }
 
+  // Wires in the zigzag layout: the way travelled so far is solid, the stretch being
+  // travelled now marches, the rest stays faint. An error's way back is drawn in red.
+  drawSnake() {
+    const r = this.host.getBoundingClientRect();
+    const svg = this.wires;
+    [svg, this.trail].forEach((e) => { e.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); e.setAttribute('width', r.width); e.setAttribute('height', r.height); });
+    const m = this.mid();
+    const mk = (id, cls) => `<marker id="${m}-${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" class="${cls}"/></marker>`;
+    let html = `<defs>${mk('f', 'fl-mk-faint')}${mk('d', 'fl-mk-done')}${mk('x', 'fl-mk-fail')}</defs>`;
+    // a soft lane behind the stations of each service, named by the service
+    this.actors.filter((a) => a.kind === 'service').forEach((a) => {
+      const els = (a.stations || []).map((s) => this.nodes[s.id] && this.box(s.id)).filter(Boolean).map((e) => rel(e, r));
+      const head = this.host.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"] > .fl-head`);
+      if (!els.length) return;
+      // one lane per row, so a lane never wraps around empty space
+      const rows = new Map();
+      els.forEach((e) => { const k = Math.round(e.t / 20); rows.set(k, [...(rows.get(k) || []), e]); });
+      let top = null;
+      [...rows.values()].forEach((rw) => {
+        const l = Math.min(...rw.map((e) => e.l)) - 12, t = Math.min(...rw.map((e) => e.t)) - 30, rr = Math.max(...rw.map((e) => e.r)) + 12, b = Math.max(...rw.map((e) => e.b)) + 12;
+        html += `<rect class="fl-lane-bg" x="${l.toFixed(1)}" y="${t.toFixed(1)}" width="${(rr - l).toFixed(1)}" height="${(b - t).toFixed(1)}" rx="20"/>`;
+        if (!top || t < top.t) top = { l, t, r: rr };
+      });
+      if (head && top) {
+        const g = rel(this.grid, r);
+        head.style.left = `${Math.max(top.l + 12, top.r - head.offsetWidth - 10) - g.l}px`;
+        head.style.top = `${top.t + 4 - g.t}px`;
+      }
+    });
+    const st = this.state || {};
+    const at = st.at;
+    const idx = this.chain.indexOf(at);
+    const direct = st.route === 'direct';
+    const failBack = direct && FAIL.test(`${st.token?.title || ''} ${st.token?.meta || ''} ${st.token?.pill || ''}`);
+    const from = this.prevAt;
+    const curEdges = new Set();
+    if (!direct && from && at && this.chain.indexOf(from) < idx) for (let k = this.chain.indexOf(from); k < idx; k++) curEdges.add(k);
+    const doneUpTo = direct ? this.chain.indexOf(this.directFrom ?? from) : idx;
+    for (let k = 0; k < this.chain.length - 1; k++) {
+      const a = this.chain[k], b = this.chain[k + 1];
+      const pts = this.snakeEdge(a, b);
+      if (pts.length < 2) continue;
+      const back = this.isBackTo(b);
+      const done = k < doneUpTo;
+      const cls = curEdges.has(k) ? 'is-cur' : done ? 'is-done' : 'is-faint';
+      html += `<path class="fl-w ${back ? 'fl-w-back' : ''} ${cls}" data-from="${a}" data-to="${b}" d="${pathD(pts)}" marker-end="url(#${m}-${done || curEdges.has(k) ? 'd' : 'f'})"/>`;
+    }
+    if (direct && this.directFrom && at) {
+      const pts = this.route(this.directFrom, at, 'direct');
+      if (pts.length > 1) html += `<path class="fl-w fl-w-back is-done ${failBack ? 'is-fail' : ''}" d="${pathD(pts)}" marker-end="url(#${m}-${failBack ? 'x' : 'd'})"/>`;
+    }
+    svg.innerHTML = html;
+    this.restPill();
+  }
+
+  // the yellow card rests on the wire leading into the block that holds it, never on text
+  restPill() {
+    let pill = this.fx.querySelector('.fl-pill.is-rest');
+    const st = this.state;
+    const label = st?.token?.pill ?? st?.token?.title ?? '';
+    if (this.mode !== 'snake' || !st?.at || !label || this.flying) { pill?.remove(); return; }
+    if (!pill) { pill = document.createElement('div'); pill.className = 'fl-pill is-rest'; this.fx.appendChild(pill); }
+    pill.textContent = label;
+    const failed = st.route === 'direct' && FAIL.test(`${st.token?.title || ''} ${st.token?.meta || ''} ${label}`);
+    pill.classList.toggle('is-fail', failed);
+    const w = pill.offsetWidth, hh = pill.offsetHeight;
+    const i = this.chain.indexOf(st.at);
+    let pts = null;
+    if (st.route === 'direct' && this.directFrom) pts = this.route(this.directFrom, st.at, 'direct');
+    else if (i > 0) { let k = i; while (k > 0 && this.isInner(this.chain[k - 1], this.chain[k])) k--; if (k > 0) pts = this.snakeEdge(this.chain[k - 1], this.chain[k]); }
+    let x, y;
+    const W = this.host.clientWidth;
+    if (pts && pts.length > 1) {
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', pathD(pts)); this.trail.appendChild(p);
+      const L = p.getTotalLength(); const pt = p.getPointAtLength(L * (st.route === 'direct' || this.isBackTo(st.at) ? 0.88 : 0.55)); p.remove();
+      x = pt.x - w / 2; y = pt.y - hh / 2;
+      const a = pts[0], b = pts[pts.length - 1];
+      // a short side-by-side wire: rest just above it, in the gap
+      if (Math.abs(a[1] - b[1]) < 1 && Math.abs(a[0] - b[0]) < w + 24) { const rb = this.rect(st.at); y = rb.t - hh - 6; }
+    } else {
+      const rb = this.rect(st.at);
+      x = rb.r - w - 10; y = rb.t - hh / 2;
+    }
+    pill.style.transform = `translate(${Math.max(4, Math.min(W - w - 4, x)).toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+
   /* ----- state ----- */
 
   set(state) {
+    if (this.state !== state && !this.flying && this._goCaller !== state) { /* direct jumps keep whatever go() recorded */ }
     this.state = state;
     const h = this.host;
     // slots: live token, or a white record card left behind
@@ -520,6 +760,25 @@ export class Flow {
       el.hidden = !note;
     });
     h.querySelectorAll('.fl-actor').forEach((a) => a.classList.toggle('is-active', (state.actorsOn || []).includes(a.dataset.actor)));
+    // the card panel and what each end is doing now
+    this.now.innerHTML = state.token ? cardHtml(state.token, 'fl-card fl-token') : '';
+    const failed = state.route === 'direct' && FAIL.test(`${state.token?.title || ''} ${state.token?.meta || ''} ${state.token?.pill || ''}`);
+    this.now.classList.toggle('is-fail', failed);
+    const holder = this.nodes[state.at];
+    this.actors.filter((a) => a.kind !== 'service' && a.kind !== 'db').forEach((a) => {
+      const el = h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`);
+      const back = state.at === `${a.id}:back`;
+      el.classList.toggle('is-on', state.at === a.id || back);
+      el.classList.toggle('is-fail', back && failed);
+      const cap = el.querySelector('.fl-end-cap');
+      if (cap) cap.textContent = back ? (failed ? 'Gets the error' : a.inCaption ?? 'Receives') : a.outCaption ?? 'Sends';
+    });
+    this.actors.filter((a) => a.kind === 'db').forEach((a) => {
+      const el = h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`);
+      el.classList.toggle('is-on', holder?.actor === a && !holder.station);
+      el.classList.toggle('is-dim', (state.dim || []).includes(a.id));
+    });
+    h.querySelectorAll('.fl-station').forEach((s) => s.classList.toggle('is-on', !!holder?.station && s.dataset.station === state.at && !s.classList.contains('is-skipped')));
     // tables
     this.actors.filter((a) => a.kind === 'db').forEach((a) => this.renderTable(a, state.tables?.[a.id]));
     this.schedule();
@@ -552,6 +811,28 @@ export class Flow {
    */
   async go(state, { animate = true, isCurrent = () => true } = {}) {
     const prev = this.state;
+    this.prevAt = prev?.at || null;
+    if (state.route === 'direct') this.directFrom = prev?.at || this.directFrom;
+    else this.directFrom = null;
+    if (this.mode === 'snake') {
+      const moving = animate && !reducedMotion() && prev && prev.at && state.at && prev.at !== state.at && !this.isInner(prev.at, state.at);
+      if (moving) {
+        this.flying = true;
+        this.fx.querySelector('.fl-pill.is-rest')?.remove();
+        // light the way being travelled before the card moves
+        this.state = { ...state, token: null };
+        this.drawSnake();
+        const pts = this.route(prev.at, state.at, state.route);
+        const failed = state.route === 'direct' && FAIL.test(`${state.token?.title || ''} ${state.token?.meta || ''} ${state.token?.pill || ''}`);
+        if (failed && !reducedMotion()) this.rect(prev.at) && this.box(prev.at)?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 360, easing: 'ease-out' });
+        await this.fly(pts, state.token?.pill ?? state.token?.title ?? '', failed);
+        this.flying = false;
+        if (!isCurrent()) return;
+      }
+      this.set(state);
+      if (animate && !reducedMotion()) this.enter(state, prev);
+      return;
+    }
     const moving = animate && !reducedMotion() && prev && prev.at && state.at && prev.at !== state.at;
     if (!moving) {
       this.set(state);
@@ -594,22 +875,22 @@ export class Flow {
     });
   }
 
-  fly(pts, label) {
+  fly(pts, label, failed = false) {
     if (pts.length < 2) return Promise.resolve();
     let len = 0;
     const segs = pts.slice(1).map((p, i) => { const l = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); len += l; return l; });
-    const duration = Math.max(420, Math.min(700, 300 + len * 0.55)) / speed();
+    const duration = (this.mode === 'snake' ? Math.max(320, Math.min(560, 260 + len * 0.35)) : Math.max(420, Math.min(700, 300 + len * 0.55))) / speed();
     // trail: the wire being travelled draws in yellow
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('d', pathD(pts));
-    path.setAttribute('class', 'fl-trail-path');
+    path.setAttribute('class', failed ? 'fl-trail-path is-fail' : 'fl-trail-path');
     this.trail.appendChild(path);
     const total = path.getTotalLength();
     path.style.strokeDasharray = `${total}`;
     path.animate([{ strokeDashoffset: total }, { strokeDashoffset: 0 }], { duration, easing: EASE_TRAVEL, fill: 'both' });
     // pill
     const pill = document.createElement('div');
-    pill.className = 'fl-pill';
+    pill.className = failed ? 'fl-pill is-fail' : 'fl-pill';
     pill.textContent = label;
     this.fx.appendChild(pill);
     const w = pill.offsetWidth, h = pill.offsetHeight;
@@ -629,8 +910,9 @@ export class Flow {
 
   // stop any running travel (used when the reader jumps between steps)
   settle() {
-    this.fx.querySelectorAll('.fl-pill').forEach((p) => p.remove());
+    this.fx.querySelectorAll('.fl-pill:not(.is-rest)').forEach((p) => p.remove());
     this.trail.innerHTML = '';
+    this.flying = false;
   }
 }
 

@@ -416,7 +416,7 @@ button.fl-st-head { background: none; padding: 0; }
 /* the block running now is the one strong thing */
 .flow.fl-snake .fl-station.is-on, .flow.fl-snake .fl-actor.is-on:not(.fl-db) { background: var(--fl-on); color: #fff; border-color: var(--fl-on); transform: scale(1.03); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--fl-on) 80%, transparent); }
 .flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does, .flow.fl-snake .fl-station.is-on .fl-st-note, .flow.fl-snake .fl-station.is-on .fl-st-lane,
-.flow.fl-snake .fl-actor.is-on .fl-name small, .flow.fl-snake .fl-actor.is-on .fl-end-cap, .flow.fl-snake .fl-actor.is-on .fl-name strong, .flow.fl-snake .fl-actor.is-on .fl-more { color: #fff; }
+.flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name small, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-end-cap, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name strong, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-more { color: #fff; }
 .flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does { opacity: .88; }
 .flow.fl-snake .fl-station.is-on .fl-st-ic, .flow.fl-snake .fl-actor.is-on:not(.fl-service) > .fl-head .fl-icon { background: rgba(255, 255, 255, .16); color: #fff; }
 .flow.fl-snake .fl-station.is-active:not(.is-on) { box-shadow: 0 0 0 2px var(--fl-on); background: color-mix(in srgb, var(--fl-on) 8%, var(--card)); }

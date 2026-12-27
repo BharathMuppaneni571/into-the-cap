@@ -597,10 +597,10 @@ p code, li code, td code, .inline-code {
 @media (hover: hover) and (pointer: fine) { .player .pbtn:hover { background: var(--panel); } .player .pbtn.play:hover { background: var(--cobalt); filter: brightness(1.08); } }
 .ghost-card { background: var(--card); }
 
-/* sticky step controls on phones while the stage is on screen */
+/* sticky step controls while the stage is on screen and its own controls are not (tall flows) */
 .player-dock { display: contents; }
 .player-dock-count { display: none; }
-@media (max-width: 820px) {
+@media all {
   .player.is-docked .player-buttons {
     position: fixed; z-index: 40; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 6px; align-items: center;
