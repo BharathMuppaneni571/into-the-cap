@@ -123,8 +123,8 @@ export class Flow {
       if (a.kind === 'service') {
         const ins = (a.stations || []).filter((s) => s.lane !== 'out');
         const outs = (a.stations || []).filter((s) => s.lane === 'out');
-        const st = (s) => `<div class="fl-station" data-station="${s.id}">
-            <div class="fl-st-head"><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}<span class="fl-st-note"></span></div>
+        const st = (s) => `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
+            <div class="fl-st-head"><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></div>
             <div class="fl-slot" data-node="${s.id}"></div>
           </div>`;
         el.innerHTML = `${head}
@@ -176,7 +176,17 @@ export class Flow {
     this.fx.appendChild(this.trail);
     h.appendChild(this.fx);
     this.chain = [...inChain, ...midIn, ...tail, ...midOut, ...outChain];
-    Object.entries(this.nodes).forEach(([id, n]) => { n.slot = h.querySelector(`.fl-slot[data-node="${CSS.escape(id)}"]`); });
+    Object.entries(this.nodes).forEach(([id, n]) => {
+      n.slot = h.querySelector(`.fl-slot[data-node="${CSS.escape(id)}"]`);
+      // on phones a wire attaches to the whole block (station, or caption plus slot), since empty slots fold away
+      n.anchor = n.slot.closest('.fl-station') || n.slot.closest('.fl-slotwrap') || n.slot;
+    });
+    // number the stations in the order the token reaches them
+    let num = 0;
+    this.chain.forEach((id) => {
+      const el = this.nodes[id].station && h.querySelector(`.fl-station[data-station="${CSS.escape(id)}"] .fl-st-num`);
+      if (el) el.textContent = String(++num);
+    });
     this.layout();
   }
 
@@ -210,6 +220,13 @@ export class Flow {
   }
 
   measure() {
+    if (this.mode === 'col') {
+      // phones: no reserved boxes; a slot only takes room while it holds a card
+      this.measured = null;
+      Object.values(this.nodes).forEach((n) => { n.slot.style.minHeight = ''; });
+      this.host.querySelectorAll('.fl-lane-spacer').forEach((e) => { e.style.minHeight = ''; });
+      return;
+    }
     const key = `${this.mode}:${this.host.clientWidth}`;
     if (!this.reserved || this.measured === key) return;
     this.measured = key;
@@ -275,7 +292,14 @@ export class Flow {
 
   rect(id) {
     const n = this.nodes[id];
-    return n && rel(n.slot, this.host.getBoundingClientRect());
+    return n && rel(this.mode === 'col' ? n.anchor : n.slot, this.host.getBoundingClientRect());
+  }
+
+  // phones: the request rail runs down the left edge, the response rail up the right edge
+  rails() {
+    const w = this.host.clientWidth;
+    const g = parseFloat(getComputedStyle(this.host).getPropertyValue('--fl-rail')) || 11;
+    return { l: g, r: w - g };
   }
 
   // direction of travel: +1 along the request lane, -1 along the response lane
@@ -292,6 +316,11 @@ export class Flow {
   link(a, b) {
     const ra = this.rect(a), rb = this.rect(b);
     const d = this.dir(b);
+    if (this.mode === 'col') {
+      const g = this.rails();
+      if (d > 0) return [[ra.l, ra.cy], [g.l, ra.cy], [g.l, rb.cy], [rb.l, rb.cy]];
+      return [[ra.r, ra.cy], [g.r, ra.cy], [g.r, rb.cy], [rb.r, rb.cy]];
+    }
     const p1 = this.exitPort(ra, d), p2 = this.entryPort(rb, d);
     if (this.mode === 'row') {
       if (Math.abs(p1[1] - p2[1]) < 1.5) return [p1, [p2[0], p1[1]]];
@@ -312,10 +341,8 @@ export class Flow {
       const end = [rb.cx < ra.cx ? rb.r : rb.l, rb.cy];
       return [[ra.cx, ra.cy], start, [ra.cx, rb.cy], end, [rb.cx, rb.cy]];
     }
-    const right = rb.cx > ra.cx;
-    const start = [right ? ra.r : ra.l, ra.cy];
-    const end = [rb.cx, rb.cy < ra.cy ? rb.b : rb.t];
-    return [[ra.cx, ra.cy], start, [rb.cx, ra.cy], end, [rb.cx, rb.cy]];
+    const g = this.rails();
+    return [[ra.cx, ra.cy], [ra.r, ra.cy], [g.r, ra.cy], [g.r, rb.cy], [rb.r, rb.cy], [rb.cx, rb.cy]];
   }
 
   // inside the database: the query goes into the table, the result comes back out
@@ -326,7 +353,7 @@ export class Flow {
     const pts = [[ra.cx, ra.cy]];
     if (rt) {
       if (this.mode === 'row') pts.push([ra.cx, rt.cy], [rb.cx, rt.cy]);
-      else pts.push([ra.cx, rt.t + Math.min(rt.h / 2, 40)], [rb.cx, rt.t + Math.min(rt.h / 2, 40)]);
+      else pts.push([ra.cx, rt.cy]);
     }
     pts.push([rb.cx, rb.cy]);
     return pts;
@@ -436,11 +463,13 @@ export class Flow {
       return;
     }
     // departure: the old token leaves its slot (a record may stay behind)
-    const pts = this.route(prev.at, state.at, state.route);
     const from = this.nodes[prev.at].slot;
     const g = state.ghosts?.[prev.at];
     from.innerHTML = g ? cardHtml(g, 'fl-card fl-ghost') : '';
     from.classList.toggle('is-filled', !!g);
+    // on phones an emptied slot folds away, so measure the route after it has
+    if (this.mode === 'col') this.drawWires();
+    const pts = this.route(prev.at, state.at, state.route);
     await this.fly(pts, state.token?.pill ?? state.token?.title ?? '');
     if (!isCurrent()) return;
     this.set(state);

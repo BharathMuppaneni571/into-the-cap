@@ -9,4 +9,4 @@
 #at-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
 #at-flow .fl-table td s { display: block; }
 #at-flow .fl-table th, #at-flow .fl-table td { padding-left: 6px; padding-right: 6px; }
-#at-flow.fl-col .fl-card-body { font-size: 12px; }
+

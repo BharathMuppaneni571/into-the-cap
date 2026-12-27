@@ -42,7 +42,7 @@
   border: 1.5px dashed rgba(255, 255, 255, .32);
 }
 .fl-slot.is-filled { border-color: transparent; }
-.fl-station .fl-slot { border-color: var(--rule); background: var(--panel); }
+.fl-station .fl-slot { border-color: transparent; background: transparent; }
 .fl-station .fl-slot.is-filled { border-color: transparent; background: transparent; }
 
 /* cards: the yellow token and the white records it leaves behind */
@@ -116,12 +116,55 @@
 .flow.fl-row .fl-db .fl-table { order: 2; }
 .flow.fl-row .fl-db .fl-slotwrap.fl-out { order: 3; }
 
-/* column layout (phones): actors top to bottom, request wire on the left, response wire on the right */
-.flow.fl-col .fl-ends, .flow.fl-col .fl-db-slots, .flow.fl-col .fl-lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.flow.fl-col .fl-lane-in { display: flex; flex-direction: column; gap: 26px; }
-.flow.fl-col .fl-lane-out { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 26px; }
-.flow.fl-col .fl-lane-spacer { display: none; }
-.flow.fl-col .fl-station { padding: 8px; }
+/* column layout (phones): one block per row, full width. Requests run down the rail on the
+   left, responses run up the rail on the right. Empty slots fold away, so the screen only
+   shows blocks and the card that is moving. */
+.fl-st-num, .fl-st-lane { display: none; }
+.flow.fl-col { --fl-rail: 11px; }
+.flow.fl-col .fl-grid { row-gap: 28px; }
+.flow.fl-col .fl-actor { padding: 12px 24px 16px; gap: 10px; border-color: rgba(255, 255, 255, .45); }
+.flow.fl-col .fl-head { min-height: 40px; }
+.flow.fl-col .fl-name strong { font-size: 18px; }
+.flow.fl-col .fl-service .fl-name strong { font-size: 17px; }
+.flow.fl-col .fl-name small { font-size: 14px; color: var(--on-cobalt); opacity: .82; }
+.flow.fl-col .fl-ends, .flow.fl-col .fl-lanes { display: flex; flex-direction: column; gap: 12px; }
+.flow.fl-col .fl-lane-in { display: flex; flex-direction: column; gap: 12px; }
+.flow.fl-col .fl-lane-out { display: flex; flex-direction: column-reverse; gap: 12px; }
+.flow.fl-col .fl-lane-out:empty, .flow.fl-col .fl-lane-spacer { display: none; }
+.flow.fl-col .fl-db { padding-top: 40px; }
+.flow.fl-col .fl-db-slots { display: contents; }
+.flow.fl-col .fl-db .fl-slotwrap { order: 1; }
+.flow.fl-col .fl-db .fl-table { order: 2; }
+.flow.fl-col .fl-db .fl-slotwrap.fl-out { order: 3; }
+.flow.fl-col .fl-slotwrap { gap: 8px; }
+.flow.fl-col .fl-slotcap { font-size: 15px; font-weight: 500; color: var(--on-cobalt); }
+.flow.fl-col .fl-slot { min-height: 0; border: 0; }
+.flow.fl-col .fl-slot:not(.is-filled) { display: none; }
+.flow.fl-col .fl-station { padding: 12px 14px; gap: 10px; border-left: 5px solid var(--cobalt); }
+.flow.fl-col .fl-station[data-lane="out"] { border-left-color: var(--muted); }
+.flow.fl-col .fl-station.is-active { border-left-color: var(--hi-ink); }
+.flow.fl-col .fl-station.is-dim { opacity: .7; }
+.flow.fl-col .fl-st-head { min-height: 0; gap: 4px 10px; align-items: center; }
+.flow.fl-col .fl-st-num {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--cobalt); color: #fff; font: 700 14px/1 var(--font);
+}
+.flow.fl-col .fl-station[data-lane="out"] .fl-st-num { background: var(--ink); }
+.flow.fl-col .fl-station.is-active .fl-st-num { background: var(--hi); color: var(--hi-ink); box-shadow: inset 0 0 0 2px var(--hi-ink); }
+.flow.fl-col .fl-st-name { font-size: 18px; }
+.flow.fl-col .fl-st-code { flex-basis: 100%; font-size: 15px; color: var(--ink); opacity: .78; }
+.flow.fl-col .fl-station[data-lane="out"] .fl-st-lane { display: block; flex-basis: 100%; order: -1; font: 600 13px/1.2 var(--font); color: var(--muted); }
+.flow.fl-col .fl-st-note { font-size: 15px; color: var(--ink); }
+.flow.fl-col .fl-card { padding: 10px 12px 11px; }
+.flow.fl-col .fl-card-title { font-size: 16px; }
+.flow.fl-col .fl-card-meta { font-size: 14px; }
+.flow.fl-col .fl-card-body { font-size: 14px; line-height: 1.45; }
+.flow.fl-col .fl-table-name { font-size: 14px; }
+.flow.fl-col .fl-table-name code { font-size: 15px; }
+.flow.fl-col .fl-table table { font-size: 14px; }
+.flow.fl-col .fl-table th, .flow.fl-col .fl-table td { padding: 8px 9px; }
+.flow.fl-col .fl-wire { stroke: rgba(255, 255, 255, .78); stroke-width: 2.5; }
+.flow.fl-col .fl-pill { font-size: 14px; padding: 9px 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .fl-station { transition: none; }

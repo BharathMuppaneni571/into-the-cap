@@ -5,4 +5,4 @@
 .topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
 .doc p code, .doc td code, .doc li code, .topic-head .lead code, .topic-head .pkg { overflow-wrap: anywhere; }
 /* phones: the JSON cards sit in half-width stations */
-#v2-flow.fl-col .fl-card-body { font-size: 12px; }
+
