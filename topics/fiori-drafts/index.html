@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiori draft support: NEW, EDIT, PATCH, SAVE, DISCARD (Into the CAP)</title>
+<meta name="description" content="Step through the SAP Fiori draft choreography in CAP Node.js: draft copies, draft locks and timeouts, activation, discarding and direct requests to active data, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountFioriDrafts } from '../../assets/js/scenes/fiori-drafts.js';
+  mountFioriDrafts(document.getElementById('fd-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Fiori draft support</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@odata.draft.enabled</code>
+      <h1>Serving SAP Fiori UIs: drafts</h1>
+      <p class="lead">SAP Fiori uses drafts to let users save their progress while editing data and continue later without losing changes. Annotate an entity with <code>@odata.draft.enabled</code>, and CAP serves the whole draft choreography: draft copies, locks, activation and discarding.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-support" rel="noopener">capire, Serving SAP Fiori UIs, Fiori Draft Support</a>, with <a href="https://cap.cloud.sap/docs/node.js/fiori" rel="noopener">Node.js, Fiori Support</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="fd-stage" aria-labelledby="fd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="fd-h">Edit a book the Fiori way</h2>
+          <p>Pick a request. The yellow card is the request. In the table, rows with IsActiveEntity false are drafts.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="fd-ch-l">Request</span>
+          <div class="flow-choices" id="fd-choices" role="group" aria-labelledby="fd-ch-l">
+            <button type="button" data-sc="edit" aria-pressed="true">alice starts editing</button><button type="button" data-sc="patch" aria-pressed="false">alice changes stock</button><button type="button" data-sc="save" aria-pressed="false">alice saves</button><button type="button" data-sc="locked" aria-pressed="false">bob edits while locked</button><button type="button" data-sc="direct" aria-pressed="false">Direct PATCH, no draft</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="fd-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="fd-code"></div>
+        </div>
+      </div>
+      <p class="simplified">drafts need a single <code>UUID</code> key; the short ID 201 keeps the picture readable, as in capire's requests to active data. One table shows <code>Books</code> and <code>Books.drafts</code>, and whose draft it is shows in the captions. capire doesn't give the exact error responses for locks and refused bypasses, so they aren't shown. The <code>@assert.range</code> on stock is an example constraint.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="draft-enabled-entities">
+        <h2>Draft-enabled entities</h2>
+        <p>All you need to do to serve an entity with draft support enabled is to annotate it with <code>@odata.draft.enabled</code>, as in the capire/xtravels sample:</p>
+<pre class="code-static">annotate TravelService.Travels with @odata.draft.enabled;</pre>
+        <p>Behind the scenes, CAP adds a new <code>.drafts</code> entity next to the active entity with the same elements, used to store draft data. Think of it as a shadow entity:</p>
+<pre class="code-static">entity TravelService.Travels.drafts : TravelService.Travels { ... }</pre>
+        <p>In a Node.js service implementation, use the <code>.drafts</code> reference as a shortcut:</p>
+<pre class="code-static">const { Travels } = this.entities
+SELECT.from (Travels)        //> queries active data
+SELECT.from (Travels.drafts) //> queries draft data</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-enabled-entities" rel="noopener">Draft-Enabled Entities</a>, <a href="https://cap.cloud.sap/docs/node.js/fiori#draft-support" rel="noopener">Draft Entities</a></p>
+      </section>
+
+      <section id="draft-choreography">
+        <h2>Draft choreography</h2>
+        <p>With draft-enabled entities in place, CAP automatically serves the Fiori draft choreography, which defines these flows:</p>
+        <ul>
+          <li>Creating drafts for <strong>new</strong> active entities, or for <strong>editing</strong> existing ones.</li>
+          <li>Filling in draft data through a series of <em>PATCH</em> events.</li>
+          <li><strong>Saving</strong> the draft back to the active entity, or <strong>discarding</strong> it.</li>
+        </ul>
+        <p>Drafts are isolated from any active data until they are saved/activated. When drafts are discarded, they are removed as if they never existed – with draft locks as the only exception to prevent conflicting changes.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-choreography" rel="noopener">Draft Choreography</a></p>
+      </section>
+
+      <section id="requests-to-drafts">
+        <h2>Requests to drafts</h2>
+        <p>Fiori clients send the following HTTP requests for draft operations:</p>
+<pre class="code-static">POST   /Foo                                         //> NEW
+POST   /Foo(ID,IsActiveEntity=true)/draftEdit       //> EDIT
+GET    /Foo(ID,IsActiveEntity=false)                //> READ
+PATCH  /Foo(ID,IsActiveEntity=false) {...}          //> PATCH
+POST   /Foo(ID,IsActiveEntity=false)/draftActivate  //> SAVE
+DELETE /Foo(ID,IsActiveEntity=false)                //> DISCARD</pre>
+        <p>The key parameter <code>IsActiveEntity=false</code> addresses draft data, with the exception of the empty POST and <code>draftEdit</code> for semantic reasons.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#requests-to-drafts" rel="noopener">Requests to Drafts</a></p>
+      </section>
+
+      <section id="draft-specific-events">
+        <h2>Draft-specific events</h2>
+        <p>In addition to the standard CRUD events, draft entities provide draft-specific events in the lifecycle of a draft:</p>
+        <table>
+          <thead><tr><th>Event</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>NEW</code></td><td>Triggered when the user created a new draft. As a result <code>MyEntity.drafts</code> is created in the database. You can modify the initial draft data in a <code>before</code> handler.</td></tr>
+            <tr><td><code>EDIT</code></td><td>Triggered when the user starts editing an active entity. As a result, a new entry to <code>MyEntity.drafts</code> is created. Handlers are registered on the active entity.</td></tr>
+            <tr><td><code>PATCH</code></td><td>Triggered whenever the user edits a field in a draft. It's actually an alias for the standard CRUD <code>UPDATE</code> event.</td></tr>
+            <tr><td><code>SAVE</code></td><td>Triggered when the user saves / activates a draft. This results in either a CREATE or an UPDATE on the active entity depending on whether the draft was created via <code>NEW</code> or <code>EDIT</code>.</td></tr>
+            <tr><td><code>DISCARD</code></td><td>Triggered when the user discards a draft started before. The draft entity is deleted and the active entity isn't changed. <code>CANCEL</code> works as a synonym.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">srv.before('NEW', MyEntity.drafts, req => {
+  req.data.ID = uuid()
+})
+srv.before('EDIT', MyEntity, /*...*/)
+srv.on('someAction', [ MyEntity, MyEntity.drafts ], /*...*/)</pre>
+        <p>On active entities, <code>SAVE</code> is a convenience shortcut for registering handlers for the combination of <code>CREATE</code> and <code>UPDATE</code>. Custom bound actions and functions are inherited by the draft entities. For the Fiori Elements filter "Editing Status: All", two separate <code>READ</code> events are triggered for the active and the draft entity, and the results are combined behind the scenes.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/fiori#draft-specific-events" rel="noopener">Draft-specific Events</a></p>
+      </section>
+
+      <section id="draft-locks">
+        <h2>Draft locks</h2>
+        <p>Whenever a draft is created to <em>edit</em> an active entity, this active entity is locked for any operation that could result in conflicting changes:</p>
+        <ul>
+          <li>No other draft can be created for the same active instance.</li>
+          <li>No direct updates or deletes to the active instance are allowed.</li>
+        </ul>
+        <p>The lock is released automatically when the draft is saved, activated, or discarded. Other users can manually reclaim it after a period of inactivity, 15 minutes by default:</p>
+<pre class="code-static">cds.fiori.draft_lock_timeout=30min</pre>
+        <p>Values can be hours like <code>'1h'</code>, minutes like <code>'10min'</code>, or milliseconds like <code>1000</code>. If the timeout has been reached, every user can delete other users' drafts to create an own draft. There can't be two drafts at the same time on the same entity. Draft locks are not applied when creating drafts for new entities.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-locks" rel="noopener">Draft Locks</a>, <a href="https://cap.cloud.sap/docs/node.js/fiori#draft-locks" rel="noopener">Node.js Draft Locks</a></p>
+      </section>
+
+      <section id="draft-timeouts">
+        <h2>Draft timeouts</h2>
+        <p>Inactive drafts are deleted automatically after the default timeout of 30 days:</p>
+<pre class="code-static">{
+  "cds": {
+    "fiori": {
+      "draft_deletion_timeout": "28d"
+    }
+  }
+}</pre>
+        <p>Set it to <code>false</code> to deactivate the timeout, or to days like <code>'30d'</code>, hours like <code>'72h'</code>, or milliseconds. The deletion is implemented as a side effect of creating new drafts; there's no periodic job, so inactive drafts can still be in the database after the timeout.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/fiori#draft-timeouts" rel="noopener">Draft Timeouts</a></p>
+      </section>
+
+      <section id="requests-to-active-data">
+        <h2>Requests to active data</h2>
+        <p>Add <code>IsActiveEntity=true</code> as a key parameter to address active data directly, bypassing potentially existing drafts (draft locks still apply):</p>
+<pre class="code-static">POST   /Books { IsActiveEntity:true, ... }       //> CREATE
+PATCH  /Books(ID=201,IsActiveEntity=true) {...}  //> UPDATE
+DELETE /Books(ID=201,IsActiveEntity=true)        //> DELETE
+GET    /Books(ID=201,IsActiveEntity=true)        //> READ</pre>
+        <p>This is available for CAP Node.js by default since v10. It can be disabled with <code>cds.fiori.bypass_draft: false</code>, which prevents bypassing the draft flow for <em>CREATE</em> and <em>UPDATE</em> operations entirely.</p>
+        <p>With <code>cds.fiori.draft_new_action: true</code>, <code>IsActiveEntity=true</code> is assumed by default, so draft-unaware clients can ignore all draft-specific requests. New drafts are then created with the collection-bound action <code>draftNew</code>:</p>
+<pre class="code-static">POST   /Foo            //> CREATE
+PATCH  /Foo(ID) {...}  //> UPDATE
+POST   /Foo/draftNew   //> CREATE new draft</pre>
+        <p>capire warns: requests to active data also feature partial CREATE/UPDATE requests to the root entity and its composition children, so ensure that the validations and determinations are run in all situations, not only on the root.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#requests-to-active-data" rel="noopener">Requests to Active Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-agnostic-requests" rel="noopener">Draft-agnostic Requests</a></p>
+      </section>
+
+      <section id="programmatic-access">
+        <h2>Programmatic access</h2>
+        <p>In CAP Node.js, use the <code>Foo.drafts</code> references to access draft data, or <code>req.subject</code>, which automatically resolves to the correct entity instance, active or draft:</p>
+<pre class="code-static">const { Foo } = this.entities
+SELECT.from (Foo, 201)          // reads active data only
+SELECT.from (Foo.drafts, 201)  // reads draft data, if exists
+
+this.on ('approveTravel', req => UPDATE (req.subject) .with ({ status: 'A' }))</pre>
+        <p>Programmatic draft APIs (beta):</p>
+<pre class="code-static">await srv.new (MyEntity.drafts, data)     // create new draft
+await srv.edit (MyEntity, keys)           // create draft from active instance
+await srv.save (MyEntity.drafts, keys)    // activate draft
+await srv.discard (MyEntity.drafts, keys) // discard draft</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#programmatic-access" rel="noopener">Programmatic Access</a>, <a href="https://cap.cloud.sap/docs/node.js/fiori#programmatic-apis" rel="noopener">Programmatic APIs</a></p>
+      </section>
+
+      <section id="validating-drafts">
+        <h2>Draft input validation</h2>
+        <p>During the draft phase - that is, on <code>PATCH</code> requests to draft data - all <code>@assert</code>s are validated and error messages are returned to the client. Unlike with active entities, the draft is still created or updated even with invalid data, so users can correct it later without losing their progress.</p>
+        <p>When a draft is saved, all validations for active entities run as usual. Invalid data is rejected, so only valid data gets activated:</p>
+<pre class="code-static">const { Foo } = this.entities
+this.before ([ 'CREATE', 'UPDATE' ], Foo, req => {/* validate all */})</pre>
+        <p>Validations on draft entities alone are not sufficient, because active entities can be updated directly, bypassing drafts. Always perform all necessary validations on active entities, not only on drafts.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#validating-drafts" rel="noopener">Draft Input Validation</a></p>
+      </section>
+
+      <section id="persistent-messages">
+        <h2>Persistent messages</h2>
+        <p>While in draft state, error messages are automatically persisted and remain visible even after you edit other fields or navigate away from the page. CAP generates side-effect annotations in the EDMX to instruct Fiori clients to fetch state messages after every <code>PATCH</code> request. You can override them per entity, or disable the feature with <code>cds.fiori.draft_messages: false</code>.</p>
+<pre class="code-static">annotate MyService.Foo with @(
+  Common.SideEffects #alwaysFetchMessages: false
+);</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#persistent-messages" rel="noopener">Persistent Messages</a></p>
+      </section>
+
+      <section id="draft-for-localized-data">
+        <h2>Draft for localized data</h2>
+        <p>Annotate the underlying base entity with <code>@fiori.draft.enabled</code> to also support drafts for localized data. SAP Fiori drafts require single keys of type <code>UUID</code>, which is not the case for <code>.texts</code> entities; the annotation tells the compiler to add a technical primary key element named <code>ID_texts</code>.</p>
+<pre class="code-static">annotate sap.capire.bookshop.Books with @fiori.draft.enabled;</pre>
+        <p>The same capire page also covers Fiori previews, annotations, value helps, tree views and role-based visibility; the <a href="../annotations/">Common annotations</a> topic shows some of them.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-for-localized-data" rel="noopener">Draft for Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori" rel="noopener">Serving SAP Fiori UIs</a></p>
+        <div class="next-topics">
+          <a href="../status-flows/"><strong>Status-transition flows</strong><span>Actions that move a status, on active entities</span></a>
+          <a href="../constraints/"><strong>Declarative constraints</strong><span>The @assert checks drafts report</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#draft-enabled-entities">Draft-enabled entities</a></li><li><a href="#draft-choreography">Draft choreography</a></li><li><a href="#requests-to-drafts">Requests to drafts</a></li><li><a href="#draft-specific-events">Draft-specific events</a></li><li><a href="#draft-locks">Draft locks</a></li><li><a href="#draft-timeouts">Draft timeouts</a></li><li><a href="#requests-to-active-data">Requests to active data</a></li><li><a href="#programmatic-access">Programmatic access</a></li><li><a href="#validating-drafts">Draft input validation</a></li><li><a href="#persistent-messages">Persistent messages</a></li><li><a href="#draft-for-localized-data">Draft for localized data</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

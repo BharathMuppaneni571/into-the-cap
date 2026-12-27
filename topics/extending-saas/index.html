@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extending SaaS Applications (Into the CAP)</title>
+<meta name="description" content="Push an extension with cds push and follow it through cds build, the MTX ExtensibilityService and activation, until new columns appear in the tenant&#x27;s table, following capire&#x27;s XTravels guide.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountExtendingSaas } from '../../assets/js/scenes/extending-saas.js';
+  mountExtendingSaas(document.getElementById('xs-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Extending SaaS apps</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds push</code>
+      <h1>Extending SaaS Applications</h1>
+      <p class="lead">CAP-based applications have built-in support for SaaS extensions out of the box. Extensibility allows subscribers (customers) of SaaS solutions to tailor it to their specific needs, for example, by adding specific extension fields and entities.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization" rel="noopener">capire, Guides, Extending SaaS Applications</a>, with the <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extensibilityservice" rel="noopener">ExtensibilityService</a> and <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-lifecycle" rel="noopener">Extension Lifecycle</a> from the MTX Services Reference.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="xs-stage" aria-labelledby="xs-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="xs-h">From cds push to new columns in one tenant</h2>
+          <p>Pick a push. The yellow card is the extension on its way: checked by cds build, stored by the sidecar, deployed into one tenant's database. The yellow line is the rule or field that decides.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="xs-ch-l">Push</span>
+          <div class="flow-choices" id="xs-choices" role="group" aria-labelledby="xs-ch-l">
+            <button type="button" data-sc="push" aria-pressed="true">bob pushes two fields</button>
+            <button type="button" data-sc="three" aria-pressed="false">Three fields, limit is two</button>
+            <button type="button" data-sc="prefix" aria-pressed="false">A field without x_</button>
+            <button type="button" data-sc="shrink" aria-pressed="false">Push again without a field</button>
+            <button type="button" data-sc="alice" aria-pressed="false">alice pushes</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="xs-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="xs-code"></div>
+        </div>
+      </div>
+      <p class="simplified">two sample travels stand in for the tenant's data, the extension CSN and the DDL are shortened, and only the Travels table is shown (the x_CostCenters code list is left out). The tenant names follow capire's local setup: bob pushes to t1-ext, carol to t1.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction and overview</h2>
+        <p>The SaaS provider deploys an extensible application and provides a guide and a project template. The SaaS customer subscribes and authorizes extension developers, who start an extension project, develop and test their extension and then activate it. capire uses the <strong>XTravels</strong> sample, a modular application composed from reuse packages and set up as a local npm workspace, with multitenancy enabled by <code>cds add multitenancy</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#introduction-overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prerequisites" rel="noopener">Prerequisites</a></p>
+      </section>
+
+      <section id="prep-as-provider">
+        <h2>As a SaaS provider</h2>
+        <p>CAP provides intrinsic extensibility, which means all your entities and services are extensible by default. Your SaaS app becomes the <strong>base app</strong> for extensions, and your data model the <strong>base model</strong>. Extensibility is enabled with:</p>
+<pre class="code-static">cds add extensibility</pre>
+        <p>It adds an <code>@sap/cds-mtxs</code> dependency and switches on <code>cds.requires.extensibility: true</code>. Then restrict extension points in the sidecar:</p>
+<pre class="code-static">"cds.xt.ExtensibilityService": {
+  "element-prefix": ["x_"],
+  "extension-allowlist": [
+    { "for": ["sap.capire.travels"], "kind": "entity", "new-fields": 2 },
+    { "for": ["TravelService"], "new-entities": 2 },
+    { "for": ["x_travels.ext"], "kind": "entity", "new-fields": 0 }
+  ]
+}</pre>
+        <ul>
+          <li>All new elements have to start with <code>x_</code>, to avoid naming conflicts.</li>
+          <li>Only entities in namespace <code>sap.capire.travels</code> can be extended, with a maximum 2 new fields allowed.</li>
+          <li>Only the <code>TravelService</code> can be extended, with a maximum of 2 new entities allowed.</li>
+          <li>Entities in <code>x_travels.ext</code>, including nested namespaces, can receive initial-data uploads.</li>
+        </ul>
+        <p>The provider then ships template projects (ideally with a pre-filled <code>.base/</code> base model), reference logic for local runs and an extension guide, and deploys the application.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-provider" rel="noopener">As a SaaS Provider</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#restrictions" rel="noopener">Restrict Extension Points</a></p>
+      </section>
+
+      <section id="extension-restrictions">
+        <h2>Extension restrictions</h2>
+        <p>If an <code>extension-allowlist</code> is defined, only extensions in that list are allowed; without it, extensions are forbidden. <code>new-fields</code> specifies the maximum number of fields that can be added, <code>fields</code> lists existing fields that may be extended, and <code>new-entities</code> limits new entities in a service. These annotations are blocked by default because they affect the persistence or security:</p>
+<pre class="code-static">@restrict  @requires  @readonly  @mandatory  @assert.*
+@cds.persistence.*  @sql.append  @sql.prepend  @path  @impl
+@cds.autoexpose  @cds.api.ignore  @odata.etag  @cds.query.limit
+@cds.localized  @cds.valid.*  @cds.search</pre>
+        <p>You can, at your own risk, add exceptions with an <code>annotations</code> entry in the allowlist. <code>cds push</code> automatically builds the extension project, checking most restrictions locally; some checks can only be performed at runtime, for example extension limit violations across multiple projects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-restrictions" rel="noopener">Extension Restrictions</a></p>
+      </section>
+
+      <section id="prep-as-operator">
+        <h2>As a SaaS customer</h2>
+        <p>Extension projects are standard CAP projects extending the subscribed application. On BTP, your tenant admin assigns you the <code>cds.ExtensionDeveloper</code> role. The base model comes from a pre-filled <code>.base/</code> in the template, or with <code>cds pull</code>:</p>
+<pre class="code-static">cds pull --from &lt;app-url&gt; -s &lt;subdomain&gt;
+npm install</pre>
+        <p>capire's extension adds two fields with defaults and a code list:</p>
+<pre class="code-static">namespace x_travels.ext; // for new entities like x_CostCenters below
+using { sap, sap.capire.travels.Travels } from '@capire/xtravels';
+extend Travels with { // 2 new fields....
+  x_priority   : String enum {high; medium; low} default 'medium';
+  x_CostCenter : Association to x_CostCenters default 'TRAVEL';
+}
+entity x_CostCenters : sap.common.CodeList { // Value Help
+  key code : String(10);
+}</pre>
+        <p>When the extension is activated, these defaults are applied as <code>ADD COLUMN … DEFAULT …</code>, which also fills the column for every existing travel. Test it locally with <code>cds watch</code>, then push to the test tenant:</p>
+<pre class="code-static">cds push --to http://localhost:4005 -u bob:</pre>
+        <p>Files under <code>db/data/</code> are the extension's real initial data and ship with the push, so restrict them to configuration data such as code lists. Anything under <code>test/data/</code> stays on your machine. After all tests and approvals, push to production, in capire's local setup as <code>carol</code>. Use <code>cds login</code> to save project settings and authentication data for later pulls and pushes.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator" rel="noopener">As a SaaS Customer</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-extension" rel="noopener">Push to Test Tenant</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data" rel="noopener">Add Data</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-to-prod" rel="noopener">Activate the Extension</a></p>
+      </section>
+
+      <section id="extension-lifecycle">
+        <h2>Extension lifecycle and schema changes</h2>
+        <p>Extensions are applied with <code>cds.extend(baseCsn).with(extensions)</code>, which only adds: redefining an existing element fails with <code>duplicate-definition</code>, and there is no remove operation. Every push recompiles the whole tenant model and deploys it; restriction violations and incompatible schema changes fail with <code>422</code> and roll back.</p>
+        <table>
+          <thead><tr><th>Scenario</th><th>Local (SQLite <code>auto</code>)</th><th>Production (SAP HANA)</th></tr></thead>
+          <tbody>
+            <tr><td>Delete or shrink an activated extension, field removed</td><td><code>422</code>, rolled back</td><td>Column and its data dropped</td></tr>
+            <tr><td>Delete or shrink an activated extension, entity removed</td><td><code>422</code>, rolled back</td><td>Table remains unless matched by <code>undeploy.json</code> or <code>auto_undeploy</code> is set</td></tr>
+            <tr><td>Field type change, incompatible</td><td><code>422</code></td><td><code>422</code> (HANA rejects all type changes)</td></tr>
+            <tr><td>Field type change, safe widening</td><td>Applied</td><td>Applied</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-lifecycle" rel="noopener">Extension Lifecycle and Schema Changes</a></p>
+      </section>
+
+      <section id="about-extension-models">
+        <h2>About extension models</h2>
+        <p>Extensions can extend the data model with new fields and entities, extend the service model, extend UI annotations, and add localizable texts. capire's <code>app/fiori.cds</code> adds the new fields to the Travels list:</p>
+<pre class="code-static">annotate Travels:x_priority with @title: 'Priority';
+annotate TravelService.Travels with @UI.LineItem: [
+  ... up to { Value: Description },
+  { Value: x_priority },
+  { Value: x_CostCenter.name },
+  ...
+];</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#about-extension-models" rel="noopener">About Extension Models</a></p>
+        <div class="next-topics">
+          <a href="../mtxs/"><strong>MTX Services Reference</strong><span>The services behind cds push</span></a>
+          <a href="../feature-toggles/"><strong>Feature Toggles</strong><span>Provider-built features, toggled per tenant</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction and overview</a></li>
+        <li><a href="#prep-as-provider">As a SaaS provider</a></li>
+        <li><a href="#extension-restrictions">Extension restrictions</a></li>
+        <li><a href="#prep-as-operator">As a SaaS customer</a></li>
+        <li><a href="#extension-lifecycle">Extension lifecycle and schema changes</a></li>
+        <li><a href="#about-extension-models">About extension models</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

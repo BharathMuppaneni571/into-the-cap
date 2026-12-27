@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node.js Best Practices: CORS, /health, Int64 and $count (Into the CAP)</title>
+<meta name="description" content="Follow requests through a CAP server built with capire's Node.js best practices: CORS in production, the /health ping, Decimal and Int64 as strings, custom $count.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountBestPractices } from '../../assets/js/scenes/best-practices.js';
+  mountBestPractices(document.getElementById('bp-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Best Practices</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Node.js</code>
+      <h1>Best Practices</h1>
+      <p class="lead">From generic Node.js best practices like dependency management and error handling to CAP-specific topics: tips and tricks to improve the developer experience and avoid common pitfalls, based on common customer issues.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/best-practices" rel="noopener">capire, Node.js, Best Practices</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="bp-stage" aria-labelledby="bp-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="bp-h">Follow requests through a server built the recommended way</h2>
+          <p>Pick a request. The yellow card is what each part of the server does with it. The yellow line is the code that runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="bp-ch-l">Request</span>
+          <div class="flow-choices" id="bp-choices" role="group" aria-labelledby="bp-ch-l">
+            <button type="button" data-sc="health" aria-pressed="true">GET /health</button><button type="button" data-sc="count" aria-pressed="false">GET /Books/$count</button><button type="button" data-sc="countTrue" aria-pressed="false">GET /Books?$count=true</button><button type="button" data-sc="restock" aria-pressed="false">Int64 arithmetic in JavaScript</button><button type="button" data-sc="cors" aria-pressed="false">CORS preflight in production</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="bp-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="bp-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the CORS, <code>/health</code> and <code>$count</code> code is capire's; the <code>restock</code> action is an example around capire's <code>UPDATE(Books).set('stock = stock + 1')</code>, and its JavaScript variant shows the pitfall capire warns about. Book 1's huge <code>Int64</code> stock exists to make the precision loss visible; the JavaScript result is computed live in your browser. SQL is illustrative, and the response to a request without a CORS header is described, not drawn.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="dependencies">
+        <h2>Managing dependencies</h2>
+        <p>Projects using CAP need to manage dependencies to the respective tools and libraries in their <em>package.json</em>. These guidelines apply to you as a consumer of reuse packages as well as a provider of such packages.</p>
+        <ul>
+          <li><strong>Always use the latest minor releases</strong>, for example <code>^7.2.0</code>, for <em>@sap</em> and open source packages alike. capire recommends the caret form, the default for <code>npm install</code>.</li>
+          <li><strong>Keep open ranges when publishing for reuse.</strong> Exact versions give consumers duplicate packages, no fixes unless you update, and models from common reuse packages can't be reused. Do an <em>npm update</em> before publishing and test thoroughly; don't do <code>npm shrinkwrap</code>.</li>
+          <li><strong>Lock dependencies before deploying.</strong> Use <code>npm install</code> or <code>npm update</code> to produce a <em>package-lock.json</em> that freezes dependencies, so cloud deployers and build packs get the versions you tested.</li>
+          <li><strong>Minimize usage of open source packages.</strong> End-of-chain projects have to check all open source packages they use directly or transitively.</li>
+          <li><strong>Upgrade to latest majors as soon as possible.</strong> Major releases come in 6-12 month cycles; critical fixes reach recent majors in a 2-month grace period.</li>
+        </ul>
+<pre class="code-static">npm config set package-lock true  # enables package-lock.json
+npm update   # update it with latest versions
+git add package-lock.json # add it to version control
+
+# conduct all test and vulnerability checks</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#dependencies" rel="noopener">Managing Dependencies</a></p>
+      </section>
+
+      <section id="securing-your-application">
+        <h2>Securing your application</h2>
+        <p>The Node.js runtime doesn't automatically mount any express middlewares, such as <code>helmet</code>. Mount them using the bootstrapping mechanism:</p>
+<pre class="code-static">// local ./server.js
+const cds = require('@sap/cds')
+const helmet = require('helmet')
+
+cds.on('bootstrap', app => {
+  app.use(helmet())
+})
+
+module.exports = cds.server // > delegate to default server.js</pre>
+        <ul>
+          <li><strong>Content Security Policy (CSP)</strong>: <code>helmet</code> provides a default policy out of the box that you can customize with <code>contentSecurityPolicy.directives</code>.</li>
+          <li><strong>CSRF token</strong>: enable CSRF token handling through the App Router, which requires a CSRF token by default for all protected routes and all methods except HEAD and GET. A manual implementation is possible; such a token request must never be cacheable.</li>
+          <li><strong>CORS</strong>: if not running in production, CAP's built-in <em>server.js</em> allows all origins. For production, add CORS to your CAP server, or configure it in the App Router. Avoid configuring CORS in both places.</li>
+        </ul>
+<pre class="code-static">const ORIGINS = { 'https://example.com': 1 }
+cds.on('bootstrap', app => app.use ((req, res, next) => {
+  if (req.headers.origin in ORIGINS) {
+    res.set('access-control-allow-origin', req.headers.origin)
+    if (req.method === 'OPTIONS') // preflight request
+      return res.set('access-control-allow-methods', 'GET,HEAD,PUT,PATCH,POST,DELETE').end()
+  }
+  next()
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#securing-your-application" rel="noopener">Securing Your Application</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#cross-origin-resource-sharing-cors" rel="noopener">CORS</a></p>
+      </section>
+
+      <section id="availability-checks">
+        <h2>Availability checks</h2>
+        <p>An <em>anonymous ping</em> service should be implemented with the least overhead possible: no authentication or authorization. From <code>@sap/cds^7.8</code> onwards, the Node.js runtime provides such an endpoint out of the box at <code>/health</code>, returning <code>{ status: 'UP' }</code> with status code 200. You can override it:</p>
+<pre class="code-static">cds.on('bootstrap', app => app.get('/health', (_, res) => {
+  res.status(200).send(`I'm fine, thanks.`)
+}))</pre>
+        <p>More sophisticated health checks, like database availability for example, should use authentication to prevent Denial of Service attacks.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#availability-checks" rel="noopener">Availability Checks</a></p>
+      </section>
+
+      <section id="error-handling">
+        <h2>Error handling</h2>
+        <p>capire distinguishes programming errors, which need to be fixed, from operational errors, which need to be handled. For programming errors: <strong>let it crash</strong>. Fail loudly, don't program in a defensive way, and never attempt to catch and handle unexpected errors: you should never keep an app running after such an event, especially in multitenant apps that bear the risk of information disclosure.</p>
+        <p><strong>Don't hide origins of errors</strong>: augment instead of replacing details, and re-throw the same object.</p>
+<pre class="code-static">try {
+  // something
+} catch (e) {
+  // augment instead of replace details
+  e.message = 'Oh no! ' + e.message
+  e.additionalInfo = 'This is just an example.'
+  // re-throw same object
+  throw e
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#error-handling" rel="noopener">Error Handling</a></p>
+      </section>
+
+      <section id="timestamps">
+        <h2>Timestamps</h2>
+        <p>The <code>req</code> object contains a property <code>timestamp</code> that holds the current time (specifically <code>new Date()</code>, comparable to <code>CURRENT_TIMESTAMP</code> in SQL). It stays the same until the request finished, so it is always the same when used in multiple places in the same transaction or request.</p>
+<pre class="code-static">srv.before("UPDATE", "EntityName", (req) => {
+  const now = req.timestamp;
+  req.data.createdAt = now;
+});</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#timestamps" rel="noopener">Timestamps</a></p>
+      </section>
+
+      <section id="decimals-int64">
+        <h2>Decimals and Int64 as strings</h2>
+        <p><code>Decimal</code> and <code>Int64</code> values are always returned as <strong>strings</strong>, not JavaScript numbers. JavaScript's <code>Number</code> type cannot represent these values without risk of losing precision, so CAP aligns all databases (HANA, PostgreSQL, and SQLite) on this behavior. Do arithmetic in the database:</p>
+<pre class="code-static">await UPDATE(Books).set('stock = stock + 1').where({ ID: 1 })</pre>
+        <p>Calculations on <code>Decimal</code> / <code>Int64</code> fields in JavaScript should be avoided, as integer arithmetic can exceed JavaScript's safe range and silently lose precision.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#decimals-int64" rel="noopener">Decimals and Int64 as Strings</a></p>
+      </section>
+
+      <section id="custom-streaming-beta">
+        <h2>Custom streaming (beta)</h2>
+        <p>Media data can be served from custom handlers of the type <code>READ</code>, <code>action</code>, or <code>function</code>. When calling <code>req.reply</code>, you can pass a <code>stream.Readable</code> with options for the content disposition headers:</p>
+<pre class="code-static">srv.on('READ', 'Books', (req, next) => {
+  req.reply(myReadable, {
+    mimetype: 'image/jpeg', // > optional
+    filename: 'cover.jpg', // > optional
+  })
+})</pre>
+        <p>Alternatively return the readable with <code>mimetype</code> and <code>filename</code> assigned to it. The runtime also respects manually set header values, and falls back to annotations or defaults. For <code>protocol: rest</code>, stream responses are only available for operations.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#custom-streaming-beta" rel="noopener">Custom Streaming</a></p>
+      </section>
+
+      <section id="custom-count">
+        <h2>Custom $count</h2>
+        <p>When you write custom <code>READ</code> on-handlers, you should also support requests that contain <code>$count</code>, such as <code>GET /Books/$count</code> or <code>GET /Books?$count=true</code>:</p>
+<pre class="code-static">srv.on('READ', 'Books', function (req) {
+  // simple '/$count' request
+  if (req.query.SELECT.columns?.length === 1 &amp;&amp; req.query.SELECT.columns[0].as === '$count')
+    return [{ $count: 100 }]
+  // support other '/$count' requests
+  ...
+
+  const resultSet = [ ... ]
+
+  // request contains $count=true
+  if (req.query.SELECT.count === true) resultSet.$count = 100
+
+  return resultSet
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#custom-count" rel="noopener">Custom $count</a></p>
+        <div class="next-topics">
+          <a href="../cds-server/"><strong>Bootstrapping servers</strong><span>Where bootstrap middlewares are mounted</span></a>
+          <a href="../event-handlers/"><strong>srv.on, before, after</strong><span>How custom handlers fit in</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#dependencies">Managing dependencies</a></li><li><a href="#securing-your-application">Securing your application</a></li><li><a href="#availability-checks">Availability checks</a></li><li><a href="#error-handling">Error handling</a></li><li><a href="#timestamps">Timestamps</a></li><li><a href="#decimals-int64">Decimals and Int64</a></li><li><a href="#custom-streaming-beta">Custom streaming</a></li><li><a href="#custom-count">Custom $count</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

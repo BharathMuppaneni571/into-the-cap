@@ -368,3 +368,97 @@ button.fl-st-head { background: none; padding: 0; }
 .lab-cmp-note { margin: 0; font-size: 13px; color: var(--muted); }
 /* on wide screens a flow that doesn't fit one row is stacked in a readable column */
 @media (min-width: 821px) { .flow.fl-col { max-width: 760px; margin-inline: auto; } }
+
+/* ===== Zigzag layout (wide screens): who starts it on top beside the card,
+   steps run in rows of three, left to right then right to left, the database
+   spans the bottom. Blue marks the block running now; yellow is the data moving. ===== */
+.fl-st-ic { display: none; }
+.fl-end-cap { display: none; }
+.fl-now { display: none; }
+@media (hover: hover) and (pointer: fine) { .fl-tap .fl-more { opacity: 0; transition: opacity 160ms ease; } .fl-tap:hover .fl-more, .fl-tap:focus-visible .fl-more { opacity: 1; } }
+
+.flow.fl-snake { --fl-on: var(--cobalt); --fl-fail: #D64545; --fl-node: color-mix(in srgb, var(--panel) 70%, var(--card)); padding-left: 40px; }
+.flow.fl-snake .fl-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 56px; row-gap: 78px; align-items: start; padding-top: 4px; }
+.flow.fl-snake .fl-service, .flow.fl-snake .fl-lanes, .flow.fl-snake .fl-lane { display: contents; }
+.flow.fl-snake .fl-lane-spacer { display: none; }
+.flow.fl-snake .fl-slot, .flow.fl-snake .fl-slotwrap, .flow.fl-snake .fl-ends, .flow.fl-snake .fl-db-slots, .flow.fl-snake .fl-st-num { display: none; }
+.flow.fl-snake .fl-wires { z-index: 0; }
+.fl-lane-bg { fill: color-mix(in srgb, var(--cobalt) 4.5%, transparent); stroke: color-mix(in srgb, var(--cobalt) 16%, transparent); stroke-width: 1; }
+
+/* the service's name sits on its lane */
+.flow.fl-snake .fl-service > .fl-head { position: absolute; z-index: 3; min-height: 0; padding: 2px 8px; gap: 6px; background: transparent; border-radius: 8px; }
+.flow.fl-snake .fl-service > .fl-head .fl-icon, .flow.fl-snake .fl-service > .fl-head .fl-icon svg { width: 18px; height: 18px; }
+.flow.fl-snake .fl-service > .fl-head { white-space: nowrap; max-width: none; }
+.flow.fl-snake .fl-service > .fl-head .fl-name { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.flow.fl-snake .fl-service > .fl-head .fl-name strong, .flow.fl-snake .fl-service > .fl-head .fl-name small { overflow-wrap: normal; }
+.flow.fl-snake .fl-service > .fl-head .fl-name strong { font: 700 13px/1.2 var(--font); color: var(--cobalt); }
+.flow.fl-snake .fl-service > .fl-head .fl-name small { font-size: 12px; }
+
+/* blocks: compact, the whole block is the button */
+.flow.fl-snake .fl-station, .flow.fl-snake .fl-actor:not(.fl-service) { position: relative; z-index: 2; border: 2px solid transparent; background: var(--fl-node); border-radius: 16px; transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease, opacity 240ms ease, transform 300ms var(--ease-out), box-shadow 300ms ease; }
+.flow.fl-snake .fl-station { padding: 12px 14px; gap: 0; }
+.flow.fl-snake .fl-st-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-items: center; min-height: 0; width: 100%; text-align: left; }
+.flow.fl-snake .fl-st-ic { display: grid; grid-row: span 3; align-self: start; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ground); color: var(--cobalt); }
+.flow.fl-snake .fl-st-ic svg { width: 21px; height: 21px; }
+.flow.fl-snake .fl-st-name { font-size: 16px; grid-column: 2; }
+.flow.fl-snake .fl-st-code { grid-column: 2; }
+.flow.fl-snake .fl-st-does { grid-column: 2; font-size: 14px; }
+.flow.fl-snake .fl-st-lane { grid-column: 2; }
+.flow.fl-snake .fl-st-note { grid-column: 1 / -1; margin-top: 6px; font-weight: 600; color: var(--ink); }
+.flow.fl-snake .fl-st-head .fl-more { position: absolute; top: 8px; right: 8px; }
+.flow.fl-snake .fl-actor:not(.fl-service):not(.fl-db) { padding: 12px 14px; gap: 0; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head { background: transparent; padding-right: 22px; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--ground); display: grid; place-items: center; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-icon svg { width: 24px; height: 24px; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-more { position: absolute; top: 8px; right: 8px; }
+.flow.fl-snake .fl-end-cap { display: block; margin: 2px 0 0 50px; font-size: 14px; color: var(--muted); }
+
+/* the block running now is the one strong thing */
+.flow.fl-snake .fl-station.is-on, .flow.fl-snake .fl-actor.is-on:not(.fl-db) { background: var(--fl-on); color: #fff; border-color: var(--fl-on); transform: scale(1.03); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--fl-on) 80%, transparent); }
+.flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does, .flow.fl-snake .fl-station.is-on .fl-st-note, .flow.fl-snake .fl-station.is-on .fl-st-lane,
+.flow.fl-snake .fl-actor.is-on .fl-name small, .flow.fl-snake .fl-actor.is-on .fl-end-cap, .flow.fl-snake .fl-actor.is-on .fl-name strong, .flow.fl-snake .fl-actor.is-on .fl-more { color: #fff; }
+.flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does { opacity: .88; }
+.flow.fl-snake .fl-station.is-on .fl-st-ic, .flow.fl-snake .fl-actor.is-on:not(.fl-service) > .fl-head .fl-icon { background: rgba(255, 255, 255, .16); color: #fff; }
+.flow.fl-snake .fl-station.is-active:not(.is-on) { box-shadow: 0 0 0 2px var(--fl-on); background: color-mix(in srgb, var(--fl-on) 8%, var(--card)); }
+.flow.fl-snake .fl-station.is-done { background: color-mix(in srgb, var(--fl-node) 50%, var(--card)); }
+/* skipped: dashed and faded, the card passes by */
+.flow.fl-snake .fl-station.is-skipped { background: transparent; border: 2px dashed var(--rule); opacity: .6; transform: none; box-shadow: none; }
+.flow.fl-snake .fl-station.is-skipped .fl-st-note { color: var(--muted); }
+/* never reached after a rejection */
+.flow.fl-snake .fl-station.is-dim, .flow.fl-snake .fl-actor.is-dim { opacity: .34; filter: grayscale(1); }
+.flow.fl-snake .fl-actor.is-on.is-fail { background: var(--fl-on); }
+
+/* the database across the bottom */
+.flow.fl-snake .fl-db { padding: 40px 18px 18px; background: var(--fl-node); border-color: transparent; }
+.flow.fl-snake .fl-db::before { background: color-mix(in srgb, var(--fl-node) 60%, var(--ground)); border-color: var(--rule); }
+.flow.fl-snake .fl-db.is-on { border-color: var(--fl-on); box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--fl-on) 70%, transparent); }
+.flow.fl-snake .fl-db > .fl-head { margin-bottom: 10px; }
+.flow.fl-snake .fl-table td, .flow.fl-snake .fl-table th { padding: 8px 12px; }
+
+/* the card panel: what the yellow card holds right now */
+.flow.fl-snake .fl-now { display: block; position: relative; z-index: 2; align-self: start; }
+.flow.fl-snake .fl-now .fl-token { box-shadow: 0 10px 26px -14px rgba(8, 14, 48, .5); max-width: 640px; }
+.flow.fl-snake .fl-now .fl-card-body { font-size: 14px; }
+.flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .62); color: #0B6B45; font-weight: 700; }
+:root[data-theme="dark"] .flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .7); }
+.flow.fl-snake .fl-now.is-fail .fl-token { background: color-mix(in srgb, var(--fl-fail) 14%, var(--card)); color: var(--ink); box-shadow: inset 0 0 0 2px var(--fl-fail); }
+.flow.fl-snake .fl-now.is-fail .fl-card-title { color: var(--fl-fail); }
+
+/* wires: faint until travelled, blue once travelled, marching while travelled now */
+.fl-w { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fl-w.is-faint { stroke: var(--wire); stroke-width: 2; opacity: .32; }
+.fl-w.is-done { stroke: var(--cobalt); stroke-width: 3; }
+.fl-w.is-cur { stroke: var(--cobalt); stroke-width: 3.5; stroke-dasharray: 10 8; animation: fl-march .9s linear infinite; }
+.fl-w-back.is-faint { stroke-dasharray: 2 7; stroke-width: 2.5; }
+.fl-w-back.is-done { stroke: var(--ok); stroke-dasharray: 2 7; stroke-width: 3; }
+.fl-w.is-fail { stroke: #D64545; stroke-dasharray: 2 7; stroke-width: 3; }
+.fl-mk-faint { fill: var(--wire); opacity: .5; }
+.fl-mk-done { fill: var(--cobalt); }
+.fl-mk-fail { fill: #D64545; }
+@keyframes fl-march { to { stroke-dashoffset: -18; } }
+.flow.fl-snake .fl-trail-path { stroke: var(--hi); stroke-width: 7; opacity: .9; }
+.fl-trail-path.is-fail { stroke: #D64545; }
+.fl-pill.is-fail { background: #D64545; color: #fff; }
+.fl-pill.is-rest { border: 2px solid var(--ground); padding: 6px 11px; box-shadow: 0 8px 18px -8px rgba(8, 14, 48, .55); }
+@media (prefers-reduced-motion: reduce) { .fl-w.is-cur { animation: none; } .flow.fl-snake .fl-station, .flow.fl-snake .fl-actor { transition: none; } }
+.flow-legend .sw.on { width: 14px; height: 14px; border: 0; border-radius: 4px; background: var(--cobalt); }

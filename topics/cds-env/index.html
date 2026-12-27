@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project-Specific Configurations: cds.env and profiles (Into the CAP)</title>
+<meta name="description" content="Watch cds.env merge defaults, .cdsrc.json, package.json, .env files and process env in capire's order, with [development] and [production] profiles, and see which source wins.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsEnv } from '../../assets/js/scenes/cds-env.js';
+  mountCdsEnv(document.getElementById('ev-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>cds.env</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.env</code>
+      <h1>Project-Specific Configurations</h1>
+      <p class="lead"><code>cds.env</code> gives one-stop access to the effective configuration, read from global defaults, project files, private files, the process environment and service bindings. Profiles such as <code>development</code> and <code>production</code> pick environment-specific sections.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-env" rel="noopener">capire, Node.js, Project-Specific Configurations</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ev-stage" aria-labelledby="ev-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ev-h">See which source wins for cds.requires.db.kind</h2>
+          <p>Pick how the app starts. The yellow card shows what each layer says; the table is the merged result.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ev-ch-l">Start with</span>
+          <div class="flow-choices" id="ev-choices" role="group" aria-labelledby="ev-ch-l">
+            <button type="button" data-sc="watch" aria-pressed="true">cds watch</button><button type="button" data-sc="prod" aria-pressed="false">cds run --production</button><button type="button" data-sc="shell" aria-pressed="false">CDS_REQUIRES_DB_KIND=sql</button><button type="button" data-sc="hybrid" aria-pressed="false">--profile hybrid with .hybrid.env</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ev-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Loading order</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Read back</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ev-code"></div>
+        </div>
+      </div>
+      <p class="simplified">only three settings are followed, and orders 1, 2, 5, 9, 11 and 12 hold nothing here. The real <code>requires.db</code> also has defaults like <code>impl</code> and <code>credentials</code>, which aren't shown. When two profiles are active, only the <code>[development]</code> section is used, so no two sections compete in one file.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cli">
+        <h2>The cds env command</h2>
+        <p>Run the <code>cds env</code> command in the root folder of your project to see the effective configuration, including global defaults, project-specific settings and process environment settings:</p>
+<pre class="code-static">cds env               #> shortcut to `cds env ls`
+cds env ls            #> lists all settings in properties format
+cds env ls folders    #> lists the `folders` settings
+cds env get           #> prints all settings in JSON-like format
+cds env get folders   #> prints the `folders` settings
+cds env get defaults  #> prints defaults only
+cds env ?             #> get help</pre>
+        <p>For example:</p>
+<pre class="code-static">> cds env requires.db
+
+{
+  impl: '@cap-js/sqlite',
+  credentials: { url: ':memory:' },
+  pool: { evictionRunIntervalMillis: 0, min: 1, max: 1 },
+  data: [ 'db/data', 'db/csv', 'test/data' ],
+  kind: 'sqlite'
+}</pre>
+        <p>The <code>cds eval</code> and <code>cds repl</code> commands give programmatic access to the same settings through <code>cds.env</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#cli" rel="noopener">CLI cds env Command</a></p>
+      </section>
+
+      <section id="cds-env">
+        <h2>The cds.env module</h2>
+        <p>The <code>cds env</code> command and all configuration-related tasks in Node.js-based tools and runtimes are backed by the <code>cds.env</code> module, accessed through the central <code>cds</code> facade:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+console.log (cds.env.requires.sql)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#cds-env" rel="noopener">The cds.env Module</a></p>
+      </section>
+
+      <section id="sources-for-cds-env">
+        <h2>Sources for cds.env</h2>
+        <p><code>cds.env</code> is actually a getter property, which on first usage loads settings from the following sources:</p>
+        <table>
+          <thead><tr><th>Order</th><th>Source</th><th>Remarks</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>@sap/cds</code></td><td>built-in defaults</td></tr>
+            <tr><td>2</td><td><code>~/.cdsrc.yaml</code> (.json, .js)</td><td>user-specific defaults</td></tr>
+            <tr><td>3</td><td><code>./.cdsrc.yaml</code> (.json, .js)</td><td>static project settings, also in plugins</td></tr>
+            <tr><td>4</td><td><code>./package.json</code></td><td>static project settings, in <code>{"cds":{ ... }}</code></td></tr>
+            <tr><td>5</td><td><code>./.cdsrc-private.json</code></td><td>user-specific project config</td></tr>
+            <tr><td>6</td><td><code>./default-env.json</code></td><td>deprecated, see cds bind</td></tr>
+            <tr><td>7</td><td><code>./.env</code></td><td>user-specific project env (lines of <code>name=value</code>)</td></tr>
+            <tr><td>8</td><td><code>./.&lt;profile&gt;.env</code></td><td>profile-specific project env, like <code>.hybrid.env</code></td></tr>
+            <tr><td>9</td><td><code>process.env.CDS_CONFIG</code></td><td>runtime settings from shell or cloud</td></tr>
+            <tr><td>10</td><td><code>process.env</code></td><td>runtime env vars from shell or cloud</td></tr>
+            <tr><td>11</td><td><code>process.env.VCAP_SERVICES</code></td><td>service bindings</td></tr>
+            <tr><td>12</td><td><code>~/.cds-services.json</code></td><td>service bindings for development profile</td></tr>
+          </tbody>
+        </table>
+        <p>The settings are merged into <code>cds.env</code> starting from lower to higher order: properties specified in a source of higher order overwrite the value from a lower order. Private files are for you only and should not be checked into your source code management. capire's example:</p>
+<pre class="code-static">// .cdsrc.json
+{ "requires": { "db": { "kind": "sql", "model": "./db", "credentials": { "url": ":memory:" } } } }
+// package.json
+{ "cds": { "requires": { "db": { "kind": "sqlite" } } } }
+// env.properties
+cds.requires.db.credentials.database = my.sqlite
+
+// results in:
+cds.env = { ...,
+  requires: {
+    db: {
+      kind: "sqlite",
+      model: "./db",
+      credentials: { database:"my.sqlite" }
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#sources-for-cds-env" rel="noopener">Sources for cds.env</a></p>
+      </section>
+
+      <section id="programmatic-settings">
+        <h2>Programmatic settings</h2>
+        <p>Node.js programs can also add and change settings by assigning values. This changes the respective settings in the running program only, without writing back to the sources.</p>
+<pre class="code-static">cds.env.requires.sql.kind = 'sqlite'
+cds.env.requires.sql.credentials = { database:'my.sqlite' }</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#programmatic-settings" rel="noopener">Programmatic Settings</a></p>
+      </section>
+
+      <section id="defaults">
+        <h2>Global defaults</h2>
+        <p>The lowest level of settings is read from built-in defaults, for the top-level properties <code>build</code>, <code>features</code>, <code>folders</code>, <code>i18n</code>, <code>odata</code> and <code>requires</code>. Apps can safely access them, for example through <code>cds.env.requires.sql</code>, without checking for null values on the top-level entries. A <code>.cdsrc.json</code> in your home folder holds settings used across several projects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#defaults" rel="noopener">Global Defaults</a></p>
+      </section>
+
+      <section id="project-settings">
+        <h2>Project configuration</h2>
+        <p>Settings essential to your project topology go into static project settings, like the <code>folders</code> layout, <code>build</code> tasks, or required services in <code>requires</code>. They're checked in and used also in productive deployments, so don't add environment-specific options as static settings. Put them in a <code>"cds"</code> section of <code>package.json</code>, or in <code>.cdsrc.json</code>:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "db": "sql"
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#project-settings" rel="noopener">Project Configuration</a></p>
+      </section>
+
+      <section id="private-project-settings">
+        <h2>Private project settings</h2>
+        <p><code>./.cdsrc-private.json</code> is a <code>.cdsrc.json</code> equivalent for your private settings used in local testing. The file should not be committed to your version control system.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#private-project-settings" rel="noopener">Private Project Settings</a></p>
+      </section>
+
+      <section id="process-env">
+        <h2>Process environment</h2>
+        <p>On UNIX-based systems you can specify process env variables as prefixes to the command that starts your server:</p>
+<pre class="code-static">CDS_REQUIRES_DB_KIND=sql cds run</pre>
+        <p>In <code>./.env</code>, any of these forms work:</p>
+<pre class="code-static">cds_requires_db_kind = sql
+cds.requires.db.kind = sql
+cds.requires.db = { "kind": "sql" }</pre>
+        <p>The dot notation can only be used in <code>.env</code> files, because the dot is not a valid environment variable character. The use of <code>default-env.json</code> is deprecated; use <code>cds bind</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#process-env" rel="noopener">Process Environment</a>, <a href="../cds-bind/">Hybrid testing</a></p>
+      </section>
+
+      <section id="env-cds-config">
+        <h2>CDS_CONFIG env variable</h2>
+        <p>Use <code>CDS_CONFIG</code> with a JSON string, a JSON file, or a directory:</p>
+<pre class="code-static">CDS_CONFIG='{"requires":{"db":{"kind":"sqlite"}}}' cds serve
+CDS_CONFIG=./my-cdsrc.json cds serve
+CDS_CONFIG=/etc/secrets/cds cds serve</pre>
+        <p>For a directory, each file and folder adds a property with its name: a file's value is its string content, or a parsed substructure if it contains JSON starting with <code>[</code> or <code>{</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#env-cds-config" rel="noopener">CDS_CONFIG env variable</a></p>
+      </section>
+
+      <section id="services">
+        <h2>Required services</h2>
+        <p>Required services go into <code>cds.requires</code>. The <code>kind</code> property references other services for prototype chaining; CDS provides default service configurations for all supported services:</p>
+<pre class="code-static">"requires": {
+  "serviceA": { "kind": "serviceB", "myProperty": "my overwritten property" },
+  "serviceB": { "kind": "hana", "myProperty": "my property", "myOtherProperty": "my other property" }
+}</pre>
+        <p><code>serviceA</code> then has <code>myOtherProperty</code> from serviceB, and <code>impl</code> from hana.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#services" rel="noopener">Required Services</a>, <a href="../cds-connect/">cds.connect()</a></p>
+      </section>
+
+      <section id="profiles">
+        <h2>Configuration profiles</h2>
+        <p>Wrap entries into <code>[&lt;profile-name&gt;]:{ ... }</code> to provide settings for different environments:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "db": {
+        "[development]": { "kind": "sqlite" },
+        "[production]": { "kind": "hana" }
+      }
+    }
+  }
+}</pre>
+        <p>The profile is determined at bootstrap time as follows:</p>
+        <ol>
+          <li>from <code>--production</code> command line argument, if specified</li>
+          <li>from <code>--profile</code> command line argument, if specified</li>
+          <li>from <code>NODE_ENV</code> property, if specified</li>
+          <li>from <code>CDS_ENV</code>, if specified</li>
+        </ol>
+        <p>If the profile is not set to <code>production</code>, the <code>development</code> profile is automatically enabled. You can introduce own custom profile names, like <code>cds run --profile my-custom-profile</code> or <code>CDS_ENV=my-custom-profile cds run</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#profiles" rel="noopener">Configuration Profiles</a></p>
+      </section>
+
+      <section id="app-specific-settings">
+        <h2>App-specific settings</h2>
+        <p>Use the same machinery for app-specific configuration options:</p>
+<pre class="code-static">"cds": { ... },
+"my-app": { "myoption": "value" }
+
+const { myoption } = cds.env.for('my-app')</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#app-specific-settings" rel="noopener">App-Specific Settings</a></p>
+        <div class="next-topics">
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>How cds.requires settings become services</span></a>
+          <a href="../cds-bind/"><strong>Hybrid testing</strong><span>cds bind and the hybrid profile</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#cli">The cds env command</a></li><li><a href="#cds-env">The cds.env module</a></li><li><a href="#sources-for-cds-env">Sources for cds.env</a></li><li><a href="#programmatic-settings">Programmatic settings</a></li><li><a href="#defaults">Global defaults</a></li><li><a href="#project-settings">Project configuration</a></li><li><a href="#private-project-settings">Private project settings</a></li><li><a href="#process-env">Process environment</a></li><li><a href="#env-cds-config">CDS_CONFIG</a></li><li><a href="#services">Required services</a></li><li><a href="#profiles">Configuration profiles</a></li><li><a href="#app-specific-settings">App-specific settings</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

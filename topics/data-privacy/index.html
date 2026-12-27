@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Privacy (Into the CAP)</title>
+<meta name="description" content="Annotate personal data with @PersonalData and watch what CAP does with it: audit logs for changed and sensitive data, and a protected service for SAP Personal Data Manager, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDataPrivacy } from '../../assets/js/scenes/data-privacy.js';
+  mountDataPrivacy(document.getElementById('dp-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Data privacy</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@PersonalData</code>
+      <h1>Data Privacy</h1>
+      <p class="lead">CAP supports applications in their obligations to comply to data privacy regulations, by automating tedious tasks as much as possible based on annotated models. CAP provides easy ways to designate personal data, as well as out-of-the-box integration with SAP BTP services.</p>
+      <p class="source">Source: capire, Guides, <a href="https://cap.cloud.sap/docs/guides/security/data-privacy" rel="noopener">Data Privacy Overview</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-annotations" rel="noopener">Annotating Personal Data</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm" rel="noopener">Personal Data Management</a>, and the <a href="https://cap.cloud.sap/docs/plugins/#data-privacy" rel="noopener">Data Privacy plugin</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="dp-stage" aria-labelledby="dp-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="dp-h">Personal data in, audit logs and answers out</h2>
+          <p>Pick a request. The yellow card is the data on the move; on the way back, the audit logging plugin decides from the annotations what to log. The yellow line is the annotation that decides.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="dp-ch-l">Request</span>
+          <div class="flow-choices" id="dp-choices" role="group" aria-labelledby="dp-ch-l">
+            <button type="button" data-sc="modify" aria-pressed="true">alice changes a first name</button>
+            <button type="button" data-sc="sensitive" aria-pressed="false">alice reads a credit card number</button>
+            <button type="button" data-sc="pdm" aria-pressed="false">Personal Data Manager searches</button>
+            <button type="button" data-sc="forbidden" aria-pressed="false">PDMService without the role</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="dp-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="dp-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the Incidents sample's Customers with three rows from capire's CSV; credit card numbers are shown as (set). Audit log messages are shortened, and they are sent through the transactional outbox after the request, not in the response. The PDM request URL is illustrative.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction to data privacy</h2>
+        <p>Data protection is associated with numerous legal requirements and privacy concerns, such as the EU's General Data Protection Regulation. The most essential requests you have to answer are these:</p>
+        <table>
+          <thead><tr><th>Question / Request</th><th>Obligation</th><th>Solution</th></tr></thead>
+          <tbody>
+            <tr><td><em>What data about me do you have stored?</em></td><td>Right of access</td><td>Personal Data Mgmt</td></tr>
+            <tr><td><em>Delete all personal data about me!</em></td><td>Right to be forgotten</td><td>Data Retention Mgmt</td></tr>
+            <tr><td><em>When was personal data stored/changed?</em></td><td>Transparency</td><td><a href="../audit-logging/">Audit Logging</a></td></tr>
+          </tbody>
+        </table>
+        <p>capire's warning: SAP does not give any advice on whether these features are the best method to support company, industry, regional, or country/region-specific requirements. Decisions related to data protection must be made on a case-by-case basis.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-privacy#introduction-to-data-privacy" rel="noopener">Introduction to Data Privacy</a></p>
+      </section>
+
+      <section id="annotated-model">
+        <h2>Annotating personal data</h2>
+        <p>Entities are classified as Data Subjects, Subject Details or Related Data Objects, and elements carrying personal data are tagged. capire uses the Incidents Management reference sample app:</p>
+<pre class="code-static">annotate my.Customers with @PersonalData : {
+  DataSubjectRole : 'Customer',
+  EntitySemantics : 'DataSubject'
+} {
+  ID           @PersonalData.FieldSemantics: 'DataSubjectID';
+  firstName    @PersonalData.IsPotentiallyPersonal;
+  lastName     @PersonalData.IsPotentiallyPersonal;
+  email        @PersonalData.IsPotentiallyPersonal;
+  phone        @PersonalData.IsPotentiallyPersonal;
+  dateOfBirth  @PersonalData.IsPotentiallyPersonal;
+  creditCardNo @PersonalData.IsPotentiallySensitive;
+};
+annotate my.Addresses with @PersonalData: {
+  EntitySemantics : 'DataSubjectDetails'
+} {
+  customer      @PersonalData.FieldSemantics: 'DataSubjectID';
+  city          @PersonalData.IsPotentiallyPersonal;
+  postCode      @PersonalData.IsPotentiallyPersonal;
+  streetAddress @PersonalData.IsPotentiallyPersonal;
+};
+annotate my.Incidents with @PersonalData : {
+  EntitySemantics : 'Other'
+} {
+  customer @PersonalData.FieldSemantics: 'DataSubjectID';
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-annotations#annotated-model" rel="noopener">Reference App Sample</a></p>
+      </section>
+
+      <section id="personaldata">
+        <h2>The @PersonalData annotations</h2>
+        <table>
+          <thead><tr><th>Annotation</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>.EntitySemantics</code></td><td><code>DataSubject</code>: the entities describe a data subject (an identified or identifiable natural person), for example, Customer or Vendor. <code>DataSubjectDetails</code>: details of a data subject that don't by themselves identify a data subject, for example, Addresses. <code>Other</code>: entities containing personal data or references to data subjects, relevant for audit logging.</td></tr>
+            <tr><td><code>.DataSubjectRole</code></td><td>Can be added to <code>EntitySemantics: 'DataSubject'</code>. A user-chosen string specifying the role name to use. If omitted, the default is the entity name.</td></tr>
+            <tr><td><code>.FieldSemantics: DataSubjectID</code></td><td>Identifies the data subject's unique key, or a reference to it. Each <code>@PersonalData</code> entity needs to identify a <code>DataSubjectID</code> element, which should use <code>not null</code>.</td></tr>
+            <tr><td><code>.IsPotentiallyPersonal</code></td><td>Tags which fields are personal and, for example, require audit logs if modified.</td></tr>
+            <tr><td><code>.IsPotentiallySensitive</code></td><td>Tags which fields are sensitive and, for example, require audit logs in case of access.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-annotations#personaldata" rel="noopener">@PersonalData</a></p>
+      </section>
+
+      <section id="transparency">
+        <h2>Automatic audit logging</h2>
+        <p>The Transparency obligation requests to be able to report with whom data stored about an individual is shared and where that came from. With the <code>@cap-js/audit-logging</code> plugin, the generic implementation intercepts all write operations potentially involving personal data and all read operations potentially involving sensitive data, determines the affected fields, constructs log messages and sends them through the transactional outbox. The <a href="../audit-logging/">Audit logging</a> topic follows a message all the way.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-privacy#transparency" rel="noopener">Automatic Audit Logging</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#generic-audit-logging" rel="noopener">Generic Audit Logging</a></p>
+      </section>
+
+      <section id="right-of-access">
+        <h2>Personal data management</h2>
+        <p>The Right of Access to personal data gives people the right to access their personal data and information about how this personal data is being processed. SAP Personal Data Manager needs to call into your application to read personal data, so capire recommends a dedicated CAP service:</p>
+<pre class="code-static">using {sap.capire.incidents as db} from '../db/schema';
+@requires: 'PersonalDataManagerUser' // security check
+service PDMService @(path: '/pdm') {
+  // Data Privacy annotations on 'Customers' and 'Addresses' are derived from original entity definitions
+  entity Customers                as projection on db.Customers;
+  entity Addresses                as projection on db.Addresses;
+  entity Incidents                as projection on db.Incidents
+  // create view on Incidents and Conversations as flat projection
+  entity IncidentConversationView as select from Incidents { ... };
+}</pre>
+        <ul>
+          <li><strong>Flat projections:</strong> SAP Personal Data Manager needs flattened out structures, so compositions such as Incidents and Conversations get a helper view, annotated <code>EntitySemantics: 'Other'</code> with <code>customer_ID</code> as <code>DataSubjectID</code>.</li>
+          <li><strong>Search fields:</strong> the most important search fields of the data subject are annotated with <code>@Communication.Contact</code>. A valid search needs Surname, Given Name and Email (or Birthday), or the Data Subject ID.</li>
+          <li><strong>Restricted access:</strong> calling <code>PDMService</code> externally without the <code>PersonalDataManagerUser</code> permission is forbidden. The Personal Data Manager service calls it with the needed role granted, configured in <code>xs-security.json</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#provide-a-service-interface-to-sap-personal-data-manager" rel="noopener">Provide a Service Interface to SAP Personal Data Manager</a></p>
+      </section>
+
+      <section id="right-to-be-forgotten">
+        <h2>Data retention management</h2>
+        <p>The Right to be Forgotten gives people the right to request erasure of personal data related to them. The SAP Data Retention Manager allows you to manage retention and residence rules to block or destroy personal data.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-privacy#right-to-be-forgotten" rel="noopener">Data Retention Management</a></p>
+      </section>
+
+      <section id="data-privacy-plugin">
+        <h2>The Data Privacy plugin (beta)</h2>
+        <p>The Node.js plugin <code>@cap-js/data-privacy</code> provides out-of-the-box integration with the SAP Data Privacy Integration (DPI) service. Based on <code>@PersonalData</code> and <code>@ILM</code> annotations in your data model, it automatically exposes two endpoints that SAP DPI consumes:</p>
+        <ul>
+          <li><code>/dpp/information</code>: returns personal data for display in the <em>Manage Personal Data</em> app</li>
+          <li><code>/dpp/retention</code>: handles data blocking and deletion based on retention rules defined in SAP DPI</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#data-privacy" rel="noopener">Plugins: Data Privacy</a></p>
+      </section>
+
+      <section id="personal-data-stored-by-cap">
+        <h2>Personal data stored by CAP</h2>
+        <p>CAP doesn't store or manage any personal data on its own, with some exceptions which are mandatory to operate applications properly:</p>
+        <ul>
+          <li>Log outputs on verbose level might contain personal data such as user names and IP addresses.</li>
+          <li>Draft-enabled entities store user information for the time periods when drafts are created or modified.</li>
+          <li>When using the <code>managed</code> aspect, you decided to store metadata such as who created or modified an entity instance.</li>
+          <li>Messages temporarily written to transaction outbox might contain personal data.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-privacy#personal-data-stored-by-cap" rel="noopener">Personal Data stored by CAP</a></p>
+        <div class="next-topics">
+          <a href="../audit-logging/"><strong>Audit logging</strong><span>Follow a log message through the outbox</span></a>
+          <a href="../cap-users/"><strong>CAP-level Users and Roles</strong><span>Roles like PersonalDataManagerUser</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction to data privacy</a></li>
+        <li><a href="#annotated-model">Annotating personal data</a></li>
+        <li><a href="#personaldata">The @PersonalData annotations</a></li>
+        <li><a href="#transparency">Automatic audit logging</a></li>
+        <li><a href="#right-of-access">Personal data management</a></li>
+        <li><a href="#right-to-be-forgotten">Data retention management</a></li>
+        <li><a href="#data-privacy-plugin">The Data Privacy plugin (beta)</a></li>
+        <li><a href="#personal-data-stored-by-cap">Personal data stored by CAP</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

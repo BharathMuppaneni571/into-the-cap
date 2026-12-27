@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n (Into the CAP)</title>
+<meta name="description" content="Trigger n8n workflows from CAP with @n8n.process.start or n8n.trigger(), and see the payload, the queue and where the webhook goes per profile, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountN8n } from '../../assets/js/scenes/n8n.js';
+  mountN8n(document.getElementById('nn-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>n8n</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/n8n</code>
+      <h1>n8n</h1>
+      <p class="lead">The n8n plugin lets you trigger and automate n8n workflows from CAP applications. You can trigger workflows declaratively through annotations or programmatically through the n8n service. The Node.js plugin <code>@cap-js/n8n</code> came as an Alpha with the September 2026 release.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#n8n" rel="noopener">capire, CAP Plugins &amp; Enhancements, n8n</a>, the <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release notes</a>, and the <a href="https://github.com/cap-js/n8n#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="nn-stage" aria-labelledby="nn-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="nn-h">From a CAP event to an n8n workflow</h2>
+          <p>Pick a case. The yellow card is the request, then the payload the plugin builds; the trigger lands in the table on the right, in the console or in n8n depending on the profile.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="nn-ch-l">Case</span>
+          <div class="flow-choices" id="nn-choices" role="group" aria-labelledby="nn-ch-l">
+            <button type="button" data-sc="dev" aria-pressed="true">Development: logged</button>
+            <button type="button" data-sc="hybrid" aria-pressed="false">Hybrid: local n8n</button>
+            <button type="button" data-sc="cond" aria-pressed="false">if is false</button>
+            <button type="button" data-sc="prod" aria-pressed="false">Production, no connection</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="nn-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="nn-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the response is drawn after the delivery, although the trigger is delivered asynchronously after the transaction; managed timestamps in the payload are shortened, and the author is the README's sample. The plugin is an Alpha; the lab is a simulation that follows capire and the README and does not model the workflow and execution APIs.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="n8n">
+        <h2>Annotations and the n8n service</h2>
+        <p>Trigger workflows declaratively through annotations:</p>
+<pre class="code-static">annotate AdminService.Books with @n8n.process.start: {
+  on: 'CREATE',
+  path: 'book-created'
+};</pre>
+        <p>Or programmatically:</p>
+<pre class="code-static">this.after('CREATE', 'Books', async (books) =&gt; {
+  const n8n = await cds.connect.to('n8n')
+  for (const book of books) {
+    await n8n.trigger({ path: 'book-created', payload: { ID: book.ID} })
+  }
+})</pre>
+        <p>Features: annotation-driven triggers on CREATE, READ, UPDATE, DELETE, Fiori events and custom events; a programmatic API for direct workflow management; reliable delivery through the CAP persistent outbox with retry logic; a console mode for local development; API key and webhook authentication (Basic, Header, Bearer).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#n8n" rel="noopener">n8n</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release notes</a></p>
+      </section>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+        <p>The README uses the bookshop sample: <code>npm add @cap-js/n8n</code>, annotate <code>AdminService.Authors</code> with <code>path: 'author-created'</code> and <code>on: 'CREATE'</code>, run <code>cds watch</code> and create an author. During local development, the plugin logs the webhook path and payload instead of sending requests:</p>
+<pre class="code-static">[odata] - POST /admin/Authors
+[n8n] - Triggering n8n workflow {
+  method: 'POST',
+  webhookUrl: '/webhook/author-created',
+  payload: { ... ID: 999, name: 'Jane Doe', ... }
+}</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#quick-start" rel="noopener">Quick start</a></p>
+      </section>
+
+      <section id="connect">
+        <h2>Connect to n8n</h2>
+        <table>
+          <thead><tr><th>Profile</th><th>Behavior</th></tr></thead>
+          <tbody>
+            <tr><td><code>development</code></td><td>Logs triggers without making network requests</td></tr>
+            <tr><td><code>hybrid</code></td><td>Sends requests to a local n8n at <code>http://localhost:5678</code></td></tr>
+            <tr><td><code>production</code></td><td>Sends requests using the configured connection</td></tr>
+          </tbody>
+        </table>
+        <p>Connection settings live under <code>cds.requires.n8n.credentials</code>: a BTP <code>destination</code> wins outright, otherwise the inline <code>url</code> and <code>apiKey</code>; an operation fails when neither is set. The API key is sent as <code>X-N8N-API-KEY</code> on <code>/api/v1</code> requests only. Webhook nodes are authenticated separately with <code>webhookAuth</code> (<code>basic</code>, <code>header</code> or <code>bearer</code>), and <code>useTestWebhook</code> sends triggers to <code>/webhook-test</code> instead of <code>/webhook</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#connect-to-n8n" rel="noopener">Connect to n8n</a>, <a href="https://github.com/cap-js/n8n#webhook-requests" rel="noopener">Webhook requests</a></p>
+      </section>
+
+      <section id="annotations">
+        <h2>Annotation options</h2>
+        <ul>
+          <li><code>on</code>: CAP event names, including CRUD events, Fiori events and bound action names; <code>on: []</code> disables the trigger.</li>
+          <li><code>method</code>: defaults to <code>POST</code>; <code>DELETE</code>, <code>GET</code>, <code>HEAD</code>, <code>PATCH</code>, <code>POST</code> and <code>PUT</code> are supported.</li>
+          <li><code>if</code>: checked against the entity state after the event; for DELETE, the state immediately before the deletion.</li>
+          <li><code>inputs</code>: by default all direct entity attributes; <code>$self.&lt;association&gt;</code> expands an association, <code>$self.&lt;association&gt;.&lt;field&gt;</code> picks nested fields. Field aliases are not supported.</li>
+          <li>The array form registers several independent triggers on one entity.</li>
+        </ul>
+<pre class="code-static">@n8n.process.start: {
+  path: 'order-shipped',
+  on: 'UPDATE',
+  if: (status = 'shipped')
+}
+entity Orders as projection on my.Orders;</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#annotations" rel="noopener">Annotations</a></p>
+      </section>
+
+      <section id="delivery">
+        <h2>Delivery behavior</h2>
+        <p>Annotation-driven triggers are queued with the CAP business transaction and delivered asynchronously after it succeeds. A later network or n8n response failure does not roll back the committed business change; validation and queueing failures can still fail the request. Don't assume exactly-once or ordered delivery: include a stable business identifier in the payload. Non-successful responses from n8n are reported as <code>502</code> errors.</p>
+        <p>The <code>n8n</code> service also manages workflows and executions through n8n's <code>/api/v1</code> API, for example <code>n8n.run(SELECT.from(WorkflowDefinitions))</code> or <code>n8n.publishWorkflow({ id })</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#delivery-behavior" rel="noopener">Delivery behavior</a>, <a href="https://github.com/cap-js/n8n#programmatic-api" rel="noopener">Programmatic API</a></p>
+        <div class="next-topics">
+          <a href="../cds-queued/"><strong>cds.queued</strong><span>The outbox behind the delivery</span></a>
+          <a href="../process-automation/"><strong>SAP Build Process Automation</strong><span>Start SAP processes the same way</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#n8n">Annotations and service</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#connect">Connect to n8n</a></li>
+        <li><a href="#annotations">Annotation options</a></li>
+        <li><a href="#delivery">Delivery behavior</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

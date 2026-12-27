@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Context Protocol Adapter (Into the CAP)</title>
+<meta name="description" content="Watch an AI agent use the describe, query and call tools that @cap-js/mcp serves for an @mcp-annotated CAP service, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCapMcp } from '../../assets/js/scenes/cap-mcp.js';
+  mountCapMcp(document.getElementById('mcp-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Native AI</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/mcp</code>
+      <h1>Model Context Protocol Adapter</h1>
+      <p class="lead">The <code>@cap-js/mcp</code> plugin allows to easily expose given CAP services via the Model Context Protocol (MCP). Simply annotate a CAP service with <code>@mcp</code> to do so. With that it becomes accessible to AI agents and LLM-powered tools without additional implementation work.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp" rel="noopener">capire, Guides, Native AI, Model Context Protocol Adapter</a>, with the <code>submitOrder</code> action from <a href="https://cap.cloud.sap/docs/get-started/bookshop" rel="noopener">The Bookshop Sample</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="mcp-stage" aria-labelledby="mcp-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="mcp-h">An agent asks, the service answers through three tools</h2>
+          <p>Pick a prompt. The yellow card is what the agent sends and gets back. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="mcp-ch-l">Prompt</span>
+          <div class="flow-choices" id="mcp-choices" role="group" aria-labelledby="mcp-ch-l">
+            <button type="button" data-sc="list" aria-pressed="true">list books</button>
+            <button type="button" data-sc="over" aria-pressed="false">list all overstocked books</button>
+            <button type="button" data-sc="order" aria-pressed="false">order wuthering heights</button>
+            <button type="button" data-sc="tooMany" aria-pressed="false">Order 20 of Jane Eyre, refused</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="mcp-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Tool call wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="mcp-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one service, five books and one action. Tool calls and results are shortened: the plugin's exact wire format isn't on capire, and capire warns that the tools do not constitute a stable API. A real agent decides by itself which tools to call and when; the picture follows capire's log output for each prompt. The table shows Books as CatalogService projects them, with author as a name, and leaves out genre and price.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="add-the-mcp-plugin">
+        <h2>Add the MCP plugin</h2>
+        <p>Within your project root run this to add the <code>@cap-js/mcp</code> plugin for Node.js projects:</p>
+<pre class="code-static">npm add @cap-js/mcp</pre>
+        <p>capire notes that this guide is about the MCP <em>Adapter</em>, which powers domain-specific application use cases, for example, to respond to questions for CAP-based applications like "List all overstocked books". The separate MCP <em>Server</em> plugin (<code>@cap-js/mcp-server</code>) serves AI-assisted <em>development</em> of CAP projects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#add-the-mcp-plugin" rel="noopener">Add the MCP Plugin</a></p>
+      </section>
+
+      <section id="declare-mcp-services">
+        <h2>Declare @mcp services</h2>
+        <p>Simply add the <code>@mcp</code> annotation to a service definition to expose it via MCP. For example, add the following to <code>srv/cat-service.cds</code>:</p>
+<pre class="code-static">// Serve via OData, HCQL and REST
+annotate CatalogService with @odata @hcql @rest;
+annotate CatalogService with @mcp;</pre>
+        <p>As usual with CAP protocol annotations, you can also choose a custom path under which the MCP endpoint should be served, instead of using the default path <code>/mcp/&lt;service&gt;</code>:</p>
+<pre class="code-static">annotate CatalogService with @mcp:'books'</pre>
+        <p>From the perspective of a developer in a CAP-based project, <code>@mcp</code> is just another protocol for your services, similar to <code>@odata</code>, <code>@graphql</code>, <code>@rest</code>, or <code>@hcql</code>. Standard CAP features work out of the box also with MCP, including annotations like <code>@cds.query.limit</code>.</p>
+        <h3 id="add-comments-for-llms">Add comments for LLMs</h3>
+        <p>LLMs rely heavily on context information to produce high-quality output. Use standard CDS <code>/**...*/</code> doc comments for hints about the service, entities, elements, actions, and parameters that aren't clear already from the given names and types. Annotations <code>@title</code> and <code>@description</code> work as well.</p>
+<pre class="code-static">/**
+ * This is the author entity.
+ * It contains information about book authors.
+ */
+annotate BookshopService.Authors with {
+  ID    /** The ID of the author. */;
+  name  /** The name of the author. */;
+  books /** All the books written by the author. */;
+}</pre>
+        <p>This information is included in the output of the <code>describe</code> tool.</p>
+        <h3 id="custom-mcpinstructions">Custom @mcp.instructions</h3>
+        <p>The adapter automatically sends MCP instructions to MCP clients. Use <code>@mcp.instructions</code> on service level, entity level, or action level for additional guidance specific to your service. The annotation also supports i18n references, for example <code>{i18n&gt;key}</code>.</p>
+<pre class="code-static">annotate CatalogService with @mcp.instructions: 'Specific hints about your servcie in general.';
+annotate CatalogService.Books with @mcp.instructions: 'Specific hints about books.';</pre>
+        <h3 id="use-case-specific-services">Use case-specific services</h3>
+        <p>Instead of annotating an existing service with <code>@mcp</code> and exposing all its entities and actions, simply create a dedicated service specifically for MCP:</p>
+<pre class="code-static">using { AdminService } from './admin-service';
+
+@mcp service BooksService {
+
+  @readonly entity Authors as projection on AdminService.Authors excluding {
+    createdBy, modifiedBy,
+  }
+
+  @readonly entity Books as projection on AdminService.Books {
+    ID, title, stock, price,
+    author,
+    genre.name as genre,
+    currency.name as currency,
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#declare-mcp-services" rel="noopener">Declare @mcp Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#add-comments-for-llms" rel="noopener">Add Comments for LLMs</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#custom-mcpinstructions" rel="noopener">Custom @mcp.instructions</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#use-case-specific-services" rel="noopener">Use Case-Specific Services</a></p>
+      </section>
+
+      <section id="test-drive-locally">
+        <h2>Test-drive locally</h2>
+        <p>Run your CAP server locally as usual using <code>cds watch</code>, and note that the <code>@mcp</code>-annotated service gets served at an additional endpoint for the MCP protocol:</p>
+<pre class="code-static">[cds] - serving CatalogService {
+  at: [ ..., '/mcp/browse' ],
+  ...
+}</pre>
+        <p>Start an MCP client such as OpenCode or Claude Code in a secondary terminal and enter prompts like <code>list books</code> or <code>order wuthering heights</code>.</p>
+        <h3 id="autowired-mcp-clients">Autowired MCP clients</h3>
+        <p>Whenever you start your CAP application with <code>cds watch</code>, all served MCP endpoints are automatically registered with local MCP clients like Claude Code and OpenCode, so you can run queries from them without any additional configuration. You can opt out with <code>cds.mcp.autowire: false</code>.</p>
+        <h3 id="inspect-log-output">Inspect log output</h3>
+        <p>For a <code>list books</code> prompt, you should see log output similar to this:</p>
+<pre class="code-static">[mcp] - CatalogService describe { entities: [ 'Books' ] }
+[mcp] - CatalogService query {
+  cql: 'SELECT ID, title, author, genre, stock, price, currency_code FROM Books'
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#autowired-mcp-clients" rel="noopener">Autowired MCP Clients</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#inspect-log-output" rel="noopener">Inspect Log Output</a></p>
+      </section>
+
+      <section id="served-out-of-the-box">
+        <h2>Served out of the box</h2>
+        <p>Given <code>@mcp</code>-annotated service definitions, the plugin automatically creates an MCP server per CAP service, each serving three generic tools. capire warns: tools are meant to be used by LLMs and AI agents and do not constitute a stable API. For stable APIs, use the existing CAP protocols like OData, REST, GraphQL.</p>
+        <table>
+          <thead><tr><th>Tool</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>describe</code></td><td>Returns information about the entities and their elements exposed by the service, and about unbound actions and functions. The optional parameter <code>entities</code> restricts the output to a single entity, the optional parameter <code>actions</code> to a single action/function.</td></tr>
+            <tr><td><code>query</code></td><td>Reads data. It expects a single parameter <code>cql</code>, which contains the query in CQL syntax to be executed.</td></tr>
+            <tr><td><code>call</code></td><td>Calls unbound actions or functions. The required parameter <code>action</code> is an enum of all of them; <code>parameters</code> must contain all required parameters.</td></tr>
+          </tbody>
+        </table>
+        <p>For the prompt "list authors with their written books and genres", capire shows an LLM writing this CQL, with a nested postfix projection to expand the <code>books</code> association:</p>
+<pre class="code-static">SELECT from Authors {
+  ID, name, books {
+    title, genre
+  }
+}</pre>
+        <p>You can use <code>cds compile</code> to generate a Server Card for your MCP server, and the MCP Inspector (<code>npx @modelcontextprotocol/inspector</code>) to inspect the tools, with <em>streamable-http</em> as transport type and the endpoint, for example <code>http://localhost:4004/mcp/browse</code>.</p>
+<pre class="code-static">cds compile srv/cat-service.cds --to mcp</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#served-out-of-the-box" rel="noopener">Served out of the box</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-describe-service" rel="noopener">describe</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-query-entity" rel="noopener">query</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-call-action" rel="noopener">call</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#generate-server-card" rel="noopener">Generate Server Card</a></p>
+      </section>
+
+      <section id="configuration">
+        <h2>Configuration</h2>
+        <table>
+          <thead><tr><th>Option</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.mcp.autowire</code></td><td>Set to <code>false</code> to opt out of autowired MCP clients in development. Autowired clients add <code>Authorization</code> headers for the mock user <code>alice</code>; set <code>user</code> and <code>password</code> to use other credentials.</td></tr>
+            <tr><td><code>cds.mcp.prefix</code></td><td>A prefix for the tool names, for clients that require unique tool names across all MCP servers. <code>{service.name}-</code> gives, for example, <code>CatalogService-describe</code>.</td></tr>
+            <tr><td><code>cds.mcp.format</code></td><td>By default, the <code>query</code> tool expects queries in CQL syntax. Change this to <code>cqn</code> to prefer structured CQN input instead.</td></tr>
+            <tr><td><code>cds.mcp.per_action_tool</code></td><td>By default, multiple actions may share the same generic <code>call</code> tool, which reduces the number of tools. Set to <code>true</code> so that each action gets its own dedicated tool.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">{
+  "cds": {
+    "mcp": {
+      "prefix": "{service.name}-"
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#cdsmcpautowire" rel="noopener">cds.mcp.autowire</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#cdsmcpprefix" rel="noopener">cds.mcp.prefix</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#cdsmcpformat" rel="noopener">cds.mcp.format</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#cdsmcpper_action_tool" rel="noopener">cds.mcp.per_action_tool</a></p>
+      </section>
+
+      <section id="current-limitations">
+        <h2>Current limitations</h2>
+        <ul>
+          <li><strong>Authorization with XSUAA:</strong> out-of-the-box support with PKCE is being worked on, but is not fully implemented yet.</li>
+          <li><strong>Query and actions only:</strong> the tools focus on reading data and calling <em>unbound</em> actions and functions only. Any data changes need to be implemented via unbound actions for now, like <code>submitOrder</code> in the stage above.</li>
+          <li><strong>Prompt injection attacks:</strong> the MCP adapter does not perform any input validation or output validation to prevent prompt injection attacks. Connect only to trusted MCP agents.</li>
+          <li><strong>API governance:</strong> there is no automatic rate limiting, no specific audit logging of agent actions, no approval workflows for sensitive operations, and no policy enforcement layer. Put appropriate controls in place before productive use.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#current-limitations" rel="noopener">Current Limitations</a></p>
+      </section>
+
+      <section id="sap-api-policy">
+        <h2>SAP API Policy</h2>
+        <p>The CAP MCP adapter is intended only for exposing <em>custom</em> CAP application services. It must not be used as a gateway or proxy for SAP Application APIs, and is not an SAP-endorsed architecture or pathway under section 2.2.2 of the SAP API Policy.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#sap-api-policy" rel="noopener">SAP API Policy</a></p>
+        <div class="next-topics">
+          <a href="../cap-agents/"><strong>CAP-level Agents</strong><span>The same tools, driven by an agent inside your app</span></a>
+          <a href="../cql/"><strong>CQL</strong><span>The query language the query tool expects</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#add-the-mcp-plugin">Add the MCP plugin</a></li>
+        <li><a href="#declare-mcp-services">Declare @mcp services</a></li>
+        <li><a href="#test-drive-locally">Test-drive locally</a></li>
+        <li><a href="#served-out-of-the-box">Served out of the box</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#current-limitations">Current limitations</a></li>
+        <li><a href="#sap-api-policy">SAP API Policy</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

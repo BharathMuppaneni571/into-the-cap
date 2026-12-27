@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugins for cds add: run, combine and requires (Into the CAP)</title>
+<meta name="description" content="Watch cds add run a plugin's requires(), run() and combine() and see which project files change, recorded from real runs of capire's cds add postgres example.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsAddPlugins } from '../../assets/js/scenes/cds-add-plugins.js';
+  mountCdsAddPlugins(document.getElementById('ca-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>Plugins for cds add</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.add</code>
+      <h1>Plugins for cds add</h1>
+      <p class="lead"><code>cds add</code> commands add project configuration to your CAP project. CAP provides APIs to create your own <code>cds add</code> plugins, with utility functions for common tasks, to easily replicate the behavior of built-in commands.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add" rel="noopener">capire, Tools, Plugins for cds add</a>, with <a href="https://cap.cloud.sap/docs/tools/apis/" rel="noopener">CDS Design Time APIs</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ca-stage" aria-labelledby="ca-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ca-h">Follow cds add through your plugin into the project</h2>
+          <p>Pick a situation. The yellow card is what each plugin method does. The yellow line is your plugin's code running.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ca-ch-l">Situation</span>
+          <div class="flow-choices" id="ca-choices" role="group" aria-labelledby="ca-ch-l">
+            <button type="button" data-sc="fresh" aria-pressed="true">cds add postgres</button><button type="button" data-sc="withMta" aria-pressed="false">Project has mta.yaml</button><button type="button" data-sc="mta" aria-pressed="false">Later: cds add mta</button><button type="button" data-sc="req" aria-pressed="false">With requires()</button><button type="button" data-sc="out" aria-pressed="false"><code>--out docker</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ca-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Order of methods</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to the terminal</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ca-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the plugin is capire's <code>cds add postgres</code> example, installed as a local package; <code>@sap/cds-dk</code> also has its own built-in <code>cds add postgres</code>, which this example takes the place of. Which files change was recorded with <code>git status</code> after real runs (@sap/cds-dk 10.2.2); the changes are summarized, not shown as full diffs, and the <code>relationships</code> of the merge are shortened in the code.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="install-cds-dk">
+        <h2>CDS design-time APIs</h2>
+        <p>The design-time APIs are provided with package <code>@sap/cds-dk</code>, which needs to be installed locally in your project:</p>
+<pre class="code-static">npm add @sap/cds-dk --save-dev</pre>
+<pre class="code-static">const cds = require('@sap/cds-dk')
+cds.import(...)</pre>
+        <p><strong>Don't load cds-dk code at runtime.</strong> <code>@sap/cds-dk</code> is a design-time dependency that runs locally or in continuous integration (CI) pipelines. Avoid loading it at application runtime in deployed applications.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/" rel="noopener">CDS Design Time APIs</a></p>
+      </section>
+
+      <section id="create-a-plugin-from-scratch">
+        <h2>Create a plugin from scratch</h2>
+        <p>Many plugins are already part of <code>@sap/cds-dk</code>, and all are implemented using the public APIs shown here. capire's example, <code>cds add postgres</code>, will:</p>
+        <ol>
+          <li>Register with <code>cds-dk</code></li>
+          <li>Add a Dockerfile to start a PostgreSQL instance for development</li>
+          <li>Integrate with <code>cds add mta</code> for Cloud Foundry deployment</li>
+          <li>Integrate with <code>cds add kyma</code> for Kyma deployment</li>
+          <li>Integrate with <code>cds help</code></li>
+        </ol>
+<pre class="code-static">// cds-plugin.js
+cds.add?.register?.('postgres', require('./lib/add')) // ...or inline:
+cds.add?.register?.('postgres', class extends cds.add.Plugin {})</pre>
+        <p>Step 2 is the <code>run</code> method, which copies a <em>pg.yaml</em> Docker configuration into the project. Step 3 is the <code>combine</code> method, executed when any <code>cds add</code> command is run: it merges an <em>mta.yml.hbs</em> template, with Mustache replacements, into the project's <em>mta.yaml</em>. Step 4 does the same for Kyma's <em>chart/values.yaml</em> when <code>hasHelm</code> is set. Step 5 adds the <code>--out</code> option.</p>
+        <p>Similar to <code>npx -p</code>, the <code>--package/-p</code> option (beta) installs a package from an npm registry before running the command:</p>
+<pre class="code-static">cds add my-facet -p @cap-js-community/example</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#create-a-plugin-from-scratch" rel="noopener">Create a Plugin from Scratch</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#built-in" rel="noopener">Built-in</a></p>
+      </section>
+
+      <section id="plugin-api">
+        <h2>Plugin API</h2>
+        <table>
+          <thead><tr><th>Method</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>register(name, impl)</code></td><td>Register a plugin for <code>cds add</code> by providing a name and plugin implementation.</td></tr>
+            <tr><td><code>run()</code></td><td>Invoked when <code>cds add</code> is run for your plugin. Do any modifications that are not depending on other plugins and must be run once only. In contrast to <code>combine</code>, <code>run</code> is not invoked when other <code>cds add</code> commands are run.</td></tr>
+            <tr><td><code>combine()</code></td><td>Invoked when <code>cds add</code> is run for other plugins. Do any modifications with dependencies on other plugins, typically enhancing the <em>mta.yaml</em> for Cloud Foundry or <em>values.yaml</em> for Kyma, or adding roles to an <em>xs-security.json</em>.</td></tr>
+            <tr><td><code>options()</code></td><td>Specify custom options for your plugin, following the Node.js <code>util.parseArgs</code> structure, with an additional <code>help</code> field for <code>cds add help</code>.</td></tr>
+            <tr><td><code>requires()</code></td><td>Specify other plugins that need to be run as a prerequisite. Use this feature sparingly.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">async combine() {
+  const { hasMta, hasXsuaa, hasHelm } = readProject()
+  if (hasMta)   { /* adjust mta.yaml */ }
+  if (hasHelm)  { /* adjust values.yaml */ }
+  if (hasXsuaa) { /* adjust xs-security.json */  }
+}</pre>
+        <p><code>cds add</code> commands should come with carefully chosen defaults and avoid offloading the decision-making to the end-user, so check whether your command can do without custom options.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#plugin-api" rel="noopener">Plugin API</a></p>
+      </section>
+
+      <section id="utilities-api">
+        <h2>Utilities API</h2>
+        <h3 id="readproject">readProject()</h3>
+        <p>Retrieves a project descriptor for the productive environment. Any plugin provided by <code>cds add</code> can be availability-checked; the properties are prefixed by <code>has</code> or <code>is</code> and converted to camel-case, for example <code>hasHana</code> or <code>hasHtml5Repo</code>.</p>
+<pre class="code-static">const { isJava, hasMta, hasPostgres } = cds.add.readProject()</pre>
+        <h3 id="merge">merge(from).into(file, o?)</h3>
+        <p>A uniform convenience API for merging JSON and YAML files. For YAML, comments are preserved. Without extra semantics, it merges maps and de-duplicates flat arrays:</p>
+<pre class="code-static">const config = { cds: { requires: { db: 'postgres' } } }
+cds.add.merge(config).into('package.json')</pre>
+        <p>Options add Mustache replacements (<code>with</code>) and semantics for nested arrays (<code>additions</code>, <code>relationships</code>), using the entries of <code>cds.add.registries</code>, such as <code>registries.mta.srv4(srvPath)</code>. <code>mvn.add()</code> exists for Java projects, which this site leaves out.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#utilities-api" rel="noopener">Utilities API</a></p>
+      </section>
+
+      <section id="best-practices">
+        <h2>Checklist and best practices</h2>
+        <p>Key to the success of your plugin is seamless integration with other technologies used in the target projects: single- and multitenancy, Node.js and Java runtimes, Cloud Foundry (via MTA), Kyma (via Helm), App Router, and authentication.</p>
+        <ul>
+          <li><strong>Consider cds add vs cds build.</strong> In contrast to <code>cds build</code>, <code>cds add</code> is concerned with source files outside of your <em>gen</em> folder, such as <em>mta.yaml</em> or <em>values.yaml</em>, usually checked in to version control.</li>
+          <li><strong>Don't do too much work in cds add.</strong> Creating or modifying a large number of files can be incidental for high component coupling. Consider generating the files in a <code>cds build</code> plugin instead.</li>
+          <li><strong>Embrace out-of-the-box.</strong> From a consumer point of view, your plugin is integrated by adding it to the <em>package.json</em> <code>dependencies</code> and provides sensible default configuration.</li>
+          <li><strong>Embrace grow-as-you-go and separate concerns.</strong> All-in-the-box templates bring maintainability and cost overhead. Decrease dependencies between plugins wherever possible.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#checklist-for-production" rel="noopener">Checklist for Production</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#best-practices" rel="noopener">Best Practices</a></p>
+        <div class="next-topics">
+          <a href="../cds-build/"><strong>Customizing cds build</strong><span>Where generated files belong instead</span></a>
+          <a href="../cds-plugins/"><strong>CDS Plugin Packages</strong><span>How cds-plugin.js files are loaded</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#install-cds-dk">CDS design-time APIs</a></li><li><a href="#create-a-plugin-from-scratch">Create a plugin from scratch</a></li><li><a href="#plugin-api">Plugin API</a></li><li><a href="#utilities-api">Utilities API</a></li><li><a href="#best-practices">Checklist and best practices</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

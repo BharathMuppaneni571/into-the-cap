@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Security Overview (Into the CAP)</title>
+<meta name="description" content="Send a request, or an attack, through the safeguards of a deployed CAP app: TLS, authentication, authorization, prepared statements, tenant isolation, following capire&#x27;s Product Security Overview.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountProductSecurity } from '../../assets/js/scenes/product-security.js';
+  mountProductSecurity(document.getElementById('ps-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Product security</span></nav>
+    <header class="topic-head">
+      <code class="pkg">secure by default</code>
+      <h1>Product Security Overview</h1>
+      <p class="lead">CAP is designed to support tenant isolation, to secure communication and authentication, and to resist untrusted input. Where possible, CAP default configuration matches the secure by default principle; several security aspects still need application-specific configuration.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/data-protection" rel="noopener">capire, Guides, Product Security Overview</a>, with <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#implicit-pagination" rel="noopener">Implicit Pagination</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ps-stage" aria-labelledby="ps-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ps-h">One request, five safeguards, one tenant's data</h2>
+          <p>Pick what the client tries. Each station is a safeguard; watch which one stops an attack, and what custom code can undo. The yellow line is the setting that decides.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ps-ch-l">The client tries</span>
+          <div class="flow-choices" id="ps-choices" role="group" aria-labelledby="ps-ch-l">
+            <button type="button" data-sc="normal" aria-pressed="true">A normal search</button>
+            <button type="button" data-sc="sqli" aria-pressed="false">SQL in a filter value</button>
+            <button type="button" data-sc="nologin" aria-pressed="false">No login</button>
+            <button type="button" data-sc="mocklogin" aria-pressed="false">Mock user in production</button>
+            <button type="button" data-sc="tenant" aria-pressed="false">Second tenant reads</button>
+            <button type="button" data-sc="leak" aria-pressed="false">Second tenant, closure cache</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ps-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ps-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the router, the identity service and the database container are reduced to one station each. Tokens are not shown, the second tenant's rows are made up, and the SQL is illustrative. The leak scenario assumes alice from tenant t1 read Books just before.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="secure-communications">
+        <h2>Secure communications</h2>
+        <p>Integrity and confidentiality of data being transferred between any communication endpoints needs to be guaranteed. SAP BTP exclusively establishes encrypted communication channels based on HTTPS/TLS: the platform's API gateway resp. ingress router provides TLS endpoints and forwards to the backing services via HTTP. The HTTP endpoints of microservices are only accessible for the router in terms of network technology (perimeter security). It's mandatory for public clients to authenticate the server and to verify the server's identity.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-communications" rel="noopener">Secure Communications</a></p>
+      </section>
+
+      <section id="secure-authentication">
+        <h2>Secure authentication</h2>
+        <p>Managing user pools, providing a logon flow, and processing authentication are complex and highly security-critical tasks that shouldn't be tackled by applications. CAP doesn't require any specific authentication strategy, but it provides out of the box integration with the platform identity service. On configured authentication, <em>all CAP endpoints are authenticated by default</em>.</p>
+        <ul>
+          <li><strong>Remote services:</strong> CAP interacts with platform services on basis of platform-injected service bindings, and consumes remote services on basis of SAP BTP destinations. See <a href="../remote-authentication/">Outbound authentication</a>.</li>
+          <li><strong>Sessions:</strong> CAP microservices are stateless and don't support logon flows for UI clients. An Application Router fetches an OAuth2 token and stores it in a secure session cookie. capire warns: the Application Router endpoints don't hide CAP endpoints in the service backend, so authentication is still mandatory for CAP microservices.</li>
+          <li><strong>Secrets:</strong> to run a CAP application that authenticates users and consumes remote services, it isn't required to manage any secrets such as keys, tokens, or passwords.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authentication" rel="noopener">Secure Authentication</a></p>
+      </section>
+
+      <section id="secure-authorization">
+        <h2>Secure authorization</h2>
+        <p>According to segregation of duties paradigm, user administrators need to control how different users may interact with the application, and critical combinations of authorizations must be avoided. Access rules for business users are different from platform users. Business authorizations are modelled with <a href="../security/"><code>@requires</code> and <code>@restrict</code></a> and the roles of <a href="../cap-users/">CAP users</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authorization" rel="noopener">Secure Authorization</a></p>
+      </section>
+
+      <section id="secure-multitenancy">
+        <h2>Secure multitenancy</h2>
+        <p>From the perspective of a single tenant, the runtime should look like a self-contained virtual system that doesn't interfere with any other tenant. CAP isolates tenants in several dimensions:</p>
+        <ul>
+          <li><strong>Persisted data:</strong> CAP automatically targets an isolated HDI container dedicated for the request tenant. The containers have separated DB schemas and dedicated technical DB users for access.</li>
+          <li><strong>Transient data:</strong> in Node.js, request-related data is propagated down the call stack via <code>cds.context</code>.</li>
+          <li><strong>Resource consumption:</strong> fine granular processing of requests avoids disproportionate blocking times of the event loop, and by default tenants have dedicated DB connection pools.</li>
+        </ul>
+        <p>capire's bad example, which the stage shows leaking data:</p>
+<pre class="code-static">module.exports = srv => {
+  let books  // &lt;- leaks data across tenants and concurrent requests
+  srv.on('READ', 'Books', async function(req, next) {
+    if (books) return books
+    return books = await next()
+  })
+}</pre>
+        <p>capire warns that sizing and scaling is up to application developers and operators: CAP default values aren't suitable for all applications.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-multitenancy" rel="noopener">Secure Multi-Tenancy</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#isolated-transient-data" rel="noopener">Isolated Transient Data</a></p>
+      </section>
+
+      <section id="injection-attacks">
+        <h2>Injection attacks</h2>
+        <p>CAP's intrinsic data querying engine is immune with regards to SQL injections that are introduced by query parameter values derived from malicious user input: CQL statements are transformed into prepared statements. Be aware that injections are still possible via CQL when the query structure (target entity, columns and so on) is based on user input:</p>
+<pre class="code-static">const entity = &lt;from user input&gt;
+const column = &lt;from user input&gt;
+validate(entity, column) // for example, by comparing with positive list
+SELECT.from(entity).columns(column)</pre>
+        <p>capire also covers cross site scripting, malware in uploads (CAP applications need to add custom handlers to scan data being uploaded or downloaded), path traversal, CRLF and log injections (use the CRLF-safe <a href="../cds-log/"><code>cds.log</code></a> API), and deserialization of untrusted data. In general, applications should have input validation (for example <a href="../constraints/"><code>@assert</code></a>), output validation, and a proper Content-Security-Policy in place.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#injection-attacks" rel="noopener">Injection Attacks</a></p>
+      </section>
+
+      <section id="dos-attacks">
+        <h2>Denial-of-service and misuse</h2>
+        <p>CAP adapters automatically introduce query results pagination in order to limit memory peaks: by default, READ results are truncated to 1,000 records max, customizable with <code>@cds.query.limit</code>. To prevent clients from requesting too much data, you can restrict <code>$expand</code> and <code>$filter</code> with annotations such as <code>@Capabilities.ExpandRestrictions.<wbr>MaxLevels</code> or <code>@Capabilities.FilterRestrictions.<wbr>RequiresFilter</code>.</p>
+        <p>capire's warning for Node.js: CAP applications have to limit the amount of <code>$expands</code> per request in a custom handler, and the maximum amount of requests per <code>$batch</code> request needs to be configured with <code>cds.odata.batch_limit</code>. Applications also need an adequate rate limiting strategy and workload management. Server side request forgery is avoided if you use the CAP standard mechanisms for service to service communication.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#dos-attacks" rel="noopener">Denial-of-Service Attacks</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#misues-attacks" rel="noopener">Service Misuse Attacks</a></p>
+      </section>
+
+      <section id="additional-attacks">
+        <h2>Additional protection mechanisms</h2>
+        <p>CAP applications don't have to implement HTTP/URL processing on their own: protocol adapters such as OData V2/V4 have the necessary security validations in place and transform HTTP requests into CQN. Access control is performed on CQN level, so HTTP Verb Tampering attacks are avoided, and HTTP method override with <code>X-Http-Method-Override</code> or <code>X-Http-Method</code> is not accepted by the runtime. Applications need to ensure by means of CDS modeling that fields reflecting sensitive data don't appear in URLs. Concurrency control is available through ETags and pessimistic locks.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#additional-attacks" rel="noopener">Additional Protection Mechanisms</a></p>
+      </section>
+
+      <section id="secure-by-default">
+        <h2>Secure by default and by design</h2>
+        <ul>
+          <li>There's no need to provide any password, credentials, or certificates to protect communication.</li>
+          <li>A CAP application bound to an XSUAA instance authenticates all endpoints by default.</li>
+          <li>Isolated multitenancy is provided out of the box.</li>
+          <li>Application logging has <code>INFO</code> level to avoid potential information disclosures.</li>
+        </ul>
+        <p>Features suitable for development only, such as the index page and mock users, are deactivated in the production profile by default. capire warns: do not manually enable features for production that are disabled by the production profile, as this could introduce serious security vulnerabilities. To fail securely, exceptions immediately stop the execution of the current request. capire recommends ensuring security settings by automated integration tests.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-default" rel="noopener">Secure Default Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#fail-securely" rel="noopener">Fail Securely</a></p>
+        <div class="next-topics">
+          <a href="../cap-users/"><strong>CAP-level Users and Roles</strong><span>Who the request user is</span></a>
+          <a href="../multitenancy/"><strong>Multitenancy</strong><span>One database container per tenant</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#secure-communications">Secure communications</a></li>
+        <li><a href="#secure-authentication">Secure authentication</a></li>
+        <li><a href="#secure-authorization">Secure authorization</a></li>
+        <li><a href="#secure-multitenancy">Secure multitenancy</a></li>
+        <li><a href="#injection-attacks">Injection attacks</a></li>
+        <li><a href="#dos-attacks">Denial-of-service and misuse</a></li>
+        <li><a href="#additional-attacks">Additional protection mechanisms</a></li>
+        <li><a href="#secure-by-default">Secure by default and by design</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

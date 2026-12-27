@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Plugin Packages: cds-plugin.js and auto-configuration (Into the CAP)</title>
+<meta name="description" content="Watch cds.plugins go through your dependencies, pick packages with a cds-plugin.js, merge their settings into cds.env and load their code, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsPlugins } from '../../assets/js/scenes/cds-plugins.js';
+  mountCdsPlugins(document.getElementById('cp-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>CDS Plugin Packages</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.plugins</code>
+      <h1>CDS Plugin Packages</h1>
+      <p class="lead">The <code>cds-plugin</code> technique allows to provide extension packages with auto-configuration. A <code>cds-plugin.js</code> next to a package's <em>package.json</em> is detected and loaded automatically when bootstrapping CAP Node.js servers through <code>cds serve</code>, or other CLI commands.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins" rel="noopener">capire, Node.js, CDS Plugin Packages</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cp-stage" aria-labelledby="cp-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cp-h">Follow cds.plugins from the command to your handler</h2>
+          <p>Pick a project. The yellow card is what each step of the plugin machinery picks up. The yellow line is the file being read or run.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cp-ch-l">Project</span>
+          <div class="flow-choices" id="cp-choices" role="group" aria-labelledby="cp-ch-l">
+            <button type="button" data-sc="watch" aria-pressed="true">cds watch</button><button type="button" data-sc="env" aria-pressed="false">cds env</button><button type="button" data-sc="nojs" aria-pressed="false">No cds-plugin.js</button><button type="button" data-sc="nolist" aria-pressed="false">Plugin not listed</button><button type="button" data-sc="prod" aria-pressed="false">Production profile</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cp-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Plugin loading order</li>
+          <li><span class="sw dash" aria-hidden="true"></span>After the config is ready</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cp-code"></div>
+        </div>
+      </div>
+      <p class="simplified"><code>my-plugin</code> is a sample package, not one capire ships. The <code>@cap-js/sqlite</code> settings are capire's example; the effective values were checked with <code>cds env</code> (@sap/cds-dk 10.2.2) and are shortened to <code>kind</code> and <code>impl</code>. Server output lines are shortened.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="add-a-cds-plugin-js">
+        <h2>Add a cds-plugin.js</h2>
+        <p>Simply add a file <code>cds-plugin.js</code> next to the <code>package.json</code> of your package to have this detected and loaded automatically when bootstrapping CAP Node.js servers through <code>cds serve</code>, or other CLI commands.</p>
+        <p>Within such modules you can use the <code>cds</code> facade object, to register to lifecycle events or plugin to other parts of the framework. For example, they can react to lifecycle events, the very same way as in custom <code>server.js</code> modules:</p>
+<pre class="code-static">// cds-plugin.js
+const cds = require('@sap/cds')
+cds.on('served', ()=>{ ... })</pre>
+        <p>Sometimes <code>cds-plugin.js</code> files can also be empty, for example if your plugin only registers new settings.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#add-a-cds-plugin-js" rel="noopener">Add a cds-plugin.js</a>, <a href="../cds-server/">Bootstrapping servers</a></p>
+      </section>
+
+      <section id="auto-configuration">
+        <h2>Auto-configuration</h2>
+        <p>Plugins can also add new configuration settings, thereby providing auto configuration. Simply add a <code>cds</code> section to your <em>package.json</em> file, as you would do in a project's <em>package.json</em>. This is the configuration provided by the SQLite service package <code>@cap-js/sqlite</code>:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "db": "sql",
+      "kinds": {
+        "sql": {
+          "[development]": {
+            "kind": "sqlite"
+          }
+        },
+        "sqlite": {
+          "impl": "@cap-js/sqlite"
+        }
+      },
+    }
+  }
+}</pre>
+        <p>In effect this automatically configures a required <code>db</code> service using the <code>sql</code> preset. This preset is configured below to use the <code>sqlite</code> preset in development. The <code>sqlite</code> preset is in turn configured below, to use the plugin package's main as implementation.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#auto-configuration" rel="noopener">Auto-Configuration</a>, <a href="../cds-env/">cds.env</a></p>
+      </section>
+
+      <section id="cds-plugins">
+        <h2>cds.plugins</h2>
+        <p>This property refers to a module that implements the plugin machinery in cds, by fetching and loading installed plugins along these lines:</p>
+        <ol>
+          <li>For all entries in your <em>package.json</em>'s <code>dependencies</code> and <code>devDependencies</code> ...</li>
+          <li>Select all target packages having a <code>cds-plugin.js</code> file in their roots ...</li>
+          <li>Add all target packages' <code>cds</code> entry in their <em>package.json</em> to <code>cds.env</code></li>
+          <li>Load all target packages' <code>cds-plugin.js</code> module</li>
+        </ol>
+        <p>The plugin mechanism is activated by adding this to CLI commands:</p>
+<pre class="code-static">await cds.plugins</pre>
+        <p>Currently, the following commands support plugins: <code>cds-serve</code>, <code>cds watch</code>, <code>cds run</code>, <code>cds env</code>, <code>cds deploy</code>, <code>cds build</code>, <code>cds.test()</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#cds-plugins" rel="noopener">cds.plugins</a></p>
+      </section>
+
+      <section id="configuration-schema">
+        <h2>Configuration schema (beta)</h2>
+        <p>To help developers conveniently add configuration for a plugin with code completion, plugin developers can declare additions to the <code>cds</code> schema in their plugin. All schema definitions must be below the <code>schema</code> node:</p>
+<pre class="code-static">"cds": {
+  "schema": {
+    "buildTaskType": {
+      "name": "new-buildTaskType",
+      "description": "A text describing the new build task type."
+    },
+    "databaseType": {
+      "name": "new-databaseType",
+      "description": "A text describing the new database type."
+    },
+    "cds": {
+      "swagger": {    // example from cds-swagger-ui-express
+        "description": "Swagger setup",
+        "oneOf": [
+          ...
+        ]
+      }
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Contribution point</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>buildTaskType</code></td><td>Additional build task type</td></tr>
+            <tr><td><code>databaseType</code></td><td>Additional database type</td></tr>
+            <tr><td><code>cds</code></td><td>One or more additional top level settings</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#configuration-schema" rel="noopener">Configuration Schema</a></p>
+        <div class="next-topics">
+          <a href="../cds-build/"><strong>Customizing cds build</strong><span>Plugins that add build tasks</span></a>
+          <a href="../cds-add-plugins/"><strong>Plugins for cds add</strong><span>Plugins that add project configuration</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#add-a-cds-plugin-js">Add a cds-plugin.js</a></li><li><a href="#auto-configuration">Auto-configuration</a></li><li><a href="#cds-plugins">cds.plugins</a></li><li><a href="#configuration-schema">Configuration schema</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

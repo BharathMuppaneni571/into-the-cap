@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP Build Process Automation (Into the CAP)</title>
+<meta name="description" content="Start, cancel, suspend and resume SAP Build Process Automation processes from CAP with @cap-js/process annotations, and watch the process context and status, following capire and the plugin README.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountProcessAutomation } from '../../assets/js/scenes/process-automation.js';
+  mountProcessAutomation(document.getElementById('pa-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>SAP Build Process Automation</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/process</code>
+      <h1>SAP Build Process Automation</h1>
+      <p class="lead">The Node.js plugin <code>@cap-js/process</code> can be used to interact with SAP Build Process Automation: to manage the lifecycle of processes and to retrieve information on running and finished processes. You annotate an entity with <code>@bpm.process.*</code>, or call the process service in code.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">capire, April 2026 release notes, Workflows / SBPA</a>, where the first beta was released, and the <a href="https://github.com/cap-js/process#readme" rel="noopener">plugin's README</a>. capire's plugin menu lists <a href="https://cap.cloud.sap/docs/plugins/" rel="noopener">Process Automation</a>; the section on the plugins page itself was not published at the time of writing, so details here come from the README.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="pa-stage" aria-labelledby="pa-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="pa-h">From a CRUD request to a process</h2>
+          <p>Pick a case. The yellow card is the request, then the process context or business key the plugin derives; process instances and their status land in the table on the right.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="pa-ch-l">Case</span>
+          <div class="flow-choices" id="pa-choices" role="group" aria-labelledby="pa-ch-l">
+            <button type="button" data-sc="start" aria-pressed="true">Start on CREATE</button>
+            <button type="button" data-sc="skip" aria-pressed="false">if is false</button>
+            <button type="button" data-sc="cancel" aria-pressed="false">Cancel on DELETE</button>
+            <button type="button" data-sc="nokey" aria-pressed="false">Suspend without a key</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="pa-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="pa-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the flow shows a bound SAP Build Process Automation instance and draws the process start right after the request is handled; the order, its ID and the instances are sample values, and the business key placeholder in the context is shown as an ellipsis. The plugin is a beta; the lab is a simulation that follows the README and does not model qualifiers, cascade, deep paths or build-time validation.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="sap-build-process-automation">
+        <h2>What the plugin is</h2>
+        <p>The April 2026 release notes announce it: the Node.js plugin <code>@cap-js/process</code> is released as a first beta release. It can be used to interact with SAP Build Process Automation, to manage the lifecycle of processes and to retrieve information on running and finished processes.</p>
+<pre class="code-static">npm add @cap-js/process</pre>
+        <p>To connect to a real instance, log in to Cloud Foundry and bind it; process definitions are looked up in the <code>Public</code> environment by default. Imported processes give type safety and build-time validation.</p>
+<pre class="code-static">cds bind ProcessService -2 &lt;service-instance&gt;
+cds import --from process --name &lt;process_definition_id&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release notes</a>. In the README: <a href="https://github.com/cap-js/process#setup" rel="noopener">Setup</a></p>
+      </section>
+
+      <section id="start">
+        <h2>Starting a process</h2>
+        <p><code>@bpm.process.start</code> takes the definition <code>id</code> of the deployed process, the event it runs <code>on</code> (a CRUD operation or a custom bound action), and optionally <code>inputs</code> and <code>if</code>. If a <code>@bpm.process.businessKey</code> is annotated, it is evaluated at process start; a key longer than SAP Build Process Automation's limit of 255 characters gets the request rejected.</p>
+<pre class="code-static">@bpm.process.start: {
+    id: 'eu12.myorg.myproject.orderProcess',
+    on: 'UPDATE',
+    if: (status = 'approved')
+}</pre>
+        <p>To start several processes from one entity, use qualifiers such as <code>@bpm.process.start #orderProcess</code>; each is evaluated independently.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#starting-a-process" rel="noopener">Starting a Process</a>, <a href="https://github.com/cap-js/process#conditional-execution" rel="noopener">Conditional Execution</a></p>
+      </section>
+
+      <section id="input-mapping">
+        <h2>Input mapping</h2>
+        <ul>
+          <li><strong>No <code>inputs</code>:</strong> all direct attributes are passed as process context; associations and compositions are not expanded.</li>
+          <li><strong><code>$self.field</code>:</strong> only the listed fields.</li>
+          <li><strong><code>$self</code> alone:</strong> all scalar fields, combinable with compositions like <code>$self.items</code>.</li>
+          <li><strong><code>{ path: $self.total, as: 'OrderAmount' }</code>:</strong> renames a field for the process.</li>
+        </ul>
+<pre class="code-static">inputs: [
+    $self.ID,
+    { path: $self.total, as: 'OrderAmount' }
+]
+// Context: { ID, OrderAmount, businesskey }</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#input-mapping" rel="noopener">Input Mapping</a></p>
+      </section>
+
+      <section id="lifecycle">
+        <h2>Cancelling, resuming or suspending</h2>
+        <p><code>@bpm.process.cancel</code>, <code>.resume</code> and <code>.suspend</code> act on all processes with the entity's business key. They take <code>on</code>, an optional <code>if</code>, and <code>cascade</code> (default <code>false</code>). A business key expression annotated with <code>@bpm.process.businessKey</code> is required; without it, the request is rejected.</p>
+<pre class="code-static">@bpm.process.cancel #cancelOnDelete : {
+    on: 'DELETE',
+}
+@bpm.process.businessKey: (ID)
+entity MyEntity {
+    key ID     : UUID;
+        status : String;
+};</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#cancelling-resuming-or-suspending-a-process" rel="noopener">Cancelling, Resuming, or Suspending a Process</a></p>
+      </section>
+
+      <section id="programmatic">
+        <h2>Programmatic approach</h2>
+        <p>A specific process service, imported with <code>cds import --from process</code>, gives typed <code>start</code>, <code>suspend</code>, <code>resume</code> and <code>cancel</code> actions and the functions <code>getAttributes</code>, <code>getOutputs</code> and <code>getInstancesByBusinessKey</code>. The generic <code>ProcessService</code> offers the same operations without an import:</p>
+<pre class="code-static">const processService = await cds.connect.to('ProcessService');
+
+await processService.emit('start', {
+  definitionId: 'eu12.myorg.myproject.myProcess',
+  context: { orderId: '12345', amount: 100.0 },
+});</pre>
+        <p>Lifecycle events use <code>emit</code> and are processed asynchronously through the outbox (see <a href="../cds-queued/">cds.queued</a>); queries use <code>send</code> and return data synchronously. Status values are <code>RUNNING</code>, <code>SUSPENDED</code>, <code>CANCELLED</code>, <code>ERRONEOUS</code> and <code>COMPLETED</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#programmatic-approach" rel="noopener">Programmatic Approach</a></p>
+        <div class="next-topics">
+          <a href="../status-flows/"><strong>Status-transition flows</strong><span>Status changes modelled in CDS</span></a>
+          <a href="../n8n/"><strong>n8n</strong><span>Trigger n8n workflows the same way</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#sap-build-process-automation">What the plugin is</a></li>
+        <li><a href="#start">Starting a process</a></li>
+        <li><a href="#input-mapping">Input mapping</a></li>
+        <li><a href="#lifecycle">Cancel, resume, suspend</a></li>
+        <li><a href="#programmatic">Programmatic approach</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

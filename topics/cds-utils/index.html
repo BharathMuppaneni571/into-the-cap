@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Utility Functions: cds.utils (Into the CAP)</title>
+<meta name="description" content="Try the cds.utils helpers on a project folder: read, write, copy, exists, mkdirp, rmdir, rimraf, ms4, uuid and the safe decodeURI, with names resolved against cds.root, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsUtils } from '../../assets/js/scenes/cds-utils.js';
+  mountCdsUtils(document.getElementById('cu-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Common utility functions</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.utils</code>
+      <h1>Common Utility Functions</h1>
+      <p class="lead">Module <code>cds.utils</code> provides a set of utility functions: UUIDs, time spans, safe URI decoding, file helpers that resolve names against <code>cds.root</code>, terminal colors, and shortcuts to common Node.js modules.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-utils" rel="noopener">capire, Node.js, Common Utility Functions</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cu-stage" aria-labelledby="cu-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cu-h">Use a helper on a project folder</h2>
+          <p>Pick a call. The yellow card is the call on its way. The yellow line in the code is what runs; the table is your project folder.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cu-ch-l">Call</span>
+          <div class="flow-choices" id="cu-choices" role="group" aria-labelledby="cu-ch-l">
+            <button type="button" data-sc="read" aria-pressed="true"><code>read('package.json')</code></button>
+            <button type="button" data-sc="write" aria-pressed="false"><code>write(…).to(…)</code></button>
+            <button type="button" data-sc="copy" aria-pressed="false"><code>copy('db/data')</code></button>
+            <button type="button" data-sc="exists" aria-pressed="false"><code>exists('server.js')</code></button>
+            <button type="button" data-sc="ms4" aria-pressed="false"><code>ms4('5s')</code></button>
+            <button type="button" data-sc="decode" aria-pressed="false"><code>decodeURI</code>, bad input</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cu-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Call wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cu-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the project folder is a small sample, and <code>&lt;cds.root&gt;</code> stands for its absolute path. Folders are listed as rows of their own so you can see them; each run starts from the same folder.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="module-cds-utils">
+        <h2>Module cds.utils</h2>
+<pre class="code-static">const { uuid, read, fs, path, decodeURI } = cds.utils
+let id = uuid() // generates a new UUID
+let uri = decodeURI("%E0%A4%A")
+let json = await fs.promises.readFile( path.join(cds.root,'package.json'), 'utf8')
+let pkg = await read ('package.json')</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#module-cds-utils" rel="noopener">Module cds.utils</a></p>
+      </section>
+
+      <section id="values">
+        <h2>ms4(), uuid(), decodeURI()</h2>
+        <h3 id="ms4">ms4 (timeSpan, unit)</h3>
+        <p>Converts a time span with a unit to milliseconds. You can pass the unit as part of the time span or as the second parameter. The unit can be <code>s</code>, <code>m</code>, <code>h</code>, <code>d</code>, or <code>w</code>.</p>
+<pre class="code-static">const { ms4 } = cds.utils
+ms4(5,'s') //> 5000
+ms4('5s') //> 5000</pre>
+        <h3 id="uuid">uuid()</h3>
+        <p>Generates new UUIDs.</p>
+<pre class="code-static">const { uuid } = cds.utils
+let id = uuid() // generates a new UUID</pre>
+        <h3 id="decodeuri-uri">decodeURI (uri), decodeURIComponent (uri)</h3>
+        <p>These are 'safe' variants for <code>decodeURI</code> and <code>decodeURIComponent</code> which in case of non-decodable input return the input string instead of throwing <code>URIErrors</code>. Instead of a <code>try</code>/<code>catch</code> around the standard function, you can simply write:</p>
+<pre class="code-static">const { decodeURI } = cds.utils
+let uri = decodeURI(input)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#ms4-timespan-unit" rel="noopener">ms4()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#uuid" rel="noopener">uuid()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#decodeuri-uri" rel="noopener">decodeURI()</a></p>
+      </section>
+
+      <section id="local">
+        <h2>local (filename)</h2>
+        <p>Returns a relative representation of <code>filename</code> to the original <code>process.cwd()</code>. CAP uses that to print filenames to stdout that you can click to open, for example in VS Code terminal output, regardless from where you started your server. Running bookshop from the parent folder prints <code>bookshop/srv/cat-service.cds</code>; from within the <em>bookshop</em> folder, <code>srv/cat-service.cds</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#local-filename" rel="noopener">local (filename)</a></p>
+      </section>
+
+      <section id="checks">
+        <h2>exists(), isdir(), isfile()</h2>
+        <table>
+          <thead><tr><th>Helper</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>exists (file)</code></td><td>Checks if a given file or folder exists; <code>file</code> is resolved relative to <code>cds.root</code>.</td></tr>
+            <tr><td><code>isdir (file)</code></td><td>Checks if the given filename refers to an existing directory, and returns the fully resolved absolute filename, if so.</td></tr>
+            <tr><td><code>isfile (file)</code></td><td>Checks if the given filename points to an existing file, and returns the fully resolved absolute filename, if so.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">const { exists } = cds.utils
+if (exists('server.js')) // ...
+// basically:
+if (file) return fs.existsSync (path.resolve (cds.root,file))</pre>
+        <p><code>isdir</code> and <code>isfile</code> return <code>undefined</code> or a fully resolved absolute filename, including recursively resolving symbolic links.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#exists-file" rel="noopener">exists</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#isdir-file" rel="noopener">isdir</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#isfile-file" rel="noopener">isfile</a></p>
+      </section>
+
+      <section id="files">
+        <h2>read(), write(), copy()</h2>
+        <p><code>read</code> reads content of the given file. It uses <code>utf8</code> encoding by default. If the file is a <code>.json</code> file, the read content is automatically <code>JSON.parse</code>d.</p>
+<pre class="code-static">let pkg = await read ('package.json')</pre>
+        <p><code>write</code> writes content to a given file, optionally with a fluent API. If provided data is an object, it is automatically <code>JSON.stringify</code>ed.</p>
+<pre class="code-static">await write ({foo:'bar'}) .to ('some','file.json')
+await write ({foo:'bar'}) .to ('some/file.json')
+await write ('some/file.json', {foo:'bar'})</pre>
+        <p><code>copy</code> copies <code>src</code> to <code>dst</code>, optionally with a fluent API. Both can be files or folders. The implementation essentially uses <code>fs.promises.cp()</code>.</p>
+<pre class="code-static">await copy('db/data').to('dist','db','data')
+await copy('db/data').to('dist/db/data')
+await copy('db/data','dist/db/data')</pre>
+        <p>For all of them, relative filenames are resolved in relation to <code>cds.root</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-read-file" rel="noopener">read</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-write-data-to-file" rel="noopener">write</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-copy-src-to-dst" rel="noopener">copy</a></p>
+      </section>
+
+      <section id="dirs">
+        <h2>mkdirp(), rmdir(), rimraf(), rm()</h2>
+        <table>
+          <thead><tr><th>Helper</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>mkdirp (...path)</code></td><td>Creates a directory at the given path. Essentially uses <code>fs.promises.mkdir(...,{recursive:true})</code>.</td></tr>
+            <tr><td><code>rmdir (...path)</code></td><td>Deletes the directory at the given path, throwing an error if it doesn't exist.</td></tr>
+            <tr><td><code>rimraf (...path)</code></td><td>Deletes the directory at the given path, if exists, doing nothing, if not.</td></tr>
+            <tr><td><code>rm (...path)</code></td><td>Deletes the file at the given path. Essentially uses <code>fs.promises.rm()</code>.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">await mkdirp('dist','db','data')
+await rmdir('dist/db/data')
+await rimraf('dist','db','data')</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-mkdirp-path" rel="noopener">mkdirp</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rmdir-path" rel="noopener">rmdir</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rimraf-path" rel="noopener">rimraf</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rm-path" rel="noopener">rm</a></p>
+      </section>
+
+      <section id="colors">
+        <h2>colors</h2>
+        <p>Provides utilities for coloring terminal output. Colors are automatically enabled if the terminal supports it, but can be overridden via environment variables <code>NO_COLOR</code> or <code>FORCE_COLOR</code>.</p>
+<pre class="code-static">const { BRIGHT, RED, RESET, bg } = cds.utils.colors
+console.log(BRIGHT, RED, 'this is bright red text', RESET)
+console.log(bg.BLUE, 'this is text with a blue background', RESET)</pre>
+        <p>Formatting values are <code>RESET</code>, <code>BOLD</code>, <code>BRIGHT</code>, <code>DIMMED</code>, <code>ITALIC</code>, <code>UNDER</code>, <code>BLINK</code>, <code>FLASH</code>, <code>INVERT</code>; text and background colors include <code>RED</code>, <code>GREEN</code>, <code>YELLOW</code>, <code>BLUE</code> and their <code>LIGHT_</code> variants.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#colors" rel="noopener">colors</a></p>
+      </section>
+
+      <section id="shortcuts-to-node-js-modules">
+        <h2>Shortcuts to Node.js modules</h2>
+        <table>
+          <thead><tr><th><code>cds.utils.</code>…</th><th>Shortcut to</th></tr></thead>
+          <tbody>
+            <tr><td><code>inspect</code></td><td><code>require('node:util').inspect</code></td></tr>
+            <tr><td><code>path</code></td><td><code>require('node:path')</code></td></tr>
+            <tr><td><code>fs</code></td><td><code>require('node:fs')</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#shortcuts-to-node-js-modules" rel="noopener">Shortcuts to Node.js Modules</a></p>
+        <div class="next-topics">
+          <a href="../cds-facade/"><strong>The cds Façade Object</strong><span>cds.root and the rest of the facade</span></a>
+          <a href="../cds-log/"><strong>cds.log()</strong><span>Logging, another facade submodule</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#module-cds-utils">Module cds.utils</a></li>
+        <li><a href="#values">ms4, uuid, decodeURI</a></li>
+        <li><a href="#local">local</a></li>
+        <li><a href="#checks">exists, isdir, isfile</a></li>
+        <li><a href="#files">read, write, copy</a></li>
+        <li><a href="#dirs">mkdirp, rmdir, rimraf, rm</a></li>
+        <li><a href="#colors">colors</a></li>
+        <li><a href="#shortcuts-to-node-js-modules">Node.js shortcuts</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

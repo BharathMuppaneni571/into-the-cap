@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Toggles (Into the CAP)</title>
+<meta name="description" content="Log in as carol, erin or fred and watch the toggled features pick a model variant from the ModelProviderService, adding the isbn field and UI columns only for some users, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountFeatureToggles } from '../../assets/js/scenes/feature-toggles.js';
+  mountFeatureToggles(document.getElementById('ft-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Feature toggles</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.requires.toggles</code>
+      <h1>Feature Toggles</h1>
+      <p class="lead">CAP feature-toggled aspects allow SaaS providers to create pre-built features as CDS models, extending the base models with new fields, entities, as well as annotations for SAP Fiori UIs. These features can be assigned to individual SaaS customers (tenants), users, and requests and are then activated dynamically at runtime.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles" rel="noopener">capire, Guides, Feature Toggles</a>, with the <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#modelproviderservice" rel="noopener">ModelProviderService</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ft-stage" aria-labelledby="ft-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ft-h">Same app, same data, a different model per user</h2>
+          <p>Pick who logs in. The yellow card carries the features from the login to the model provider and on to the list the user sees. The yellow line is where the feature is decided or used.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ft-ch-l">Who logs in</span>
+          <div class="flow-choices" id="ft-choices" role="group" aria-labelledby="ft-ch-l">
+            <button type="button" data-sc="carol" aria-pressed="true">carol (t1)</button>
+            <button type="button" data-sc="erin" aria-pressed="false">erin (t2)</button>
+            <button type="button" data-sc="fred" aria-pressed="false">fred (t2, features: [])</button>
+            <button type="button" data-sc="header" aria-pressed="false">fred with a features header</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ft-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ft-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the Fiori list is shown as a list of columns, the ratings are illustrative, and isbn values are empty because the feature only adds the column. The SQL is illustrative. The middleware scenario assumes the server.js from capire's Feature Vector Providers section.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="enable-feature-toggles">
+        <h2>Enable feature toggles in Node.js</h2>
+        <p>Add the <code>@sap/cds-mtxs</code> package dependency and switch on feature toggle support with <code>cds.requires.toggles: true</code>:</p>
+<pre class="code-static">npm add @sap/cds-mtxs</pre>
+<pre class="code-static">"cds": { "requires": { "toggles": true } }</pre>
+        <p>capire's step-by-step exercises use the <code>bookstore</code> app of <code>github.com/capire/samples</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#enable-feature-toggles-in-node-js" rel="noopener">Enable Feature Toggles in Node.js</a></p>
+      </section>
+
+      <section id="adding-features">
+        <h2>Adding features in CDS</h2>
+        <p>Add a subfolder per feature to folder <code>fts</code> and put <code>.cds</code> files into it. The name of the folder is the name you later on use in feature toggles to switch the feature on/off.</p>
+<pre class="code-static">using { CatalogService, sap.capire.bookshop.Books }
+from '../../app/browse/fiori-service';
+// Add new field `isbn` to Books
+extend Books with {
+  isbn : String @title:'ISBN';
+}
+// Display that new field in list on Fiori UI
+annotate CatalogService.Books with @(
+  UI.LineItem: [... up to {Value:author}, {Value:isbn}, ...]
+);</pre>
+        <p>The feature <code>fts/reviews</code> only extends the Fiori annotations to display the already existing field <code>rating</code>. All features will be deployed to each tenant database in order to allow toggling per user/request. Limitations: no <code>.cds</code> files in subfolders of a feature, and no <code>using</code> dependencies between features; anything you refer to or extend needs to be part of the base model.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#adding-features-in-cds" rel="noopener">Adding Features in CDS</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#limitations" rel="noopener">Limitations</a></p>
+      </section>
+
+      <section id="toggling-features">
+        <h2>Toggling features</h2>
+        <p>In principle, features can be toggled per request, per user, or per tenant; most commonly they'll be toggled per tenant. In development, with mocked users:</p>
+<pre class="code-static">{"cds":{
+  "requires": {
+    "auth": {
+      "users": {
+        "carol": { "tenant": "t1" },
+        "erin":  { "tenant": "t2" },
+        "fred":  { "tenant": "t2", "features":[] }
+      },
+      "tenants": {
+        "t1": { "features": ["isbn"] },
+        "t2": { "features": "*" }
+      }
+    }
+  }
+}}</pre>
+        <p>In effect, for <code>carol</code> the feature <code>isbn</code> is enabled, for <code>erin</code> the features <code>isbn</code> and <code>reviews</code> are enabled, and for <code>fred</code> all features are disabled. capire's warning for production: bring your own toggle provider. As user and tenant management is outside of CAP's scope, there's no out-of-the-box feature toggles provider for production yet.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#toggling-features" rel="noopener">Toggling Features</a></p>
+      </section>
+
+      <section id="test-drive">
+        <h2>Test-drive locally</h2>
+        <p>Run <code>cds watch</code> and note the line reporting <code>serving cds.xt.ModelProviderService { path: '/-/cds/model-provider' }</code>: the ModelProviderService is used by the runtime to get feature-enhanced models. Then open Browse Books in three anonymous browser windows: carol sees the ISBN column, erin sees Ratings and ISBN, and fred sees no features, even though in the same tenant as erin.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#test-drive-locally-in-node-js" rel="noopener">Test-Drive Locally in Node.js</a></p>
+      </section>
+
+      <section id="model-provider-in-sidecar">
+        <h2>Model provider in sidecar</h2>
+        <p>In Node.js apps you usually don't consume services from the sidecar: the ModelProviderService is served both embedded in the main app and in the sidecar. For completeness, the <code>from-sidecar</code> preset tells the runtime to use the remote model provider:</p>
+<pre class="code-static">"cds":{
+  "requires": {
+    "toggles": true,
+    "cds.xt.ModelProviderService": "from-sidecar"
+  }
+}</pre>
+        <p>Then the main app sends <code>getCsn</code> requests to the sidecar, which reads and returns the main app's models.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#model-provider-in-sidecar" rel="noopener">Model Provider in Sidecar</a></p>
+      </section>
+
+      <section id="feature-vector-providers">
+        <h2>Feature vector providers</h2>
+        <p>Features can be toggled per request using the <code>req.features</code> property of the standard HTTP <code>req</code> object (not the CAP runtime's <code>req</code>). It's expected to contain an array of feature names, a comma-separated string, or an object with feature names as keys:</p>
+<pre class="code-static">const cds = require ('@sap/cds')
+cds.middlewares.add((req,res,next) => {
+  req.features = req.headers.features || 'isbn'
+  next()
+}, { before: 'ctx_model' })</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#feature-vector-providers-in-node-js" rel="noopener">Feature Vector Providers in Node.js</a></p>
+      </section>
+
+      <section id="feature-toggled-custom-logic">
+        <h2>Feature-toggled custom logic</h2>
+        <p>Within your service implementations, you can react on feature toggles by inspecting <code>cds.context.features</code>:</p>
+<pre class="code-static">const { features } = cds.context
+if ('isbn' in features) {
+  // specific coding when feature 'isbn' is enabled...
+}
+if ('reviews' in features) {
+  // specific coding when feature 'reviews' is enabled...
+}
+// common coding...</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#in-node-js" rel="noopener">Feature-Toggled Custom Logic in Node.js</a></p>
+        <div class="next-topics">
+          <a href="../mtxs/"><strong>MTX Services Reference</strong><span>ModelProviderService and friends</span></a>
+          <a href="../extending-saas/"><strong>Extending SaaS Applications</strong><span>Extensions written by customers</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#enable-feature-toggles">Enable feature toggles in Node.js</a></li>
+        <li><a href="#adding-features">Adding features in CDS</a></li>
+        <li><a href="#toggling-features">Toggling features</a></li>
+        <li><a href="#test-drive">Test-drive locally</a></li>
+        <li><a href="#model-provider-in-sidecar">Model provider in sidecar</a></li>
+        <li><a href="#feature-vector-providers">Feature vector providers</a></li>
+        <li><a href="#feature-toggled-custom-logic">Feature-toggled custom logic</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

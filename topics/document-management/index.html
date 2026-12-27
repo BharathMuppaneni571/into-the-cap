@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP Document Management Service (Into the CAP)</title>
+<meta name="description" content="Attach a file to a project and follow it through the @cap-js/sdm plugin: the record lands in your database, the content in the SAP Document Management repository, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDocumentManagement } from '../../assets/js/scenes/document-management.js';
+  mountDocumentManagement(document.getElementById('sd-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>SAP Document Management Service</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/sdm</code>
+      <h1>SAP Document Management Service</h1>
+      <p class="lead">The SAP Document Management Service plugin lets you easily store attachments (documents) in an SAP Document Management service Repository. You extend a domain model with the predefined aspect called <code>Attachments</code>; the plugin handles upload, view, download, delete and rename.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">capire, CAP Plugins &amp; Enhancements, SAP Document Management Service</a>, and the <a href="https://github.com/cap-js/sdm#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="sd-stage" aria-labelledby="sd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="sd-h">Follow one attachment into the repository</h2>
+          <p>Pick an operation. The yellow card is the request; the box on the right shows both places it touches: the attachment rows in your database and the documents in the repository.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="sd-ch-l">Operation</span>
+          <div class="flow-choices" id="sd-choices" role="group" aria-labelledby="sd-ch-l">
+            <button type="button" data-sc="upload" aria-pressed="true">Upload a file</button>
+            <button type="button" data-sc="rename" aria-pressed="false">Rename it</button>
+            <button type="button" data-sc="remove" aria-pressed="false">Delete it</button>
+            <button type="button" data-sc="dup" aria-pressed="false">Duplicate name</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="sd-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="sd-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the flow uses a non-draft entity, as in the README's request examples, and both stores are drawn in one box although the attachment rows live in your app's database and the documents in the SDM repository. IDs, the user and the file names are sample values. The lab is a simulation that follows capire and the README; it does not model virus scanning, custom properties, link attachments or large files.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cap-js-sdm">
+        <h2>The Attachments aspect</h2>
+        <p>To use this CAP-level integration, extend a domain model by using the predefined aspect called <code>Attachments</code>:</p>
+<pre class="code-static">extend my.Incidents with {
+  attachments: Composition of many Attachments
+}</pre>
+        <p>The README adds the setup for the Incidents sample: <code>npm add @cap-js/sdm</code>, a separate file <code>db/attachments.cds</code> that imports <code>Attachments</code> from <code>@cap-js/sdm</code>, an SAP Document Management Integration Option service instance and key, an onboarded repository whose ID you configure as <code>REPOSITORY_ID</code>, and the instance name in <code>mta.yaml</code>.</p>
+<pre class="code-static">using { sap.capire.incidents as my } from './schema';
+using { Attachments } from '@cap-js/sdm';
+
+extend my.Incidents with { attachments: Composition of many Attachments }</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">SAP Document Management Service</a>. In the README: <a href="https://github.com/cap-js/sdm#use-cap-jssdm-plugin" rel="noopener">Use @cap-js/sdm plugin</a></p>
+      </section>
+
+      <section id="features">
+        <h2>Features</h2>
+        <ul>
+          <li><strong>Pre-defined type Attachment</strong> for entity definitions</li>
+          <li><strong>Automatic management of file operations:</strong> upload, view, download, delete and rename, with built-in automation</li>
+          <li><strong>Automated malware scanning</strong> for uploaded files</li>
+          <li><strong>Automatic Fiori annotations</strong> for upload controls</li>
+          <li><strong>Support for the SAP Document Management service-hosted cloud repository</strong></li>
+          <li><strong>Intrinsic multitenancy handling</strong></li>
+          <li><strong>Automated onboarding and offboarding of repositories:</strong> provisioning on subscription, removal on unsubscription</li>
+        </ul>
+        <p>Outlook: support for versioned repositories, and native document management features of the SAP Document Management service, such as metadata management, advanced search and audit trails.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">SAP Document Management Service</a></p>
+      </section>
+
+      <section id="non-draft">
+        <h2>Attachments on non-draft entities</h2>
+        <p>For entities without <code>@odata.draft.enabled</code>, the plugin handles the requests directly, without draft activation. The README's typical workflow:</p>
+        <ol>
+          <li><strong>Create</strong> the attachment metadata with POST: this creates the database record without content.</li>
+          <li><strong>Upload</strong> the content with PUT on <code>/content</code>: the plugin validates the file name and uploads the file directly to SDM.</li>
+          <li><strong>Update</strong> metadata with PATCH, if needed: the plugin renames the file in SDM if the file name changes.</li>
+          <li><strong>Delete</strong> with DELETE: removes it from both the database and SDM.</li>
+        </ol>
+<pre class="code-static">POST /Projects(ID=&lt;project-id&gt;)/attachments
+Content-Type: application/json
+
+{
+  "filename": "report.pdf"
+}</pre>
+        <p>The plugin validates non-draft attachments: it rejects file names with restricted characters (for example <code>/</code>, <code>\</code>) and empty file names, checks that an attachment exists before an operation, and prevents duplicate file names within the same entity (the same name is allowed across different entities).</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-non-draft-attachments" rel="noopener">Support for Non-Draft Attachments</a></p>
+      </section>
+
+      <section id="technical-user">
+        <h2>Technical user</h2>
+        <p>Attachment operations can run with a technical user for machine-to-machine interactions. The README's sample adds the pseudo-role <code>system-user</code> to the service:</p>
+<pre class="code-static">service ProcessorService @(requires:['support','system-user']) {
+entity Incidents as projection on my.Incidents;
+}</pre>
+        <p>To use the client-credentials flow for one composition regardless of the calling user, annotate the composition target with <code>@SDM.useClientCredential: true</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-technical-user" rel="noopener">Support for Technical User</a>, <a href="https://github.com/cap-js/sdm#force-client-credentials-flow-via-annotation" rel="noopener">Force Client Credentials Flow via Annotation</a>. See also <a href="../security/">Authentication and authorization</a>.</p>
+      </section>
+
+      <section id="multitenancy">
+        <h2>Multitenancy</h2>
+        <p>In a multitenant setup, the plugin provisions a repository when a tenant subscribes and cleans it up when the tenant unsubscribes. The README's sample runs the deployment service in the sidecar and adds <code>@cap-js/sdm</code> to <code>mtx/sidecar/package.json</code>, with an <code>SDMRepositoryConfig.js</code> that describes the repository:</p>
+<pre class="code-static">module.exports = {
+    sdm: {
+        repositoryConfig: {
+        displayName: "SDM Repository",
+        description: "Onboarded on tenant subscription",
+        repositoryType: "internal",
+        isVersionEnabled: "false",
+        isVirusScanEnabled: "false",
+        skipVirusScanForLargeFile: "true",
+        hashAlgorithms: "SHA-256"
+        }
+    }
+};</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-multitenancy" rel="noopener">Support for Multitenancy</a>. See also <a href="../multitenancy/">Multitenancy</a>.</p>
+      </section>
+
+      <section id="restrictions">
+        <h2>Known restrictions</h2>
+        <p>The plugin does not support versioned repositories. The README also lists a maximum attachment size; check it there for the version you use.</p>
+        <p>The plugin is available for Node.js (<code>@cap-js/sdm</code>) and Java.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#known-restrictions" rel="noopener">Known Restrictions</a></p>
+        <div class="next-topics">
+          <a href="../attachments/"><strong>Attachments</strong><span>The plugin that stores files in the database or an object store</span></a>
+          <a href="../media-data/"><strong>Media data</strong><span>Streams and @Core.MediaType</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cap-js-sdm">The Attachments aspect</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#non-draft">Non-draft entities</a></li>
+        <li><a href="#technical-user">Technical user</a></li>
+        <li><a href="#multitenancy">Multitenancy</a></li>
+        <li><a href="#restrictions">Known restrictions</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

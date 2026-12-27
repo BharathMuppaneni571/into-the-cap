@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messaging via SAP Event Mesh, Event Hub and advanced event mesh (Into the CAP)</title>
+<meta name="description" content="Switch the messaging kind between SAP Event Mesh, Event Mesh in SAP Integration Suite, SAP Cloud Application Event Hub and advanced event mesh, and watch topics, prefixes and queues follow, as described in capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/message-brokers.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMessageBrokers } from '../../assets/js/scenes/message-brokers.js';
+  mountMessageBrokers(document.getElementById('mb-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Message brokers</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.requires.messaging.kind</code>
+      <h1>Messaging via SAP Event Mesh, Event Hub and advanced event mesh</h1>
+      <p class="lead">CAP provides out-of-the-box support for SAP Event Mesh, SAP Cloud Application Event Hub and SAP Integration Suite, advanced event mesh, and automatically handles many things behind the scenes, so that application coding stays agnostic and focused on conceptual messaging. Which broker carries your events is a matter of configuration.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh" rel="noopener">capire, Messaging via SAP Event Mesh</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub" rel="noopener">Messaging via SAP Cloud Application Event Hub</a> and <a href="https://cap.cloud.sap/docs/guides/events/is-aem" rel="noopener">Messaging via SAP Integration Suite, Advanced Event Mesh</a>, with <a href="https://cap.cloud.sap/docs/node.js/messaging#message-brokers" rel="noopener">Node.js, Message Brokers</a> and the <a href="https://cap.cloud.sap/docs/plugins/#event-hub" rel="noopener">Event Hub</a> and <a href="https://cap.cloud.sap/docs/plugins/#advanced-event-mesh" rel="noopener">advanced event mesh</a> plugins.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="mb-stage" aria-labelledby="mb-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="mb-h">Same code, different broker</h2>
+          <p>Pick a broker setup. The yellow card is the event on its way; watch the topic, the queue and the configuration change while the emitting and receiving code stays the same.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="mb-ch-l">Broker setup</span>
+          <div class="flow-choices" id="mb-choices" role="group" aria-labelledby="mb-ch-l">
+            <button type="button" data-sc="em" aria-pressed="true">SAP Event Mesh, deployed</button>
+            <button type="button" data-sc="shared" aria-pressed="false">Event Mesh, hybrid test</button>
+            <button type="button" data-sc="ns" aria-pressed="false">With namespace prefixes</button>
+            <button type="button" data-sc="hub" aria-pressed="false">Event Hub, deployed</button>
+            <button type="button" data-sc="hubLocal" aria-pressed="false">Event Hub on your laptop</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="mb-flow" class="mb-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Message wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Acknowledgement wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="mb-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the reviews and bookstore apps and the topic <code>cap/msg/system/review/reviewed</code> come from capire's messaging guide; ratings and the namespace <code>my/own/namespace</code> are sample values. How a broker matches a subscription is the broker's business: the picture treats <code>+</code> as one topic level and otherwise compares topics exactly. The SQL is illustrative. For advanced event mesh and Event Hub, capire points to the plugins' setup guides, so the picture doesn't show their options. The lab is a simulation in your browser; where capire doesn't describe a combination, it says so instead of guessing.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="event-mesh">
+        <h2>Messaging via SAP Event Mesh</h2>
+        <p>The guide is based on a productive (paid) account on SAP BTP; it's not supported to use the trial offering of SAP Event Mesh. Create an instance of SAP Event Mesh with plan <code>default</code>. You don't need to manually create queues or queue subscriptions as CAP takes care for that automatically based on declared events and subscriptions.</p>
+        <h3 id="use-enterprise-messaging">Use <code>enterprise-messaging</code></h3>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "[production]": { "kind": "enterprise-messaging" },
+    }
+  }
+}</pre>
+        <p>Behind the scenes, the <code>enterprise-messaging</code> implementation handles these things automatically and transparently:</p>
+        <ul>
+          <li>Creation of queues &amp; subscriptions for event receivers</li>
+          <li>Handling all broker-specific handshaking and acknowledgments</li>
+          <li>Constructing topic names as expected by the broker</li>
+        </ul>
+        <h3 id="namespace-prefixing">Optional: add <code>namespace</code> prefixing rules</h3>
+        <p>SAP Event Mesh documentation recommends to prefix all event names with the service instance's configured <code>namespace</code>, both, when emitting as well as when subscribing to events. Add corresponding rules to have CAP's messaging service implementations enforce them automatically. The variable <code>$namespace</code> is resolved from your SAP Event Mesh service instance's configured <code>namespace</code> property.</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "publishPrefix": "$namespace/",
+      "subscribePrefix": "$namespace/"
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#use-enterprise-messaging" rel="noopener">Use enterprise-messaging</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#optional-add-namespace-prefixing-rules" rel="noopener">Optional: Add namespace Prefixing Rules</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#topic-prefixes" rel="noopener">Topic Prefixes</a></p>
+      </section>
+
+      <section id="hybrid">
+        <h2>Run tests in hybrid setup</h2>
+        <p>Keep running the CAP services locally, but use the SAP Event Mesh instance from the cloud:</p>
+        <ol>
+          <li>Configure <code>enterprise-messaging-shared</code> in the <code>reviews</code> and <code>bookstore</code> sample: <code>"[hybrid]": { "kind": "enterprise-messaging-shared" }</code>. This variant is for single-tenant usage and uses AMQP by default, so it requires much less setup for local tests than the production variant, which uses HTTP-based protocols by default.</li>
+          <li>Add the AMQP client to both apps: <code>npm add @sap/xb-msg-amqp-v100</code></li>
+          <li>Create a service key for your Event Mesh instance.</li>
+          <li>Bind to it from both apps: <code>cds bind -2 &lt;instance&gt;:&lt;service-key&gt;</code></li>
+          <li>Run each in its own shell: <code>cds watch reviews --profile hybrid</code> and <code>cds watch bookstore --profile hybrid</code></li>
+        </ol>
+        <p>CAP messaging service implementations automatically create a queue for each receiver process; the queue name is chosen automatically and the receiver's subscriptions added. To manage queues yourself, set <code>queue.name</code>, for example <code>"queue": { "name": "$namespace/my/own/queue" }</code>. In both cases, if the queue already exists it's reused, otherwise it's created.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#run-tests-in-hybrid-setup" rel="noopener">Run Tests in hybrid Setup</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#optional-configure-queue-names" rel="noopener">Optional: Configure Queue Names</a>, <a href="../cds-bind/">Hybrid testing on this site</a></p>
+      </section>
+
+      <section id="kinds">
+        <h2>Event Mesh kinds in Node.js</h2>
+        <div class="table-scroll"><table>
+          <thead><tr><th><code>kind</code></th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>enterprise-messaging-shared</code></td><td>SAP Event Mesh (Shared). If you register at least one handler, a queue will automatically be created if not yet existent. Unused queues aren't automatically deleted. Without a queue name, it's derived as <code>{namespace}/{application_name}/{truncated_application_id}</code>. In a multitenant scenario, only the provider account will have an event bus.</td></tr>
+            <tr><td><code>enterprise-messaging</code></td><td>The same as <code>enterprise-messaging-shared</code> except that messages are transferred through HTTP. For incoming messages, a webhook is used (option <code>webhook.waitingPeriod</code>, default 5000 ms).</td></tr>
+            <tr><td><code>event-mesh</code> (beta)</td><td>Event Mesh in SAP Integration Suite, HTTP + webhooks, equivalent to <code>enterprise-messaging</code>.</td></tr>
+            <tr><td><code>event-mesh-shared</code> (beta)</td><td>Event Mesh in SAP Integration Suite, AMQP, equivalent to <code>enterprise-messaging-shared</code>. Best suited for local hybrid testing.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Use <code>cds add event-mesh</code> or <code>cds add event-mesh-shared</code> to automatically configure <code>package.json</code>, <code>mta.yaml</code>, <code>event-mesh.json</code>, and Kyma deployment descriptors. Both support a <code>--cloudevents</code> flag. If you specify the format <code>cloudevents</code> for SAP Event Mesh, the default prefixes <code>publishPrefix: '$namespace/ce/'</code> and <code>subscribePrefix: '+/+/+/ce/'</code> are set, and slashes in the event name are replaced by dots.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#event-mesh-shared" rel="noopener">SAP Event Mesh (Shared)</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#sap-event-mesh" rel="noopener">SAP Event Mesh</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#integration-suite-event-mesh" rel="noopener">Event Mesh in SAP Integration Suite</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#topic-manipulations" rel="noopener">Topic Manipulations</a></p>
+      </section>
+
+      <section id="deploy-mta">
+        <h2>Deploy to the cloud with MTA</h2>
+        <p>Add the SAP Event Mesh instance's name to the <code>requires</code> section of your app's module, and a matching entry to <code>resources</code>. Make sure to use the exact <code>name</code> and <code>service-plan</code> used at the time creating the service instance. MTA can also create the instance, if you reference a service descriptor file through the <code>path</code> parameter.</p>
+<pre class="code-static">modules:
+  - name: bookstore-srv
+    requires:
+      - name: &lt;Event Mesh Service Instance - Name&gt;
+
+resources:
+  # SAP Event Mesh
+  - name: &lt;Event Mesh Service Instance - Name&gt;
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: enterprise-messaging
+      service-plan: &lt;Event Mesh Service Instance - Plan&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#deploy-to-the-cloud-with-mta" rel="noopener">Deploy to the Cloud (with MTA)</a></p>
+      </section>
+
+      <section id="event-hub">
+        <h2>Messaging via SAP Cloud Application Event Hub</h2>
+        <p>SAP Cloud Application Event Hub is the new default offering for messaging in SAP Business Technology Platform (SAP BTP). In Node.js, install the plugin and configure the kind <code>event-broker</code>, which is derived from the service's technical name:</p>
+<pre class="code-static">npm add @cap-js/event-broker</pre>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "[production]": { "kind": "event-broker" }
+    }
+  }
+}</pre>
+        <h3 id="event-hub-hybrid">Hybrid testing</h3>
+        <p>Since SAP Cloud Application Event Hub sends events via HTTP, you won't be able to receive events on your local machine unless you use a tunneling service. Therefore capire recommends to use a messaging service of kind <code>local-messaging</code> for local testing.</p>
+        <h3 id="event-hub-mta">Prepare for MTA deployment</h3>
+        <p>The Event Hub instance's configuration must include your system namespace and the webhook URL. capire's example uses the <code>@capire/incidents</code> app:</p>
+<pre class="code-static">resources:
+  - name: incidents-event-broker
+    type: org.cloudfoundry.managed-service
+    requires:
+      - name: incidents-srv-api
+    parameters:
+      service: event-broker
+      service-plan: event-connectivity
+      config:
+        # should start with own namespace (i.e., "foo.bar")
+        # and may not be longer than 15 characters
+        systemNamespace: cap.incidents
+        webhookUrl: ~{incidents-srv-api/cert-url}/-/cds/event-broker/webhook</pre>
+        <p>The Identity Authentication service instance must include the Event Hub instance under <code>consumed-services</code>, and be <code>processed-after</code> it. Both bindings of the app are parameterized with <code>credential-type: X509_GENERATED</code> and <code>authentication-type: X509_IAS</code>, respectively, to enable Identity Authentication service-based authentication.</p>
+        <p>The plugin also lets stand-alone CAP applications consume events from Event Hub, for example emitted by SAP S/4HANA Cloud: <code>S4bupa.on ('BusinessPartner.Changed', msg =&gt; {...})</code>. See <a href="../s4-events/">Receiving events from SAP S/4HANA</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-hub#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#hybrid-testing" rel="noopener">Hybrid Testing</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#deploy" rel="noopener">Prepare for MTA Deployment</a>, <a href="https://cap.cloud.sap/docs/plugins/#event-hub" rel="noopener">Plugins: SAP Cloud Application Event Hub</a></p>
+      </section>
+
+      <section id="advanced-event-mesh">
+        <h2>Messaging via SAP Integration Suite, advanced event mesh</h2>
+        <p>SAP Integration Suite, advanced event mesh allows you to, amongst others, integrate non-SAP systems into your event-driven architecture. In Node.js, use <code>kind: advanced-event-mesh</code> (beta); the integration is provided by the plugin <code>@cap-js/advanced-event-mesh</code>. See the plugin's setup guide for more details.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/is-aem" rel="noopener">Messaging via SAP Integration Suite, Advanced Event Mesh</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#advanced-event-mesh" rel="noopener">Node.js: SAP Integration Suite, Advanced Event Mesh</a>, <a href="https://cap.cloud.sap/docs/plugins/#advanced-event-mesh" rel="noopener">Plugins</a></p>
+        <div class="next-topics">
+          <a href="../messaging/"><strong>Events and Messaging</strong><span>Emitting, receiving and the development brokers</span></a>
+          <a href="../s4-events/"><strong>Events from SAP S/4HANA</strong><span>Receiving BusinessPartner events through a broker</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#event-mesh">SAP Event Mesh</a></li>
+        <li><a href="#hybrid">Hybrid tests</a></li>
+        <li><a href="#kinds">Event Mesh kinds</a></li>
+        <li><a href="#deploy-mta">Deploy with MTA</a></li>
+        <li><a href="#event-hub">Event Hub</a></li>
+        <li><a href="#advanced-event-mesh">Advanced event mesh</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

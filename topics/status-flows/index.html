@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status-Transition Flows: @flow.status, @from, @to (Into the CAP)</title>
+<meta name="description" content="Click a bound action and watch CAP check @from, run the action and move the status to @to or $flow.previous, with 409 Conflict for illegal transitions, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountStatusFlows } from '../../assets/js/scenes/status-flows.js';
+  mountStatusFlows(document.getElementById('sf-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Status-transition flows</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@flow.status</code>
+      <h1>Status-Transition Flows</h1>
+      <p class="lead">Status-transition flows ensure transitions are explicitly modeled, validated, and executed in a controlled and reliable way, thereby eliminating the need for extensive custom coding. In CAP Node.js support for flows is built-in and available out of the box.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/status-flows" rel="noopener">capire, Guides, Status-Transition Flows</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="sf-stage" aria-labelledby="sf-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="sf-h">Move a travel through its status flow</h2>
+          <p>Pick an action. The yellow card is the request. The yellow line is the action's annotation in the model.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="sf-ch-l">Action</span>
+          <div class="flow-choices" id="sf-choices" role="group" aria-labelledby="sf-ch-l">
+            <button type="button" data-sc="accept" aria-pressed="true">acceptTravel on an open travel</button><button type="button" data-sc="conflict" aria-pressed="false">acceptTravel on an accepted one</button><button type="button" data-sc="discount" aria-pressed="false">deductDiscount, no @to</button><button type="button" data-sc="unblock" aria-pressed="false">unblockTravel, $flow.previous</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="sf-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="sf-code"></div>
+        </div>
+      </div>
+      <p class="simplified">three travels with short IDs, and the table shows enum symbols rather than stored values like <code>'O'</code>. The request path is shortened, and capire doesn't give the error message text for <code>409 Conflict</code>. How CAP tracks the previous state isn't shown.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="modeling-status-flows">
+        <h2>Modeling status flows</h2>
+        <p>capire's example comes from the @capire/xtravels sample: travels go from <code>Open</code> to <code>Accepted</code> with <code>acceptTravel</code>, or to <code>Rejected</code> with <code>rejectTravel</code>:</p>
+<pre class="code-static">using { TravelService } from './travel-service';
+annotate TravelService.Travels with @flow.status: Status actions {
+  acceptTravel    @from: [ #Open ] @to: #Accepted;
+  rejectTravel    @from: [ #Open ] @to: #Rejected;
+  deductDiscount  @from: [ #Open ]; // restricted to #Open travels
+}</pre>
+        <ul>
+          <li><code>@flow.status</code> designates the <strong>status</strong> element for an entity to be flow-controlled.</li>
+          <li><code>@from</code> and <code>@to</code> define valid entry states and target states for <strong>transitions</strong>, which are implemented by <strong>bound</strong> actions.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#modeling-status-flows" rel="noopener">Modeling Status Flows</a></p>
+      </section>
+
+      <section id="flow-status-element">
+        <h2>@flow.status: element</h2>
+        <p>An entity-level annotation that identifies the status element. The status element is expected to be an <code>enum</code>, with enum symbols representing the various states:</p>
+<pre class="code-static">entity Travels { // ...
+  @readonly Status : TravelStatusCode default #Open;
+}
+type TravelStatusCode : String enum {
+  Open     = 'O';
+  Accepted = 'A';
+  Rejected = 'X';
+};</pre>
+        <p>Alternatively, it can be an association to a code list entity with a <em>single</em> enum element named <code>code</code>. capire's tip: consider making the status element <code>@readonly</code> to prevent clients from setting or modifying it in unmanaged ways, and give it a <code>default</code> for new entries.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#flow-status-element" rel="noopener">@flow.status: element</a></p>
+      </section>
+
+      <section id="from-entry-state">
+        <h2>@from: entry state</h2>
+        <p>Add <code>@from</code> to a bound action of the entity to define the valid entry states for that action, either as a single value or an array of values:</p>
+<pre class="code-static">@from: [#Open] action acceptTravel();
+@from: #Open action acceptTravel(); // equivalent</pre>
+        <p>Use the enum symbols, such as <code>#Open</code>; raw values such as <code>'O'</code> work too, but symbols are recommended for better readability. When the action is invoked, the current state is validated against the states defined in <code>@from</code>. If it does not match any of them, the action execution is rejected.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#from-entry-state" rel="noopener">@from: entry state</a></p>
+      </section>
+
+      <section id="to-target-state">
+        <h2>@to: target state</h2>
+        <p>Add <code>@to</code> to define the target state for the action, either as a single value or the special value <code>$flow.previous</code>:</p>
+<pre class="code-static">@from: [#Open] @to: #Accepted action acceptTravel();</pre>
+        <p>At runtime, after the action execution, the status element of the entity is automatically updated to the target state defined in <code>@to</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#to-target-state" rel="noopener">@to: target state</a></p>
+      </section>
+
+      <section id="to-flow-previous">
+        <h2>@to: $flow.previous</h2>
+        <p>Use the target state <code>$flow.previous</code> to return a previous state from a current state that can be reached via different routes. If present in a flow, the CAP framework will automatically track the sequence of states entered. capire's example adds a <code>Blocked</code> state reachable from <code>Open</code> and <code>InReview</code>:</p>
+<pre class="code-static">annotate TravelService.Travels with @flow.status: Status actions {
+  acceptTravel    @from: #InReview           @to: #Accepted;
+  rejectTravel    @from: #InReview           @to: #Rejected;
+  deductDiscount  @from: #Open;
+  reviewTravel    @from: #Open               @to: #InReview;
+  reopenTravel    @from: #InReview           @to: #Open;
+  blockTravel     @from: [#Open, #InReview]  @to: #Blocked;
+  unblockTravel   @from: #Blocked            @to: $flow.previous;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#to-flow-previous" rel="noopener">@to: $flow.previous</a></p>
+      </section>
+
+      <section id="by-generic-handlers">
+        <h2>Served by generic handlers</h2>
+        <p>CAP automatically provides generic handlers for the common flow operations:</p>
+        <ul>
+          <li>Based on the <code>@from</code> annotation, a generic handler validates that the entity is in a valid entry state - the current state must match one of the states specified in <code>@from</code>. If validation fails, the request returns a <code>409 Conflict</code> HTTP status code with an appropriate error message.</li>
+          <li>Based on the <code>@to</code> annotation, a generic handler automatically updates the entity's status to the target state.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#by-generic-handlers" rel="noopener">By Generic Handlers</a></p>
+      </section>
+
+      <section id="to-fiori-uis">
+        <h2>Served to Fiori UIs</h2>
+        <p>With SAP Fiori elements, UI annotations to enable/disable respective buttons and to refresh displayed data are generated automatically:</p>
+<pre class="code-static">&lt;Annotation Term="Common.SideEffects"&gt;
+  &lt;Record Type="Common.SideEffectsType"&gt;
+    &lt;PropertyValue Property="TargetProperties"&gt;
+      &lt;Collection&gt;
+        &lt;String&gt;in/Status_code&lt;/String&gt;
+      &lt;/Collection&gt;
+    &lt;/PropertyValue&gt;
+  &lt;/Record&gt;
+&lt;/Annotation&gt;
+&lt;Annotation Term="Core.OperationAvailable"&gt;
+  &lt;Eq&gt;
+    &lt;Path&gt;in/Status_code&lt;/Path&gt;
+    &lt;String&gt;O&lt;/String&gt;
+  &lt;/Eq&gt;
+&lt;/Annotation&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#to-fiori-uis" rel="noopener">To Fiori UIs</a></p>
+      </section>
+
+      <section id="adding-custom-handlers">
+        <h2>Adding custom handlers</h2>
+        <p>While many use cases are covered by the generic handlers, you can add custom handlers for the actions, as usual. For example:</p>
+        <ul>
+          <li>Add <code>before</code> handlers for additional validations before entering a transition.</li>
+          <li>Add <code>after</code> handlers for conditional target states.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#adding-custom-handlers" rel="noopener">Adding Custom Handlers</a>, <a href="../event-handlers/">srv.on, before, after</a></p>
+      </section>
+
+      <section id="current-limitations">
+        <h2>Current limitations</h2>
+        <ol>
+          <li>Status-transition flows also work with draft-enabled entities, however when in draft state all actions are disabled. Thus, status transitions can only be performed on active entities.</li>
+          <li>CRUD and DRAFT operations can't be restricted by status-transition flows today. Only bound actions can be flow-controlled.</li>
+        </ol>
+        <p>For CAP Java, the support is provided by the feature <code>cds-feature-flow</code>; this site covers Node.js only.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#current-limitations" rel="noopener">Current Limitations</a></p>
+        <div class="next-topics">
+          <a href="../actions-functions/"><strong>Actions and functions</strong><span>The bound actions that carry the transitions</span></a>
+          <a href="../fiori-drafts/"><strong>Fiori draft support</strong><span>Why transitions only run on active entities</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#modeling-status-flows">Modeling status flows</a></li><li><a href="#flow-status-element">@flow.status</a></li><li><a href="#from-entry-state">@from</a></li><li><a href="#to-target-state">@to</a></li><li><a href="#to-flow-previous">@to: $flow.previous</a></li><li><a href="#by-generic-handlers">Served by generic handlers</a></li><li><a href="#to-fiori-uis">Served to Fiori UIs</a></li><li><a href="#adding-custom-handlers">Adding custom handlers</a></li><li><a href="#current-limitations">Current limitations</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events and Requests: cds.context, req.error, req.reject (Into the CAP)</title>
+<meta name="description" content="Watch a PATCH request become a cds.Request with user, tenant and locale, and see req.error() and req.reject() turn into translated error responses, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsRequest } from '../../assets/js/scenes/cds-request.js';
+  mountCdsRequest(document.getElementById('rq-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Events and Requests</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.Request</code>
+      <h1>Events and Requests</h1>
+      <p class="lead">Every handler gets <code>req</code>: the event, its data, the target, and the event context with <code>user</code>, <code>tenant</code> and <code>locale</code>. <code>req.error()</code> and <code>req.reject()</code> turn problems into error responses, translated from your message bundles.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/events" rel="noopener">capire, Node.js, Events and Requests</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="rq-stage" aria-labelledby="rq-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rq-h">Follow one PATCH from the browser to the error response</h2>
+          <p>Pick a request. The yellow card is what travels. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rq-ch-l">Request</span>
+          <div class="flow-choices" id="rq-choices" role="group" aria-labelledby="rq-ch-l">
+            <button type="button" data-sc="ok" aria-pressed="true">PATCH stock to 5</button><button type="button" data-sc="de" aria-pressed="false">Empty title, in German</button><button type="button" data-sc="multi" aria-pressed="false">Two errors with req.error</button><button type="button" data-sc="reject" aria-pressed="false">Two errors with req.reject</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="rq-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rq-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one before handler, an alice user and three books. The bundles in <code>i18n/messages</code> hold one key, as in capire's example. The SQL is illustrative, responses are shortened, and capire doesn't show a <code>code</code> for a message that isn't an i18n key, so none is shown. Whether detail messages of <code>MULTIPLE_ERRORS</code> get translated isn't covered here.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-context">
+        <h2>cds.context</h2>
+        <p>This property provides seemingly static access to the current <code>cds.EventContext</code>, that is, the current <code>tenant</code>, <code>user</code>, <code>locale</code>, and so on, from wherever you are in your code. Usually that context is set by inbound middleware.</p>
+<pre class="code-static">let { tenant, user } = cds.context</pre>
+        <p>It is realized as a continuation-local variable, using Node.js' async local storage. The setter coerces values into valid instances of <code>cds.EventContext</code>, and assigning a transaction uses its <code>tx.context</code>:</p>
+<pre class="code-static">let tx = cds.context = cds.tx({ ... })
+cds.context === tx.context  //> true</pre>
+        <p>capire's tip: prefer local <code>req</code> objects in your handlers for accessing event context properties, as each access to <code>cds.context</code> happens through <code>AsyncLocalStorage.getStore()</code>, which induces some minor overhead.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-context" rel="noopener">cds.context</a></p>
+      </section>
+
+      <section id="cds-event-context">
+        <h2>cds.EventContext</h2>
+        <p>Instances of this class represent the invocation context of incoming requests and event messages, such as <code>tenant</code>, <code>user</code>, and <code>locale</code>. Classes <code>cds.Event</code> and <code>cds.Request</code> inherit from it:</p>
+<pre class="code-static">this.on ('*', req => {
+  let { tenant, user } = req
+  ...
+})</pre>
+        <table>
+          <thead><tr><th>Property</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>http</code></td><td>If the inbound process came from an HTTP channel, you can access express's common <code>req</code> and <code>res</code> objects through this property.</td></tr>
+            <tr><td><code>id</code></td><td>A unique string used for request correlation. For inbound HTTP requests it comes from the <code>x-correlation-id</code>, <code>x-correlationid</code>, <code>x-request-id</code> or <code>x-vcap-request-id</code> header, or a newly created UUID.</td></tr>
+            <tr><td><code>locale</code></td><td>The current user's preferred locale, taken from the HTTP Accept-Language header of incoming requests and resolved to normalized locales.</td></tr>
+            <tr><td><code>tenant</code></td><td>A unique string identifying the current tenant, or <code>undefined</code> if not in multitenancy mode.</td></tr>
+            <tr><td><code>timestamp</code></td><td>A constant timestamp for the current request being processed. The framework uses it to fill in values for <code>$now</code>, with the guaranteed same value.</td></tr>
+            <tr><td><code>user</code></td><td>The current user, an instance of <code>cds.User</code> as identified and verified by the authentication strategy. If no user is authenticated, <code>cds.User.anonymous</code> is returned.</td></tr>
+          </tbody>
+        </table>
+        <p>Note the difference between <code>req</code> in a service handler (instance of <code>cds.EventContext</code>) and <code>req</code> in an express middleware (instance of <code>http.IncomingMessage</code>).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-event-context" rel="noopener">cds.EventContext</a></p>
+      </section>
+
+      <section id="cds-event">
+        <h2>cds.Event</h2>
+        <p>Class <code>cds.Event</code> represents event messages in asynchronous messaging, providing access to the event name, payload data, and optional headers. It also serves as the base class for <code>cds.Request</code> and hence for all synchronous interactions.</p>
+        <ul>
+          <li><code>event</code>: the name of an incoming CRUD request like <code>CREATE</code>, <code>READ</code>, <code>UPDATE</code>, <code>DELETE</code>, of a custom action or function like <code>submitOrder</code>, or of a custom event like <code>OrderedBook</code>.</li>
+          <li><code>data</code>: contains the event data, for example the HTTP body for <code>CREATE</code> or <code>UPDATE</code> requests. Use <code>req.data</code> for modifications, not <code>req.query</code>.</li>
+          <li><code>headers</code>: headers of the event message or request.</li>
+        </ul>
+        <h3 id="eve-on-done">before 'commit', on 'succeeded', 'failed', 'done'</h3>
+<pre class="code-static">req.before('commit', () => {...}) // immediately before calling commit
+req.on('succeeded', () => {...}) // request succeeded, after commit
+req.on('failed', () => {...}) // request failed, after rollback
+req.on('done', () => {...}) // request succeeded/failed, after all</pre>
+        <p>The events <code>succeeded</code>, <code>failed</code>, and <code>done</code> are emitted after the current transaction ended. Hence, they run outside framework-managed transactions, and handlers can't veto the commit anymore. To veto requests, use the <code>req.before('commit')</code> hook, or service-level <code>before</code> <code>COMMIT</code> handlers.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-event" rel="noopener">cds.Event</a>, <a href="https://cap.cloud.sap/docs/node.js/events#eve-on-done" rel="noopener">on 'done'</a></p>
+      </section>
+
+      <section id="cds-request">
+        <h2>cds.Request</h2>
+        <p>Class <code>cds.Request</code> extends <code>cds.Event</code> with additional features to represent and deal with synchronous requests to services in event handlers, such as the query, additional request parameters, the authenticated user, and methods to send responses.</p>
+        <table>
+          <thead><tr><th>Property</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>method</code></td><td>The HTTP method of the incoming request: CREATE to POST, READ to GET, UPDATE to PATCH, DELETE to DELETE.</td></tr>
+            <tr><td><code>target</code></td><td>Refers to the current request's target entity definition, if any; <code>undefined</code> for unbound actions/functions and events. For navigation like <code>Books(201)/author</code> it is the last target, <code>AdminService.Authors</code>.</td></tr>
+            <tr><td><code>path</code></td><td>Captures the full canonicalized path information of incoming requests with navigation, like <code>AdminService.Books/author</code>.</td></tr>
+            <tr><td><code>entity</code></td><td>A convenience shortcut to <code>msg.target.name</code>.</td></tr>
+            <tr><td><code>params</code></td><td>Provides access to parameters in URL paths as an iterable with the contents matching the positional occurrence of parameters in the url path.</td></tr>
+            <tr><td><code>query</code></td><td>Captures the incoming request as a CQN query, for example <code>{SELECT:{from:{ref:['Books']}}}</code>.</td></tr>
+            <tr><td><code>subject</code></td><td>Acts as a pointer to the instances targeted by the request. Use it in handlers for <code>READ</code>, <code>UPDATE</code>, <code>DELETE</code> and bound actions addressing single rows.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">const [ author, book ] = req.params
+// > author === { ID: 101 }
+// > book === { title: 'Eleonora', edition: 2 }</pre>
+        <p><code>req.reply(results)</code> stores the given argument in <code>req.results</code>, which is subsequently sent back to the client. Alternatively, you can just return a value from your <code>.on</code> handler.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">cds.Request</a>, <a href="https://cap.cloud.sap/docs/node.js/events#req-reply-results" rel="noopener">req.reply()</a></p>
+      </section>
+
+      <section id="req-reject">
+        <h2>req.reject()</h2>
+        <p>Constructs and throws an error with the given arguments, which is then sent back to the client in an error response. This is the preferred way to reject requests with errors.</p>
+<pre class="code-static">this.on('CREATE', Books, req => {
+  const { title } = req.data
+  if (!title?.trim().length)
+    return req.reject ({
+      status: 400,
+      code: 'MISSING_INPUT',
+      message: 'Input is required',
+      target: 'title',
+    })
+})</pre>
+        <table>
+          <thead><tr><th>Property</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>status</code></td><td>The numeric HTTP status code.</td></tr>
+            <tr><td><code>code</code></td><td>A string code for clients to identify the error, also used as i18n key.</td></tr>
+            <tr><td><code>message</code></td><td>A user-readable, potentially localized error message.</td></tr>
+            <tr><td><code>target</code></td><td>The name of an input field/element an error is related to.</td></tr>
+            <tr><td><code>args</code></td><td>Values to fill in to localized error messages.</td></tr>
+          </tbody>
+        </table>
+        <p>If <code>status</code> is omitted, and <code>code</code> is a number, that number is interpreted as the status code. The convenience variant takes <code>(status, message, target, args)</code>:</p>
+<pre class="code-static">req.reject (400, 'MISSING_INPUT', 'title')</pre>
+        <p>capire's best practice for this sample: use the <code>@mandatory</code> annotation instead, so the framework checks mandatory inputs for you.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#req-reject" rel="noopener">req.reject()</a></p>
+      </section>
+
+      <section id="req-error">
+        <h2>req.error()</h2>
+        <p>Constructs and records an error with the given arguments. The method is similar to <code>req.reject()</code>, and accepts the same arguments, but does not throw the error immediately. Instead, it collects errors in <code>req.errors</code>, which is initially <code>undefined</code>:</p>
+<pre class="code-static">req.error (400, 'Invalid input', 'some_field')
+req.error (404, 'Not found')
+if (req.errors) ... //> errors occurred</pre>
+        <p>After each phase of request processing, that is, before / on / after, the framework checks whether errors got recorded in <code>req.errors</code>. If so, it automatically rejects the request with an aggregate error containing all recorded errors:</p>
+<pre class="code-static">return req.reject ({
+  code: 'MULTIPLE_ERRORS',
+  details: [
+    { status: 400, message: 'Invalid input', target: 'some_field' },
+    { status: 404, message: 'Not found' }
+  ]
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#req-error" rel="noopener">req.error()</a></p>
+      </section>
+
+      <section id="req-warn">
+        <h2>req.warn(), info(), notify()</h2>
+        <p>Use these methods to record messages to be sent back to the client not in an error response but in addition to a successful response. They accept the same arguments as <code>req.error()</code>, but the messages are collected in <code>req.messages</code> instead of <code>req.errors</code>, not decorated with stack traces, and returned in a HTTP response header (for example, <code>sap-messages</code>), instead of the response body.</p>
+<pre class="code-static">req.notify ('Some notification message')
+req.info ('Some information message')
+req.warn ('Some warning message')</pre>
+        <p>capire warns: ensure proper validation of the message text if it contains values from user input.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#req-warn" rel="noopener">req.warn(), info(), notify()</a></p>
+      </section>
+
+      <section id="error-responses">
+        <h2>Error Responses</h2>
+        <p>The protocol adapters render rejected requests in a protocol-specific way, for example like this for OData and REST:</p>
+<pre class="code-static">Status: 400
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "MISSING_INPUT",
+    "message": "Input is required",
+    "target": "title"
+  }
+}</pre>
+        <ol>
+          <li>If <code>status</code> is given, it is used as the HTTP status code of the response. If <code>status</code> is omitted, and <code>code</code> is a number in the range of 300...600, that number is used as the HTTP status code.</li>
+          <li>If <code>code</code> is given, and a string, it is used to look up a user-readable error <code>message</code> from the <code>i18n/messages</code> bundles. If <code>code</code> is omitted, the given <code>message</code> is used as the i18n key to look up the <code>message</code>, and if found, the original value of <code>message</code> is used as <code>code</code> in the response.</li>
+          <li>If an <code>Accept-Language</code> header is present in the request, a localized message is looked up in addition, using the preferred language specified in the header. If no suitable localization is found, the original message as resolved in step 2 is returned.</li>
+        </ol>
+        <p>With <code>Accept-Language: de</code>, the example above returns <code>"message": "Eingabe ist erforderlich"</code>. OData error responses get cleansed: custom properties not foreseen in the spec are purged unless prefixed with <code>@</code>. In production, all errors with a <code>5xx</code> status code are returned with only the respective generic message, unless <code>err.$sanitize = false</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#error-responses" rel="noopener">Error Responses</a></p>
+      </section>
+
+      <section id="translations-for-validation-errors">
+        <h2>Translations for validation errors</h2>
+        <p>For the following annotations/error codes, the runtime provides default translations, which you can override with custom i18n messages:</p>
+        <table>
+          <thead><tr><th>Annotation</th><th>Error code</th></tr></thead>
+          <tbody>
+            <tr><td><code>@mandatory</code></td><td><code>ASSERT_MANDATORY</code> (falls back to <code>ASSERT_NOT_NULL</code> if provided in custom translations)</td></tr>
+            <tr><td><code>@assert.range</code></td><td><code>ASSERT_RANGE</code></td></tr>
+            <tr><td><code>@assert.range</code> on enum</td><td><code>ASSERT_ENUM</code></td></tr>
+            <tr><td><code>@assert.format</code></td><td><code>ASSERT_FORMAT</code></td></tr>
+            <tr><td><code>@assert.target</code></td><td><code>ASSERT_TARGET</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#translations-for-validation-errors" rel="noopener">Translations for Validation Errors</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>srv.on, before, after</strong><span>The phases that check req.errors</span></a>
+          <a href="../constraints/"><strong>Declarative constraints</strong><span>@mandatory and @assert instead of hand-written checks</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#cds-context">cds.context</a></li><li><a href="#cds-event-context">cds.EventContext</a></li><li><a href="#cds-event">cds.Event</a></li><li><a href="#cds-request">cds.Request</a></li><li><a href="#req-reject">req.reject()</a></li><li><a href="#req-error">req.error()</a></li><li><a href="#req-warn">req.warn(), info(), notify()</a></li><li><a href="#error-responses">Error Responses</a></li><li><a href="#translations-for-validation-errors">Translations for validation errors</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

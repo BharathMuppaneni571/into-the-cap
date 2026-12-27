@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inner-Loop Development: mocks, cds mock, workspaces (Into the CAP)</title>
+<meta name="description" content="Swap the XTravels app's required services between in-process mocks, cds mock, real servers, npm workspace links and proxy packages, and read the log lines capire shows for each.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/inner-loops.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountInnerLoops } from '../../assets/js/scenes/inner-loops.js';
+  mountInnerLoops(document.getElementById('il-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Inner-loop development</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds watch, cds mock</code>
+      <h1>Inner-Loop Development</h1>
+      <p class="lead">CAP promotes fast inner-loop development by allowing us to easily swap production-grade services with local mocks during development, without any changes to CDS models nor implementations. Imported APIs of remote services can be mocked out of the box, which greatly promotes decoupled parallel development across distributed teams.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops" rel="noopener">capire, Guides, Integration, Inner-Loop Development</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="il-stage" aria-labelledby="il-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="il-h">Start xtravels with mocked or real services</h2>
+          <p>Pick a setup. The yellow card follows xtravels' startup; the console fills with the lines capire shows for that setup.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="il-ch-l">Setup</span>
+          <div class="flow-choices" id="il-choices" role="group" aria-labelledby="il-ch-l">
+            <button type="button" data-sc="watch" aria-pressed="true">cds watch alone</button>
+            <button type="button" data-sc="mock" aria-pressed="false">cds mock in separate processes</button>
+            <button type="button" data-sc="ws" aria-pressed="false">npm workspace link</button>
+            <button type="button" data-sc="proxy" aria-pressed="false">Proxy package</button>
+            <button type="button" data-sc="repl" aria-pressed="false">Real services and cds repl</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="il-flow" class="il-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Startup wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Ready wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="il-code"></div>
+        </div>
+      </div>
+      <p class="simplified">every log line is copied from capire, but capire shows them in separate excerpts and with more lines around them; the picture puts the lines for each choice together. Ports like <code>54476</code> are the ones in capire's output; yours will differ. The REPL output is the one capire shows for <code>s4.read (Customers) .limit (3)</code>. Combinations that capire doesn't show (for example s4 mocked with xflights real) are assembled from the same per-service lines. The lab is a simulation in your browser.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="what-is-inner-loop">
+        <h2>What is inner loop?</h2>
+        <p>Remember the turntable in the playground: stay close to the center, the inner loop, and it rotates at ultimate speed; lean out and it slows down. Full <em>code, build, deploy, start</em> cycles in overly cloud-based development models have the same effect, on turnaround times, test runtimes, operating costs, support, and resilience. capire's rough comparison from a real world example:</p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Aspect</th><th>Overly cloud-based</th><th>Local inner loop</th><th>Gain</th></tr></thead>
+          <tbody>
+            <tr><td>Turnaround times</td><td>6+ min</td><td>2 sec</td><td>&gt; 100x</td></tr>
+            <tr><td>Test pipelines</td><td>40+ min</td><td>4 min</td><td>&gt; 10x</td></tr>
+            <tr><td>Support time to reproduce/resolve</td><td>hours, days</td><td>minutes</td><td>&gt; 10x</td></tr>
+            <tr><td>Resilience re service outages</td><td>poor</td><td>ultimate</td><td>high</td></tr>
+            <tr><td>Operating costs / TCD</td><td>high</td><td>low</td><td>high</td></tr>
+          </tbody>
+        </table></div>
+        <p>The guide uses the XTravels sample: clone <code>xtravels</code>, <code>xflights</code> and <code>s4</code> into <code>cap/samples</code>, make that folder an npm workspaces root, and activate generic data federation in <code>xtravels/srv/server.js</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#what-is-inner-loop" rel="noopener">What is Inner Loop?</a>, <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#the-xtravels-sample" rel="noopener">The XTravels Sample</a></p>
+      </section>
+
+      <section id="mocked-out-of-the-box">
+        <h2>Mocked out of the box</h2>
+        <p>CAP mocks remote services automatically, based on three facts: a CDS service definition is all we need to serve a fully functional OData service; APIs imported via <code>cds export</code> and <code>cds import</code> are CDS service definitions; hence CAP can serve, or mock, remote APIs out of the box.</p>
+        <h3 id="cds-watch">In-process, shared DB: <code>cds watch</code></h3>
+        <p>With mashed up models in place, run applications in 'airplane mode' without upstream services running. CAP mocks imported services automatically in-process with mock data in the same in-memory database as our own data:</p>
+<pre class="code-static">[cds] - mocking sap.capire.s4.business-partner {
+  at: [ '/odata/v4/s4-business-partner' ],
+  decl: 's4/external/API_BUSINESS_PARTNER.csn:7'
+}</pre>
+        <h3 id="cds-mock">Separate processes: <code>cds mock</code></h3>
+        <p>From the xtravels folder, run <code>cds mock apis/capire/xflights.cds</code> and <code>cds mock apis/capire/s4.cds</code> in separate terminals, then <code>cds watch</code>. xtravels now <em>connects</em> to the other services instead of mocking them, which brings us closer to the target setup:</p>
+<pre class="code-static">[cds] - connect to sap.capire.s4.business-partner > odata {
+ url: 'http://localhost:54476/odata/v4/s4-business-partner'
+}</pre>
+        <p>Local inner loops promote decoupled development: each team focuses on its local domain with the required remote services mocked based on imported APIs, which are the contracts between the teams. That also allows two parallel tracks: one team on domain and functionality, another on the integration logic under the hood.</p>
+        <h3 id="mock-data">Providing mock data</h3>
+        <p>Initial, test and mock data come as <code>.csv</code> files next to the <code>.cds</code> files: generated with <code>cds export --data</code> in <code>@capire/xflights-data</code>, added explicitly in <code>@capire/s4</code>, or placed in the consuming app's <code>db/data</code> or <code>test/data</code> folders. They are detected and loaded into the in-memory database automatically.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#mocked-out-of-the-box" rel="noopener">Mocked Out of the Box</a>, <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#cds-mock" rel="noopener">Separate Processes: cds mock</a>, <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#providing-mock-data" rel="noopener">Providing Mock Data</a></p>
+      </section>
+
+      <section id="real-services">
+        <h2>Run with real services</h2>
+        <p>Run the real services from their home folders, from within <code>cap/samples</code>, in that order: <code>cds watch s4</code>, <code>cds watch xflights</code>, <code>cds watch xtravels</code>. The xtravels log shows that it connects to the other services, in the same way as with <code>cds mock</code>.</p>
+        <h3 id="cds-repl">Test-drive with <code>cds repl</code></h3>
+        <p>Start xtravels with <code>cds repl xtravels</code> instead, connect to the services and send queries interactively:</p>
+<pre class="code-static">const s4 = await cds.connect.to ('sap.capire.s4.business-partner')
+await s4.read`A_BusinessPartner`.limit (3) // shorthand
+
+const { Customers } = cds.entities ('sap.capire.s4')
+await s4.read (Customers) .limit (3)</pre>
+        <p>Reading via the <code>Customers</code> consumption view returns <code>{ ID: '000001', Name: 'Mrs. Theresia Buchholm', modifiedAt: '2024-01-19' }</code> and so on: field names and structure are adapted to the domain, while the remote service receives a translated OData request. You can also insert, update and delete through the view. If you run into <code>401</code> errors, run <code>cds.User.default = cds.User.privileged</code> once in the REPL.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#run-with-real-services" rel="noopener">Run with Real Services</a>, <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#test-drive-w-cds-repl" rel="noopener">Test-drive w/ cds repl</a></p>
+      </section>
+
+      <section id="workspaces">
+        <h2>Using npm workspaces</h2>
+        <p>Instead of consuming the xflights API via <code>npm publish</code> and <code>npm install</code> again and again, link the local API package in the workspace root:</p>
+<pre class="code-static">npm add ./xflights/apis/data-service
+npm ls @capire/xflights-data</pre>
+        <p><code>npm ls</code> shows that xtravels' dependency to <code>@capire/xflights-data</code> is fulfilled by a local link to <code>./xflights/apis/data-service</code>. <code>cds watch xtravels</code> loads the model from there, and the FlightsService is mocked automatically. The workflow shrinks from ( <em>change</em> → <em>export</em> → <em>publish</em> ) → <em>npmjs.com</em> → ( <em>update</em> → <em>consume</em> ) to ( <em>change</em> → <em>export</em> ) → ( <em>consume</em> ).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#using-npm-workspaces" rel="noopener">Using npm Workspaces</a></p>
+      </section>
+
+      <section id="proxy-packages">
+        <h2>Using proxy packages</h2>
+        <p>Eliminate the export step too: create a subfolder <code>xflights-api-shortcut</code> with a <code>package.json</code> named <code>@capire/xflights-data</code> that depends on <code>@capire/xflights</code>, and an <code>index.cds</code> with <code>using from '@capire/xflights/srv/data-service';</code>. Then run <code>npm add ./xflights-api-shortcut</code>.</p>
+        <p>Now <code>cds watch xtravels</code> loads the sources from <code>./xflights-api-shortcut</code> and the real xflights service, and the FlightsService is <em>served</em>, not <em>mocked</em> anymore. In total: ( <em>change</em> ) → ( <em>consume</em> ).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/inner-loops#using-proxy-packages" rel="noopener">Using Proxy Packages</a></p>
+        <div class="next-topics">
+          <a href="../data-federation/"><strong>CAP-level Data Federation</strong><span>Replicate remote data for close access</span></a>
+          <a href="../cds-bind/"><strong>Hybrid testing</strong><span>Bind local runs to cloud services</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#what-is-inner-loop">What is inner loop?</a></li>
+        <li><a href="#mocked-out-of-the-box">Mocked out of the box</a></li>
+        <li><a href="#real-services">Real services and cds repl</a></li>
+        <li><a href="#workspaces">npm workspaces</a></li>
+        <li><a href="#proxy-packages">Proxy packages</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

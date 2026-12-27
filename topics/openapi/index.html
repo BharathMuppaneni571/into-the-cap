@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing to OpenAPI (Into the CAP)</title>
+<meta name="description" content="Watch cds compile turn a CDS service into an OpenAPI document, and see Core, Capabilities and Validation annotations change its operations and fields, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountOpenapi } from '../../assets/js/scenes/openapi.js';
+  mountOpenapi(document.getElementById('oa-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Protocols</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds compile --to openapi</code>
+      <h1>Publishing to OpenAPI</h1>
+      <p class="lead">You can convert CDS models to the OpenAPI Specification, a widely adopted API description standard. The OData to OpenAPI Mapping can be fine-tuned via annotations in the CSDL (<code>$metadata</code>) documents.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi" rel="noopener">capire, Guides, Protocols, Publishing to OpenAPI</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="oa-stage" aria-labelledby="oa-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="oa-h">From a CDS service to an OpenAPI document</h2>
+          <p>Pick a variant. The yellow card is what the compiler works on. The table fills with what lands in the document.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="oa-ch-l">Service</span>
+          <div class="flow-choices" id="oa-choices" role="group" aria-labelledby="oa-ch-l">
+            <button type="button" data-sc="plain" aria-pressed="true">No annotations</button>
+            <button type="button" data-sc="descr" aria-pressed="false">Description and minimum</button>
+            <button type="button" data-sc="nolist" aria-pressed="false">No GET list, GET by key kept</button>
+            <button type="button" data-sc="ro" aria-pressed="false">Read-only API</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="oa-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Compile wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to you</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="oa-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one entity set, Books, and only the operations and fields that the annotations on this page change. The real document also holds schemas for every element, query options such as $top and $filter, $batch and more; the table shows a summary, not the JSON. The stations are a way of picturing the mapping capire describes, not the compiler's internal steps.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cli">
+        <h2>Usage from CLI</h2>
+        <p>This is how you convert all services in <code>srv/</code> and store the API files in the <code>docs/</code> folder:</p>
+<pre class="code-static">cds compile srv --service all -o docs --to openapi</pre>
+        <ul>
+          <li>With the <code>--openapi:diagram</code> parameter, you can also include a yuml entity-relationship diagram of the service entities in the OpenAPI file.</li>
+          <li>The default value of the server URL is the service base path as declared in the CDS source.</li>
+          <li>For a <strong>single server</strong>, set the server URL with <code>--openapi:url &lt;Server URL for Open API export&gt;</code>. Include the service path in the URL; you can use the <code>${service-path}</code> variable.</li>
+          <li>For <strong>multiple servers</strong>, use <code>--openapi:servers</code> with stringified JSON of the server objects. <code>--openapi:url</code> is ignored when this option is specified.</li>
+          <li><code>--openapi:config-file &lt;JSON_config_filepath&gt;</code> provides all supported options in a configuration file. Inline options take precedence over those defined in the configuration file.</li>
+        </ul>
+<pre class="code-static">cds compile srv service.cds --to openapi --openapi:config-file configFile.json --odata-version 4.0 --openapi:diagram false</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#cli" rel="noopener">Usage from CLI</a></p>
+      </section>
+
+      <section id="swagger-ui">
+        <h2>Swagger UI</h2>
+        <p>In Node.js apps, the standard Swagger UI can be served with the help of the <code>cds-swagger-ui-express</code> package:</p>
+<pre class="code-static">npm add --save-dev cds-swagger-ui-express</pre>
+        <p>Swagger UI is then served at <code>$api-docs/...</code>; just follow the <em>Open API preview</em> links on the index page. Alternatively, use the online Swagger editor with the files produced with the CLI; you likely need to enable CORS, for example with the <code>cors</code> middleware, because the swagger.io site needs to call <code>localhost</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#swagger-ui" rel="noopener">Swagger UI</a></p>
+      </section>
+
+      <section id="annotations">
+        <h2>Annotations</h2>
+        <p>A selection from capire's mapping tables. Each term goes on the given CSDL target and fills the given OpenAPI field.</p>
+        <h3 id="core-annotations">Core</h3>
+        <table>
+          <thead><tr><th>Term</th><th>Annotation target</th><th>OpenAPI field</th></tr></thead>
+          <tbody>
+            <tr><td><code>Computed</code></td><td>Property</td><td>omit from Create and Update structures</td></tr>
+            <tr><td><code>Description</code></td><td>EntitySet, Singleton</td><td><code>description</code> of Tag Object</td></tr>
+            <tr><td><code>Description</code></td><td>Property</td><td><code>description</code> of Schema Object (fallback if <code>LongDescription</code> not present)</td></tr>
+            <tr><td><code>Description</code></td><td>Schema, EntityContainer</td><td><code>info.title</code></td></tr>
+            <tr><td><code>Example</code></td><td>Property</td><td><code>example</code> of Schema Object</td></tr>
+            <tr><td><code>Immutable</code></td><td>Property</td><td>omit from Update structure</td></tr>
+            <tr><td><code>LongDescription</code></td><td>Schema, EntityContainer</td><td><code>info.description</code></td></tr>
+            <tr><td><code>SchemaVersion</code></td><td>Schema</td><td><code>info.version</code></td></tr>
+          </tbody>
+        </table>
+        <h3 id="capabilities">Capabilities</h3>
+        <table>
+          <thead><tr><th>Term</th><th>Annotation target</th><th>OpenAPI field</th></tr></thead>
+          <tbody>
+            <tr><td><code>ReadRestrictions/Readable</code></td><td>EntitySet, Singleton</td><td><code>GET</code> operation for reading an entity set or singleton</td></tr>
+            <tr><td><code>ReadRestrictions/ReadByKeyRestrictions/Readable</code></td><td>EntitySet</td><td><code>GET</code> operation for reading a single entity by key</td></tr>
+            <tr><td><code>InsertRestrictions/Insertable</code></td><td>EntitySet</td><td><code>POST</code> operation for inserting a new entity</td></tr>
+            <tr><td><code>UpdateRestrictions/Updatable</code></td><td>EntitySet, Singleton</td><td><code>PATCH</code> operation for modifying an existing entity</td></tr>
+            <tr><td><code>DeleteRestrictions/Deletable</code></td><td>EntitySet, Singleton</td><td><code>DELETE</code> operation for deleting an existing entity</td></tr>
+            <tr><td><code>FilterRestrictions/Filterable</code></td><td>EntitySet</td><td><code>$filter</code> system query option for <code>GET</code> operation</td></tr>
+            <tr><td><code>TopSupported</code>, <code>SkipSupported</code></td><td>EntitySet</td><td><code>$top</code>, <code>$skip</code> system query options for <code>GET</code> operation</td></tr>
+            <tr><td><code>BatchSupport/Supported</code></td><td>EntityContainer</td><td><code>Batch</code> Support for the service</td></tr>
+          </tbody>
+        </table>
+        <h3 id="validation">Validation, Authorization, Common and OpenAPI</h3>
+        <ul>
+          <li><strong>Validation:</strong> <code>AllowedValues</code>, <code>Exclusive</code>, <code>Maximum</code>, <code>Minimum</code> and <code>Pattern</code> on properties map to <code>enum</code>, <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, <code>maximum</code>, <code>minimum</code> and <code>pattern</code> of the Schema Object.</li>
+          <li><strong>Authorization:</strong> <code>Authorizations</code> and <code>SecuritySchemes</code> on the EntityContainer map to <code>securitySchemes</code> and <code>security</code>.</li>
+          <li><strong>Common:</strong> <code>Label</code> on an EntitySet or Singleton is the <code>name</code> of the Tag Object.</li>
+          <li><strong>OpenAPI:</strong> <code>externalDocs</code> and <code>Extensions</code> (the sap-defined <code>x-sap</code> extensions) on the EntityContainer.</li>
+        </ul>
+<pre class="code-static">annotate SampleService with @(
+    OpenAPI:{
+        externalDocs: {
+            description: 'API Guide',
+            url        : 'https://help.sap.com/docs/product/sample.html'
+        },
+        Extensions: {
+        ![compliance-level]: 'sap:base:v1'
+      }
+    }
+);</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#core-annotations" rel="noopener">Core</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#capabilities" rel="noopener">Capabilities</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#validation" rel="noopener">Validation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#authorization" rel="noopener">Authorization</a></p>
+      </section>
+
+      <section id="faq">
+        <h2>Frequently asked questions</h2>
+        <table>
+          <thead><tr><th>To suppress</th><th>Annotate the entity set with</th></tr></thead>
+          <tbody>
+            <tr><td>GET list and by-key</td><td><code>"@Capabilities.ReadRestrictions": { "Readable": false }</code></td></tr>
+            <tr><td>GET list only, still allow GET by-key</td><td><code>"@Capabilities.ReadRestrictions": { "Readable": false, "ReadByKeyRestrictions": { "Readable": true } }</code></td></tr>
+            <tr><td>GET by-key only, still allow GET list</td><td><code>"@Capabilities.ReadRestrictions": { "ReadByKeyRestrictions": { "Readable": false } }</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#faq" rel="noopener">Frequently Asked Questions</a></p>
+        <div class="next-topics">
+          <a href="../asyncapi/"><strong>Publishing to AsyncAPI</strong><span>The same idea for events</span></a>
+          <a href="../protocols/"><strong>Service protocols</strong><span>OData, REST and more</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cli">Usage from CLI</a></li>
+        <li><a href="#swagger-ui">Swagger UI</a></li>
+        <li><a href="#annotations">Annotations</a></li>
+        <li><a href="#faq">Frequently asked questions</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

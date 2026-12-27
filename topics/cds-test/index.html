@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing with cds.test (Into the CAP)</title>
+<meta name="description" content="Watch a test launch the bookshop with cds.test, send a GET with the defaults, read from an in-memory database and pass or fail with expect, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsTest } from '../../assets/js/scenes/cds-test.js';
+  mountCdsTest(document.getElementById('ts-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Testing with cds.test</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/cds-test</code>
+      <h1>Testing with cds.test</h1>
+      <p class="lead"><code>cds.test()</code> launches your CAP server for a test file, with an in-memory database, and hands you HTTP helpers and a runner-agnostic <code>expect</code>. Your tests then call the real services, the same way clients do.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-test" rel="noopener">capire, Node.js, Testing with cds.test</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ts-stage" aria-labelledby="ts-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ts-h">Follow one test from the runner to pass or fail</h2>
+          <p>Pick a test. The yellow card is what travels. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ts-ch-l">Test</span>
+          <div class="flow-choices" id="ts-choices" role="group" aria-labelledby="ts-ch-l">
+            <button type="button" data-sc="pass" aria-pressed="true">Test passes</button><button type="button" data-sc="fail" aria-pressed="false">Expectation wrong, test fails</button><button type="button" data-sc="api" aria-pressed="false">Service API, no HTTP</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ts-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ts-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the table shows only ID and title, and the server start is one step. The runner's output and the exact assertion messages aren't shown. The service API test adapts capire's <code>AdminService</code> and <code>Authors</code> example to <code>CatalogService</code> and <code>Books</code>.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="project-setup">
+        <h2>Project setup</h2>
+        <p>Add <code>@cap-js/cds-test</code> as a dev dependency to your project, and check that it works with your globally installed <code>@sap/cds-dk</code>:</p>
+<pre class="code-static">npm add -D @cap-js/cds-test
+cds test -?</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#project-setup" rel="noopener">Project Setup</a></p>
+      </section>
+
+      <section id="writing-tests">
+        <h2>Writing tests</h2>
+        <p>A typical usage in your tests looks like this:</p>
+<pre class="code-static">const cds = require ('@sap/cds')
+const { GET, expect, defaults } = cds.test ('@capire/bookshop')
+defaults.auth = { username: 'alice' }
+defaults.path = '/odata/v4/browse'
+
+describe ('browse books', ()=>{
+
+  it ('should allow fetching lists of books', async () => {
+    const { data } = await GET `Books? $select=ID,title`
+    expect (data.value) .to.deep.equal ([
+      { ID: 201, title: 'Wuthering Heights' },
+      { ID: 207, title: 'Jane Eyre' },
+      { ID: 251, title: 'The Raven' },
+      { ID: 252, title: 'Eleonora' },
+      { ID: 271, title: 'Catweazle' },
+    ])
+  })
+  //...
+})</pre>
+        <ul>
+          <li>By accessing <code>cds.test</code> the cds-test module is loaded, and functions like <code>describe</code>, <code>test</code> and <code>it</code> are made available in test scope.</li>
+          <li>Calling the <code>cds.test()</code> function launches a CAP server for the given CAP project.</li>
+          <li><code>defaults</code> sets values used for subsequent HTTP requests.</li>
+          <li><code>GET</code> sends an HTTP request, and <code>expect</code> asserts expected results.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#writing-tests" rel="noopener">Writing Tests</a></p>
+      </section>
+
+      <section id="testing-services">
+        <h2>Testing services</h2>
+        <p>To test HTTP APIs, use the HTTP shorthand functions. Instead of sending HTTP requests, you can also use the runtime's service APIs, which is especially useful for testing service implementations, excluding the protocols layer:</p>
+<pre class="code-static">it('Allows testing programmatic APIs', async () => {
+  const AdminService = await cds.connect.to('AdminService')
+  const { Authors } = AdminService.entities
+  expect (await SELECT.from(Authors))
+  .to.eql(await AdminService.read(Authors))
+  .to.eql(await AdminService.run(SELECT.from(Authors)))
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#testing-services" rel="noopener">Testing Services</a></p>
+      </section>
+
+      <section id="running-tests">
+        <h2>Running tests</h2>
+        <p>You can run tests with the test runner of your choice, such as Node's built-in test runner, Vitest, Jest or Mocha:</p>
+<pre class="code-static">node --test
+npx vitest --silent
+npx jest --silent
+npx mocha --parallel bookstore/test
+cds test</pre>
+        <p><code>cds test</code> is a thin wrapper around Node's built-in test runner, which makes it easier to fetch tests and provides a cleaner output. To run integration tests against cloud services, for example SAP HANA, wrap the test execution with <code>cds bind --exec</code>:</p>
+<pre class="code-static">cds bind --exec -- node --test</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#running-tests" rel="noopener">Running Tests</a>, <a href="../cds-bind/">Hybrid testing</a></p>
+      </section>
+
+      <section id="dos-and-don-ts">
+        <h2>Dos and don'ts</h2>
+        <ul>
+          <li><strong>Don't load <code>cds.env</code> before <code>cds.test()</code>.</strong> To ensure <code>cds.env</code>, and hence all plugins, are loaded from the test's target folder, the call to <code>cds.test()</code> is the first thing you do in your tests.</li>
+          <li><strong>Keep it simple.</strong> Avoid excessive use of your test runner's mocking features. The more you mock, the less you test the real thing! <code>jest.resetModules()</code> might leave the server in an inconsistent state, and <code>jest.useFakeTimers()</code> can interfere with the server shutdown.</li>
+          <li><strong>Avoid <code>process.chdir()</code>, prefer <code>cds.test.in()</code>.</strong> Specify the target folder in the call to <code>cds.test()</code>, or use <code>cds.test.in()</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#dos-and-don-ts" rel="noopener">Dos and Don'ts</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds-test-env-check" rel="noopener">CDS_TEST_ENV_CHECK</a></p>
+      </section>
+
+      <section id="cds-test">
+        <h2>cds.test() and test.run()</h2>
+        <p><code>cds.test()</code> is a convenient shortcut to construct a new instance of class <code>Test</code> and call <code>test.run()</code>:</p>
+<pre class="code-static">const { Test } = cds.test
+cds.test = (...args) => (new Test).run(...args)</pre>
+        <p><code>test.run()</code> asynchronously launches a CDS server in a <code>beforeAll()</code> hook with an arbitrary port, with controlled shutdown when all tests have finished in an <code>afterAll()</code> hook. The arguments are the same as for the <code>cds serve</code> CLI command:</p>
+<pre class="code-static">cds.test('serve','srv/cat-service.cds')
+cds.test('serve','CatalogService')
+cds.test('/cap/samples/bookshop')
+// shortcut for:
+cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')</pre>
+        <p>Run <code>cds.test</code> once per test file: <code>@sap/cds</code> relies on server state like <code>cds.model</code>, and running it multiple times within the same file can lead to a conflicting state and erratic behavior.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds-test" rel="noopener">cds.test()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-run" rel="noopener">test.run()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-in-folder" rel="noopener">test.in()</a></p>
+      </section>
+
+      <section id="defaults">
+        <h2>.defaults</h2>
+        <p>Default values for HTTP requests:</p>
+<pre class="code-static">const { defaults } = cds.test
+defaults.auth = { username: 'alice', password: '...' }
+defaults.validateStatus = status => status >= 500</pre>
+        <p>To stay portable across HTTP clients, capire recommends only <code>baseURL</code>, <code>auth</code>, <code>headers</code> and <code>validateStatus</code> (default: <code>status >= 200 && status &lt; 300</code>).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#defaults" rel="noopener">.defaults</a></p>
+      </section>
+
+      <section id="expect">
+        <h2>.expect</h2>
+        <p>Returns the <code>expect()</code> function as known from the Chai Assertion Library, preconfigured with the chai-subset and chai-as-promised plugins, which contribute the <code>containSubset</code> and <code>eventually</code> APIs. As <code>chai</code> is an ESM library since version 5, the function returned by <code>cds.test</code> is a simple emulation that supports the most commonly used Chai APIs. If you prefer Jest's <code>expect()</code>, use the respective global instead.</p>
+<pre class="code-static">const { GET, expect } = cds.test()
+it ('uses chai.expect', ()=>{
+  expect({foo:'bar'}).to.have.property('foo','bar')
+  expect({foo:'bar'}.foo).to.equal('bar')
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#expect" rel="noopener">.expect</a></p>
+      </section>
+
+      <section id="http-bound">
+        <h2>GET, PUT, POST ...</h2>
+        <p>Bound variants of the <code>test.get/put/post/...</code> methods, which prefix each request with the started server's url and port. For single URL arguments, they work in tagged template string style:</p>
+<pre class="code-static">const { GET, POST } = cds.test()
+const { data } = await GET('/browse/Books')
+await POST('/browse/submitOrder',
+  { book:201, quantity:1 },
+  { auth: { username: 'alice' }}
+)
+let { data } = await GET `/browse/Books`</pre>
+        <p>Under the hood, these methods use the Fetch API. If you add Axios as a dependency to your project, it is used automatically instead.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#http-bound" rel="noopener">GET / PUT / POST ...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#http-methods" rel="noopener">test.get/put/post/...()</a></p>
+      </section>
+
+      <section id="test-data-reset">
+        <h2>test.data.reset()</h2>
+        <p>A bound method to automatically reset and redeploy the database for each test:</p>
+<pre class="code-static">const { data } = cds.test()
+beforeEach (data.reset)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-data-reset" rel="noopener">test.data.reset()</a></p>
+      </section>
+
+      <section id="test-log">
+        <h2>test.log()</h2>
+        <p>Captures console output in the current test scope, and returns <code>output</code>, <code>clear()</code> and <code>release()</code>. It redirects console operations in a <code>beforeAll()</code> hook, clears <code>log.output</code> before each test, and releases the captured console in an <code>afterAll()</code> hook.</p>
+<pre class="code-static">let log = cds.test.log()
+it ('should capture log output', ()=>{
+  console.log('foo',{bar:2})
+  expect (log.output).to.contain('foo')
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-log" rel="noopener">test.log()</a></p>
+      </section>
+
+      <section id="best-practices">
+        <h2>Best practices</h2>
+        <ul>
+          <li><strong>Minimal assumptions:</strong> avoid hardwiring on specific error messages; check for guaranteed stable error codes instead, like <code>expect (error.code) .to.equal ('READONLY_ENTITY')</code>.</li>
+          <li><strong>Don't test snapshots:</strong> instead of equal on whole response objects, check for essential information only, for example with <code>containSubset</code>.</li>
+          <li><strong>Don't obscure errors:</strong> check the error response data first, and only then check for the status code if at all.</li>
+          <li><strong>Runner-agnostic tests:</strong> stick to <code>describe</code>, <code>test</code>/<code>it</code>, the <code>beforeAll</code>, <code>afterAll</code>, <code>beforeEach</code>, <code>afterEach</code> hooks and the <code>expect</code> function from <code>cds.test</code>.</li>
+        </ul>
+<pre class="code-static">expect (response.data) .to.containSubset ({
+  error: {
+    code: 'READONLY_ENTITY'
+  }
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#best-practices" rel="noopener">Best Practices</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#using-cds-test-in-repl" rel="noopener">Using cds.test in REPL</a></p>
+        <div class="next-topics">
+          <a href="../cds-bind/"><strong>Hybrid testing</strong><span>Run the same tests against cloud services</span></a>
+          <a href="../cds-service/"><strong>Core Services</strong><span>The service APIs a test can call directly</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#project-setup">Project setup</a></li><li><a href="#writing-tests">Writing tests</a></li><li><a href="#testing-services">Testing services</a></li><li><a href="#running-tests">Running tests</a></li><li><a href="#dos-and-don-ts">Dos and don'ts</a></li><li><a href="#cds-test">cds.test() and test.run()</a></li><li><a href="#defaults">.defaults</a></li><li><a href="#expect">.expect</a></li><li><a href="#http-bound">GET, PUT, POST ...</a></li><li><a href="#test-data-reset">test.data.reset()</a></li><li><a href="#test-log">test.log()</a></li><li><a href="#best-practices">Best practices</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

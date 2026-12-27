@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy using CI/CD Pipelines (Into the CAP)</title>
+<meta name="description" content="Push to main or publish a release and follow the GitHub Actions workflows from cds add github-actions to a Staging or Production deployment, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCicd } from '../../assets/js/scenes/cicd.js';
+  mountCicd(document.getElementById('ci-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>CI/CD pipelines</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds add github-actions</code>
+      <h1>Deploy using CI/CD Pipelines</h1>
+      <p class="lead">A comprehensive guide to implementing continuous integration and continuous deployment (CI/CD) for CAP projects using best practices, tools, and services. GitHub offers continuous integration using GitHub Actions, and CAP adds a default set of workflows to your project with one command.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd" rel="noopener">capire, Guides, Deployment, Deploy using CI/CD Pipelines</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ci-stage" aria-labelledby="ci-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ci-h">From a push or a release to a deployment entry on your repository</h2>
+          <p>Pick an event. The yellow card is what the workflow works with; the table is the Deployments section on your repository front page.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ci-ch-l">Event</span>
+          <div class="flow-choices" id="ci-choices" role="group" aria-labelledby="ci-ch-l">
+            <button type="button" data-sc="main" aria-pressed="true">Push to <code>main</code></button><button type="button" data-sc="branch" aria-pressed="false">Push to a feature branch</button><button type="button" data-sc="release" aria-pressed="false">Publish a release</button><button type="button" data-sc="missing" aria-pressed="false">Secret missing</button><button type="button" data-sc="kyma" aria-pressed="false">Deploy to Kyma</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ci-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Workflow run</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to you</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ci-code"></div>
+        </div>
+      </div>
+      <p class="simplified">capire doesn't name the workflow files or their jobs, so the workflow is drawn as one station, and the test and build steps inside it aren't shown. How a run reports a missing variable or secret isn't described on capire; the picture shows the deployment stopping there. The Production org and space are placeholders, and for Kyma the Production environment is drawn with its own <code>KUBE_CONFIG</code>; capire's example overrides <code>CF_ORG</code> and <code>CF_SPACE</code>.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="github-actions">
+        <h2>GitHub Actions</h2>
+        <p>GitHub offers continuous integration using GitHub Actions. In capire's samples, simple workflows test, deploy and release new versions. Add a default set of workflows to your project like so:</p>
+<pre class="code-static">cds add github-actions</pre>
+        <p>You can also use <code>cds add gha</code> as a shortcut.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#github-actions" rel="noopener">GitHub Actions</a></p>
+      </section>
+
+      <section id="deploy-to-staging">
+        <h2>Deploy to Staging</h2>
+        <p>The created workflows do a Staging deployment for pushes on the <code>main</code> branch, usually after merging pull requests. If no defaults are maintained in your GitHub org, a set of variables and secrets has to be provided, under <code>Settings</code> → <code>Secrets and variables</code> → <code>Actions</code>. For a minimal deployment setup, these are required:</p>
+        <h3 id="cloud-foundry">Cloud Foundry</h3>
+        <table>
+          <thead><tr><th>Type</th><th>Name</th><th>Note</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td>Variable</td><td><code>CF_API</code></td><td>API URL</td><td><code>https://api.cf.example.com</code></td></tr>
+            <tr><td></td><td><code>CF_USERNAME</code></td><td>Username</td><td><code>user@example.com</code></td></tr>
+            <tr><td></td><td><code>CF_ORG</code></td><td>Org Name</td><td><code>my-org</code></td></tr>
+            <tr><td></td><td><code>CF_SPACE</code></td><td>Space Name</td><td><code>my-space</code></td></tr>
+            <tr><td>Secret</td><td><code>CF_PASSWORD</code></td><td>Password</td><td><code>********</code></td></tr>
+          </tbody>
+        </table>
+        <h3 id="kyma">Kyma</h3>
+        <table>
+          <thead><tr><th>Type</th><th>Name</th><th>Note</th></tr></thead>
+          <tbody><tr><td>Secret</td><td><code>KUBE_CONFIG</code></td><td>Base64-encoded Kubernetes config</td></tr></tbody>
+        </table>
+        <p>Your <code>KUBE_CONFIG</code> will have to look similar to this, decoded. Make sure to replace <code>token</code> by an authorization token created for your technical user used for deployment:</p>
+<pre class="code-static">apiVersion: v1
+kind: Config
+clusters:
+  - name: default-cluster
+    cluster:
+      certificate-authority-data: ...
+      server: https://api.&lt;server ID&gt;.stage.kyma.ondemand.com
+users:
+  - name: ci-user
+    user:
+      token: ...
+contexts:
+  - name: ci-context
+    context:
+      cluster: default-cluster
+      namespace: ci
+      user: ci-user
+current-context: ci-context</pre>
+        <h3 id="btp-prerequisites">BTP prerequisites</h3>
+        <p>Also make sure sufficient service entitlements are assigned to your subaccount depending on your expected usage. capire's tip: set up a sandbox subaccount as an org-wide default. Organization variables and secrets allow you to provide defaults for new projects without prior setup. Once required for your use case, you can easily overwrite org-wide variables and secrets by repository-local ones.</p>
+        <h3 id="you-re-set">You're set</h3>
+        <p>You can now simply push any CAP project that was set up using <code>cds add github-actions</code> to your org. When merging PRs or pushing to your <code>main</code> branch, the deployment workflow will start and after some time a new entry will show up in the Deployments section on your repository front page.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#deploy-to-staging" rel="noopener">Deploy to Staging</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#btp-prerequisites" rel="noopener">BTP Prerequisites</a></p>
+      </section>
+
+      <section id="create-a-github-release">
+        <h2>Create a GitHub release</h2>
+        <p>For the actual release, override org-wide sandbox variables to deploy to a different subaccount/organization and database. Go to <strong>Settings</strong> → <strong>Environments</strong> → <strong>New environment</strong> → enter "Production". Now override org-wide variables (for example <code>CF_ORG</code> and <code>CF_SPACE</code> in Cloud Foundry) to use a dedicated subaccount you created for the release deployment.</p>
+        <p>To publish the release, go to <code>Releases</code> → <code>Draft a new release</code> → <code>Select tag</code> on your repository front page. Enter a tag name, for example, <code>v1.0.0</code> and select <code>Create new tag: v1.0.0 on publish</code>. You can optionally add a release title and release notes. Hit <strong>Publish release</strong> once you're ready. The release will show up in your Releases page and a deployment to your production environment is started. Once finished, a Production entry shows up next to Staging.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#create-a-github-release" rel="noopener">Create a GitHub Release</a></p>
+      </section>
+
+      <section id="sap-ci-cd">
+        <h2>SAP Continuous Integration and Delivery</h2>
+        <p>SAP Continuous Integration and Delivery lets you configure and run predefined continuous integration and delivery pipelines. It connects with your Git SCM repository and in its user interface, you can easily monitor the status of your builds and detect errors as soon as possible. It has a ready-to-use pipeline for CAP, that is applicable to Node.js, Java and multitarget application (MTA) based projects. It does not require you to host your own Jenkins instance and it provides an easy, UI-guided way to configure your pipelines.</p>
+        <p>capire suggests the tutorial <a href="https://developers.sap.com/tutorials/cicd-start-cap.html" rel="noopener">Get Started with SAP Continuous Integration and Delivery</a> to configure a CI/CD pipeline that builds, tests, and deploys your code changes.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#sap-continuous-integration-and-delivery" rel="noopener">SAP Continuous Integration and Delivery</a></p>
+      </section>
+
+      <section id="piper">
+        <h2>CI/CD pipelines with SAP Piper</h2>
+        <p>For more flexibility you can set up continuous delivery in your software development project, applicable to both SAP Business Technology Platform (BTP) and SAP on-premise platforms. SAP implements tooling for continuous delivery in project <a href="https://www.project-piper.io/" rel="noopener">Piper</a>. capire suggests the tutorial <a href="https://developers.sap.com/tutorials/cicd-wdi5-cap.html" rel="noopener">Create Automated System Tests for SAP Cloud Application Programming Model Projects</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#ci-cd-pipelines-with-sap-piper" rel="noopener">CI/CD Pipelines with SAP Piper</a></p>
+      </section>
+
+      <section id="recent-changes">
+        <h2>Recent changes</h2>
+        <p>July 2025: a new CLI command allows a quick setup for GitHub Actions, <code>cds add github-actions</code>, with <code>cds add gha</code> as a shortcut. November 2025: <code>cds add github-actions</code> is also available for Java projects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/jul25" rel="noopener">July 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a></p>
+        <div class="next-topics">
+          <a href="../deployment/"><strong>Deployment</strong><span>The manual cds up to Cloud Foundry</span></a>
+          <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Helm chart and cds up -2 k8s</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#github-actions">GitHub Actions</a></li>
+        <li><a href="#deploy-to-staging">Deploy to Staging</a></li>
+        <li><a href="#create-a-github-release">Create a GitHub release</a></li>
+        <li><a href="#sap-ci-cd">SAP CI and Delivery</a></li>
+        <li><a href="#piper">SAP Piper</a></li>
+        <li><a href="#recent-changes">Recent changes</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

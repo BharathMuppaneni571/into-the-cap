@@ -69,5 +69,6 @@ export function pulse(el, { animate = true } = {}) {
 /** Cancel running animations on the given elements (used when the user jumps steps). */
 export function settle(root) {
   root.querySelectorAll('.token').forEach((t) => t.remove());
-  root.getAnimations?.({ subtree: true }).forEach((a) => a.finish?.());
+  // looping CSS animations (a marching wire) can't finish; leave those running
+  root.getAnimations?.({ subtree: true }).forEach((a) => { if (a.effect?.getComputedTiming?.().endTime !== Infinity) a.finish?.(); });
 }

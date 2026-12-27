@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Inspector (Into the CAP)</title>
+<meta name="description" content="Inspect entity data with @cap-js/data-inspector and see how the read-only scope, your services' authorization, @HideFromDataInspector and audit logging decide what is shown, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDataInspector } from '../../assets/js/scenes/data-inspector.js';
+  mountDataInspector(document.getElementById('di-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Data Inspector</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/data-inspector</code>
+      <h1>Data Inspector</h1>
+      <p class="lead">The Node.js plugin <code>@cap-js/data-inspector</code> allows you to inspect data from database entities and service definitions in a CAP application in local and production environments. Inspection occurs at the CAP service level, so all built-in authentication, authorization, and audit logging mechanisms are automatically respected.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#data-inspector" rel="noopener">capire, CAP Plugins &amp; Enhancements, Data Inspector</a>, the <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a>, and the <a href="https://github.com/cap-js/data-inspector#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="di-stage" aria-labelledby="di-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="di-h">Who can inspect what</h2>
+          <p>Pick a case. The yellow card is the Show Data request on its way through the plugin's service; the rows it may read light up in the table, and sensitive reads are logged on the way back.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="di-ch-l">Case</span>
+          <div class="flow-choices" id="di-choices" role="group" aria-labelledby="di-ch-l">
+            <button type="button" data-sc="alice" aria-pressed="true">alice reads Customers</button>
+            <button type="button" data-sc="bob" aria-pressed="false">bob, no scope</button>
+            <button type="button" data-sc="hidden" aria-pressed="false">Hidden element</button>
+            <button type="button" data-sc="requires" aria-pressed="false">Admin-only service</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="di-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="di-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the request is drawn as one trip from the UI, although the SAPUI5 app talks OData to the plugin's service; the table shows only Customers, and its rows and the mock user inspector are sample values. The lab is a simulation that follows capire and the README; it does not model filters, paging or production xsuaa setup.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="data-inspector">
+        <h2>What it is</h2>
+        <p>The Node.js plugin <code>@cap-js/data-inspector</code> allows you to inspect data from database entities and service definitions in a CAP application in local and production environments. Inspection occurs at the CAP service level.</p>
+        <ul>
+          <li>Seamless integration as a CAP plugin</li>
+          <li>Built on SAP standard reuse UI components</li>
+          <li>Authorization controls with comprehensive audit logging</li>
+          <li>Simple configuration optimized for productivity</li>
+        </ul>
+        <p>New with the June 2026 release; available for Node.js.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#data-inspector" rel="noopener">Data Inspector</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a></p>
+      </section>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+<pre class="code-static">npm install @cap-js/data-inspector
+cds watch</pre>
+        <p>The Data Inspector OData service is served at <code>http://localhost:4004/odata/v4/data-inspector/</code>. When asked for a user, use <code>alice</code> without password; that user is for local testing only. The SAPUI5 app is not served by the CAP server: <code>cds build</code> produces a ready-to-run copy in <code>gen/cap-data-inspector-ui</code>, which you start from there with <code>npm install</code> and <code>npm start</code>.</p>
+        <p>In the UI, pick a <code>Data Source</code>: <code>Database</code> is raw data that exists in the database, <code>Service</code> is data served by the CDS services. Then find the entity, tick elements and choose <code>Show Data</code>. The README recommends selecting only the required columns and adding filters.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#quick-start" rel="noopener">Quick Start</a>, <a href="https://github.com/cap-js/data-inspector#the-ui-at-a-glance" rel="noopener">The UI at a Glance</a></p>
+      </section>
+
+      <section id="exclude">
+        <h2>Excluding entities and elements</h2>
+        <p>To hide entities or elements, annotate them with <code>@HideFromDataInspector</code>:</p>
+<pre class="code-static">entity Foo {
+    id   : String;
+    name : String @HideFromDataInspector;
+}</pre>
+        <p>The <code>name</code> element of <code>Foo</code> is not revealed; annotating the whole entity hides the entity.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#excluding-entities-and-elements" rel="noopener">Excluding Entities and Elements</a></p>
+      </section>
+
+      <section id="authorization">
+        <h2>Authorization</h2>
+        <p>Define and use the xsuaa scope <code>capDataInspectorReadonly</code> in <code>xs-security.json</code> to grant read access to the plugin's app and its OData service. Locally, the scope is added automatically to the default mock user <code>alice</code>; for other users, see <a href="../security/">mock user authentication</a>.</p>
+        <p>The plugin reads data only through the available CDS services, based on the scopes granted to the entities and the user. It doesn't implement its own access control and doesn't perform direct SQL queries.</p>
+        <p><code>cds add data-inspector</code> adds the scope to <code>xs-security.json</code>, the HTML5 module to <code>mta.yaml</code>, and portal configuration where it applies.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#authorization" rel="noopener">Authorization</a>, <a href="https://github.com/cap-js/data-inspector#setup-with-cds-add-data-inspector" rel="noopener">Setup with cds add data-inspector</a></p>
+      </section>
+
+      <section id="audit-logging">
+        <h2>Audit logging</h2>
+        <p>If your app uses <a href="../audit-logging/"><code>@cap-js/audit-logging</code></a>, the plugin automatically emits audit logs for read access to sensitive data elements annotated with <code>@PersonalData.IsPotentiallySensitive</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#audit-logging" rel="noopener">Audit Logging</a></p>
+        <div class="next-topics">
+          <a href="../audit-logging/"><strong>Audit logging</strong><span>Where the read logs go</span></a>
+          <a href="../security/"><strong>Authentication and authorization</strong><span>The rules the plugin respects</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#data-inspector">What it is</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#exclude">Excluding entities</a></li>
+        <li><a href="#authorization">Authorization</a></li>
+        <li><a href="#audit-logging">Audit logging</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTX Services Reference (Into the CAP)</title>
+<meta name="description" content="Subscribe, upgrade and unsubscribe tenants through the SaasProvisioningService and DeploymentService, and get a tenant&#x27;s model from the ModelProviderService, following capire&#x27;s MTX Services Reference.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMtxs } from '../../assets/js/scenes/mtxs.js';
+  mountMtxs(document.getElementById('mx-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>MTX services</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/cds-mtxs</code>
+      <h1>MTX Services Reference</h1>
+      <p class="lead">The <code>@sap/cds-mtxs</code> package provides a set of CAP services which implement multitenancy, feature toggles and extensibility ('MTX' stands for these three functionalities). MTX services are implemented in Node.js and can run in the same Node.js server as your application services or in separate micro services called sidecars.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs" rel="noopener">capire, Guides, MTX Services Reference</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="mx-stage" aria-labelledby="mx-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="mx-h">Tenant lifecycle and model variants, service by service</h2>
+          <p>Pick a request. The yellow card shows what each MTX service passes on, and the table shows each tenant's status and database. The yellow line is the request or hook that runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="mx-ch-l">Request</span>
+          <div class="flow-choices" id="mx-choices" role="group" aria-labelledby="mx-ch-l">
+            <button type="button" data-sc="subscribe" aria-pressed="true">Subscribe t2</button>
+            <button type="button" data-sc="upgrade" aria-pressed="false">Upgrade all (SAP HANA)</button>
+            <button type="button" data-sc="getCsn" aria-pressed="false">getCsn for t1</button>
+            <button type="button" data-sc="unsubscribe" aria-pressed="false">Unsubscribe t1</button>
+            <button type="button" data-sc="forbidden" aria-pressed="false">Subscribe with the wrong role</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="mx-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="mx-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the Tenants table pictures each tenant's status and database; it isn't a real table. Jobs run asynchronously in reality and are shown as one pass. Error responses are shortened, and the exact response formats aren't shown.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction-overview">
+        <h2>Introduction and overview</h2>
+        <p>The MTX services work in concert. As they are defined and implemented as standard CAP services, with definitions in CDS and implementations based on the CAP Node.js framework, application projects can hook into all events to add custom logic. Getting started:</p>
+<pre class="code-static">npm add @sap/cds-mtxs</pre>
+<pre class="code-static">"cds": {
+  "requires": {
+    "multitenancy": true,
+    "extensibility": true,
+    "toggles": true
+  }
+}</pre>
+        <p><code>cds watch</code> then shows the MTX services being served in addition to your app services, for example <code>cds.xt.SaasProvisioningService { path: '/-/cds/saas-provisioning' }</code>, <code>cds.xt.DeploymentService</code>, <code>cds.xt.ModelProviderService</code>, <code>cds.xt.ExtensibilityService</code> and <code>cds.xt.JobsService</code>. Java-based projects require a sidecar setup.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#introduction-overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#getting-started" rel="noopener">Getting Started</a></p>
+      </section>
+
+      <section id="sidecars">
+        <h2>Sidecar setups</h2>
+        <p>An MTX sidecar is a standard, yet minimalistic Node.js CAP project, by default in <code>mtx/sidecar</code>, containing just a <code>package.json</code> with <code>"cds": { "profile": "mtx-sidecar" }</code>. For a sidecar, the ModelProviderService's <code>root</code> refers to the main app's model: usually <code>"../.."</code> during development, and <code>"_main"</code> in production.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#sidecars" rel="noopener">Sidecar Setups</a></p>
+      </section>
+
+      <section id="conf">
+        <h2>Configuration</h2>
+        <p>The shortcuts are interpreted by the CAP runtime, for example for tenant-specific database connection pooling, and decide which services are served by default:</p>
+        <table>
+          <thead><tr><th></th><th><code>multitenancy</code></th><th><code>extensibility</code></th><th><code>toggles</code></th></tr></thead>
+          <tbody>
+            <tr><td>SaasProvisioningService</td><td>yes</td><td>no</td><td>no</td></tr>
+            <tr><td>DeploymentService</td><td>yes</td><td>no</td><td>no</td></tr>
+            <tr><td>ExtensibilityService</td><td>no</td><td>yes</td><td>no</td></tr>
+            <tr><td>ModelProviderService</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          </tbody>
+        </table>
+        <p>Each service can also be configured individually under <code>cds.requires.&lt;service definition name&gt;</code>: <code>false</code> deactivates it, <code>true</code> activates it with defaults for embedded usage, a preset name such as <code>in-sidecar</code> or <code>from-sidecar</code> (a shortcut for <code>{ "kind": "rest" }</code>) uses a preset, and an object adds or overrides options like <code>model</code>, <code>impl</code> and <code>kind</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-shortcuts" rel="noopener">Shortcuts</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-individual" rel="noopener">Configuring Individual Services</a></p>
+      </section>
+
+      <section id="customization">
+        <h2>Customization</h2>
+        <p>You can adapt service definitions, for example <code>annotate ModelProviderService with @path: '/mtx/mps';</code>, and register lifecycle handlers in <code>server.js</code>:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.on('served', ()=>{
+  const { 'cds.xt.ModelProviderService': mps } = cds.services
+  const { 'cds.xt.DeploymentService': ds } = cds.services
+  ds.before ('upgrade', (req) => { ... })
+  ds.after ('subscribe', (_,req) => { ... })
+  mps.after ('getCsn', (csn) => { ... })
+})</pre>
+        <p>For CLI usage via <code>cds subscribe|upgrade|unsubscribe</code>, a <code>mtx/sidecar/cli.js</code> file works analogously.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#adding-custom-lifecycle-event-handlers" rel="noopener">Adding Custom Lifecycle Event Handlers</a></p>
+      </section>
+
+      <section id="consumption">
+        <h2>Consumption</h2>
+        <p>Consume MTX services using standard service APIs, for example in <code>cds repl</code>, or through REST:</p>
+<pre class="code-static">await cds.test()
+var { 'cds.xt.ModelProviderService': mps } = cds.services
+var { 'cds.xt.DeploymentService': ds } = cds.services
+var db = await ds.subscribe ('t1')
+var csn = await mps.getCsn('t1')
+cds.context = { tenant:'t1' }
+await db.run('SELECT type, name from sqlite_master')</pre>
+<pre class="code-static">POST /-/cds/deployment/subscribe HTTP/1.1
+Content-Type: application/json
+
+{
+  "tenant": "t1"
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#consumption" rel="noopener">Consumption</a></p>
+      </section>
+
+      <section id="roles">
+        <h2>Technical roles</h2>
+        <p>The MTX services are technical endpoints, not business APIs:</p>
+        <table>
+          <thead><tr><th>Role</th><th>Unlocks</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.ExtensionDeveloper</code></td><td>ExtensibilityService: reading the base model and pushing, activating, and deleting a tenant's own extensions; the role <code>cds pull</code> and <code>cds push</code> require. Tenant-scoped.</td></tr>
+            <tr><td><code>cds.Subscriber</code></td><td>DeploymentService and SaasProvisioningService: authorizing direct calls to subscribe, upgrade and unsubscribe, mostly a local-testing affordance.</td></tr>
+            <tr><td><code>mtcallback</code></td><td>Presented by the SAP BTP SaaS Provisioning service when it calls the SaasProvisioningService callback during onboarding and offboarding.</td></tr>
+            <tr><td><code>internal-user</code></td><td>A pseudo role for internal, technical communication inside the application zone, for example the main application calling its own MTX sidecar.</td></tr>
+          </tbody>
+        </table>
+        <p>capire's warning: never include technical roles such as <code>cds.Subscriber</code> (or callback roles like <code>mtcallback</code>) in a business role collection. Doing so would hand tenant lifecycle control to ordinary users.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#roles" rel="noopener">Technical Roles</a></p>
+      </section>
+
+      <section id="modelproviderservice">
+        <h2>ModelProviderService</h2>
+        <p>Serves model variants, which may include tenant-specific extensions and/or feature-toggled aspects. Default endpoint: <code>/-/cds/model-provider</code>.</p>
+        <ul>
+          <li><code>getCsn(tenant, toggles)</code>: the effective CSN for the tenant and feature toggles vector; <code>['*']</code> for all features. CAP runtimes call it to obtain the models to serve.</li>
+          <li><code>getEdmx(tenant, toggles, service, locale)</code>: the EDMX document for a service, returned for OData <code>$metadata</code> requests.</li>
+          <li><code>getResources()</code>, <code>getExtensions(tenant)</code> and <code>isExtended(tenant)</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#modelproviderservice" rel="noopener">ModelProviderService</a></p>
+      </section>
+
+      <section id="extensibilityservice">
+        <h2>ExtensibilityService</h2>
+        <p>Allows to add and activate tenant-specific extensions at runtime, at <code>/-/cds/extensibility</code>. Configuration options are <code>element-prefix</code>, <code>namespace-blocklist</code> and <code>extension-allowlist</code>; without <code>extension-allowlist</code> configured, extensions are forbidden. <code>PUT Extensions/&lt;ID&gt;</code> creates a new tenant-specific extension, <code>GET</code> reads and <code>DELETE</code> removes one. See <a href="../extending-saas/">Extending SaaS Applications</a> for the full flow.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extensibilityservice" rel="noopener">ExtensibilityService</a></p>
+      </section>
+
+      <section id="deploymentservice">
+        <h2>DeploymentService</h2>
+        <p>Handles <code>subscribe</code>, <code>unsubscribe</code>, and <code>upgrade</code> events for single tenants and single apps or micro services, at <code>/-/cds/deployment</code>. Actual implementation is provided through internal plugins, for example, for SAP HANA and SQLite.</p>
+        <ul>
+          <li><code>subscribe(tenant)</code>: creates and initializes tenant-specific HDI containers (SAP HANA) or databases (SQLite). It can be triggered multiple times, so custom handlers must be idempotent.</li>
+          <li><code>upgrade(tenant)</code>: re-deploys the latest models and content. On SQLite it drops and creates the database, so all data is lost; on SAP HANA the delta is deployed without any data loss.</li>
+          <li><code>unsubscribe(tenant)</code>: disposes the tenant-specific HDI container or database.</li>
+        </ul>
+        <p>The <code>hdi</code> configuration bundles <code>deploy</code>, <code>create</code> (for example <code>database_id</code>) and <code>bind</code> parameters.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#deploymentservice" rel="noopener">DeploymentService</a></p>
+      </section>
+
+      <section id="saasprovisioningservice">
+        <h2>SaasProvisioningService</h2>
+        <p>A façade for the DeploymentService, adapting to the API expected by SAP BTP's SaaS Provisioning service, at <code>/-/cds/saas-provisioning</code>. Its built-in job orchestrator is configured with <code>jobs.workerSize</code> (default 4), <code>clusterSize</code> (default 1) and <code>queueSize</code> (default 100). The request header <code>prefer: respond-async</code> triggers a request asynchronously; requests are implicitly asynchronous when <code>status_callback</code> is set.</p>
+<pre class="code-static">PUT /-/cds/saas-provisioning/tenant/t1 HTTP/1.1
+Content-Type: application/json
+
+{
+  "subscribedTenantId": "t1",
+  "eventType": "CREATE"
+}</pre>
+        <p>When upgrading all tenants with <code>"tenants": ["*"]</code>, only tenants with status <code>SUBSCRIBED</code> are included. <code>GET tenant/&lt;tenant&gt;</code> reports a tenant's status: <code>SUBSCRIBED</code>, <code>UNSUBSCRIBING</code> or <code>UNSUBSCRIPTION_FAILED</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#saasprovisioningservice" rel="noopener">SaasProvisioningService</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#get-tenant" rel="noopener">GET tenant</a></p>
+        <div class="next-topics">
+          <a href="../multitenancy/"><strong>Multitenancy</strong><span>Subscribe tenants and see each request land in its own database</span></a>
+          <a href="../feature-toggles/"><strong>Feature Toggles</strong><span>What getCsn's toggles vector selects</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction-overview">Introduction and overview</a></li>
+        <li><a href="#sidecars">Sidecar setups</a></li>
+        <li><a href="#conf">Configuration</a></li>
+        <li><a href="#customization">Customization</a></li>
+        <li><a href="#consumption">Consumption</a></li>
+        <li><a href="#roles">Technical roles</a></li>
+        <li><a href="#modelproviderservice">ModelProviderService</a></li>
+        <li><a href="#extensibilityservice">ExtensibilityService</a></li>
+        <li><a href="#deploymentservice">DeploymentService</a></li>
+        <li><a href="#saasprovisioningservice">SaasProvisioningService</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

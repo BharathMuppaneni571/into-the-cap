@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Query Notation (CQN) (Into the CAP)</title>
+<meta name="description" content="See a CDS query become a plain CQN object, whether parsed from CQL, built with cds.ql or written by hand, and watch cds.run take it to the Books table, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCqn } from '../../assets/js/scenes/cqn.js';
+  mountCqn(document.getElementById('cq-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Query notation</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CQN</code>
+      <h1>Query Notation (CQN)</h1>
+      <p class="lead">CQN is a canonical plain object representation of CDS queries. Such query objects can be obtained by parsing CQL, by using the query builder APIs, or by simply constructing respective objects directly in your code.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cqn" rel="noopener">capire, CDS, Query Notation (CQN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cq-stage" aria-labelledby="cq-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cq-h">A query is a plain object</h2>
+          <p>Pick a query. The yellow card is the CQN object on its way to the database. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cq-ch-l">Query</span>
+          <div class="flow-choices" id="cq-choices" role="group" aria-labelledby="cq-ch-l">
+            <button type="button" data-sc="cql" aria-pressed="true">Parsed from CQL</button>
+            <button type="button" data-sc="builder" aria-pressed="false">Built with <code>SELECT.from()</code></button>
+            <button type="button" data-sc="plain" aria-pressed="false">Written as an object</button>
+            <button type="button" data-sc="insert" aria-pressed="false"><code>INSERT</code> entries</button>
+            <button type="button" data-sc="update" aria-pressed="false"><code>UPDATE</code></button>
+            <button type="button" data-sc="delete" aria-pressed="false"><code>DELETE</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cq-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Query wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cq-code"></div>
+        </div>
+      </div>
+      <p class="simplified">four sample books, and the database is shown answering the CQN directly; in CAP the database service translates it to SQL first. The lab evaluates <code>like</code> case-sensitively, which databases handle differently.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <p>The following three snippets all construct the same query object:</p>
+<pre class="code-static">// Parsing CQL tagged template strings
+let query = cds.ql `SELECT from Foo`
+
+// Query building
+let query = SELECT.from (ref`Foo`)
+
+// Constructing plain CQN objects
+let query = {SELECT:{from:[{ref:['Foo']}]}}</pre>
+        <p>Such queries can be executed with <code>cds.run</code>:</p>
+<pre class="code-static">let results = await cds.run (query)</pre>
+        <p>The stage writes the object as <code>@sap/cds</code> 10.2.3 produces it, with <code>from</code> as one <code>ref</code> object, which is the <code>source</code> type in the declaration below.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#introduction" rel="noopener">Introduction</a></p>
+      </section>
+
+      <section id="select">
+        <h2>SELECT</h2>
+<pre class="code-static">class SELECT { SELECT: {
+  distinct?   : true
+  count?      : true
+  one?        : true
+  from        : source
+  columns?    : column[]
+  where?      : xo[]
+  having?     : xo[]
+  groupBy?    : expr[]
+  orderBy?    : order[]
+  limit?      : { rows: val, offset: val }
+}}</pre>
+        <p>CQL SELECT queries enhance SQL's SELECT statements with these noteworthy additions:</p>
+        <ul>
+          <li>The <code>from</code> clause supports <code>{ref}</code> paths with infix filters.</li>
+          <li>The <code>columns</code> clause supports deeply nested projections.</li>
+          <li>The <code>count</code> property requests the total count, similar to OData's <code>$count</code>.</li>
+          <li>The <code>one</code> property causes a single row object to be read instead of an array.</li>
+        </ul>
+        <p>Also <code>SELECT</code> statements with <code>from</code> as the only mandatory property are allowed, which is equivalent to SQL's <code>SELECT * from ...</code>.</p>
+        <h3 id="from">.from</h3>
+        <p>Specifies the source of the query, which can be a table, a view, or a subquery:</p>
+<pre class="code-static">type source = ref &amp;as | SELECT | {
+  join : 'inner' | 'left' | 'right'
+  args : [ source, source ]
+  on?  : expr
+}</pre>
+        <h3 id="columns">.columns</h3>
+<pre class="code-static">type column = '*' | expr &amp;as &amp;cast | ref &amp;as &amp;(
+  { expand?: column[] } |
+  { inline?: column[] }
+) &amp;infix</pre>
+        <h3 id="where">.where, .having, .search</h3>
+        <p>Properties <code>where</code> and <code>having</code> specify the filter predicates to be applied to the rows selected, or grouped, respectively. Property <code>search</code> is of same kind and is used for full-text search.</p>
+        <h3 id="orderby">.orderBy</h3>
+<pre class="code-static">type order = expr &amp; {
+  sort  : 'asc' | 'desc'
+  nulls : 'first' | 'last'
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#select" rel="noopener">SELECT</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#from" rel="noopener">.from</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#columns" rel="noopener">.columns</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#orderby" rel="noopener">.orderBy</a></p>
+      </section>
+
+      <section id="insert">
+        <h2>INSERT and UPSERT</h2>
+<pre class="code-static">class INSERT { INSERT: UPSERT['UPSERT'] }
+class UPSERT { UPSERT: {
+  into      : ref
+  entries?  : data[]
+  columns?  : string[]
+  values?   : scalar[]
+  rows?     : scalar[][]
+  from?     : SELECT
+}}</pre>
+        <p>Data to be inserted can be specified using <code>entries</code> as an array of records with name-value pairs, <code>values</code> as in SQL's values clauses, or <code>rows</code> as an array of one or more <code>values</code>. The latter two options require a <code>columns</code> property.</p>
+<pre class="code-static">let q = {INSERT:{ into: { ref: ['Authors'] }, entries: [
+  { ID:150, name:'Edgar Allan Poe', books: [
+    { ID:251, title:'The Raven' },
+    { ID:252, title:'Eleonora' }
+  ]}
+]}}
+let q = {INSERT:{ into: { ref: ['Books'] },
+  columns: [ 'ID', 'title', 'author_id', 'stock' ],
+  rows: [
+    [ 201, 'Wuthering Heights', 101, 12 ],
+    [ 252, 'Eleonora', 150, 234 ]
+  ]
+}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#insert" rel="noopener">INSERT, UPSERT</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#entries" rel="noopener">.entries</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#values" rel="noopener">.values</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#rows" rel="noopener">.rows</a></p>
+      </section>
+
+      <section id="update">
+        <h2>UPDATE and DELETE</h2>
+<pre class="code-static">class UPDATE { UPDATE: {
+  entity  : ref
+  where?  : expr
+  data    : data
+  with    : changes
+}}
+class DELETE { DELETE: {
+  from    : ref
+  where?  : expr
+}}</pre>
+        <p>Data to be updated can be specified in property <code>data</code> as records with name-value pairs, same as in <code>INSERT.entries</code>. Property <code>with</code> specifies the changes to be applied to the data, very similar to <code>data</code>, with the difference to also allow expressions as values.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#update" rel="noopener">UPDATE</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#delete" rel="noopener">DELETE</a></p>
+      </section>
+
+      <section id="expressions">
+        <h2>Expressions</h2>
+        <p>Expressions can be entity or element references, query parameters, literal values, lists of all the former, function calls, sub selects, or compound expressions.</p>
+<pre class="code-static">type expr  = ref | val | xpr | list | func | param | SELECT
+type ref   = { ref: ( name | { id:name &amp;infix })[] }
+type val   = { val: scalar }
+type xpr   = { xpr: xo[] }
+type list  = { list: expr[] }
+type func  = { func: string, args: expr[] }
+type param = { ref: [ '?' | number | string ], param: true }
+
+type xo       = expr | keyword | operator
+type operator = '=' | '==' | '!=' | '&lt;' | '&lt;=' | '&gt;' | '&gt;='
+type keyword  = 'in' | 'like' | 'and' | 'or' | 'not'</pre>
+        <p>CQN by intent does not understand expressions and therefore keywords and operators are just represented as plain strings in flat <code>xo</code> sequences. This allows us to translate to and from any other query languages, including support for native SQL features. <a href="../cxn/">Expression Notation (CXN)</a> covers expressions in detail.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#expressions" rel="noopener">Expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#full-cqn-d-ts-file" rel="noopener">Full cqn.d.ts File</a></p>
+        <div class="next-topics">
+          <a href="../cxn/"><strong>Expression Notation (CXN)</strong><span>ref, val, xpr, func, list and param</span></a>
+          <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>The builder APIs that produce CQN</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#select">SELECT</a></li>
+        <li><a href="#insert">INSERT and UPSERT</a></li>
+        <li><a href="#update">UPDATE and DELETE</a></li>
+        <li><a href="#expressions">Expressions</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

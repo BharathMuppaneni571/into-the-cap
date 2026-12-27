@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDL Compilation to Database-Specific DDLs (Into the CAP)</title>
+<meta name="description" content="Watch cds compile unfold associations, map types and write CREATE TABLE and CREATE VIEW statements for SQLite, SAP HANA and PostgreSQL, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdlToDdl } from '../../assets/js/scenes/cdl-to-ddl.js';
+  mountCdlToDdl(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>CDL to DDL</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds compile --to sql</code>
+      <h1>CDL Compilation to Database-Specific DDLs</h1>
+      <p class="lead">Databases are deployed based on the entity definitions in your CDS models. The CAP framework handles all compilation to DDL automatically, for example when you run <code>cds watch</code> or <code>cds deploy</code>; this page shows how that works under the hood.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">capire, Guides, Databases, CDL Compilation to Database-Specific DDLs</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cd-stage" aria-labelledby="cd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cd-h">Compile one model for different databases</h2>
+          <p>Pick a target. The yellow card shows what each compiler step makes of the model; the <code>output.sql</code> tab shows the statements.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cd-ch-l">Target</span>
+          <div class="flow-choices" id="cd-choices" role="group" aria-labelledby="cd-ch-l">
+            <button type="button" data-sc="sqlite" aria-pressed="true">SQLite</button>
+            <button type="button" data-sc="hana" aria-pressed="false">SAP HANA</button>
+            <button type="button" data-sc="postgres" aria-pressed="false">PostgreSQL</button>
+            <button type="button" data-sc="skip" aria-pressed="false">@cds.persistence.skip</button>
+            <button type="button" data-sc="fk" aria-pressed="false">Foreign key constraints</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cd-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cd-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the model is assembled from capire's examples. Types, slugified names, keys, defaults and the foreign key clause follow capire's tables and samples, but the layout of the statements is illustrative, and views are shown with their columns only. On SAP HANA, <code>cds deploy</code> generates HDI artifacts instead of one script. The lab reads a small subset of CDL.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="using-cds-compile">
+        <h2>Using cds compile</h2>
+        <p>CDS compilation to database-specific DDLs is handled by the <code>cds compile</code> command. When you run <code>cds deploy</code> or <code>cds watch</code>, it is invoked automatically. Run it manually to see the generated DDL:</p>
+<pre class="code-static">cds compile \* --to sql
+cds compile db/schema.cds --to sql
+cds compile db --to sql</pre>
+        <p>Add <code>--dialect</code> for a specific database, for example <code>--dialect hana</code>, or let the dialect be inferred from your project configuration and the current profile, for example <code>cds compile \* --to sql --profile production</code>. CDS models are designed to be database-agnostic.</p>
+        <p><code>cds deploy --dry</code> prints the ultimate DDL instead of executing it. Essentially, <code>cds deploy</code> calls <code>cds compile --to sql</code> under the hood, but also considers schema evolution (the additional <code>DROP TABLE</code> statements) and database-specific artifacts: for SAP HANA, <code>.hdbtable</code>, <code>.hdbview</code> and other HDI artifacts.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#using-cds-compile" rel="noopener">Using cds compile</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#using-cds-deploy" rel="noopener">Using cds deploy</a></p>
+      </section>
+
+      <section id="entities-tables-views">
+        <h2>Entities to tables and views</h2>
+        <p>Declared entities become tables, projected entities become views. Names with dots are slugified by replacing dots with underscores; the effects are guaranteed and stable, so both queries work:</p>
+<pre class="code-static">await cds.run `SELECT from sap.capire.bookshop.Books`
+await cds.run `SELECT from sap_capire_bookshop_Books`</pre>
+        <p>capire recommends entity names like <code>Books.Details</code> over <code>BooksDetails</code>: on SAP HANA the former shows up as <code>BOOKS_DETAILS</code>, the latter as <code>BOOKSDETAILS</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">Entities ⇒ Tables / Views</a></p>
+      </section>
+
+      <section id="types-native-types">
+        <h2>Types to native types</h2>
+        <table>
+          <thead><tr><th>CDS type</th><th>SAP HANA</th><th>SQLite</th><th>H2</th><th>PostgreSQL</th></tr></thead>
+          <tbody>
+            <tr><td>UUID</td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td></tr>
+            <tr><td>String</td><td>NVARCHAR(5e3)</td><td>NVARCHAR(255)</td><td>NVARCHAR(255)</td><td>NVARCHAR(255)</td></tr>
+            <tr><td>String (n)</td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td></tr>
+            <tr><td>UInt8</td><td>TINYINT</td><td>TINYINT</td><td>SMALLINT</td><td>SMALLINT</td></tr>
+            <tr><td>Decimal (p,s)</td><td>DECIMAL(p,s)</td><td>REAL_DECIMAL(p,s)</td><td>DECIMAL(p,s)</td><td>DECIMAL(p,s)</td></tr>
+            <tr><td>Decimal</td><td>DECIMAL</td><td>REAL_DECIMAL</td><td>DECFLOAT</td><td>DECIMAL</td></tr>
+            <tr><td>Double</td><td>DOUBLE</td><td>DOUBLE</td><td>DOUBLE</td><td>FLOAT8</td></tr>
+            <tr><td>DateTime</td><td>SECONDDATE</td><td>DATETIME_TEXT</td><td>TIMESTAMP(0)</td><td>TIMESTAMP</td></tr>
+            <tr><td>Date</td><td>DATE</td><td>DATE_TEXT</td><td>DATE</td><td>DATE</td></tr>
+            <tr><td>Timestamp</td><td>TIMESTAMP</td><td>TIMESTAMP_TEXT</td><td>TIMESTAMP(7)</td><td>TIMESTAMP</td></tr>
+            <tr><td>LargeBinary</td><td>BLOB</td><td>BLOB</td><td>BIN. LARGE OBJ.</td><td>BYTEA</td></tr>
+            <tr><td>LargeString</td><td>NCLOB</td><td>NCLOB</td><td>NCLOB</td><td>TEXT</td></tr>
+            <tr><td>Map</td><td>NCLOB</td><td>JSON_TEXT</td><td>JSON</td><td>JSONB</td></tr>
+          </tbody>
+        </table>
+        <p>Boolean, Integer, Int16, Int32 and Int64 map to BOOLEAN, INTEGER, SMALLINT, INTEGER and BIGINT everywhere; Vector maps to REAL_VECTOR on SAP HANA. Custom-defined types are mapped according to their underlying base type.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#types-mapping" rel="noopener">Types ⇒ Native Types</a></p>
+      </section>
+
+      <section id="associations-joins">
+        <h2>Structs, associations, calculated elements</h2>
+        <p>Elements with structured types are flattened, with the struct name as prefix: <code>price : { amount; currency }</code> becomes <code>price_amount</code> and <code>price_currency</code>. Managed associations are unfolded into unmanaged ones with an added foreign key element, like <code>author_ID</code>; unmanaged associations are skipped in the DDL. In queries, associations act like forward-declared JOINs:</p>
+<pre class="code-static">SELECT title, author.name, genre.name from Books
+LEFT JOIN Authors as author on author_ID = author.ID;
+LEFT JOIN Genres as genre on genre_ID = genre.ID;</pre>
+        <p>Materialized calculated elements, with a trailing <code>stored</code>, become columns with <code>GENERATED ALWAYS AS</code>; virtual calculated elements and virtual elements aren't represented in the schema at all. <code>default</code> values become SQL <code>DEFAULT</code> clauses, one-to-one; capire suggests considering <code>@cds.on.insert</code> instead. Database-invalid names, such as reserved words or names with spaces, are escaped with double quotes, but using them is strongly discouraged.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#associations-as-forward-declared-joins" rel="noopener">Associations ⇒ JOINs</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#calculated-elements" rel="noopener">Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#default-values" rel="noopener">Default Values</a></p>
+      </section>
+
+      <section id="keys-constraints">
+        <h2>Keys and constraints</h2>
+        <p>Database constraints are meant to protect against data corruption due to programming errors, not for end user-facing input validation: their error messages are presented as-is.</p>
+        <ul>
+          <li>Primary keys become <code>PRIMARY KEY</code> constraints, for example <code>PRIMARY KEY (order_ID, pos)</code>.</li>
+          <li><code>not null</code> becomes a not-null constraint; consider <code>@mandatory</code> instead.</li>
+          <li><code>@assert.unique.&lt;constraint&gt;: [ order, product ]</code> becomes a named SQL <code>UNIQUE</code> constraint.</li>
+          <li>With <code>cds.features.assert_integrity = db</code>, managed to-one associations get <code>FOREIGN KEY</code> constraints, <code>ON DELETE RESTRICT</code>, and <code>ON DELETE CASCADE</code> for backlinks of compositions. <code>@assert.integrity:false</code> skips one. Enforcement is deferred to commit; database constraints are not supported for H2.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#keys-constraints" rel="noopener">Keys, Constraints</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#foreign-key-constraints" rel="noopener">Foreign Key Constraints</a></p>
+      </section>
+
+      <section id="customizing-options">
+        <h2>Customizing options</h2>
+        <table>
+          <thead><tr><th>Annotation</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>@cds.persistence.skip</code></td><td>This entity should be skipped from generated DDL scripts, and also no SQL views to be generated on top of it.</td></tr>
+            <tr><td><code>@cds.persistence.exists</code></td><td>Skipped from generated DDL scripts, but a database table or view is expected to exist, so SQL views are generated on top.</td></tr>
+            <tr><td><code>@cds.persistence.table</code></td><td>On a view entity: create a table with the effective signature of the view definition instead of an SQL view.</td></tr>
+            <tr><td><code>@sql.prepend</code> / <code>@sql.append</code></td><td>Add native SQL clauses before or after the generated SQL output, inserted as-is without validation. On SAP HANA, tables are columnar by default, an implicit <code>@sql.prepend:'COLUMN'</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>For database-specific definitions, put models in subfolders like <code>db/sqlite</code> and <code>db/hana</code>, and pick them per profile:</p>
+<pre class="code-static">{ "cds": { "requires": {
+  "db": {
+    "[development]": { "model": "db/sqlite" },
+    "[production]": { "model": "db/hana" }
+  }
+}}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#customizing-options" rel="noopener">Customizing Options</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#database-specific-models" rel="noopener">Database-Specific Models</a></p>
+        <div class="next-topics">
+          <a href="../schema-evolution/"><strong>Schema Evolution</strong><span>What happens when the model changes</span></a>
+          <a href="../cap-level-dbs/"><strong>CAP-Level Database Support</strong><span>Portable functions in queries</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#using-cds-compile">Using cds compile</a></li>
+        <li><a href="#entities-tables-views">Entities to tables and views</a></li>
+        <li><a href="#types-native-types">Types to native types</a></li>
+        <li><a href="#associations-joins">Structs, associations, calculated elements</a></li>
+        <li><a href="#keys-constraints">Keys and constraints</a></li>
+        <li><a href="#customizing-options">Customizing options</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

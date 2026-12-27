@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing to AsyncAPI (Into the CAP)</title>
+<meta name="description" content="Watch cds compile with @cap-js/asyncapi turn CDS events into an AsyncAPI document, with presets, annotations, extensions and type mapping, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAsyncapi } from '../../assets/js/scenes/asyncapi.js';
+  mountAsyncapi(document.getElementById('aa-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Protocols</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/asyncapi</code>
+      <h1>Publishing to AsyncAPI</h1>
+      <p class="lead">You can convert events in CDS models to the AsyncAPI specification, a widely adopted standard used to describe and document message-driven asynchronous APIs.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi" rel="noopener">capire, Guides, Protocols, Publishing to AsyncAPI</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="aa-stage" aria-labelledby="aa-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="aa-h">From events in CDS to an AsyncAPI document</h2>
+          <p>Pick a variant. The yellow card is what the compiler works on. The table fills with what lands in the document.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="aa-ch-l">Variant</span>
+          <div class="flow-choices" id="aa-choices" role="group" aria-labelledby="aa-ch-l">
+            <button type="button" data-sc="plain" aria-pressed="true">capire's example</button>
+            <button type="button" data-sc="ext" aria-pressed="false">Extensions and ShortText</button>
+            <button type="button" data-sc="merged" aria-pressed="false">--asyncapi:merged</button>
+            <button type="button" data-sc="dec" aria-pressed="false">A Decimal(9,2) element</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="aa-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Compile wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to you</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="aa-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the event and its annotations are capire's example; the elements of SampleEntity (ID and value) are made up so the type mapping can be shown. The table lists the fields this page is about as field and value pairs, not the document's real JSON layout of channels and messages. The stations picture the mappings capire describes, not the plugin's internal steps.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cli">
+        <h2>Usage from CLI</h2>
+        <p>Install the plugin like so:</p>
+<pre class="code-static">npm add -D @cap-js/asyncapi</pre>
+        <p>Use the following command to convert all services in <code>srv/</code> and store the generated AsyncAPI documents in the <code>docs/</code> folder:</p>
+<pre class="code-static">cds compile srv --service all -o docs --to asyncapi</pre>
+        <p>For each service that is available in the <code>srv/</code> files, an AsyncAPI document with the service name is generated in the output folder. If you want to generate one AsyncAPI document for all the services, you can use the <code>--asyncapi:merged</code> flag:</p>
+<pre class="code-static">cds compile srv --service all -o docs --to asyncapi --asyncapi:merged</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#cli" rel="noopener">Usage from CLI</a></p>
+      </section>
+
+      <section id="programmatic">
+        <h2>Programmatic usage</h2>
+<pre class="code-static">const cds = require('@sap/cds')
+const { compile } = require('@cap-js/asyncapi')
+
+const csn = await cds.load(cds.env.folders.srv)
+const doc = compile(csn)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#programmatic" rel="noopener">Programmatic Usage</a></p>
+      </section>
+
+      <section id="import">
+        <h2>Importing AsyncAPI</h2>
+        <p>Use <code>cds import</code> to convert an AsyncAPI document into a CDS service definition:</p>
+<pre class="code-static">cds import --asyncapi ~/Downloads/BookStore_AsyncAPI.json</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#import" rel="noopener">Importing AsyncAPI</a></p>
+      </section>
+
+      <section id="presets">
+        <h2>Presets</h2>
+        <p>Use presets to add configuration for the AsyncAPI export tooling:</p>
+<pre class="code-static">{
+  "export": {
+    "asyncapi": {
+      "application_namespace": "sap.example"
+      [...]
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Term</th><th>AsyncAPI field</th><th>Remarks</th></tr></thead>
+          <tbody>
+            <tr><td><code>merged.title</code>, <code>merged.version</code></td><td>info.title, info.version</td><td>Mandatory when <code>--asyncapi:merged</code> flag is given</td></tr>
+            <tr><td><code>merged.description</code>, <code>merged.short_text</code></td><td>info.description, x-sap-shortText</td><td>Optional when <code>--asyncapi:merged</code> flag is given</td></tr>
+            <tr><td><code>application_namespace</code></td><td>x-sap-application-namespace</td><td>Mandatory</td></tr>
+            <tr><td><code>event_spec_version</code>, <code>event_source</code>, <code>event_source_params</code>, <code>event_characteristics</code></td><td>x-sap-event-spec-version, x-sap-event-source, x-sap-event-source-parameters, x-sap-event-characteristics</td><td>Event level</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#presets" rel="noopener">Presets</a></p>
+      </section>
+
+      <section id="annotations">
+        <h2>Annotations</h2>
+        <p>Use annotations to add configuration for the AsyncAPI export tooling. Annotations will take precedence over presets.</p>
+        <table>
+          <thead><tr><th>Term (<code>@AsyncAPI.</code>)</th><th>Target</th><th>AsyncAPI field</th></tr></thead>
+          <tbody>
+            <tr><td><code>Title</code>, <code>SchemaVersion</code></td><td>Service</td><td>info.title, info.version (mandatory)</td></tr>
+            <tr><td><code>Description</code>, <code>StateInfo</code>, <code>ShortText</code></td><td>Service</td><td>info.description, x-sap-stateInfo, x-sap-shortText</td></tr>
+            <tr><td><code>EventSpecVersion</code>, <code>EventSource</code>, <code>EventSourceParams</code>, <code>EventCharacteristics</code></td><td>Event</td><td>x-sap-event-spec-version, x-sap-event-source, x-sap-event-source-parameters, x-sap-event-characteristics</td></tr>
+            <tr><td><code>EventStateInfo</code>, <code>EventSchemaVersion</code></td><td>Event</td><td>x-sap-stateInfo, x-sap-event-version</td></tr>
+            <tr><td><code>EventType</code></td><td>Event</td><td>Optional; overwrites the default event type in the AsyncAPI document</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">@AsyncAPI.Title        : 'CatalogService Events'
+@AsyncAPI.SchemaVersion: '1.0.0'
+@AsyncAPI.Description  : 'Events emitted by the CatalogService.'
+service CatalogService {
+
+  @AsyncAPI.EventSpecVersion    : '2.0'
+  @AsyncAPI.EventCharacteristics: {
+    ![state-transfer]: 'full-after-image'
+  }
+  @AsyncAPI.EventSchemaVersion  : '1.0.0'
+  event SampleEntity.Changed.v1 : projection on CatalogService.SampleEntity;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#annotations" rel="noopener">Annotations</a></p>
+      </section>
+
+      <section id="extensions">
+        <h2>Extensions</h2>
+        <p><code>@AsyncAPI.Extensions</code> can be used to provide arbitrary extensions, at both the service level and the event level. If a specific annotation exists for a given extension, it takes precedence: with both <code>@AsyncAPI.ShortText</code> and <code>@AsyncAPI.Extensions: { ![sap-shortText]: 'baz' }</code>, the value from <code>@AsyncAPI.ShortText</code> wins.</p>
+<pre class="code-static">@AsyncAPI.Extensions: {
+  ![foo-bar]: 'baz',
+  ![sap-shortText]: 'Service Base 1'
+}
+service CatalogService {
+
+  @AsyncAPI.Extensions: {
+    ![sap-event-source]: '/{region}/sap.app.test'
+  }
+  event SampleEntity.Changed.v1 : projection on CatalogService.SampleEntity;
+}</pre>
+        <p>Since the AsyncAPI specification requires all extensions to be prefixed with <code>x-</code>, the compiler adds this prefix automatically: do not include it. With the <code>--merged</code> flag, extensions defined via <code>@AsyncAPI.Extensions</code> on services are <strong>ignored</strong>, while those on events remain effective.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#extensions" rel="noopener">Extensions</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#behavior-with---merged-flag" rel="noopener">Behavior with --merged flag</a></p>
+      </section>
+
+      <section id="mapping">
+        <h2>Type mapping</h2>
+        <table>
+          <thead><tr><th>CDS type</th><th>AsyncAPI type</th></tr></thead>
+          <tbody>
+            <tr><td><code>UUID</code></td><td><code>{ "type": "string", "format": "uuid" }</code></td></tr>
+            <tr><td><code>Boolean</code></td><td><code>{ "type": "boolean" }</code></td></tr>
+            <tr><td><code>Integer</code></td><td><code>{ "type": "integer" }</code></td></tr>
+            <tr><td><code>Integer64</code></td><td><code>{ "type": "string", "format": "int64" }</code></td></tr>
+            <tr><td><code>Decimal</code>, <code>{precision, scale}</code></td><td><code>{ "type": "string", "format": "decimal", "x-sap-precision": &lt;precision&gt;, "x-sap-scale": &lt;scale&gt; }</code></td></tr>
+            <tr><td><code>Double</code></td><td><code>{ "type": "number" }</code></td></tr>
+            <tr><td><code>Date</code>, <code>Time</code></td><td><code>{ "type": "string", "format": "date" }</code>, <code>"format": "partial-time"</code></td></tr>
+            <tr><td><code>DateTime</code>, <code>Timestamp</code></td><td><code>{ "type": "string", "format": "date-time" }</code></td></tr>
+            <tr><td><code>String</code>, <code>Binary</code>, <code>{maxLength}</code></td><td><code>{ "type": "string", "maxLength": length }</code></td></tr>
+            <tr><td><code>LargeBinary</code>, <code>LargeString</code></td><td><code>{ "type": "string" }</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#mapping" rel="noopener">Type Mapping</a></p>
+        <div class="next-topics">
+          <a href="../messaging/"><strong>Events and messaging</strong><span>Where these events are emitted</span></a>
+          <a href="../openapi/"><strong>Publishing to OpenAPI</strong><span>The same idea for services</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cli">Usage from CLI</a></li>
+        <li><a href="#programmatic">Programmatic usage</a></li>
+        <li><a href="#import">Importing AsyncAPI</a></li>
+        <li><a href="#presets">Presets</a></li>
+        <li><a href="#annotations">Annotations</a></li>
+        <li><a href="#extensions">Extensions</a></li>
+        <li><a href="#mapping">Type mapping</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

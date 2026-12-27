@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORD (Open Resource Discovery) (Into the CAP)</title>
+<meta name="description" content="Call the ORD entry point of a CAP app and watch @cap-js/ord check authentication and build the ORD document with API resources and entity types, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountOrd } from '../../assets/js/scenes/ord.js';
+  mountOrd(document.getElementById('od-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>ORD (Open Resource Discovery)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/ord</code>
+      <h1>ORD (Open Resource Discovery)</h1>
+      <p class="lead">This plugin enables generation of Open Resource Discovery (ORD) documents for CAP based applications. When you adopt ORD, your application gains a single entry point, known as the Service Provider Interface, to discover and gather metadata, for a static metadata catalog or a detailed runtime inspection of your system landscapes.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#ord-open-resource-discovery" rel="noopener">capire, CAP Plugins &amp; Enhancements, ORD</a>, the <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release notes</a>, and the <a href="https://github.com/cap-js/ord#readme" rel="noopener">plugin's README</a> that capire points to for the ways to get the document.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="od-stage" aria-labelledby="od-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="od-h">Ask the app what it offers</h2>
+          <p>Pick a case. The yellow card is the consumer's request, then the ORD document the plugin builds; its resources land in the table on the right.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="od-ch-l">Case</span>
+          <div class="flow-choices" id="od-choices" role="group" aria-labelledby="od-ch-l">
+            <button type="button" data-sc="open" aria-pressed="true">Default: open</button>
+            <button type="button" data-sc="basic" aria-pressed="false">Basic auth, with credentials</button>
+            <button type="button" data-sc="denied" aria-pressed="false">Basic auth, no credentials</button>
+            <button type="button" data-sc="roots" aria-pressed="false">Root entities, SAP policy</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="od-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="od-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the consumer's two calls (the entry point, then the document) are drawn as one trip, and the table lists only the ORD IDs of the API resource and the entity types with a short summary, not the whole document. The resource files shown are the ones in the README's build output. The lab is a simulation that follows capire, the README and the plugin's docs; it does not model DwC mTLS, custom ORD content, products or event resources.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="ord-open-resource-discovery">
+        <h2>What the plugin does</h2>
+        <p>This plugin enables generation of Open Resource Discovery (ORD) documents for CAP based applications. Your application gains a single entry point, known as the Service Provider Interface, which allows you to discover and gather relevant information or metadata. You can get the ORD document in multiple ways; capire points to the plugin's README for them.</p>
+        <p>The plugin is available for Node.js (<code>@cap-js/ord</code>) and Java.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#ord-open-resource-discovery" rel="noopener">ORD (Open Resource Discovery)</a></p>
+      </section>
+
+      <section id="install">
+        <h2>Install and secure it</h2>
+<pre class="code-static">npm install @cap-js/ord</pre>
+        <p>The README warns: by installing this plugin, the metadata describing your CAP application is made openly accessible. To secure it, configure authentication through environment variables or <code>.cdsrc.json</code>; environment variables take priority.</p>
+        <ul>
+          <li><strong>Open:</strong> no authentication, the default when nothing else is configured</li>
+          <li><strong>Basic:</strong> HTTP Basic Authentication with bcrypt-hashed passwords</li>
+          <li><strong>CF mTLS:</strong> Cloud Foundry mutual TLS authentication</li>
+          <li><strong>DwC mTLS:</strong> mutual TLS authentication for DwC</li>
+        </ul>
+        <p>When any secure method is configured, open authentication is automatically disabled. With several methods, the plugin tries each one in order until one succeeds, and the ORD document lists all active ones in its <code>accessStrategies</code>.</p>
+<pre class="code-static">{
+  "cds": {
+    "ord": {
+      "authentication": {
+        "basic": {
+          "credentials": {
+            "admin": "$2y$05$..."
+          }
+        }
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/ord#authentication" rel="noopener">Authentication</a></p>
+      </section>
+
+      <section id="usage">
+        <h2>Get the ORD document</h2>
+        <p>Programmatically:</p>
+<pre class="code-static">const cds = require("@sap/cds");
+require("@cap-js/ord");
+
+const csn = cds.context?.model || cds.model;
+const ord = cds.compile.to.ord(csn);</pre>
+        <p>From the command line, <code>cds build --for ord</code> builds the ORD document and the services' resource files into <code>gen/ord</code>, for example <code>gen/ord/ord-document.json</code> and <code>AdminService.edmx</code> and <code>AdminService.oas3.json</code> under <code>sap.sample:apiResource:AdminService:v1</code>. <code>cds compile &lt;path to srv folder&gt; --to ord</code> compiles only the ORD document.</p>
+        <p>At runtime, run <code>cds watch</code> and check the relative paths <code>/.well-known/open-resource-discovery</code> and <code>/ord/v1/documents/ord-document</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/ord#usage" rel="noopener">Usage</a></p>
+      </section>
+
+      <section id="customize">
+        <h2>Customize the document</h2>
+        <p>Global information goes under <code>ord</code> in <code>.cdsrc.json</code> or <code>package.json</code>; service-level information comes from <code>@ORD.Extensions</code> annotations. Standard annotations like <code>@Core.Description</code> and <code>@description</code> are read too.</p>
+<pre class="code-static">annotate ProcessorService with @ORD.Extensions: {
+    title: 'This is Processor Service title',
+    industry: [
+        'Retail',
+        'Consumer Products'
+    ],
+    lineOfBusiness: ['Sales'],
+    extensible: { supported: 'no' }
+};</pre>
+        <p>Override priority: <code>customOrdContent &gt; ORD.Extensions Annotations &gt; CAP Annotations &gt; Plugin Defaults</code>. Further options include <code>defaultVisibility</code> (<code>"public"</code>, <code>"internal"</code> or <code>"private"</code>) and <code>internalNamespace</code>, which strips a CDS namespace prefix from ORD IDs.</p>
+        <p class="on-capire">In the plugin's docs: <a href="https://github.com/cap-js/ord/blob/main/docs/ord.md" rel="noopener">CAP-JS ORD Plugin Documentation</a></p>
+      </section>
+
+      <section id="entity-types">
+        <h2>Entity types</h2>
+        <p>Annotate entities with <code>@EntityRelationship.entityType</code> to expose them as ORD entity types. By default, aggregates are generated: composition roots get <code>level: "aggregate"</code>, and entities reachable through a composition become part of it. With <code>generateAggregates: false</code>, roots are <code>root-entity</code> and the others <code>sub-entity</code>; <code>includeRootEntities: true</code> adds an extra <code>root-entity</code> next to each aggregate.</p>
+        <p>Visibility of entity types: <code>@ORD.Extensions.visibility</code>, then <code>ord.defaultVisibility</code>, then <code>"internal"</code> under SAP policy levels, otherwise <code>"public"</code>.</p>
+        <p class="on-capire">In the plugin's docs: <a href="https://github.com/cap-js/ord/blob/main/docs/ord.md#entity-types" rel="noopener">Entity Types</a></p>
+      </section>
+
+      <section id="ord-1-5">
+        <h2>New in ORD 1.5</h2>
+        <p><code>@cap-js/ord@1.5.0</code> generates ORD resource definitions for the OData, REST, GraphQL, MCP and INA protocols. Metadata endpoints can use CF mTLS certificate-based authentication in production, and resource files are generated in parallel during <code>cds build</code>, by default with half the available CPU cores. The Java plugin is now open source.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release notes</a></p>
+        <div class="next-topics">
+          <a href="../openapi/"><strong>OpenAPI</strong><span>One of the resource files in the document</span></a>
+          <a href="../asyncapi/"><strong>AsyncAPI</strong><span>Event descriptions from your model</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#ord-open-resource-discovery">What the plugin does</a></li>
+        <li><a href="#install">Install and secure it</a></li>
+        <li><a href="#usage">Get the ORD document</a></li>
+        <li><a href="#customize">Customize the document</a></li>
+        <li><a href="#entity-types">Entity types</a></li>
+        <li><a href="#ord-1-5">New in ORD 1.5</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

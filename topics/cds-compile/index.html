@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing and Compiling Models: cds.compile (Into the CAP)</title>
+<meta name="description" content="Follow a CDL model through cds.parse, cds.compile and the cds.compile.to processors to CSN, SQL DDL, EDMX, CDL or YAML, with outputs recorded from @sap/cds 10.2.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsCompile } from '../../assets/js/scenes/cds-compile.js';
+  mountCdsCompile(document.getElementById('cc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Parsing and compiling models</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.compile</code>
+      <h1>Parsing and Compiling Models</h1>
+      <p class="lead"><code>cds.compile</code> is the central function to compile models from files or in-memory sources to CSN. The <code>cds.compile.to</code> processors take a CSN as input and compile it to a target output, such as SQL DDL or EDMX. <code>cds.load</code>, <code>cds.parse</code>, <code>cds.minify</code> and <code>cds.resolve</code> complete the set.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-compile" rel="noopener">capire, Node.js, Parsing and Compiling Models</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cc-stage" aria-labelledby="cc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cc-h">Follow a model from CDL to output</h2>
+          <p>Pick a call. The yellow card is the model on its way through the compiler. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cc-ch-l">Call</span>
+          <div class="flow-choices" id="cc-choices" role="group" aria-labelledby="cc-ch-l">
+            <button type="button" data-sc="inferred" aria-pressed="true">Compile a CDL string</button>
+            <button type="button" data-sc="parsed" aria-pressed="false"><code>flavor:'parsed'</code></button>
+            <button type="button" data-sc="options" aria-pressed="false"><code>min</code>, <code>docs</code>, <code>messages</code></button>
+            <button type="button" data-sc="sql" aria-pressed="false"><code>.to.sql()</code></button>
+            <button type="button" data-sc="edmx" aria-pressed="false"><code>.to.edmx()</code></button>
+            <button type="button" data-sc="using" aria-pressed="false"><code>using from</code> in one string</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Call wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Return wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the compiler is drawn as three steps in a row; it doesn't expose them as separate stations. The cards show shortened outputs; the <code>output</code> tab has the full text recorded from <code>@sap/cds</code> 10.2.3. The rows of the result table are a table of contents, not part of the returned value.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-compile">
+        <h2>cds.compile (...)</h2>
+<pre class="code-static">function cds.compile (
+  model :
+  	'*', 'file:&lt;filename&gt;' | filenames[] |  // source files
+    CDL string | { CDL strings }           // sources in memory
+  ,
+  options : CSN_flavor | {
+    flavor?    : CSN_flavor,
+    min?       : boolean,
+    docs?      : boolean,
+    locations? : boolean,
+    messages?  : []
+  }
+)
+type CSN_flavor = 'parsed' | 'inferred'</pre>
+        <p>This is the central function to compile models from files or in-memory sources to CSN. It supports different variants based on the type of the first argument <code>model</code>. Depending on the variants, the method returns a Promise or a sync value.</p>
+        <h3 id="compiling-cds-files-async">Compiling .cds files (async)</h3>
+        <p>If the first argument is either a string starting with <code>"file:"</code>, or an array of filenames, these files are read and compiled to a single CSN asynchronously:</p>
+<pre class="code-static">let csn = await cds.compile (['db','srv','app'])
+let csn = await cds.compile ('*')
+let csn = await cds.compile ('file:db')</pre>
+        <p>The given filenames are resolved to effective absolute filenames using <code>cds.resolve</code>. The <code>cds compile</code> CLI is the command-line entry point: for example, <code>cds compile --to hana</code> maps to <code>cds.compile.to.hana</code>.</p>
+        <h3 id="single-in-memory-sources">Single in-memory sources</h3>
+        <p>If a single string, not starting with <code>file:</code>, is passed as first argument, it is interpreted as a CDL source string and compiled to CSN synchronously:</p>
+<pre class="code-static">let csn = cds.compile (`
+  entity Foo { foo:String }
+  entity Bar as projection on Foo;
+  extend Foo with { bar:String }
+`)</pre>
+        <p><code>using from</code> clauses are not resolved in this usage. In capire's example, there is an error at the line where <code>cuid</code> gets used; the stage shows it.</p>
+        <h3 id="multiple-in-memory-sources">Multiple in-memory sources</h3>
+        <p>You can pass an object with multiple named CDL or CSN sources, which allows to also resolve <code>using from</code> clauses:</p>
+<pre class="code-static">let csn = cds.compile ({
+  'db/schema.cds': `
+    using { cuid } from '@sap/cds/common';
+    entity Foo : cuid { foo:String }
+  `,
+  '@sap/cds/common.csn': `
+    {"definitions":{
+      "cuid": { "kind": "aspect", "elements": {
+        "ID": { "key":true, "type": "cds.UUID" }
+      }}
+    }}
+  `,
+})</pre>
+        <p>The <code>@sap/cds/common.csn</code> source is referenced through the canonic <code>@sap/cds/common</code> name. From the usage perspective, it should not matter if imported definitions are defined as CDL or CSN and what their technical (file) name is.</p>
+        <h3 id="additional-options">Additional options</h3>
+        <table>
+          <thead><tr><th>Option</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>flavor</code></td><td>By default the returned CSN is in <code>'inferred'</code> flavor, which is an effective model, with all aspects, includes, extensions and redirects applied and all views and projections inferred. Specify <code>'parsed'</code> to only have single models parsed.</td></tr>
+            <tr><td><code>min</code></td><td>Specify <code>true</code> to have <code>cds.minify()</code> applied after compiling the models.</td></tr>
+            <tr><td><code>docs</code></td><td>Specify <code>true</code> to have the all <code>/** ... */</code> doc comments captured in the CSN.</td></tr>
+            <tr><td><code>locations</code></td><td>Specify <code>true</code> to have the all <code>$location</code> properties preserved in serialized CSN.</td></tr>
+            <tr><td><code>messages</code></td><td>Pass an empty array to get all compiler messages collected in there.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">let messages = []
+let csn = cds.compile(`
+    /** A comment about */
+    /** entity Foo */
+    entity Foo { foo:String }
+    entity Bar as projection on Foo;
+    type T { e:String }
+  `,
+  { min:true, flavor:'parsed', docs:true, locations:true, messages }
+)</pre>
+        <p>capire points out what this example shows: <code>messages</code> is filled with a compiler warning about the double comment, <code>docs:true</code> leads to a <code>doc</code> field in the CSN for entity <code>Foo</code>, <code>min:true</code> discards the unused type <code>T</code>, and <code>flavor:'parsed'</code> does not resolve <code>Bar</code>'s elements from <code>Foo</code>. The stage's <em>min, docs, messages</em> choice runs it with the default flavor; the lab lets you add <code>flavor:'parsed'</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile" rel="noopener">cds.compile (...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#additional-options" rel="noopener">Additional Options</a></p>
+      </section>
+
+      <section id="cds-compile-to">
+        <h2>cds.compile.to ...</h2>
+        <p>A collection of model processors which take a CSN as input and compile it to a target output. They can be used in two API flavors:</p>
+<pre class="code-static">cds.compile(csn).to.sql ({dialect:'sqlite'}) //> fluent
+cds.compile.to.sql (csn, {dialect:'sqlite'}) //> direct</pre>
+        <table>
+          <thead><tr><th>Processor</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>.json()</code></td><td>Renders the given model to a formatted JSON string. Option <code>indents</code> is the indent as passed to <code>JSON.stringify</code>.</td></tr>
+            <tr><td><code>.yaml()</code></td><td>Renders the given model to a formatted JSON or YAML string.</td></tr>
+            <tr><td><code>.edm()</code>, <code>.edmx()</code></td><td>Compiles and returns an OData v4 EDM, respectively EDMX model object for the passed in model, which is expected to contain at least one service definition. With more than one service, use <code>{service:'Catalog'}</code> to choose exactly one, or <code>{service:'all'}</code>, which returns a generator that yields <code>[ edm, {file, suffix} ]</code> for each service.</td></tr>
+            <tr><td><code>.hana()</code></td><td>Generates <code>hdbtable/hdbview</code> output. Returns a generator function that produces <code>[ content, {file} ]</code> for each artifact. <code>.hdbtable()</code> is deprecated: use <code>cds.compile.to.hana</code> instead.</td></tr>
+            <tr><td><code>.sql()</code></td><td>Generates SQL DDL statements for the given model. The default returns an array with the generated statements.</td></tr>
+            <tr><td><code>.cdl()</code></td><td>Reconstructs CDL source code for the given csn model.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="sql">.sql() options</h3>
+        <ul>
+          <li><code>dialect</code>: <code>'plain' | 'sqlite' | 'postgres' | 'hana' | 'h2'</code>, chooses the dialect to generate</li>
+          <li><code>names</code>: <code>'plain' | 'quoted'</code>, allows to generate DDL using quoted names</li>
+          <li><code>as</code>: <code>'str'</code>, returns a string with concatenated DDL statements</li>
+        </ul>
+<pre class="code-static">let csn = cds.parse(`
+  entity Foo { key foo:String; date:Date }
+  service CatalogService { entity Bar as projection on Foo; }
+`)
+cds.compile(csn).to.sql({dialect:'hana', names:'quoted', as:'str'})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile-to" rel="noopener">cds.compile.to ...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#edmx" rel="noopener">.edmx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#hana" rel="noopener">.hana()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#sql" rel="noopener">.sql()</a></p>
+      </section>
+
+      <section id="cds-load">
+        <h2>cds.load (files)</h2>
+<pre class="code-static">function cds.load (
+  files : filename || filenames[]
+  options : {...} //> as in cds.compile
+)</pre>
+        <p>Loads and parses a model from one or more files into a single effective model. It's essentially a shortcut to <code>cds.compile ([...])</code>. In addition emits event <code>cds 'loaded'</code>.</p>
+<pre class="code-static">const csn = await cds.load('my-model')
+const csn = await cds.load(['db','srv'])</pre>
+        <p>The given filenames are resolved using <code>cds.resolve()</code>. capire recommends to omit file suffixes to leverage automatic loading from precompiled CSN files instead of CDL sources.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-load" rel="noopener">cds.load (files)</a></p>
+      </section>
+
+      <section id="cds-parse">
+        <h2>cds.parse()</h2>
+        <p>An API facade for a set of functions to parse whole CDL models, individual CQL queries, or CQL expressions. The three main methods are offered as classic functions, as well as tagged template string functions.</p>
+        <table>
+          <thead><tr><th>Method</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.parse.cdl()</code></td><td>Parses a source string in CDL syntax and returns it as a parsed model according to the CSN spec. It's essentially a shortcut to <code>cds.compile (..., {flavor:'parsed'})</code>.</td></tr>
+            <tr><td><code>cds.parse.cql()</code></td><td>Parses a source string in CQL syntax and returns it as a parsed query according to the CQN spec.</td></tr>
+            <tr><td><code>cds.parse.expr()</code></td><td>Parses a source string in CQL expression syntax and returns it as a parsed expression according to the CQN Expressions spec.</td></tr>
+            <tr><td><code>cds.parse.xpr()</code></td><td>Convenience shortcut to <code>cds.parse.expr(x).xpr</code></td></tr>
+            <tr><td><code>cds.parse.ref()</code></td><td>Convenience shortcut to <code>cds.parse.expr(x).ref</code></td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">let csn1 = cds.parse.cdl (`entity Foo{}`)
+let csn2 = cds.parse.cdl `entity Foo{}`
+let csn3 = cds.parse `entity Foo{}`  //> shortcut to the above
+let cqn1 = cds.parse.cql (`SELECT * from Foo`)
+let cxn1 = cds.parse.expr (`foo.bar > 9`)</pre>
+        <p>See <a href="../cqn/">Query Notation (CQN)</a> and <a href="../cxn/">Expression Notation (CXN)</a> for what the parsed queries and expressions look like.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-parse" rel="noopener">cds.parse()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cdl" rel="noopener">cds.parse.cdl()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cql" rel="noopener">cds.parse.cql()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cxl" rel="noopener">cds.parse.expr()</a></p>
+      </section>
+
+      <section id="cds-minify">
+        <h2>cds.minify()</h2>
+        <p>Minifies a given CSN model by removing all unused types and aspects, as well as all entities tagged with <code>@cds.persistence.skip:'if-unused'</code>. Unused in that context means, not reachable from roots services and (non-skipped) entities in the model.</p>
+<pre class="code-static">let csn = await cds.load('*').then(cds.minify)</pre>
+        <p>Using <code>cds.minify()</code> is particularly relevant when reuse models are in the game, for example <code>@sap/cds/common</code>: in there, all code list entities like <em>Countries</em>, <em>Currencies</em> and <em>Languages</em> are tagged with <code>@cds.persistence.skip:'if-unused'</code>. The CLI wrapper is <code>cds minify "*" --dry</code>, which informs which definitions got retained and skipped.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-minify" rel="noopener">cds.minify()</a></p>
+      </section>
+
+      <section id="cds-resolve">
+        <h2>cds.resolve()</h2>
+        <p>Resolves the given source paths by fetching matching model source files, that is <em>.cds</em> or <em>.csn</em> files, including models for required services:</p>
+        <ol>
+          <li>If <code>paths</code> is <code>'*'</code>: <code>paths</code> = <code>[ ...cds.env.roots, ...cds.requires.&lt;srv&gt;.model ]</code></li>
+          <li>If <code>paths</code> is a single string: <code>paths</code> = <code>[ paths ]</code></li>
+          <li>For each in <code>paths</code>: if <em>&lt;each&gt;.csn|cds</em> exists, use it; if <em>&lt;each&gt;/index.csn|cds</em> exists, use it; if <em>&lt;each&gt;</em> is a folder, use all <em>.csn|cds</em> found in there.</li>
+        </ol>
+        <p>It returns an array with the absolute filenames of the root cds model files to be used to invoke the compiler. If no files are found, <code>undefined</code> is returned.</p>
+<pre class="code-static">> cds.env.folders           // = folders db, srv, app by default
+> cds.env.roots             // + schema and services in cwd
+> cds.resolve('*',false)    // + models in cds.env.requires
+> cds.resolve('*')          // > the resolved existing files
+> cds.resolve('none')       // > undefined</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-resolve" rel="noopener">cds.resolve()</a></p>
+      </section>
+
+      <section id="lifecycle-events">
+        <h2>Lifecycle events</h2>
+        <p>These events are emitted via the <code>cds</code> facade object. Handlers execute synchronously in the order they are registered, and several of these events could be emitted for the same model, so ensure your handlers are idempotent.</p>
+        <table>
+          <thead><tr><th>Event</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>compile.for.runtime</code></td><td>Emitted every time before the model is compiled for usage in Node.js or Java runtime. This is the right place to, for example, add custom elements required at runtime.</td></tr>
+            <tr><td><code>compile.to.dbx</code></td><td>Emitted every time before database-specific artifacts, that is, SQL DDL scripts, are generated from the model.</td></tr>
+            <tr><td><code>compile.to.edmx</code></td><td>Emitted every time before the model is compiled to edmx. This is the right place to add custom transformations to the model, for example, to add custom Fiori annotations.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.on('compile.for.runtime', ...)
+cds.on('compile.to.dbx', ...)
+cds.on('compile.to.edmx', ...)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#lifecycle-events" rel="noopener">Lifecycle Events</a></p>
+        <div class="next-topics">
+          <a href="../cds-reflect/"><strong>Reflecting CDS Models</strong><span>Turn the compiled CSN into linked definitions</span></a>
+          <a href="../csn/"><strong>Core Schema Notation (CSN)</strong><span>What the compiled model looks like</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-compile">cds.compile (...)</a></li>
+        <li><a href="#cds-compile-to">cds.compile.to ...</a></li>
+        <li><a href="#cds-load">cds.load (files)</a></li>
+        <li><a href="#cds-parse">cds.parse()</a></li>
+        <li><a href="#cds-minify">cds.minify()</a></li>
+        <li><a href="#cds-resolve">cds.resolve()</a></li>
+        <li><a href="#lifecycle-events">Lifecycle events</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

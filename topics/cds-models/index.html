@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On The Nature of Models (Into the CAP)</title>
+<meta name="description" content="One CDS model written four ways, as a JavaScript object, parsed CDL, a .cds file or a .json file, becomes the same CSN, printed as YAML or reflected as SQL DDL, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsModels } from '../../assets/js/scenes/cds-models.js';
+  mountCdsModels(document.getElementById('md-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>On the nature of models</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CDS models</code>
+      <h1>On The Nature of Models</h1>
+      <p class="lead">A model is a thing that describes something. Models in <code>cds</code> are plain JavaScript objects conforming to the Core Schema Notation (CSN): they can come in different representations, and be compiled to reflections that keep only part of the information.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/models" rel="noopener">capire, CDS, On The Nature of Models</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="md-stage" aria-labelledby="md-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="md-h">Four ways to write one model</h2>
+          <p>Pick how the model is written. The yellow card is the model on its way through CAP. The yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="md-ch-l">Model</span>
+          <div class="flow-choices" id="md-choices" role="group" aria-labelledby="md-ch-l">
+            <button type="button" data-sc="object" aria-pressed="true">Plain coding at runtime</button>
+            <button type="button" data-sc="parsed" aria-pressed="false">Parsed at runtime</button>
+            <button type="button" data-sc="cdsfile" aria-pressed="false">From a <code>.cds</code> file</button>
+            <button type="button" data-sc="jsonfile" aria-pressed="false">From a <code>.json</code> file</button>
+            <button type="button" data-sc="reflect" aria-pressed="false">A reflection: SQL DDL</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="md-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Model wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Printed result</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="md-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the output table is a contents page of what is printed. Printed by <code>@sap/cds</code> 10.2.3, the YAML differs in small details between the sources: parsed CDL spells built-in types with their <code>cds.</code> prefix and adds a <code>meta</code> block, while the plain object keeps the names as written. The definitions are the same.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="metaphysics-of-languages">
+        <h2>Metaphysics of languages</h2>
+        <p>A model is a thing that describes something. For example, a data model describes the type structure (commonly also called 'schema') of data.</p>
+        <h3 id="representations">Representations</h3>
+        <p>Models can come in different representations, which follow different syntaxes. For example, we use the CDL syntax for human-readable representations of CDS models, while CSN is an object notation, that is a special form of syntax, used for machine-readable representations of CDS models.</p>
+        <p>One meta-level further: in a Node.js process at runtime CSN representations are just native in-memory JavaScript objects, when shared they are serialized to JSON format, which can in turn be translated to YAML, and so forth.</p>
+        <h3 id="reflections">Reflections</h3>
+        <p>CDS models can be compiled to other languages, that play in the same fields, yet not covering the same information, but rather with some loss of information. capire calls these 'reflections':</p>
+        <ul>
+          <li>SQL DDL covers the persistence model interface only: only flat tables and views</li>
+          <li>OData EDMX covers the service interfaces only: queryable entities still exist, with implicit features</li>
+          <li>GraphQL also covers service interfaces: queryable entities still exist, but with fewer features</li>
+          <li>OpenAPI also covers the service interfaces: queryable entities are 'flattened' to paths with input and output types</li>
+        </ul>
+        <p>The same principles apply to queries, where CQL is a syntax for human-readable representations and CQN an object notation for machine-readable ones, and to expressions, with CXL and CXN.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/models#metaphysics-of-languages" rel="noopener">Metaphysics of Languages</a>, <a href="https://cap.cloud.sap/docs/cds/models#representations" rel="noopener">Representations</a>, <a href="https://cap.cloud.sap/docs/cds/models#reflections" rel="noopener">Reflections</a></p>
+      </section>
+
+      <section id="what-is-a-cds-model">
+        <h2>What is a CDS model?</h2>
+        <p>Models in <code>cds</code> are plain JavaScript objects conforming to the Core Schema Notation (CSN). They can be parsed from <em>.cds</em> sources, read from <em>.json</em> or <em>.yaml</em> files or dynamically created in code at runtime. capire shows these ways of creating models as equivalent:</p>
+        <h3 id="in-plain-coding-at-runtime">In plain coding at runtime</h3>
+<pre class="code-static">var model = {definitions:{
+    Products: {kind:'entity', elements:{
+        ID: {type:'Integer', key:true},
+        title: {type:'String', length:11, localized:true},
+        description: {type:'String', localized:true},
+    }},
+    Orders: {kind:'entity', elements:{
+        product: {type:'Association', target:'Products'},
+        quantity: {type:'Integer'},
+    }},
+}}
+console.log (cds.compile.to.yaml (model))</pre>
+        <h3 id="parsed-at-runtime">Parsed at runtime</h3>
+<pre class="code-static">var model = cds.parse (`
+    entity Products {
+        key ID: Integer;
+        title: localized String(11);
+        description: localized String;
+    }
+    entity Orders {
+        product: Association to Products;
+        quantity: Integer;
+    }
+`)</pre>
+        <h3 id="from-cds-source-files">From .cds source files and .json files</h3>
+<pre class="code-static">cds.get('./some.cds') .then (cds.compile.to.yaml) .then (console.log)
+cds.get('./some.json') .then (cds.compile.to.yaml) .then (console.log)</pre>
+        <p>The first is equivalent to <code>cds ./some.cds -2 yaml</code> using the CLI.</p>
+        <h3 id="from-other-frontends">From other frontends</h3>
+        <p>You can add any other frontend instead of using CDL; it's just about generating the respective CSN structures, most easily as <em>.json</em>. Different parties already added frontends such as ABAP CDS 2 csn, OData EDMX 2 csn, Fiori annotation.xml 2 csn, i18n properties files 2 csn and Java/JPA models 2 csn.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/models#what-is-a-cds-model" rel="noopener">What is a CDS Model?</a></p>
+      </section>
+
+      <section id="processing-models">
+        <h2>Processing models</h2>
+        <p>All model processing and compilation steps, which can be applied subsequently just work on the basis of plain CSN objects. There's no assumption about and no lock-in to a specific source format.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/models#processing-models" rel="noopener">Processing Models</a></p>
+        <div class="next-topics">
+          <a href="../cdl/"><strong>CDL</strong><span>The human-readable syntax</span></a>
+          <a href="../csn/"><strong>CSN</strong><span>The machine-readable object notation</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#metaphysics-of-languages">Metaphysics of languages</a></li>
+        <li><a href="#what-is-a-cds-model">What is a CDS model?</a></li>
+        <li><a href="#processing-models">Processing models</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

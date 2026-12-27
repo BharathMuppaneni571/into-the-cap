@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABAP RFC (Into the CAP)</title>
+<meta name="description" content="Import an RFC function module with cds import --from rfc and call it from a CAP handler with @sap/cds-rfc, locally with .env or in production with a destination, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAbapRfc } from '../../assets/js/scenes/abap-rfc.js';
+  mountAbapRfc(document.getElementById('rf-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>ABAP RFC</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/cds-rfc</code>
+      <h1>ABAP RFC</h1>
+      <p class="lead">The <code>@sap/cds-rfc</code> plugin allows you to import the API of RFC-enabled function modules from ABAP systems and to call these functions in your custom code. Since the December 2025 release, the Node.js plugin supports multitenancy.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#abap-rfc" rel="noopener">capire, CAP Plugins &amp; Enhancements, ABAP RFC</a>, the <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025 release notes</a>, and the <a href="https://www.npmjs.com/package/@sap/cds-rfc" rel="noopener">plugin page</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="rf-stage" aria-labelledby="rf-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rf-h">Call a function module in your ABAP system</h2>
+          <p>Pick a case. The yellow card is the call from your handler, through the imported RFC service, to the ABAP system; each call that gets there is logged in the table.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rf-ch-l">Case</span>
+          <div class="flow-choices" id="rf-choices" role="group" aria-labelledby="rf-ch-l">
+            <button type="button" data-sc="local" aria-pressed="true">Local, with .env</button>
+            <button type="button" data-sc="prod" aria-pressed="false">Production, destination</button>
+            <button type="button" data-sc="ns" aria-pressed="false">Namespaced, with send</button>
+            <button type="button" data-sc="nstyped" aria-pressed="false">Namespaced, typed</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="rf-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rf-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the result is drawn as a placeholder, since its fields depend on the function module; the lab treats BAPI_USER_GET_DETAIL and the README's /FOO/BAR as already imported. The lab is a simulation that follows capire and the plugin page; it does not run RFC or model multitenancy.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="abap-rfc">
+        <h2>What the plugin does</h2>
+        <p>The <code>@sap/cds-rfc</code> plugin allows you to import the API of RFC-enabled function modules from ABAP systems and to call these functions in your custom code. The plugin page adds: it applies to general RFC-callable function modules and to BAPIs, and contains a converter from an RFC interface description to CDS and the runtime integration for CAP Node.js.</p>
+        <p>The low-level RFC communication uses the package <code>@sap-rfc/node-rfc-library</code>, which is not on the public npm registry: SAP customers get it from a dedicated registry, and it is available for Linux and Windows (macOS in a Docker container).</p>
+<pre class="code-static">npm add @sap/cds-rfc
+npm install -g @sap/cds-dk</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#abap-rfc" rel="noopener">ABAP RFC</a>. On the plugin page: <a href="https://www.npmjs.com/package/@sap/cds-rfc" rel="noopener">Setup</a></p>
+      </section>
+
+      <section id="import">
+        <h2>Import the RFC API</h2>
+        <p>The RFC interface is converted to a <code>.cds</code> file, through the Service Center in SAP Business Application Studio or the CLI. Online, the CLI connects to the ABAP system:</p>
+<pre class="code-static">cds import --from rfc --as cds --name BAPI_USER_GET_DETAIL --destination SYS</pre>
+        <p>Use <code>--force</code> to import the same module again. Offline, pass a metadata JSON file from a previous run instead of <code>--name</code>. The import adds <code>srv/external/SYS/SYS.cds</code>, with the function module as a CDS action and the relevant Data Dictionary types, the metadata JSON, and a service configuration:</p>
+<pre class="code-static">{
+  "requires": {
+    "SYS": {
+      "kind": "rfc",
+      "model": "srv/external/SYS",
+      "[production]": {
+        "credentials": {
+          "destination": "SYS"
+        }
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">On the plugin page: <a href="https://www.npmjs.com/package/@sap/cds-rfc" rel="noopener">Import the RFC API</a>. See also <a href="../remote-services/">Consuming services</a>.</p>
+      </section>
+
+      <section id="consume">
+        <h2>Consume in Node.js</h2>
+        <p>In your service handler, connect to the RFC service and call the action for the function module:</p>
+<pre class="code-static">const sys = await cds.connect.to('SYS') // matches the `requires...` entry in package.json
+const userData = await sys.BAPI_USER_GET_DETAIL({ USERNAME: req.data... })</pre>
+        <p>Function modules with ABAP namespaces, like <code>/FOO/BAR</code>, need the generic <code>send</code> API: <code>await sys.send('/FOO/BAR', { ... })</code>. As the parameter number of function modules tends to be high, prefer named parameters over positional ones.</p>
+        <p class="on-capire">On the plugin page: <a href="https://www.npmjs.com/package/@sap/cds-rfc" rel="noopener">Consume in Node.js</a>. See also <a href="../cds-connect/">cds.connect()</a>.</p>
+      </section>
+
+      <section id="system-access">
+        <h2>Configure system access</h2>
+        <p>Locally, when you can reach the system from your network, skip destinations and put the connection details in <code>.env</code>; the online importer needs them too. Git-ignore that file, or pass user and password as environment variables:</p>
+<pre class="code-static">cds.requires.SYS.credentials.ashost=
+cds.requires.SYS.credentials.client=
+cds.requires.SYS.credentials.sysnr=00
+cds.requires.SYS.credentials.user=
+cds.requires.SYS.credentials.passwd=</pre>
+        <p>In cloud deployments, the <code>production</code> profile uses the destination <code>SYS</code>, which you create in the BTP cockpit with the system details.</p>
+        <p class="on-capire">On the plugin page: <a href="https://www.npmjs.com/package/@sap/cds-rfc" rel="noopener">Configure System Access</a>. On capire: <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025 release notes</a> (multitenancy).</p>
+        <div class="next-topics">
+          <a href="../remote-services/"><strong>Consuming services</strong><span>Other kinds of remote services</span></a>
+          <a href="../cds-env/"><strong>cds.env</strong><span>Profiles and .env files</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#abap-rfc">What the plugin does</a></li>
+        <li><a href="#import">Import the RFC API</a></li>
+        <li><a href="#consume">Consume in Node.js</a></li>
+        <li><a href="#system-access">System access</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

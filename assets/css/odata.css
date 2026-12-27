@@ -1,0 +1,3 @@
+/* Serving OData APIs: Books and Authors tables scroll sideways inside the database card when narrow */
+.od-page .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.od-page .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }

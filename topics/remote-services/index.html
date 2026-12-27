@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote services: cds import, mocking and cds.RemoteService (Into the CAP)</title>
+<meta name="description" content="Import an OData API, then query it as if it were local: mocked in-process with cds watch, or through a cds.RemoteService proxy that sends OData requests, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountRemoteServices } from '../../assets/js/scenes/remote-services.js';
+  mountRemoteServices(document.getElementById('rm-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Remote services</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.RemoteService</code>
+      <h1>CAP-Level Service Integration</h1>
+      <p class="lead">Remote services are represented as CAP services, which you consume <em>as if they were local</em>, while the CAP runtimes manage the communication and resilience details under the hood. CAP mocks remote services automatically for local inner-loop development and testing.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/integration/calesi" rel="noopener">capire, CAP-Level Service Integration</a>, with <a href="https://cap.cloud.sap/docs/node.js/remote-services" rel="noopener">Node.js, Remote Services</a> and the <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="rm-stage" aria-labelledby="rm-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rm-h">Query an imported S/4 API, mocked or remote</h2>
+          <p>Pick a run. The yellow card is the query on its way. The code panel shows the call, the view and the log.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rm-ch-l">Run</span>
+          <div class="flow-choices" id="rm-choices" role="group" aria-labelledby="rm-ch-l">
+            <button type="button" data-sc="mocked" aria-pressed="true">Mocked, cds watch</button><button type="button" data-sc="remote" aria-pressed="false">Remote, A_BusinessPartner</button><button type="button" data-sc="view" aria-pressed="false">Remote, via Customers</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="rm-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rm-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the same three business partners from capire's results output are shown in both modes, and only two of their columns. The OData requests are the ones capire logs; the view's <code>where</code> clause doesn't appear in that log, so it isn't shown as <code>$filter</code> either. The port 54476 is from capire's example.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="calesi">
+        <h2>The 'Calesi' pattern</h2>
+        <p>capire's guiding principles:</p>
+        <ol>
+          <li>Remote services are proxied by CAP services, ... → <em>everything's a CAP service</em></li>
+          <li>Consumed in protocol-agnostic ways → <em>... as if they were local</em></li>
+          <li>Mocked out of the box → <em>fast-track inner-loop development</em></li>
+          <li>With varying implementations → <em>evolution w/o disruption</em></li>
+          <li>Extensible through event handlers → <em>intrinsic extensibility</em></li>
+        </ol>
+        <p>The teaser needs no model at all: with the bookshop running, <code>cds.connect</code> builds a remote proxy from the URL alone:</p>
+<pre class="code-static">cats = await cds.connect.to ('http://localhost:4004/hcql/admin')
+await cats.read `Authors {
+  ID, name, books {
+    ID, title, genre.name as genre
+  }
+}`</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi" rel="noopener">CAP-Level Service Integration</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#teaser" rel="noopener">Teaser</a></p>
+      </section>
+
+      <section id="importing-apis">
+        <h2>Importing APIs</h2>
+        <p>Packaged APIs from CAP providers are added with npm, which also adds a dependency you can update later with <code>npm update</code>:</p>
+<pre class="code-static">npm add @capire/xflights-data</pre>
+        <p>OData APIs, for example the Business Partner API from the SAP Business Accelerator Hub, are imported with <code>cds import</code>:</p>
+<pre class="code-static">cds import ~/Downloads/API_BUSINESS_PARTNER.edmx</pre>
+        <p>This copies the <code>.edmx</code> file into the <code>srv/external/</code> subfolder of your project, and generates a <code>.csn</code> file with the same basename next to it. Add option <code>--as cds</code> to generate a human-readable <code>.cds</code> file instead.</p>
+<pre class="code-static">srv/external
+├── API_BUSINESS_PARTNER.csn
+└── API_BUSINESS_PARTNER.edmx</pre>
+        <p><code>cds import</code> works the same way for SAP data products, OpenAPI, AsyncAPI, or ABAP RFC: <code>--data-product</code>, <code>--odata</code>, <code>--openapi</code>, <code>--asyncapi</code>, <code>--rfc</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#importing-apis" rel="noopener">Importing APIs</a></p>
+      </section>
+
+      <section id="cds-import">
+        <h2>cds.import()</h2>
+        <p>As an alternative to the <code>cds import</code> command, you can convert OData (EDMX / XML), OpenAPI (JSON) or AsyncAPI (JSON) files to CSN from JavaScript:</p>
+<pre class="code-static">const csn = await cds.import(file, options)
+const csn = await cds.import.from.edmx(ODATA_EDMX_file, options)
+const csn = await cds.import.from.openapi(OpenAPI_JSON_file)</pre>
+        <ul>
+          <li><code>options.keepNamespace</code>, OData only: <code>true</code> keeps the original namespace from the EDMX content, <code>false</code> takes the filename as namespace. If not defined, the namespace is the EDMX filename.</li>
+          <li><code>options.includeNamespaces</code>, OData only: a list of namespaces whose attributes are retained, or <code>"*"</code> for all. For OData V2, attributes with the namespaces <code>sap</code> and <code>m</code> are captured by default.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a></p>
+      </section>
+
+      <section id="consumption-views">
+        <h2>Consumption views</h2>
+        <p>Imported APIs often contain more than you need, so capture what you actually want to use in consumption views:</p>
+<pre class="code-static">using { API_BUSINESS_PARTNER as S4 } from '@capire/s4';
+namespace sap.capire.s4;
+
+@federated entity Customers as projection on S4.A_BusinessPartner {
+  BusinessPartner as ID,
+  PersonFullName  as Name,
+  LastChangeDate  as modifiedAt,
+} where BusinessPartnerCategory == 1; // 1 = Person</pre>
+        <p>They map names to match your domain, use namespaces that avoid clashes, and carry <code>@federated</code> for automated data federation. Depending on the provider and protocols, limitations apply: OData doesn't support the denormalization capire uses for its <code>Flights</code> view.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#consumption-views" rel="noopener">Consumption Views</a></p>
+      </section>
+
+      <section id="mocked-out-of-the-box">
+        <h2>Mocked out of the box</h2>
+        <p>With mashed up models in place, you can run in <em>airplane mode</em>: CAP mocks imported services automatically in-process with mock data in the same in-memory database as your own data.</p>
+<pre class="code-static">cds watch
+[cds] - mocking sap.capire.s4.business-partner {
+  at: [ '/odata/v4/s4-business-partner' ],
+  decl: 's4/external/API_BUSINESS_PARTNER.csn:7'
+}</pre>
+        <p>Run the services in separate processes with <code>cds mock</code>, and the app connects to them instead. Data is then missing until you implement the integration logic:</p>
+<pre class="code-static">cds mock apis/capire/s4.cds
+cds watch
+[cds] - connect to sap.capire.s4.business-partner > odata {
+  url: 'http://localhost:54476/odata/v4/s4-business-partner'
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#mocked-out-of-the-box" rel="noopener">Mocked Out of the Box</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#integration-logic-required" rel="noopener">Integration Logic Required</a></p>
+      </section>
+
+      <section id="connecting-to-remote-services">
+        <h2>Connecting to remote services</h2>
+<pre class="code-static">const s4 = await cds.connect.to ('sap.capire.s4.business-partner')
+const xflights = await cds.connect.to ('sap.capire.flights.FlightsService')</pre>
+        <p><code>cds.connect.to</code> is the single common way to address service instances, for local as well as remote services. For local services it returns the local service providers; for remote services, a remote service proxy, an instance of <code>cds.RemoteService</code>. Both inherit from <code>cds.Service</code>, the uniform interface for consuming CAP services.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#connecting-to-remote-services" rel="noopener">Connecting to Remote Services</a>, <a href="../cds-connect/">cds.connect()</a></p>
+      </section>
+
+      <section id="uniform-agnostic-apis">
+        <h2>Uniform, agnostic APIs</h2>
+<pre class="code-static">await xflights.run (SELECT.from`Flights`.where`modifiedAt > ${latest}`)
+await xflights.send ('POST','ReserveSeats', { flight, date, seats })
+await this.emit ('Flights.Updated', { flight, date, free_seats }) // this = xflights service
+xflights.on ('Flights.Updated', async msg => { ... })</pre>
+        <p>capire's advice on choosing: prefer <code>srv.run(&lt;query&gt;)</code> for its power and conceptual expressiveness with data-centric operations. Consider <code>srv.emit(&lt;event&gt;)</code> for decoupled, asynchronous communication whenever possible. Retreat to <code>srv.send(&lt;request&gt;)</code> for maximum flexibility only when needed.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#uniform-agnostic-apis" rel="noopener">Uniform, Agnostic APIs</a>, <a href="../cds-service/">Core Services</a></p>
+      </section>
+
+      <section id="testing-with-cds-repl">
+        <h2>Testing with cds repl</h2>
+<pre class="code-static">await s4.read`A_BusinessPartner`.limit (3)
+
+const { Customers } = cds.entities ('sap.capire.s4')
+await s4.read (Customers) .limit (3)
+=> [
+  { ID: '000001', Name: 'Mrs. Theresia Buchholm', modifiedAt: '2024-01-19' },
+  { ID: '000002', Name: 'Mr. Johannes Buchholm', modifiedAt: '2024-01-08' },
+  { ID: '000003', Name: 'Mr. James Buchholm', modifiedAt: '2022-11-04' }
+]</pre>
+        <p>The remote service receives translated OData requests:</p>
+<pre class="code-static">[odata] - GET /odata/v4/s4-business-partner/A_BusinessPartner {
+  '$top': '3'
+}
+[odata] - GET /odata/v4/s4-business-partner/A_BusinessPartner {
+  '$select': 'BusinessPartner,PersonFullName,LastChangeDate',
+  '$top': '3'
+}</pre>
+        <p>Even when accessing remote services directly, always prefer doing so via consumption views. Queries are first-class CQN objects, so you can also inspect and modify them before forwarding; always <code>cds.ql.clone</code> them first.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#testing-with-cds-repl" rel="noopener">Testing with cds repl</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#modifying-cqns" rel="noopener">Modifying CQNs</a></p>
+      </section>
+
+      <section id="http-client">
+        <h2>HTTP client</h2>
+        <p><code>cds.RemoteService</code> is a service proxy class to consume remote services via different protocols, like OData or plain REST. CAP supports two HTTP clients for outgoing calls:</p>
+        <ul>
+          <li><strong>SAP Cloud SDK:</strong> if <code>@sap-cloud-sdk/http-client</code> is installed, CAP uses it by default. It provides full support for all SAP BTP Destination service features including on-premise connectivity.</li>
+          <li><strong>Native fetch client</strong> (beta): uses the native Node.js <code>fetch</code> API, including resolving named destinations. It supports only proxy type <code>Internet</code> and authentication types <code>NoAuthentication</code>, <code>BasicAuthentication</code>, and <code>OAuth2ClientCredentials</code>.</li>
+        </ul>
+        <p>The client selection follows this priority: explicit configuration with <code>cds.remote.native_fetch</code> set to <code>true</code> or <code>false</code> comes first; otherwise CAP uses native fetch when you haven't installed <code>@sap-cloud-sdk/http-client</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a></p>
+      </section>
+
+      <section id="csrf-token-handling">
+        <h2>CSRF and timeouts</h2>
+<pre class="code-static">"cds": {
+  "requires": {
+    "API_BUSINESS_PARTNER": {
+      "kind": "odata",
+      "model": "srv/external/API_BUSINESS_PARTNER",
+      "csrf": true,
+      "csrfInBatch": true
+    }
+  }
+}</pre>
+        <p><code>csrf: true</code> is a preset; <code>csrf: { method, url }</code> customizes the HTTP method (default <code>head</code>) and the URL (default: the resource path without parameters) for fetching the token. <code>requestTimeout</code> in the service's <code>credentials</code> sets the maximum duration in milliseconds to wait for a response, default 60000.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#csrf-token-handling" rel="noopener">CSRF-Token Handling</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#timeout-handling" rel="noopener">Timeout Handling</a></p>
+        <div class="next-topics">
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>How required services are configured and bound</span></a>
+          <a href="../cds-service/"><strong>Core Services</strong><span>The uniform API remote proxies share</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#calesi">The 'Calesi' pattern</a></li><li><a href="#importing-apis">Importing APIs</a></li><li><a href="#cds-import">cds.import()</a></li><li><a href="#consumption-views">Consumption views</a></li><li><a href="#mocked-out-of-the-box">Mocked out of the box</a></li><li><a href="#connecting-to-remote-services">Connecting to remote services</a></li><li><a href="#uniform-agnostic-apis">Uniform, agnostic APIs</a></li><li><a href="#testing-with-cds-repl">Testing with cds repl</a></li><li><a href="#http-client">HTTP client</a></li><li><a href="#csrf-token-handling">CSRF and timeouts</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

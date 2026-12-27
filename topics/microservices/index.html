@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microservices with CAP (Into the CAP)</title>
+<meta name="description" content="Post a review and follow the reviewed event from the reviews module to the bookstore, then move reviews into its own app and database to see the same modules as a monolith, apps on a shared database, or true microservices, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMicroservices } from '../../assets/js/scenes/microservices.js';
+  mountMicroservices(document.getElementById('ms-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Microservices</span></nav>
+    <header class="topic-head">
+      <code class="pkg">late cut</code>
+      <h1>Microservices with CAP</h1>
+      <p class="lead">Instead of just choosing between a monolith and microservices, the aspects of a deployment can be combined into an architecture that fits the specific product. An app can be developed as a modular application with use case specific CAP services, deployed first as a monolith, and split into multiple applications once the boundaries are clear.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices" rel="noopener">capire, Guides, Microservices with CAP</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ms-stage" aria-labelledby="ms-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ms-h">Same modules, different cuts</h2>
+          <p>Pick a cut. The yellow card is the review and then the reviewed event on its way to the bookstore; the modules' code is the same in every cut. The yellow line is the part of the layout that changes.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ms-ch-l">Cut</span>
+          <div class="flow-choices" id="ms-choices" role="group" aria-labelledby="ms-ch-l">
+            <button type="button" data-sc="monolith" aria-pressed="true">Monolith: one app</button>
+            <button type="button" data-sc="shared" aria-pressed="false">Two apps, shared database</button>
+            <button type="button" data-sc="own" aria-pressed="false">True microservices</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ms-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ms-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the reviewed event's payload and the new average rating are illustrative, and the response is shown after the rating update although the event is processed asynchronously. Only Books is shown; Reviews lives in the reviews module. The layout file is a summary, not a real file.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="create-a-solution-monorepo">
+        <h2>Create a solution monorepo</h2>
+        <p>Assume a composite application of two or more microservices, each in its own GitHub repository, such as <code>capire/bookstore</code>, <code>capire/reviews</code> and <code>capire/orders</code>, plus dependencies like <code>common</code>, <code>bookshop</code> and <code>data-viewer</code>. capire manages development and deployment via monorepos using npm workspaces and git submodules:</p>
+<pre class="code-static">mkdir capire
+cd capire
+echo "{\"name\":\"@capire/samples\",\"workspaces\":[\"*\"]}" &gt; package.json
+git init
+git submodule add https://github.com/capire/bookstore
+git submodule add https://github.com/capire/reviews
+git submodule add https://github.com/capire/orders
+git submodule update --init
+npm install
+cds w bookstore</pre>
+        <p>Each microservice can be started independently. If you start each one in a different terminal, the connection is already established. Links between the projects are established using npm dependencies.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#create-a-solution-monorepo" rel="noopener">Create a Solution Monorepo</a></p>
+      </section>
+
+      <section id="using-a-shared-database">
+        <h2>Using a shared database</h2>
+        <p>You can deploy your model to a single database and share it across applications, if multiple CAP applications rely on the same domain model, or a monolithic application is split on the service level only. An additional project collects the models:</p>
+<pre class="code-static">cds init shared-db --nodejs --add hana
+npm add --workspace shared-db @capire/bookstore
+npm add --workspace shared-db @capire/reviews
+npm add --workspace shared-db @capire/orders</pre>
+<pre class="code-static">using from '@capire/bookstore';
+using from '@capire/reviews';
+using from '@capire/orders';</pre>
+        <p>Benefits: query performance, for example <code>$expand</code> to an entity on another microservice, and independent scalability of application runtimes. Side effects: any changes in the data model affect all applications directly, every change requires redeployment of all microservices involved or logic to decide which ones need it, and it violates the 12 factors concept.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#using-a-shared-database" rel="noopener">Using a Shared Database</a></p>
+      </section>
+
+      <section id="all-in-one-deployment">
+        <h2>All-in-one deployment</h2>
+        <p>All 3+1 projects can be deployed at once with a common <code>mta.yaml</code>, as <code>@capire/samples</code> already implements: a database deployer for the shared database, the applications, authentication, messaging, destinations and an App Router. The messaging service organizes asynchronous communication between the CAP services:</p>
+<pre class="code-static">cds add enterprise-messaging</pre>
+        <p>The alternative is deployment as separate MTAs, one per application, which needs the database and wiring to be configured across deployment units.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#all-in-one-deployment" rel="noopener">All-in-one Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#deployment-as-separate-mta" rel="noopener">Deployment as Separate MTA</a></p>
+      </section>
+
+      <section id="late-cut-microservices">
+        <h2>Late-cut microservices</h2>
+        <p>True microservices each constitute their own deployment unit with their own database. Their benefits can be broken down into multiple aspects:</p>
+        <table>
+          <thead><tr><th>Aspect</th><th>Benefits</th><th>Drawbacks</th></tr></thead>
+          <tbody>
+            <tr><td>App Instances</td><td>Scalability, Resilience</td><td>Requires Statelessness</td></tr>
+            <tr><td>Modules</td><td>Distributed Development, Structure</td><td></td></tr>
+            <tr><td>Applications</td><td>Independent Scalability, Fault Tolerance</td><td>Communication Overhead</td></tr>
+            <tr><td>Deployment Units</td><td>Faster Deploy Times, Independent Deployments</td><td>Configuration Complexity</td></tr>
+            <tr><td>Databases</td><td>Depends</td><td>Data Consistency, Fragmentation</td></tr>
+          </tbody>
+        </table>
+        <p>When developing a product, it may initially not be apparent where the boundaries are. The semantic separation is enforced using modules, and the deployment configuration is an independent step on top: the same application can be deployed as a monolith, as microservices with a shared database, as true microservices, or a combination of these, just via configuration change.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#late-cut-microservices" rel="noopener">Late-Cut Microservices</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#a-late-cut" rel="noopener">A Late Cut</a></p>
+      </section>
+
+      <section id="best-practices">
+        <h2>Best practices</h2>
+        <ul>
+          <li>Prefer a late cut</li>
+          <li>Stay flexible in where to cut</li>
+          <li>Prefer staying loosely coupled, for example ReviewsService, reviewed events, UPDATE average ratings</li>
+          <li>Leverage database-level integration selectively: prefer referring to (public) service entities, not (private) database entities</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#best-practices" rel="noopener">Best Practices</a></p>
+      </section>
+
+      <section id="appendix">
+        <h2>Appendix: the aspects one by one</h2>
+        <ul>
+          <li><strong>Monolith or microservice:</strong> a monolith is a single deployment unit with a single application, where every part of the app is accessible in memory. A modulith separates the app into multiple CAP services inside multiple modules, but still deploys it as one application. True microservices work well if they are actually independent; if they are not cut well, the communication overhead leads to high performance losses.</li>
+          <li><strong>Application instances:</strong> near unlimited scaling, no downtimes when scaling, better resilience. The app needs to be stateless.</li>
+          <li><strong>Multiple applications:</strong> resource separation, independent scaling and fault tolerance, at the cost of latency for synchronous calls. If A depends on synchronous calls to B, then if B is down, A is down as well.</li>
+          <li><strong>Multiple deployment units:</strong> faster individual deploy times and independent deployments, but coordination for updates with dependencies and configuration wiring across units.</li>
+          <li><strong>Multiple databases:</strong> polyglot persistence, or several databases of the same type for scalability, resource separation, tenant isolation or semantic separation. Drawbacks: data consistency and collecting data across databases, which may need data federation.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#appendix" rel="noopener">Appendix</a></p>
+        <div class="next-topics">
+          <a href="../remote-authentication/"><strong>Outbound authentication</strong><span>Calls between co-located services</span></a>
+          <a href="../messaging/"><strong>Events and messaging</strong><span>How the reviewed event travels</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#create-a-solution-monorepo">Create a solution monorepo</a></li>
+        <li><a href="#using-a-shared-database">Using a shared database</a></li>
+        <li><a href="#all-in-one-deployment">All-in-one deployment</a></li>
+        <li><a href="#late-cut-microservices">Late-cut microservices</a></li>
+        <li><a href="#best-practices">Best practices</a></li>
+        <li><a href="#appendix">Appendix: the aspects one by one</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting Help (Into the CAP)</title>
+<meta name="description" content="Follow an error message through capire's troubleshooting FAQs, from port 4004 in use to Exit status 137, and get the root cause and the fix.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTroubleshooting } from '../../assets/js/scenes/troubleshooting.js';
+  mountTroubleshooting(document.getElementById('tr-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Get Started</a><span aria-hidden="true">/</span><span>Getting help</span></nav>
+    <header class="topic-head">
+      <code class="pkg">get-help</code>
+      <h1>Getting Help</h1>
+      <p class="lead">Support Channels &amp; Troubleshooting FAQs. If you encounter issues, check the Troubleshooting FAQs before posting questions or creating issues in the support channels. This page follows a selection of capire's FAQs for Node.js, from setup to Kyma.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/get-help" rel="noopener">capire, Get Started, Getting Help</a>. Node.js only; the Java entries are left out.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="tr-stage" aria-labelledby="tr-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="tr-h">From an error message to its cause and fix</h2>
+          <p>Pick a symptom. The yellow card carries your error message into the FAQs and brings back the root cause and the solution; the yellow line in the code panel is the fix.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="tr-ch-l">Symptom</span>
+          <div class="flow-choices" id="tr-choices" role="group" aria-labelledby="tr-ch-l">
+            <button type="button" data-sc="port" aria-pressed="true">Port 4004 in use</button><button type="button" data-sc="cannotget" aria-pressed="false"><code>404 Cannot GET /</code></button><button type="button" data-sc="k137" aria-pressed="false">Exit status 137</button><button type="button" data-sc="lock" aria-pressed="false">Lock file out of sync</button><button type="button" data-sc="unknown" aria-pressed="false">Not in the FAQs</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="tr-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Your symptom</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Cause and fix</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="tr-code"></div>
+        </div>
+      </div>
+      <p class="simplified">fourteen of capire's entries in six areas; the page has more, including OData, SQLite, MTA and Java. Symptom names in the table are short labels, and the lab matches typed messages by a few key words. Some snippets in the code panel are put together from the options capire names, such as the port settings, the <code>.service</code> property and the <code>hdi-deploy</code> argument. capire gives no snippet for the App Router timeout.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="support-channels">
+        <h2>Support channels</h2>
+        <table>
+          <thead><tr><th>To...</th><th>External</th></tr></thead>
+          <tbody>
+            <tr><td>Ask Questions / Get Answers</td><td><a href="https://community.sap.com/t5/c-khhcw49343/SAP+Cloud+Application+Programming+Model/pd-p/9f13aee1-834c-4105-8e43-ee442775e5ce" rel="noopener">SAP Community</a></td></tr>
+            <tr><td>Create issues / bug reports</td><td><a href="https://support.sap.com" rel="noopener">SAP Support Portal</a></td></tr>
+            <tr><td>File feature requests</td><td><a href="https://influence.sap.com/sap/ino/#/campaign/2280" rel="noopener">SAP Influence Portal</a></td></tr>
+          </tbody>
+        </table>
+        <p>If you encounter issues, check the Troubleshooting FAQs below before posting questions or creating issues in the support channels.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help" rel="noopener">Getting Help</a></p>
+      </section>
+
+      <section id="setup">
+        <h2>Setup</h2>
+        <h3 id="node-version">Check the Node.js version</h3>
+        <p>Run the latest LTS version of Node.js (even numbers: 22, 24). Avoid odd versions, as some modules with native parts may not install. Check the version with <code>node -v</code>. If you encounter an error like "Node.js v1... or higher is required for <code>@sap/cds ...</code>" on server startup, upgrade to the indicated version at the minimum, or even better, the most recent LTS version. For Cloud Foundry, use the <code>engines</code> field in <code>package.json</code>.</p>
+        <h3 id="access-permissions">Check access permissions on macOS or Linux</h3>
+        <p>If you get error messages like <code>Error: EACCES: permission denied, mkdir '/usr/local/...'</code> when installing a global module like <code>@sap/cds-dk</code>, configure <code>npm</code> to use a different directory for global modules:</p>
+<pre class="code-static">mkdir ~/.npm-global ; npm set prefix '~/.npm-global'
+export PATH=~/.npm-global/bin:$PATH</pre>
+        <h3 id="cds-versions">Updating CDS versions</h3>
+        <p>Design time tools like <code>cds init</code>: install and update <code>@sap/cds-dk</code> globally using <code>npm i -g @sap/cds-dk</code>. Node.js runtime: maintain the version of <code>@sap/cds</code> in the top-level <code>package.json</code> of your application in the <code>dependencies</code> section.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#node-version" rel="noopener">Check the Node.js version</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#check-access-permissions-on-macos-or-linux" rel="noopener">Check access permissions</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#cds-versions" rel="noopener">Updating CDS Versions</a></p>
+      </section>
+
+      <section id="nodejs">
+        <h2>Node.js</h2>
+        <h3 id="ports">How can I start Node.js apps on different ports?</h3>
+        <p>By default, CAP Node.js servers listen on port 4004, which might be occupied if other CAP servers are running in parallel. In this case, <code>cds watch</code> offers to pick a different port:</p>
+<pre class="code-static">  EADDRINUSE - port 4004 is already in use by another server process.
+  Press Return to restart with an arbitrary port.</pre>
+        <p>Ports can be explicitly set with the <code>PORT</code> environment variable, the <code>cds.server.port = 4005</code> config option, or the <code>--port</code> argument to <code>cds serve</code> and <code>cds watch</code>.</p>
+        <h3 id="status-codes">Requests rejected with 431, 502 or 504</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Root cause</th><th>Solution</th></tr></thead>
+          <tbody>
+            <tr><td><code>431</code></td><td>The size of the request headers exceeds the maximum limit configured in the Node.js HTTP server, which rejects the request before it reaches CAP, so it is not logged.</td><td><code>NODE_OPTIONS="--max-http-header-size=65536"</code></td></tr>
+            <tr><td><code>502</code></td><td>Logged by the platform's router, not by your app: the server has just closed the TCP connection without waiting for acknowledgement.</td><td>Increase the server's <code>keepAliveTimeout</code> to above that of the respective load balancer.</td></tr>
+            <tr><td><code>504</code></td><td>Mostly after 30 seconds: most probably the destination timeout of the App Router.</td><td>Set your own <code>timeout</code> configuration of <code>@sap/approuter</code>.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.once('listening', ({ server }) => {
+  server.keepAliveTimeout = 3 * 60 * 1000 // > 3 mins
+})
+module.exports = cds.server</pre>
+        <h3 id="no-service-definition">no service definition found for &lt;xyz&gt;</h3>
+        <p>Most probably, the service name in the <code>requires</code> section does not match the served service definition. Set the <code>.service</code> property in the respective <code>requires</code> entry.</p>
+        <h3 id="remote-service">Why does my remote service call not work?</h3>
+        <p>The destination, the remote system or the request details are not configured correctly. To further troubleshoot the root cause, you can enable logging with environment variables <code>SAP_CLOUD_SDK_LOG_LEVEL=silly</code> and <code>DEBUG=remote</code>.</p>
+        <h3 id="bindings-file">Could not locate the bindings file</h3>
+        <p>You probably have <code>ignore-scripts</code> set to <code>true</code> in your npm configuration. While this is generally a good idea, it prevents certain libraries, like <code>better-sqlite3</code>, from running a required postinstall script. Either temporarily allow scripts and run a reinstall, or run <code>npm run build-release</code> from within the <code>node_modules/better-sqlite3</code> directory.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#how-can-i-start-node-js-apps-on-different-ports" rel="noopener">Different ports</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-431-and-not-logged" rel="noopener">431</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-502" rel="noopener">502</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-504" rel="noopener">504</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-no-service-definition-found-for-xyz" rel="noopener">no service definition</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-remote-service-call-not-work" rel="noopener">remote service call</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-error-could-not-locate-the-bindings-file-tried" rel="noopener">bindings file</a></p>
+      </section>
+
+      <section id="hana">
+        <h2>SAP HANA</h2>
+        <p>On trial, your SAP HANA Cloud instance will be automatically stopped overnight, according to the server region time zone. That means you need to restart your instance every day before you start working with your trial.</p>
+        <p>Deployment fails with <em>Cyclic dependencies found</em> or <em>Cycle between files</em>: this is a known issue with older HDI/HANA versions, which are offered on trial landscapes. Apply the workaround of adding <code>--treat-unmodified-as-modified</code> as argument to the <code>hdi-deploy</code> command in <code>db/package.json</code>. This option redeploys files, even if they haven't changed.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#hana" rel="noopener">SAP HANA</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-resolve-deployment-errors" rel="noopener">How do I resolve deployment errors?</a></p>
+      </section>
+
+      <section id="mtxs">
+        <h2>MTXS</h2>
+        <p>An MTX sidecar killed with <code>Exit status 137</code> was killed by a <code>SIGKILL</code> signal, typically because it exceeded its resource limits, for example memory or CPU. MTX uses four parallel workers by default to perform tenant upgrades. capire's algorithm:</p>
+        <ol>
+          <li>Decrease your model complexity.</li>
+          <li>Increase resources (scale up), in <code>mta.yaml</code> (Cloud Foundry) or <code>values.yaml</code> (Kyma).</li>
+          <li>Decrease workers in async MTX operations:</li>
+        </ol>
+<pre class="code-static">"cds": {
+  "requires": {
+    "multitenancy": {
+      "jobs": {
+        "workerSize": 3 // default: 4
+      }
+    }
+  }
+}</pre>
+        <ol start="4"><li>Increase the number of MTX sidecars (scale out).</li></ol>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-is-my-mtx-sidecar-is-killed-with-exit-status-137" rel="noopener">Exit status 137</a></p>
+      </section>
+
+      <section id="cloud-foundry">
+        <h2>Cloud Foundry</h2>
+        <p><strong>No space left on device.</strong> If on deployment to Cloud Foundry a module crashes with <code>Cannot mkdir: No space left on device</code>, adjust the <code>disk-quota</code> parameter of that module in <code>mta.yaml</code>:</p>
+<pre class="code-static">    parameters:
+      disk-quota: 512M
+      memory: 256M</pre>
+        <p><strong>404 Not Found: Requested route does not exist.</strong> Either the route really does not exist or is not bound to an app, or the app (or all app instances, in case of horizontal scale-out) failed the readiness check.</p>
+        <p><strong>404 Cannot GET /.</strong> For security reasons, the index page is not served in production. This also means you cannot use the <code>/</code> path as a health status indicator; see <a href="../health-checks/">Health Checks</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-app-deployment-fail-with-no-space-left-on-device" rel="noopener">No space left on device</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-not-found-requested-route-does-not-exist" rel="noopener">Requested route does not exist</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get" rel="noopener">404 Cannot GET /</a></p>
+      </section>
+
+      <section id="kyma">
+        <h2>Kyma / K8s</h2>
+        <p>Why do I get "package.json and package-lock.json aren't in sync"? Run <code>npm i --package-lock-only</code> to update the <code>package-lock.json</code> and re-run <code>cds up</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-package-json-and-package-lock-json-aren-t-in-sync" rel="noopener">Kyma / K8s</a></p>
+        <div class="next-topics">
+          <a href="../health-checks/"><strong>Health Checks</strong><span>The paths a platform should probe</span></a>
+          <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Where cds up -2 k8s comes in</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#support-channels">Support channels</a></li>
+        <li><a href="#setup">Setup</a></li>
+        <li><a href="#nodejs">Node.js</a></li>
+        <li><a href="#hana">SAP HANA</a></li>
+        <li><a href="#mtxs">MTXS</a></li>
+        <li><a href="#cloud-foundry">Cloud Foundry</a></li>
+        <li><a href="#kyma">Kyma / K8s</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

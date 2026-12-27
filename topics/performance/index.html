@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Considerations for CDS Modeling (Into the CAP)</title>
+<meta name="description" content="Ask the same question of different CDS models, UNION or normalized, JOIN or association, case on read or stored on write, and see the SQL and the warning signs capire names.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountPerformance } from '../../assets/js/scenes/performance.js';
+  mountPerformance(document.getElementById('pf-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Performance Considerations</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CDS modeling</code>
+      <h1>Performance Considerations for CDS Modeling</h1>
+      <p class="lead">Considerations and advice for CDS modeling with a focus on database query performance, such as avoiding UNION statements, static JOINs and calculated fields on read, and choosing between compositions and associations.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/performance" rel="noopener">capire, Guides, Databases, Performance Considerations for CDS Modeling</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="pf-stage" aria-labelledby="pf-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="pf-h">Ask the same question of different models</h2>
+          <p>Pick a model. The yellow card is the query on its way to the database. The yellow line is the part of the model or SQL that makes the difference.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="pf-ch-l">Model</span>
+          <div class="flow-choices" id="pf-choices" role="group" aria-labelledby="pf-ch-l">
+            <button type="button" data-sc="union" aria-pressed="true">UNION of 4 entities</button><button type="button" data-sc="fruit" aria-pressed="false">One normalized Fruit</button><button type="button" data-sc="joinFilter" aria-pressed="false">JOIN, then filter</button><button type="button" data-sc="expand" aria-pressed="false">Association with $expand</button><button type="button" data-sc="caseFilter" aria-pressed="false">Filter on a case field</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="pf-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="pf-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the CDS is capire's, with long entity and column lists shortened by "…". The SQL tab was compiled from it with <code>cds compile --to sql</code> (@sap/cds 10.2.3, SQLite dialect), after adding the types and entities capire's snippets refer to. The work table is read from that SQL and is not a measured query plan: real optimizers may do better. capire gives no numbers, so the meter only counts the warning signs capire names.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="avoid-union">
+        <h2>Avoid UNION</h2>
+        <p>Using the UNION statement to merge data from different sources should be avoided, especially if other activities like SORTING or FILTERING are performed after the UNION statement. There are two use cases for UNIONs: you want to implement polymorphism, or you port legacy applications that already use UNION statements.</p>
+        <p><strong>UNIONs in views come with a performance penalty and complex modelling.</strong> Rules of thumb:</p>
+        <ul>
+          <li>If you can't change your data model, you might have to use UNION to collect semantically close data.</li>
+          <li>The effort of transforming data structures to avoid UNION has the benefit of better performance as well as easier modelling and less complex application code.</li>
+          <li>Starting a new model, you should never need to use UNION.</li>
+        </ul>
+        <h3 id="polymorphism">Polymorphism</h3>
+        <p>Polymorphism might be the root cause for severe performance issues due to the usage of UNIONs, CASEs and complex JOINs. Bad: modeling many semantically related entities, like <code>Apples</code>, <code>Bananas</code>, <code>Cherries</code> and <code>Mangos</code>, each with its own association to <code>Vendor</code>. Good, normalized: summarize semantically.</p>
+<pre class="code-static">entity Fruit : cuid, managed {
+    type          : String enum { apple; banana; cherry; mango };
+    description   : String;
+    vendor        : Association to one Vendor;
+    appleDetails  : Composition of AppleDetails;
+    bananaDetails : Composition of BananaDetails;
+    cherryDetails : Composition of CherryDetails;
+    mangoDetails  : Composition of MangoDetails;
+}</pre>
+        <p><code>Fruit</code> is like an <em>interface</em> to all children. For the details of a certain child, follow the composition or build a specific view, such as <code>view Banana as select from Fruit { … } where type = 'banana'</code>. Good, de-normalized: put the details into aspects of one <code>Fruit</code> entity. This results in a single, sparsely populated DB table, which is not an issue using modern databases with variable page sizes.</p>
+        <h3 id="view-building">View building</h3>
+<pre class="code-static">view FruitsByVendor as select from Fruit {
+  ID, description, vendor
+} where vendor.description = 'TopFruitCompany';</pre>
+        <p>You have less associations to be built and no UNIONs in your queries, compared with a <code>FruitsByVendor</code> that does <code>select from Apples UNION select from Bananas UNION …</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#avoid-union" rel="noopener">Avoid UNION</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#polymorphism" rel="noopener">Polymorphism</a></p>
+      </section>
+
+      <section id="avoid-join">
+        <h2>Avoid JOIN</h2>
+        <p>capire uses <code>OrdersHeaders</code> and their <code>OrdersItems</code> as an example. Bad: a static view using a JOIN of both. Good: a dynamic entity, where you can query each field individually, including following the association to the items on demand:</p>
+<pre class="code-static">entity OrderItemsViewAssoc as projection on OrdersHeaders;</pre>
+        <p>When retrieving <code>OrderItemsViewAssoc</code> via OData, you get only the <code>OrdersHeaders</code> without the corresponding <code>Items</code> by default. A JOIN will not be executed until you explicitly use the OData feature <code>$expand</code>:</p>
+<pre class="code-static">GET http://localhost/odata/OrderItemsViewAssoc?$expand=Items&amp;$select=OrderNo,Items/title</pre>
+        <h3 id="sorting">Sorting and filtering</h3>
+        <p>Good: first sort on the <code>OrdersItems</code> and then join back to the <code>OrdersHeaders</code> with the help of an association. Bad: sort on the right table after a JOIN, which can lead to performance issues. The same is true for filtering:</p>
+<pre class="code-static">view FilteredOrdersAssoc as select {*, Header.OrderNo, Header.buyer, Header.currency } as Flatten
+from (
+  select from OrdersItems {*}
+  where OrdersItems.price > 100
+);</pre>
+        <p>A <code>FilteredOrdersJoin</code> with <code>where price &gt; 100</code> after the JOIN needs the database to identify that prices can be filtered before the join. Filtering beforehand prevents the full join from being materialized and then reduced to a smaller subset.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#avoid-join" rel="noopener">Avoid JOIN</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#sorting" rel="noopener">Sorting</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#filtering" rel="noopener">Filtering</a></p>
+      </section>
+
+      <section id="calculated-fields">
+        <h2>Calculated fields</h2>
+        <p>Database operations on calculated fields cannot leverage any DB indexes. This impacts performance significantly, as calculated fields cause full table scans. Typical examples are string concatenation, formatting, algebra, dynamic calculations and case statements. In order of preference:</p>
+        <ol>
+          <li>Do the calculation on the UI with help of field controls or dedicated custom controls.</li>
+          <li>Pre-calculate using CDS <a href="https://cap.cloud.sap/docs/cds/cdl#on-write" rel="noopener">on write</a> calculated fields.</li>
+          <li>If possible, use CDS <a href="https://cap.cloud.sap/docs/cds/cdl#on-read" rel="noopener">on read</a> calculated fields.</li>
+          <li>As a very last resort, use event handlers on <em>read</em>.</li>
+        </ol>
+        <p>Disable sorting and filtering on live calculated fields with <code>@Capabilities.<wbr>SortRestrictions.<wbr>NonSortableProperties</code>, beware of hidden sorting (UI) and hidden filtering (authorization checks), and don't use live calculated fields in <code>where</code> clauses.</p>
+        <h3 id="case-statement">Case statement: calculation on write</h3>
+        <p>Case statements are expensive, since they can't leverage indices and require explicit materialization; sorting or filtering forces a full table scan. If re-modelling isn't possible, pre-calculate on write (once) instead of on read (many times):</p>
+<pre class="code-static">extend my.OrdersItems with {
+    category: String = case
+       when quantity > 500 then 'Large'
+       when quantity > 100 then 'Medium'
+       else 'Small'
+     end stored;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#calculated-fields" rel="noopener">Calculated Fields</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#case-statement" rel="noopener">Case Statement</a></p>
+      </section>
+
+      <section id="compositions-vs-associations">
+        <h2>Compositions vs associations</h2>
+        <p>In general, go for <strong>compositions</strong> when parent and child share a life-cycle, you can establish a clear parent-child hierarchy, you never expose a child on its own, the parent of an item never changes, and you want to keep entities together transactionally. Go for <strong>associations</strong> when there's no clear hierarchy, documents are exposed fully on their own, relationships are likely to change over time, and entities should have individual life-cycles.</p>
+        <p>Rule of thumb: your arm is composed to your body, your smart phone is associated to you, because it could belong to somebody else tomorrow. But: large documents, containing compositions with thousands of children, are copied entirely into draft state, even when only one little part is changed. In such cases, decouple the document using associations instead of compositions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#compositions-vs-associations" rel="noopener">Compositions vs Associations</a></p>
+      </section>
+
+      <section id="legacy-systems">
+        <h2>Legacy systems</h2>
+        <p>Each conversion, case statement, or unnecessary data parsing causes a performance impact. capire's summary:</p>
+        <table>
+          <thead><tr><th>Legacy</th><th>Re-model, from capire</th></tr></thead>
+          <tbody>
+            <tr><td>String encoded Booleans</td><td>Convert them to real booleans on the database.</td></tr>
+            <tr><td>Emulated decimal numbers</td><td>Convert to real decimal numbers on the database.</td></tr>
+            <tr><td>Multiple attribute columns</td><td>Better use compositions of type instead.</td></tr>
+            <tr><td>Positional strings, like <code>A_G___U_I</code></td><td>Better use compositions of type.</td></tr>
+            <tr><td>UNION statements</td><td>Re-model as described in Polymorphism.</td></tr>
+            <tr><td>CASE statements</td><td>Re-model as described in Calculated Fields.</td></tr>
+            <tr><td>Complex data structures for multiple processing requirements</td><td>Use bound and unbound ACTIONs and FUNCTIONs and keep service entities as simple as possible.</td></tr>
+            <tr><td>Unnecessary abstraction views (C_Views, I_Views)</td><td>Design your entities for optimized persistence, and your service layer for optimized processing.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#legacy-systems" rel="noopener">Legacy Systems</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#summary" rel="noopener">Summary</a></p>
+        <div class="next-topics">
+          <a href="../associations/"><strong>Associations and compositions</strong><span>The modeling tools behind the advice</span></a>
+          <a href="../databases/"><strong>Databases</strong><span>How CDS becomes SQL</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#avoid-union">Avoid UNION</a></li><li><a href="#avoid-join">Avoid JOIN</a></li><li><a href="#calculated-fields">Calculated fields</a></li><li><a href="#compositions-vs-associations">Compositions vs associations</a></li><li><a href="#legacy-systems">Legacy systems</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

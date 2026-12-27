@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflecting CDS Models: cds.linked (Into the CAP)</title>
+<meta name="description" content="Link a CDS model with cds.linked and ask it questions: m.entities, m.each(kind), m.find, Books.keys, author._target and instanceof checks, with answers recorded from @sap/cds 10.2.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsReflect } from '../../assets/js/scenes/cds-reflect.js';
+  mountCdsReflect(document.getElementById('rf-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Reflecting CDS models</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.linked</code>
+      <h1>Reflecting CDS Models</h1>
+      <p class="lead"><code>cds.linked</code> turns a parsed model into a <code>LinkedCSN</code>, with every definition an instance of a built-in class. From then on you can ask the model about its entities, keys, associations and kinds.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect" rel="noopener">capire, Node.js, Reflecting CDS Models</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="rf-stage" aria-labelledby="rf-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rf-h">Link a model, then ask it questions</h2>
+          <p>Pick a call. The yellow card is the question on its way. The table is the linked model, and the yellow line in the code is what runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rf-ch-l">Call</span>
+          <div class="flow-choices" id="rf-choices" role="group" aria-labelledby="rf-ch-l">
+            <button type="button" data-sc="link" aria-pressed="true"><code>cds.linked(csn)</code></button>
+            <button type="button" data-sc="entities" aria-pressed="false"><code>m.entities</code></button>
+            <button type="button" data-sc="struct" aria-pressed="false"><code>m.each('struct')</code></button>
+            <button type="button" data-sc="target" aria-pressed="false"><code>author._target</code></button>
+            <button type="button" data-sc="inst" aria-pressed="false"><code>instanceof cds.entity</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="rf-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Question wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rf-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the model combines capire's <code>cds.linked</code> example with a small service. The table lists the definitions and the elements of <code>Books</code> and <code>Authors</code>; <code>(plain)</code> marks a definition before linking. All answers were recorded from <code>@sap/cds</code> 10.2.3.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-linked">
+        <h2>cds.linked (csn)</h2>
+<pre class="code-static">function* cds.linked (csn: CSN | string) => LinkedCSN</pre>
+        <p>Method <code>cds.linked</code> (or <code>cds.reflect</code> which is an alias to the same method) turns a given parsed model into an instance of class <code>LinkedCSN</code>, and all definitions within into instances of class <code>LinkedDefinition</code>, recursively.</p>
+<pre class="code-static">let csn = cds.load('some-model.cds')
+let linked = cds.linked(csn) // linked === csn
+
+let linked = cds.linked`
+  entity Books {
+  	key ID: UUID;
+  	title: String;
+  	author: Association to Authors;
+  }
+  entity Authors {
+  	key ID: UUID;
+  	name: String;
+  }
+`</pre>
+        <p>The passed in model gets modified, and the returned linked model is actually the modified passed-in csn. The operation is idempotent, that is, you can repeatedly invoke it on already linked models with zero overhead.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-linked" rel="noopener">cds.linked (csn)</a></p>
+      </section>
+
+      <section id="linked-csn">
+        <h2>LinkedCSN</h2>
+        <table>
+          <thead><tr><th>Member</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>.is_linked</code></td><td>A tag property which is <code>true</code> for linked models.</td></tr>
+            <tr><td><code>.definitions</code></td><td>The CSN definitions of the model, turned into an instance of <code>LinkedDefinitions</code>.</td></tr>
+            <tr><td><code>.services</code></td><td>Convenient shortcut to access all service definitions in a model: an array, with additional non-enumerable properties to access the service definitions by name.</td></tr>
+            <tr><td><code>.entities</code></td><td>Convenient shortcut to access all entity definitions in a model: a function that allows to specify a namespace, usable as a getter with object destructuring, or called with a namespace.</td></tr>
+            <tr><td><code>each()</code></td><td>Fetches definitions matching the given filter, returning an iterator on them. The filter is a <code>string</code> referring to a kind of definition, or a <code>function</code> returning <code>true</code> or <code>false</code>. Derived kinds are supported, for example, <code>m.each('struct')</code> matches structs as well as entities; kind <code>'any'</code> matches all. The second optional argument <code>defs</code> defaults to <code>this.definitions</code>.</td></tr>
+            <tr><td><code>all()</code></td><td>Convenience shortcut to <code>[... model.each()]</code>.</td></tr>
+            <tr><td><code>find()</code></td><td>Convenience shortcut to fetch definitions matching the given filter, returning the first match, if any.</td></tr>
+            <tr><td><code>foreach()</code></td><td>Calls the visitor for each definition matching the given filter. <code>foreach</code> iterates through the passed in defs only, <code>forall</code> in addition walks through all nested element definitions hierarchically.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">for (let d of m.each('entity')) console.log (d.kind, d.name)
+m.all('entity')        //> using shortcut
+[...m.each('entity')]  //> using spread operator
+let service = m.find('service')
+m.foreach ('service', s => console.log(s.name))</pre>
+        <p>In the dictionaries returned by <code>.entities</code> there are no entries for <code>.texts</code> entities, as these are generated; this was fixed since cds 9.6. They are always accessible via the main entity's <code>.texts</code> property, for example <code>Books.texts</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#linked-csn" rel="noopener">LinkedCSN</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#each" rel="noopener">each()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#find" rel="noopener">find()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#foreach" rel="noopener">foreach()</a></p>
+      </section>
+
+      <section id="iterable">
+        <h2>LinkedDefinitions and LinkedDefinition</h2>
+        <p>All objects of a linked model containing CSN definitions are instances of <code>LinkedDefinitions</code>, for example <code>.definitions</code>, <code>.entities</code>, an entity's <code>.keys</code> and <code>.associations</code>, a struct's <code>.elements</code>. They allow both object-style access and array-like access:</p>
+<pre class="code-static">let { Books, Authors } = linked.entities // object-like
+let [ Books, Authors ] = linked.entities // array-like
+for (let each of linked.definitions) console.log (each.name)</pre>
+        <p>Orders of definitions could change, so you should always prefer object destructuring over array destructuring. Each entry is a <code>LinkedDefinition</code>, with the non-enumerable properties <code>.name</code>, the fully qualified name, and <code>.kind</code>, the resolved kind: <code>'context'</code>, <code>'service'</code>, <code>'entity'</code>, <code>'type'</code>, <code>'aspect'</code>, <code>'event'</code>, <code>'element'</code> or <code>'annotation'</code>.</p>
+<pre class="code-static">let { Foo } = cds.linked(csn).entities
+if (Foo instanceof cds.entity) console.log ("it's an entity")</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#iterable" rel="noopener">LinkedDefinitions</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#any" rel="noopener">LinkedDefinition</a></p>
+      </section>
+
+      <section id="classes">
+        <h2>cds.service, cds.entity, cds.struct, cds.Association</h2>
+        <table>
+          <thead><tr><th>Class</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.service</code></td><td><code>.entities</code>, <code>.events</code>, <code>.actions</code>: convenience shortcuts to access a service definition's exposed entity, type, event, action or function definitions.</td></tr>
+            <tr><td><code>cds.entity</code></td><td>A subclass of <code>cds.struct</code>. <code>.keys</code>, <code>.associations</code>, <code>.compositions</code>, <code>.actions</code>: shortcuts to declared keys, Association or Composition elements, and bound actions or functions. <code>.texts</code> refers to the generated <code>.texts</code> entity for localized elements; <code>.drafts</code> to draft data, if draft is enabled.</td></tr>
+            <tr><td><code>cds.struct</code></td><td>The base class of struct elements and types, aspects, and entities. <code>.elements</code> are the declared elements.</td></tr>
+            <tr><td><code>cds.Association</code></td><td><code>._target</code>: a reference to the association's resolved linked target definition. <code>.isAssociation</code>, <code>.isComposition</code>, <code>.is2one</code> / <code>2many</code>, <code>.keys</code>, the declared or derived foreign keys, and <code>.foreignKeys</code>, the effective foreign keys of managed associations as linked definitions.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-service" rel="noopener">cds.service</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-entity" rel="noopener">cds.entity</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-struct" rel="noopener">cds.struct</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-association" rel="noopener">cds.Association</a></p>
+      </section>
+
+      <section id="cds-linked-classes">
+        <h2>cds.linked.classes</h2>
+        <p>The very roots of <code>cds</code>'s type system. When a model is passed through <code>cds.linked</code> all definitions effectively become instances of one of these classes:</p>
+<pre class="code-static">class any {...}
+class context extends any {...}
+cds.service = class service extends context {...}
+cds.type = class type extends any {...}
+              class scalar extends type {...}
+                class boolean extends scalar {...}
+                class number extends scalar {...}
+                class date extends scalar {...}
+                class string extends scalar {...}
+cds.array  = class array extends type {...}
+cds.struct = class struct extends type {...}
+cds.entity = class entity extends struct {...}
+cds.event = class event extends struct {...}
+cds.Association = class Association extends type {...}
+cds.Composition = class Composition extends Association {...}</pre>
+        <p><code>mixin()</code> provides a convenient way to enhance one or more of the builtin classes with additional methods, for example a simplistic <code>toCDL()</code>. <code>cds.builtin.types</code> gives access to all prototypes of the builtin classes as well as to all linked definitions of the builtin pre-defined types, such as <code>UUID</code>, <code>String</code> or <code>Integer</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-linked-classes" rel="noopener">cds.linked.classes</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#mixin" rel="noopener">mixin()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-builtin-types" rel="noopener">cds.builtin.types</a></p>
+        <div class="next-topics">
+          <a href="../cds-compile/"><strong>Parsing and Compiling Models</strong><span>Where the parsed CSN comes from</span></a>
+          <a href="../csn/"><strong>Core Schema Notation (CSN)</strong><span>The definitions being linked</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-linked">cds.linked (csn)</a></li>
+        <li><a href="#linked-csn">LinkedCSN</a></li>
+        <li><a href="#iterable">LinkedDefinitions</a></li>
+        <li><a href="#classes">service, entity, struct, Association</a></li>
+        <li><a href="#cds-linked-classes">cds.linked.classes</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

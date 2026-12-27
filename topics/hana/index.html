@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using SAP HANA Cloud and native HANA artifacts (Into the CAP)</title>
+<meta name="description" content="Watch cds build --for hana turn entities into HDI artifacts and cds deploy put them into an HDI container, with facade entities for native tables, custom indexes and migration tables, as described in capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/hana.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountHana } from '../../assets/js/scenes/hana.js';
+  mountHana(document.getElementById('hn-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>SAP HANA Cloud</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/hana</code>
+      <h1>Using SAP HANA Cloud for Production</h1>
+      <p class="lead">SAP HANA Cloud is supported as the CAP standard database and recommended for productive use with full support for schema evolution and multitenancy. Deployment goes through the SAP HANA Deployment Infrastructure (HDI), and native SAP HANA objects can be used in your CDS model through facade entities.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">capire, Using SAP HANA Cloud for Production</a> and <a href="https://cap.cloud.sap/docs/guides/databases/hana-native" rel="noopener">Using Native HANA Artifacts</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="hn-stage" aria-labelledby="hn-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="hn-h">From CDS model to HDI container</h2>
+          <p>Pick a case. The yellow card carries the files from <code>cds build</code> to the HDI deployer; objects slide into the container table.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="hn-ch-l">Case</span>
+          <div class="flow-choices" id="hn-choices" role="group" aria-labelledby="hn-ch-l">
+            <button type="button" data-sc="gen" aria-pressed="true">Generated table and view</button>
+            <button type="button" data-sc="index" aria-pressed="false">Custom index in db/src</button>
+            <button type="button" data-sc="native" aria-pressed="false">Native table, facade entity</button>
+            <button type="button" data-sc="journal" aria-pressed="false">@cds.persistence.journal</button>
+            <button type="button" data-sc="removed" aria-pressed="false">Entity removed later</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="hn-flow" class="hn-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Build and deploy wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="hn-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the model is the small facade example from capire's native-artifacts guide, <code>data.model.Bookshop.Books</code> with <code>id</code> and <code>the_title</code>, plus a CatalogService projection; the index follows capire's custom index example, on <code>the_title</code>. The file lists leave out the technical files (<code>.hdiconfig</code>, <code>.hdinamespace</code>) and the container table shows object names and kinds only. The lab is a simulation in your browser; combinations capire doesn't describe are refused with a note.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="setup">
+        <h2>Setup and configuration</h2>
+<pre class="code-static">npm add @cap-js/hana</pre>
+        <p><code>@cap-js/hana</code> uses the <code>hdb</code> driver by default; <code>npm add @sap/hana-client</code> takes precedence over it. Prefer <code>cds add hana</code>, which does the equivalent of <code>npm add @cap-js/hana</code> and in addition updates <code>mta.yaml</code> and other deployment resources. CAP isn't validated with variants other than SAP HANA Cloud, and is validated against the latest maintained QRC version.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#setup-configuration" rel="noopener">Setup &amp; Configuration</a></p>
+      </section>
+
+      <section id="running-cds-build">
+        <h2>Running <code>cds build</code></h2>
+        <p>Deployment to SAP HANA is done via HDI. <code>cds build --for hana</code> generates all necessary deployable HDI artifacts into <code>gen/db</code>, for example in capire/bookshop <code>gen/db/src/gen/sap.capire.bookshop.Books.hdbtable</code>, <code>gen/db/src/gen/CatalogService.Books.hdbview</code>, <code>gen/db/src/gen/sap.capire.bookshop.Books_author.hdbconstraint</code> and <code>gen/db/src/gen/data/sap.capire.bookshop-Books.hdbtabledata</code>:</p>
+        <ul>
+          <li><code>.hdbtable</code> files for entities</li>
+          <li><code>.hdbview</code> files for views / projections</li>
+          <li><code>.hdbconstraint</code> files for database constraints</li>
+          <li><code>.hdbtabledata</code> files for CSV content</li>
+          <li>a few technical files required by HDI, such as <code>.hdinamespace</code> and <code>.hdiconfig</code></li>
+        </ul>
+        <h3 id="custom-hdi-artifacts">Custom HDI artifacts</h3>
+        <p>Add custom ones as files in folder <code>db/src</code>, HDI's default source folder. For example <code>db/src/sap.capire.bookshop.Books.hdbindex</code>:</p>
+<pre class="code-static">INDEX sap_capire_bookshop_Books_title_index
+ON sap_capire_bookshop_Books (title)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#running-cds-build" rel="noopener">Running cds build</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#generated-hdi-artifacts" rel="noopener">Generated HDI Artifacts</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#custom-hdi-artifacts" rel="noopener">Custom HDI Artifacts</a></p>
+      </section>
+
+      <section id="deploying">
+        <h2>Deploying to SAP HANA</h2>
+        <p>Use SAP HANA in a hybrid mode, running your services locally and connecting to your database in the cloud, or run your whole application on SAP BTP. To prepare the project, run <code>cds add hana --for hybrid</code>: the configuration goes into a <code>[hybrid]</code> profile in your <code>package.json</code>.</p>
+        <h3 id="cds-deploy-hana">Using <code>cds deploy</code> for ad-hoc deployments</h3>
+        <p>Logged in to Cloud Foundry with the correct org and space, run <code>cds deploy --to hana</code> (or with <code>--profile hybrid</code>). In more detail, it:</p>
+        <ul>
+          <li>Compiles the CDS model to SAP HANA files (usually in <code>gen/db</code>, or <code>db/src/gen</code>)</li>
+          <li>Generates <code>.hdbtabledata</code> files for the CSV files, unless one is already present next to them</li>
+          <li>Creates a Cloud Foundry service of type <code>hdi-shared</code>, which creates an HDI container; name it with <code>cds deploy --to hana:&lt;myService&gt;</code></li>
+          <li>Starts <code>@sap/hdi-deploy</code> locally; use <code>--tunnel-address &lt;host:port&gt;</code> if you need a tunnel</li>
+          <li>Stores the binding information with profile <code>hybrid</code> in <code>.cdsrc-private.json</code>, so <code>cds watch --profile hybrid</code> can fetch the SAP HANA credentials at runtime</li>
+        </ul>
+        <p>By default, the service name and key come from <code>VCAP_SERVICES</code> or are defaulted from the project name, for example <code>myproject-db</code> with <code>myproject-db-key</code>; <code>--vcap-file someEnvFile.json</code> takes them from a file. For deploying the complete application, see <a href="../deployment/">Deployment</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#configure-hana" rel="noopener">Prepare for Production</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#cds-deploy-hana" rel="noopener">Using cds deploy for Ad-Hoc Deployments</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#configuring-cds-deploy" rel="noopener">Configuring cds deploy</a></p>
+      </section>
+
+      <section id="native-features">
+        <h2>Native SAP HANA features</h2>
+        <p>CDS supports SAP HANA geospatial functions (<code>geoColumn.ST_Area()</code>, <code>new ST_Point(2.25, 3.41).ST_X()</code>), spatial grid generators through facade entities with <code>@cds.persistence.exists</code>, functions without arguments (add parentheses for those the compiler doesn't know, like <code>sysuuid()</code>), and the regex functions <code>locate_regexpr</code>, <code>occurrences_regexpr</code>, <code>replace_regexpr</code> and <code>substring_regexpr</code>. <code>COLLATE</code> isn't supported. For other syntax, like <code>xmltable(...)</code>, use a native <code>.hdbview</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-sap-hana-features" rel="noopener">Native SAP HANA Features</a></p>
+      </section>
+
+      <section id="hdi-schema-evolution">
+        <h2>HDI schema evolution</h2>
+        <p>Compatible changes are applied without data loss; incompatible changes like deletions are detected but require manual resolution.</p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Change</th><th>Detected automatically</th><th>Applied automatically</th></tr></thead>
+          <tbody>
+            <tr><td>Adding fields</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Deleting fields</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Renaming fields</td><td>n/a</td><td>No</td></tr>
+            <tr><td>Changing datatype of fields</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Changing type parameters</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Changing associations/compositions</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Renaming associations/compositions</td><td>n/a</td><td>No</td></tr>
+            <tr><td>Renaming entities</td><td>n/a</td><td>No</td></tr>
+          </tbody>
+        </table></div>
+        <h3 id="hdbmigrationtable">hdbmigrationtable for selected entities</h3>
+        <p>Schema changes with <code>.hdbtable</code> are applied using temporary table generation to preserve the data, which can lead to long deployment times for large tables. Annotate such entities with <code>@cds.persistence.journal</code>, and <code>cds build</code> generates <code>.hdbmigrationtable</code> files, with explicit versioning and migration tasks, plus <code>last-dev/csn.json</code>. Both are source files and must be checked in. Changes that would lose data, like <code>String(100)</code> to <code>String(50)</code>, are only added as comments starting with <code>&gt;&gt;&gt;&gt;</code> for manual resolution, and <code>cds build</code> fails until they're resolved. capire's tip: stick to <code>.hdbtable</code> during (early) development.</p>
+<pre class="code-static">@cds.persistence.journal
+entity LargeBook {
+  key id : Integer;
+  title : String(100);
+  content : LargeString;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#hdi-schema-evolution" rel="noopener">HDI Schema Evolution</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#enabling-hdbmigrationtable-generation" rel="noopener">Enabling hdbmigrationtable Generation</a></p>
+      </section>
+
+      <section id="caveats">
+        <h2>Caveats</h2>
+        <p><strong>CSV data gets overridden.</strong> HDI deploys CSV data as <code>.hdbtabledata</code> and assumes exclusive ownership of it: it's overridden with the next application deployment. Only use CSV files for configuration data that application users can't change.</p>
+        <p><strong>Undeploying artifacts.</strong> An HDI deployment by default never deletes artifacts: if you remove an entity or CSV files, the tables and content remain. <code>cds add hana</code> creates an <code>undeploy.json</code> that allows removing generated views, indexes, constraints, draft tables and calculation views. Never have entries for tables in <code>undeploy.json</code>, as this leads to data loss.</p>
+        <p><strong>Native associations.</strong> Starting with CAP 9, no native HANA associations (<code>WITH ASSOCIATIONS</code>) are created by default, as they increase (re-)deploy times. Switch them back on with <code>cds.sql.native_hana_associations = true</code>, expecting a longer first deployment.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#csv-data-gets-overridden" rel="noopener">CSV Data Gets Overridden</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#undeploying-artifacts" rel="noopener">Undeploying Artifacts</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-associations" rel="noopener">Native Associations</a></p>
+      </section>
+
+      <section id="native-artifacts">
+        <h2>Using native HANA artifacts</h2>
+        <p>An HDI container is a database schema controlled by HDI. To create native tables or use native features, put files like <code>.hdbtable</code> or <code>.hdbsynonym</code> into <code>db/src</code>; to access objects in other HDI containers, you need permissions and a synonym. Then make the object known to CDS:</p>
+        <ul>
+          <li>Define an entity that matches the signature of the database object.</li>
+          <li>Add the annotation <code>@cds.persistence.exists</code> to tell CDS that this object already exists on the database and must not be generated.</li>
+        </ul>
+<pre class="code-static">COLUMN TABLE DATA_MODEL_BOOKSHOP_BOOKS (
+  ID integer,
+  THE_TITLE nvarchar(100),
+  primary key ( ID )
+)</pre>
+<pre class="code-static">namespace data.model;
+
+context Bookshop {
+  @cds.persistence.exists
+  entity Books {
+    key id        : Integer;
+        the_title : String(100);
+  }
+}</pre>
+        <p>With <strong>plain names</strong> (the default), the database name is converted to uppercase and all dots are replaced by underscores. If the existing name contains lower-case characters or other characters that can't occur in regular SQL identifiers, it's <strong>quoted</strong>: introduce a synonym (for a quoted table name) or a mapping view (for quoted column names too) and build the facade entity on that. Views with parameters, calculation views and table functions work the same way, with matching parameter names and types.</p>
+        <h3 id="skip-exists">Associations with <code>@cds.persistence.skip</code> and <code>exists</code></h3>
+        <p><code>@cds.persistence.skip</code> denotes that the artifact isn't available in the database, but eventually implemented by custom code. It's propagated, so projections also don't become part of the database schema. <code>@cds.persistence.exists</code> isn't propagated, so such proxy artifacts can be query sources and, through a projection on them, valid association targets.</p>
+        <p>SAP HANA-specific types like <code>hana.SMALLINT</code>, <code>hana.NCHAR</code> or <code>hana.ST_GEOMETRY</code> are primarily for porting existing SAP HANA CDS models; when starting from scratch, use the predefined CDS types.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#add-native-objects" rel="noopener">Adding Native SAP HANA Objects</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#make-the-object-known-to-cds" rel="noopener">Make the Object Known to CDS</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#associations-and-compositions" rel="noopener">Associations and Compositions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#hana-types" rel="noopener">SAP HANA-Specific Data Types</a></p>
+        <div class="next-topics">
+          <a href="../databases/"><strong>Database integration</strong><span>SQLite, deploy and initial data</span></a>
+          <a href="../postgres/"><strong>Using PostgreSQL</strong><span>The other production database</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#setup">Setup</a></li>
+        <li><a href="#running-cds-build">Running cds build</a></li>
+        <li><a href="#deploying">Deploying</a></li>
+        <li><a href="#native-features">Native features</a></li>
+        <li><a href="#hdi-schema-evolution">Schema evolution</a></li>
+        <li><a href="#caveats">Caveats</a></li>
+        <li><a href="#native-artifacts">Native artifacts</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

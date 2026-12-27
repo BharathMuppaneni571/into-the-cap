@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving Media Data (Into the CAP)</title>
+<meta name="description" content="Watch media data stream into a LargeBinary column and back out, annotated with @Core.MediaType, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/media-data.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMediaData } from '../../assets/js/scenes/media-data.js';
+  mountMediaData(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Serving Media Data</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@Core.MediaType</code>
+      <h1>Serving Media Data</h1>
+      <p class="lead">CAP provides out-of-the-box support for serving media and other binary data. Media data can be stored either directly in the database or in an external repository, and can be streamed to and from clients. CAP uses OData V4's support for media resources to handle media data.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/media-data" rel="noopener">capire, Guides, Services, Serving Media Data</a>, with <a href="https://cap.cloud.sap/docs/node.js/streaming" rel="noopener">Node.js, Streaming</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage md-page" id="md-stage" aria-labelledby="md-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="md-h">Follow a picture into the table and back out</h2>
+          <p>Pick a request. The yellow card is what travels; the <code>image</code> column of the table is where the bytes land.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="md-ch-l">Request</span>
+          <div class="flow-choices" id="md-choices" role="group" aria-labelledby="md-ch-l">
+            <button type="button" data-sc="get" aria-pressed="true">GET an image</button>
+            <button type="button" data-sc="put" aria-pressed="false">PUT an image</button>
+            <button type="button" data-sc="create" aria-pressed="false">POST, then PUT</button>
+            <button type="button" data-sc="ext" aria-pressed="false">Image on another server</button>
+            <button type="button" data-sc="del" aria-pressed="false">DELETE the image only</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="md-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="md-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the table shows the columns of all three of capire's model variants side by side, and ‹binary› stands for the stored bytes. The SQL is illustrative and the success responses are shortened: capire doesn't give their status codes. capire doesn't say whether the runtime fills <code>imageType</code> from the <code>Content-Type</code> header, so the lab doesn't upload with the variable media type.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="annotating-media-elements">
+        <h2>Annotating media elements</h2>
+        <table>
+          <thead><tr><th>Annotation</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>@Core.MediaType</code></td><td>Indicates that the element contains media data (directly or using a redirect). The value is either a string with the contained MIME type, or a path to the element that contains the MIME type.</td></tr>
+            <tr><td><code>@Core.IsMediaType</code></td><td>Indicates that the element contains a MIME type. The <code>@Core.MediaType</code> annotation of another element can reference this element.</td></tr>
+            <tr><td><code>@Core.IsURL @Core.MediaType</code></td><td>Indicates that the element contains a URL pointing to the media data (redirect scenario).</td></tr>
+            <tr><td><code>@Core.ContentDisposition.Filename</code></td><td>Indicates that the element is expected to be displayed as an attachment, that is downloaded and saved locally. The value is a path to the element that contains the Filename.</td></tr>
+            <tr><td><code>@Core.ContentDisposition.Type</code></td><td>Can be used to instruct the browser to display the element inline, even if <code>@Core.ContentDisposition.Filename</code> is specified, by setting to <code>inline</code>. If omitted, the behavior is <code>'attachment'</code>.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">entity Books { //...
+  image : LargeBinary @Core.MediaType: 'image/png';
+}
+entity Books { //...
+  image : LargeBinary @Core.MediaType: imageType;
+  imageType : String  @Core.IsMediaType;
+}
+entity Books { //...
+  imageUrl  : String @Core.IsURL @Core.MediaType: imageType;
+  imageType : String @Core.IsMediaType;
+}
+entity Authors { //...
+  image : LargeBinary @Core.MediaType: imageType @Core.ContentDisposition.Filename: fileName;
+  fileName : String;
+}</pre>
+        <p>If you rename the properties holding the media type or content disposition information in a projection, you need to update the annotation's value as well.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#annotating-media-elements" rel="noopener">Annotating Media Elements</a></p>
+      </section>
+
+      <section id="reading-media-resources">
+        <h2>Reading media resources</h2>
+        <p>Read media data using <code>GET</code> requests of the form <code>/Entity(&lt;ID&gt;)/mediaProperty</code>. The response's <code>Content-Type</code> header is typically <code>application/octet-stream</code>, and the media data is streamed automatically.</p>
+<pre class="code-static">GET ../Books(201)/image
+> Content-Type: application/octet-stream
+
+GET ../Authors(201)/image
+> Content-Disposition: 'attachment; filename="foo.jpg"'</pre>
+        <p>Node.js does not support line breaks in HTTP headers, so make sure you remove any line breaks from your <code>@Core.IsMediaType</code> content.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#reading-media-resources" rel="noopener">Reading Media Resources</a></p>
+      </section>
+
+      <section id="creating-a-media-resource">
+        <h2>Creating and updating media</h2>
+        <p>As a first step, create an entity without media data using a <code>POST</code> request to the entity. After creating the entity, you can insert a media property using the <code>PUT</code> method; the MIME type is passed in the <code>Content-Type</code> header. Updating works the same way.</p>
+<pre class="code-static">POST ../Books
+Content-Type: application/json
+{ &lt;JSON&gt; }
+
+PUT ../Books(201)/image
+Content-Type: image/png
+&lt;MEDIA&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#creating-a-media-resource" rel="noopener">Creating a Media Resource</a>, <a href="https://cap.cloud.sap/docs/guides/services/media-data#updating-media-resources" rel="noopener">Updating Media Resources</a></p>
+      </section>
+
+      <section id="deleting-media-resources">
+        <h2>Deleting media resources</h2>
+        <p>One option is to delete the complete entity, including all media data, with <code>DELETE ../Books(201)</code>. Alternatively, you can delete a media data element individually with <code>DELETE ../Books(201)/image</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#deleting-media-resources" rel="noopener">Deleting Media Resources</a></p>
+      </section>
+
+      <section id="using-external-resources">
+        <h2>Using external resources</h2>
+        <p>For media data stored in an external repository, reading the entity returns a read link. This format is used by OData-Version: 4.0, to be changed in OData-Version: 4.01.</p>
+<pre class="code-static">GET: ../Books(201)
+>{ ...
+    image@odata.mediaReadLink: "http://other-server/image.jpeg",
+    image@odata.mediaContentType: "image/jpeg",
+    imageType: "image/jpeg"
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#using-external-resources" rel="noopener">Using External Resources</a></p>
+      </section>
+
+      <section id="conventions-limitations">
+        <h2>Conventions and limitations</h2>
+        <ul>
+          <li>Binary data in payloads must be a Base64 encoded string.</li>
+          <li>Binary data in URLs must have the format <code>binary'&lt;url-safe base64 encoded&gt;'</code>, for example <code>$filter=ID eq binary'Q0FQIE5vZGUuanM='</code>.</li>
+          <li>In Node.js, the usage of binary data in some advanced constructs like <code>$apply</code> and <code>/any()</code> might be limited.</li>
+          <li>SQLite doesn't support streaming: <code>LargeBinary</code> fields are read as a whole (not in chunks) and stored in memory, which can impact performance. On SQLite, binary strings are stored as plain strings, whereas a buffer is stored as binary data.</li>
+          <li>The Node.js runtime converts all binary strings into binary data according to SAP HANA property types; set <code>cds.hana.base64_to_buffer: false</code> to disable this.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#conventions-limitations" rel="noopener">Conventions &amp; Limitations</a></p>
+      </section>
+
+      <section id="streaming">
+        <h2>Streaming in Node.js</h2>
+        <p>With <code>@sap/cds</code> and ECMAScript 6 it is possible to produce memory efficient applications by leveraging streaming: loading controlled subsets of the whole dataset, which greatly reduces peak memory usage. First decide the <code>objectMode</code>: <code>binary</code> streams for the best performance, <code>object</code> streams to transform data with JavaScript. Then define the flow of the data as a <code>pipeline</code>:</p>
+<pre class="code-static">return pipeline(req, parse, transform, stringify, res)</pre>
+        <p>These principles are compatible with the <code>cds.ql</code> APIs:</p>
+<pre class="code-static">// Object mode async generator for SELECT queries
+for await(const row of SELECT.from(entity)) { }
+
+// Binary data stream for SELECT queries
+await SELECT.pipeline(res)
+
+// Object mode async generator for INSERT queries
+await INSERT(generator()).into(entity)
+
+// Binary data stream for INSERT queries
+await INSERT(req).into(entity)</pre>
+        <p>For performance, prefer defining transformations in your CDS model, for example a projection that renames <code>descr as description</code>, so the application layer can use <code>binary</code> streams with <code>INSERT(req).into(BooksRenamed)</code>. Distinguish setup errors, which can be communicated with a status code, from errors during streaming, where the connection can be closed and the client must use normal termination handling.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/streaming#how" rel="noopener">Streaming: How</a>, <a href="https://cap.cloud.sap/docs/node.js/streaming#performance" rel="noopener">Performance</a>, <a href="https://cap.cloud.sap/docs/node.js/streaming#errors" rel="noopener">Errors</a></p>
+        <div class="next-topics">
+          <a href="../attachments/"><strong>Attachments</strong><span>The plugin for files attached to entities</span></a>
+          <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>SELECT and INSERT, also as streams</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#annotating-media-elements">Annotating media elements</a></li>
+        <li><a href="#reading-media-resources">Reading media resources</a></li>
+        <li><a href="#creating-a-media-resource">Creating and updating media</a></li>
+        <li><a href="#deleting-media-resources">Deleting media resources</a></li>
+        <li><a href="#using-external-resources">Using external resources</a></li>
+        <li><a href="#conventions-limitations">Conventions and limitations</a></li>
+        <li><a href="#streaming">Streaming in Node.js</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

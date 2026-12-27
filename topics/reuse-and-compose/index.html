@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP Service Composition: reuse and compose packages (Into the CAP)</title>
+<meta name="description" content="Import reuse packages with npm, activate what you refer to with using from, extend imported entities, and mock or bind required services, watching cds watch's log, as described in capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/reuse-and-compose.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountReuseAndCompose } from '../../assets/js/scenes/reuse-and-compose.js';
+  mountReuseAndCompose(document.getElementById('rc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Service composition</span></nav>
+    <header class="topic-head">
+      <code class="pkg">using from '@capire/bookshop'</code>
+      <h1>CAP Service Composition</h1>
+      <p class="lead">Compose enhanced solutions by reusing services and other content from modular projects, and adapt them to your needs with solution-specific projections and extensions. Reused content can comprise models, code, initial data, and i18n bundles.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose" rel="noopener">capire, Guides, Integration, CAP Service Composition</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="rc-stage" aria-labelledby="rc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rc-h">Reuse the bookshop in your own app</h2>
+          <p>Pick what your model refers to. The yellow card follows <code>cds watch</code> from your model into the packages; the console fills with the lines capire shows.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rc-ch-l">Your model</span>
+          <div class="flow-choices" id="rc-choices" role="group" aria-labelledby="rc-ch-l">
+            <button type="button" data-sc="all" aria-pressed="true">Everything via index.cds</button>
+            <button type="button" data-sc="catalog" aria-pressed="false">Only CatalogService</button>
+            <button type="button" data-sc="extend" aria-pressed="false">Extend Books</button>
+            <button type="button" data-sc="mocked" aria-pressed="false">Required services, mocked</button>
+            <button type="button" data-sc="bound" aria-pressed="false">Required services, bound</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="rc-flow" class="rc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Startup wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Ready wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">every log line is copied from capire, but capire shows them in separate excerpts; the picture puts the lines for each choice together, and a real log has more lines (for example, filling the reviews data when ReviewsService is mocked, or connecting to the bound services). The Books element list shows the main bookshop elements only. The lab is a simulation in your browser: it reads simple element declarations only.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction and overview</h2>
+        <p>CAP promotes reuse and composition by importing content from reuse packages. capire names these usage scenarios: verticalized or composite solutions, prebuilt extension packages, prebuilt integration packages, prebuilt business data packages (like <em>Languages</em>, <em>Countries</em>, <em>Currencies</em>), and customizing SaaS solutions.</p>
+        <p>Its examples come from the capire samples: <code>@capire/bookshop</code> provides a basic bookshop app and reuse services, <code>@capire/common</code> is a prebuilt extension and business data package, <code>@capire/reviews</code> and <code>@capire/orders</code> provide independent reuse services, and <code>@capire/bookstore</code> combines all of the above into a composite application.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#introduction-and-overview" rel="noopener">Introduction and Overview</a></p>
+      </section>
+
+      <section id="import">
+        <h2>Importing reuse packages</h2>
+<pre class="code-static">npm add @capire/bookshop @capire/common</pre>
+        <p>This installs the content of these packages into your project's <code>node_modules</code> folder and adds corresponding dependencies, so you can use <code>npm outdated</code>, <code>npm update</code>, and <code>npm install</code> later. You can also import from local sources, like other CAP projects or tarballs: <code>npm add ~/Downloads/@capire-bookshop-1.0.0.tgz</code> or <code>npm add ../bookshop</code>. Use <code>npm pack</code> to create tarballs.</p>
+        <h3 id="embedding-vs-integration">Embedding vs. integrating reuse services</h3>
+        <p>By default, all imported content becomes an integral part of your project: it becomes <strong>embedded</strong>. That applies to domain models, service definitions, service implementations, i18n bundles and initial data. Instead of embedding, you can also <strong>integrate</strong> with remote services, deployed as separate microservices.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#import" rel="noopener">Importing Reuse Packages</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#embedding-vs-integration" rel="noopener">Embedding vs. Integrating Reuse Services</a></p>
+      </section>
+
+      <section id="reuse-models">
+        <h2>Reuse and extend models</h2>
+        <p>You decide which parts to actually use and activate by means of model references. The rule: <strong>active by reachability</strong>. Everything that you are referring to from your own models is served. Everything outside of your models is ignored.</p>
+<pre class="code-static">// Ensure models from all imported packages are loaded
+using from '@capire/orders/app/fiori';
+using from '@capire/data-viewer';
+using from '@capire/common';</pre>
+        <p>These <code>using from</code> statements assume that the imported packages provide <code>index.cds</code> in their roots as public entry points. Bookshop's imports and therefore activates everything:</p>
+<pre class="code-static">// exposing everything...
+using from './db/schema';
+using from './srv/cat-service';
+using from './srv/admin-service';</pre>
+        <p>If you only want a part, refer to it directly, for example <code>using { CatalogService } from '@capire/bookshop/srv/cat-service';</code>. Then only the CatalogService is served. Check the readme files of reuse packages for which entry points are safe to use.</p>
+        <h3 id="extending-imported-definitions">Extending imported definitions</h3>
+<pre class="code-static">// Extend Books with access to Reviews and average ratings
+using { sap.capire.reviews.api.ReviewsService as reviews } from '@capire/reviews';
+using { sap.capire.bookshop.Books } from '@capire/bookshop';
+extend Books with {
+  rating  : type of reviews.AverageRatings:rating; // average rating
+  numberOfReviews : Integer @title : '{i18n>NumberOfReviews}';
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#reuse-models" rel="noopener">Reuse &amp; Extend Models</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#index-cds" rel="noopener">Using index.cds Entry Points</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#extending-imported-definitions" rel="noopener">Extending Imported Definitions</a></p>
+      </section>
+
+      <section id="reuse-code">
+        <h2>Reuse and extend code</h2>
+        <p>Service implementations are imported and served too. To add your own in Node.js, override the <code>@impl</code> annotation, and include the package's implementation if it had one:</p>
+<pre class="code-static">using { CatalogService } from '@capire/bookshop';
+annotate CatalogService with @impl:'srv/my-cat-service-impl';</pre>
+<pre class="code-static">const base_impl = require ('@capire/bookshop/srv/cat-service')
+module.exports = cds.service.impl (async function(){
+  this.on (...) // add your event handlers
+  await base_impl.call (this,this)
+})</pre>
+        <p>Make sure to invoke the base implementation exactly like that, with <code>await</code>, and check the imported package's readme whether access to that implementation module is safe.</p>
+        <h3 id="reuse-uis">Reuse and extend UIs</h3>
+        <p>Serve UIs from imported packages with express middleware, for example with <code>app.serve(&lt;endpoint&gt;).from(&lt;source&gt;)</code>:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+
+// Add routes to UIs from imported packages
+cds.once('bootstrap',(app)=>{
+  app.serve ('/bookshop') .from ('@capire/bookshop','app/vue')
+  app.serve ('/reviews') .from ('@capire/reviews','app/vue')
+  app.serve ('/orders') .from('@capire/orders','app/orders')
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#reuse-code" rel="noopener">Reuse &amp; Extend Code</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#reuse-uis" rel="noopener">Reuse &amp; Extend UIs</a></p>
+      </section>
+
+      <section id="service-integration">
+        <h2>Service integration</h2>
+        <p>Instead of embedding and serving imported services as part of your application, you can integrate with them, having them deployed and run as separate microservices. Configure them as required services:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "ReviewsService": {
+      "kind": "odata", "model": "@capire/reviews"
+    },
+    "OrdersService": {
+      "kind": "odata", "model": "@capire/orders"
+    },
+  }
+}</pre>
+        <p>This tells the service loader to not serve that service as part of your application, but expects a service binding at runtime. Models of integrated services only serve as imported APIs, so you're restricted in how you can use them: for example, only adding fields is possible, or cross-service navigation and expands.</p>
+        <h3 id="delegating-calls">Delegating calls to remote services</h3>
+<pre class="code-static">const CatalogService = await cds.connect.to ('CatalogService')
+const ReviewsService = await cds.connect.to ('ReviewsService')
+CatalogService.prepend (srv => srv.on ('READ', 'Books/reviews', (req) => {
+  console.debug ('> delegating request to ReviewsService')
+  const [id] = req.params, { columns, limit } = req.query.SELECT
+  return ReviewsService.read ('Reviews',columns).limit(limit).where({subject:String(id)})
+}))</pre>
+        <p>The <code>.on</code> handler is wrapped into <code>.prepend</code> because it needs to supersede the default generic handlers provided by the CAP runtime.</p>
+        <h3 id="mocking">Running with mocked remote services</h3>
+        <p>If you start <code>@capire/bookstore</code> locally with <code>cds watch</code>, all required services are automatically mocked, that is, served in the same process, in the same way as the local services, sharing the same database. To test the remote integration locally, start <code>cds watch orders --port 4006</code>, <code>cds watch reviews --port 4005</code> and <code>cds watch bookstore --port 4004</code> in separate shells.</p>
+        <h3 id="bindings">Binding required services</h3>
+        <p>The CAP Node.js runtime expects to find service bindings in <code>cds.env.requires</code>; bindings essentially fill in <code>credentials</code>, most prominently the <code>url</code>. <code>cds watch</code> does this automatically for local servers through <code>~/.cds-services.json</code>: entries for all provided services are written there, entries for all required services are fetched from there. You can also pass them as process environment variables, like <code>cds_requires_ReviewsService_credentials_url=http://localhost:4005/reviews</code>, in a local <code>.env</code> file (never check in or deploy it), or, on Cloud Foundry, through <code>VCAP_SERVICES</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#service-integration" rel="noopener">Service Integration</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#delegating-calls" rel="noopener">Delegating Calls</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#mocking-required-services" rel="noopener">Running with Mocked Remote Services</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#bindings-via-cds-watch" rel="noopener">Automatic Bindings by cds watch</a></p>
+      </section>
+
+      <section id="providing">
+        <h2>Providing reuse packages</h2>
+        <p>Every CAP-based product can serve as a reuse package. Add an <code>index.cds</code> in the root folder as the public entry point, similar to <code>index.js</code> files in Node, and possibly more entry points, like a <code>schema.cds</code> for using the domain model without services. In a reuse package, use the <code>@impl</code> annotation with the fully qualified module path to make explicit which custom handler to use:</p>
+<pre class="code-static">service CatalogService @(impl: '@sap/bookshop/srv/cat-service.js') {...}</pre>
+        <p>Add a readme that says what is provided and which entry points are recommended and stable, and share the package by publishing to registries like <em>npmjs.org</em> or <em>pkg.github.com</em>, or with <code>npm pack</code>.</p>
+        <h3 id="saas">Customizing SaaS usage</h3>
+        <p>Subscribers of SaaS solutions use the same techniques. The reuse package is the subscribed SaaS application, the import happens via <code>cds pull</code>, the imported package is named after the <code>cds.extends</code> entry in package.json, and extensions are applied via <code>cds push</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#providing-reuse-packages" rel="noopener">Providing Reuse Packages</a>, <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#customizing-saas-usage" rel="noopener">Customizing SaaS Usage</a></p>
+        <div class="next-topics">
+          <a href="../inner-loops/"><strong>Inner-loop development</strong><span>Mocked services, cds mock, npm workspaces</span></a>
+          <a href="../cds-connect/"><strong>cds.connect</strong><span>Connecting to required services</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#import">Importing packages</a></li>
+        <li><a href="#reuse-models">Reuse and extend models</a></li>
+        <li><a href="#reuse-code">Reuse code and UIs</a></li>
+        <li><a href="#service-integration">Service integration</a></li>
+        <li><a href="#providing">Providing packages</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

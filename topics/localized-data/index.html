@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Localized Data (Into the CAP)</title>
+<meta name="description" content="Watch a read in the user's locale go through the generated localized view, joining Books.texts with per-row fallback, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/localized-data.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountLocalizedData } from '../../assets/js/scenes/localized-data.js';
+  mountLocalizedData(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Localized Data</span></nav>
+    <header class="topic-head">
+      <code class="pkg">localized</code>
+      <h1>Localized Data</h1>
+      <p class="lead">Localized data refers to the maintenance of different translations of textual data and automatically fetching the translations matching the users' preferred language, with per-row fallback to default languages, if the required translations aren't available.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data" rel="noopener">capire, Guides, Serving UIs, Localized Data</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage ld-page" id="ld-stage" aria-labelledby="ld-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ld-h">Follow one read through the localized view</h2>
+          <p>Pick a request. Watch which rows of <code>Books</code> and <code>Books_texts</code> light up: a translation where there is one, the original everywhere else.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ld-ch-l">Request</span>
+          <div class="flow-choices" id="ld-choices" role="group" aria-labelledby="ld-ch-l">
+            <button type="button" data-sc="de" aria-pressed="true">German reader</button>
+            <button type="button" data-sc="fr" aria-pressed="false">French reader</button>
+            <button type="button" data-sc="off" aria-pressed="false">@cds.localized: false</button>
+            <button type="button" data-sc="tr" aria-pressed="false">Translation UI, fr</button>
+            <button type="button" data-sc="write" aria-pressed="false">Add a German text</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ld-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ld-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the data is capire's <code>Books.csv</code> and <code>Books_texts.csv</code>, with titles only and integer IDs as in those files; <code>Der Rabe</code> and the lab's extra translations are samples. The SQL is illustrative: real table names carry the namespace, and the database service builds the real statement. Preserved locales such as <code>zh_TW</code> aren't modelled here.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="declaring-localized-data">
+        <h2>Declaring localized data</h2>
+        <p>Use the <code>localized</code> modifier to mark entity elements that require translated texts:</p>
+<pre class="code-static">entity Books {
+  key ID       : UUID;
+      title    : localized String;
+      descr    : localized String;
+      price    : Decimal;
+      currency : Currency;
+}</pre>
+        <p>Restriction: if you want to use the <code>localized</code> modifier, the entity's keys must not be associations. <code>localized</code> in entity sub elements isn't currently supported and is ignored, including in structured elements and structured types.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#declaring-localized-data" rel="noopener">Declaring Localized Data</a></p>
+      </section>
+
+      <section id="behind-the-scenes">
+        <h2>Behind the scenes</h2>
+        <p>The <code>cds</code> compiler unfolds that definition in three steps. First, a separate <code>Books.texts</code> entity is added to hold translated texts. Second, the source entity is extended with associations to it. Third, views are generated in SQL DDL to read localized texts with an equivalent fallback:</p>
+<pre class="code-static">entity Books.texts {
+  key locale : sap.common.Locale;
+  key ID : UUID; //= source's primary key
+  title : String;
+  descr : String;
+}
+extend entity Books with {
+  texts : Composition of many Books.texts on texts.ID=ID;
+  localized : Association to Books.texts on localized.ID=ID
+    and localized.locale = $user.locale;
+}
+entity localized.Books as select from Books {*,
+  coalesce (localized.title, title) as title,
+  coalesce (localized.descr, descr) as descr
+};</pre>
+        <p>The composition <code>texts</code> points to all translated texts for the given entity, whereas the <code>localized</code> association points to the translated texts and is narrowed to the request's locale. Once a CDS runtime detects a request with a user locale, it uses those views instead of the table of the involved entity.</p>
+        <p>SQLite doesn't support locales like SAP HANA does. For SQLite, additional views are generated for different languages, currently for <code>de</code> and <code>fr</code>, and the default locale is handled as <code>en</code>. Configure others with <code>"i18n": { "for_sqlite": ["en", ...] }</code> in the <code>cds</code> block of <em>package.json</em>, but not in <em>.cdsrc.json</em>. For testing with SQLite, make sure that the <code>Books</code> table contains the English texts and that the other languages go into the <code>Books.texts</code> table.</p>
+        <p>For search, both runtimes resolve localized texts at runtime when the <code>localized</code> association is accessible, which is optimized for the database. If your query selects from a view, its projection should preserve the <code>localized</code> association, for example <code>select from Books {*} excluding { price, currency }</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#behind-the-scenes" rel="noopener">Behind the Scenes</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#resolving-localized-texts-at-runtime" rel="noopener">Resolving search over localized texts at runtime</a></p>
+      </section>
+
+      <section id="base-entities-stay-intact">
+        <h2>Base entities stay intact</h2>
+        <p>In contrast to similar strategies, all texts aren't externalized but the original texts are kept in the source entity. This saves one join when reading localized texts with fallback to the original ones.</p>
+        <p>You can extend all generated <code>.texts</code> entities collectively by extending the aspect <code>sap.common.TextsAspect</code>; the generated entities include it, and it contributes the key element <code>locale</code>. It isn't allowed to extend it with managed compositions of aspects, localized elements or key elements.</p>
+<pre class="code-static">extend sap.common.TextsAspect with {
+  language : Association to sap.common.Languages on language.code = locale;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#base-entities-stay-intact" rel="noopener">Base Entities Stay Intact</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#extending-texts-entities" rel="noopener">Extending .texts Entities</a></p>
+      </section>
+
+      <section id="user-locale">
+        <h2>Pseudo variable $user.locale</h2>
+        <p><code>$user.locale</code> refers to the user's preferred locale and joins matching translations from <code>.texts</code> tables in a database-independent way. It is determined from request parameters, user settings, or the <em>accept-language</em> header, as in the <a href="../i18n/#user-locale">Localization guide</a>. The resulting normalized locale is available in your event handlers as <code>req.locale</code>, and it is propagated to underlying databases using session variables: <code>$user.locale</code> translates to <code>session_context('locale')</code> in native SQL of SAP HANA and most databases. Not all databases support session variables; for SQLite, CAP creates stand-in views for selected languages.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#user-locale" rel="noopener">Pseudo var $user.locale</a></p>
+      </section>
+
+      <section id="reading-localized-data">
+        <h2>Reading localized data</h2>
+<pre class="code-static">-- In agnostic code: original texts
+SELECT ID, title, descr from Books
+-- For end users: in the user's preferred language
+SELECT ID, localized.title, localized.descr from Books
+-- For translation UIs: a different translation
+SELECT ID, texts[locale='fr'].title, texts[locale='fr'].descr from Books
+-- For translation UIs: all translations
+SELECT ID, texts.locale, texts.title, texts.descr from Books</pre>
+        <p>Translation UIs read and write texts in all languages, independent from the current user's preferred one, using the to-many <code>texts</code> association.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#reading-localized-data" rel="noopener">Reading Localized Data</a></p>
+      </section>
+
+      <section id="serving-localized-data">
+        <h2>Serving localized data</h2>
+        <p>The generic handlers of the service runtimes automatically serve read requests from <code>localized</code> views. For each exposed entity in a service definition, and all intermediate views, a corresponding <code>localized.</code> entity is created, with the <code>from</code> clause redirected to the underlying entity's <code>localized.</code> counterpart. A helper view is only created if the entity contains at least one element with a <code>localized</code> property, or exposes an association to an entity that is localized. <code>localized</code> entities are only generated for SQL: they are not part of the CSN or exposed via OData.</p>
+<pre class="code-static">using { Books } from './books';
+service CatalogService {
+  @cds.localized: false //> direct access to base entity; all fields are non-localized defaults
+  entity BooksDetails as projection on Books;
+}</pre>
+        <p>In Node.js applications, for requests with an <code>$expand</code> on entities annotated with <code>@cds.localized: false</code>, the expanded properties are not translated.</p>
+        <p>Since the text table is linked through composition, you write texts with deep inserts or upserts, by a <code>POST</code> to <code>/Entity(&lt;key&gt;)/texts</code>, update them with a deep <code>PUT</code> or <code>PATCH</code>, and delete a locale's texts with <code>DELETE /Entity(&lt;key&gt;)/texts(ID=&lt;key&gt;,locale='&lt;locale&gt;')</code>. Language codes in <code>locale</code> follow BCP 47 but use an underscore instead of a hyphen, for example <code>en_GB</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#serving-localized-data" rel="noopener">Serving Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#write-operations" rel="noopener">Write Operations</a></p>
+      </section>
+
+      <section id="nested-localized-data">
+        <h2>Nested localized data</h2>
+        <p>Upon unfolding, all associations to other entities with localized texts are automatically redirected, for example <code>currency</code> to <code>localized.Currencies</code>. So nested localized data can be read with independent fallback logic: in <code>SELECT from localized.Books { ID, title, descr, currency.name as currency }</code>, the values for <code>title</code>, <code>descr</code> and the currency name are localized.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#nested-localized-data" rel="noopener">Nested Localized Data</a></p>
+      </section>
+
+      <section id="adding-initial-data">
+        <h2>Adding initial data</h2>
+        <p>Two <code>.csv</code> files are required: <code>Books.csv</code> with all the data in the default language, and <code>Books_texts.csv</code> (note <strong>_texts</strong> in the file name) with the translated data in all other languages.</p>
+<pre class="code-static">ID,locale,title,descr
+201,de,Sturmhöhe,Sturmhöhe (Originaltitel: Wuthering Heights) ist der einzige Roman...
+201,fr,Les Hauts de Hurlevent,Les Hauts de Hurlevent (titre original : Wuthering Heights)...
+207,de,Jane Eyre,Jane Eyre. Eine Autobiographie (Originaltitel: Jane Eyre. An Autobiography)...
+252,de,Eleonora,Eleonora ist eine Erzählung von Edgar Allan Poe. Sie wurde 1841...</pre>
+        <p>With <code>@fiori.draft.enabled</code> on SAP HANA, add the technical primary key <code>ID_texts</code> to that data manually.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#adding-initial-data" rel="noopener">Adding Initial Data</a></p>
+        <div class="next-topics">
+          <a href="../i18n/"><strong>Localization, i18n</strong><span>How the user's locale is determined</span></a>
+          <a href="../initial-data/"><strong>Adding Initial Data</strong><span>How the CSV files get into the tables</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#declaring-localized-data">Declaring localized data</a></li>
+        <li><a href="#behind-the-scenes">Behind the scenes</a></li>
+        <li><a href="#base-entities-stay-intact">Base entities stay intact</a></li>
+        <li><a href="#user-locale">Pseudo variable $user.locale</a></li>
+        <li><a href="#reading-localized-data">Reading localized data</a></li>
+        <li><a href="#serving-localized-data">Serving localized data</a></li>
+        <li><a href="#nested-localized-data">Nested localized data</a></li>
+        <li><a href="#adding-initial-data">Adding initial data</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

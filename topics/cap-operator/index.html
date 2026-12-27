@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP Operator for Kubernetes (Into the CAP)</title>
+<meta name="description" content="Generate a CAP Operator helm chart with cds add cap-operator, complete it with cds build and runtime values, and deploy it to Kubernetes, following capire and the plugin README.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCapOperator } from '../../assets/js/scenes/cap-operator.js';
+  mountCapOperator(document.getElementById('co-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>CAP Operator for Kubernetes</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/cap-operator-plugin</code>
+      <h1>CAP Operator for Kubernetes</h1>
+      <p class="lead">The CAP Operator manages and automates the lifecycle operations involved in running multitenant CAP applications on Kubernetes (K8s) clusters. Writing its custom resources in a helm chart by hand needs time and deep knowledge of helm; the CAP Operator plugin provides an easy way to generate such a helm chart, which can be easily modified.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#cap-operator-plugin" rel="noopener">capire, CAP Plugins &amp; Enhancements, CAP Operator for Kubernetes</a>, and the <a href="https://github.com/cap-js/cap-operator-plugin#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="co-stage" aria-labelledby="co-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="co-h">From your project to the cluster</h2>
+          <p>Pick a chart option. The yellow card follows the commands through the plugin; the chart files land in your project, and the CAP Operator resources in the cluster.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="co-ch-l">Chart</span>
+          <div class="flow-choices" id="co-choices" role="group" aria-labelledby="co-ch-l">
+            <button type="button" data-sc="basic" aria-pressed="true">Basic chart</button>
+            <button type="button" data-sc="templates" aria-pressed="false">With templates</button>
+            <button type="button" data-sc="configurable" aria-pressed="false">Configurable templates</button>
+            <button type="button" data-sc="missing" aria-pressed="false">Missing runtime value</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="co-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="co-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the commands are drawn as one trip, the generated templates in gen are shown as one row, and the cluster lists only the two CAP Operator resources the README names, not everything the chart deploys. The lab is a simulation that follows capire and the README; it does not run helm or model the experimental MTA options.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cap-operator-plugin">
+        <h2>CAP Operator and the plugin</h2>
+        <p>The <a href="https://sap.github.io/cap-operator/" rel="noopener">CAP Operator</a> manages and automates the lifecycle operations involved in running multitenant CAP applications on Kubernetes clusters. If you deploy an application using the CAP Operator, you must manually define its custom resources in a helm chart. The CAP Operator plugin provides an easy way to generate such a helm chart, which can be easily modified.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#cap-operator-plugin" rel="noopener">CAP Operator for Kubernetes</a>. See also <a href="../multitenancy/">Multitenancy</a> and <a href="../deployment/">Deployment</a>.</p>
+      </section>
+
+      <section id="set-up">
+        <h2>Set up the plugin</h2>
+<pre class="code-static">npm add @cap-js/cap-operator-plugin -D
+cds add cap-operator</pre>
+        <p>This creates a <code>chart</code> folder with <code>Chart.yaml</code>, <code>values.schema.json</code> and <code>values.yaml</code>. The <code>templates</code> folder is missing on purpose: push only these three files, and <code>cds build</code> generates the final chart in <code>gen</code>. Options:</p>
+        <ul>
+          <li><code>--with-templates</code>: adds the templates folder initially, to modify the predefined templates</li>
+          <li><code>--with-configurable-templates</code>: all CAP Operator resource configurations in <code>templates/cap-operator-cros.yaml</code>, for template functions</li>
+          <li><code>--with-service-only</code>: a chart for tenant-independent, service-only applications</li>
+          <li><code>--force</code>: overwrites the existing chart folder</li>
+        </ul>
+        <p>The plugin requires <code>@sap/cds-dk</code> 9 or higher.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/cap-operator-plugin#set-up-the-plugin" rel="noopener">Set Up the Plugin</a></p>
+      </section>
+
+      <section id="configure">
+        <h2>Configure your chart</h2>
+        <p><code>values.yaml</code> holds design-time values, stable across environments: service instances and bindings, workloads, tenant operations, content jobs and service exposures (with configurable templates, only workload images). Runtime values are environment-specific and given at deploy time: domains, Istio ingress gateway labels, the provider subaccount ID, image pull secrets and workload environment variables.</p>
+        <p>Don't modify <code>values.schema.json</code> of a basic chart: the injected templates are tightly coupled to it. Validate with <code>helm lint &lt;chart-path&gt;</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/cap-operator-plugin#configure-your-chart" rel="noopener">Configure Your Chart</a></p>
+      </section>
+
+      <section id="deploy">
+        <h2>Deploy your application</h2>
+        <p>Run <code>cds build</code> (unless the chart already has templates), generate <code>runtime-values.yaml</code>, and deploy with helm:</p>
+<pre class="code-static">npx cap-op-plugin generate-runtime-values --with-input-yaml &lt;input-yaml-path&gt;
+
+helm upgrade -i -n &lt;namespace&gt; &lt;release-name&gt; &lt;project-path&gt;/gen/chart -f &lt;project-path&gt;/chart/runtime-values.yaml</pre>
+        <p><code>appName</code> (lower-case letters, digits and hyphens only, used as <code>xsappname</code>), <code>capOperatorSubdomain</code>, <code>clusterDomain</code> and <code>providerSubaccountId</code> are mandatory; the plugin throws an error if they're missing in the input YAML. Without <code>--with-input-yaml</code>, it asks for each value interactively.</p>
+<pre class="code-static">appName: incidentapp
+capOperatorSubdomain: cap-op
+clusterDomain: abc.com
+providerSubaccountId: da37c8e0-74d4-abcd-b5e2-sd8f7d8f7d8f</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/cap-operator-plugin#deploy-your-application" rel="noopener">Deploy Your Application</a></p>
+        <div class="next-topics">
+          <a href="../deployment/"><strong>Deployment</strong><span>Other ways to deploy CAP apps</span></a>
+          <a href="../multitenancy/"><strong>Multitenancy</strong><span>What the operator runs for each tenant</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cap-operator-plugin">Operator and plugin</a></li>
+        <li><a href="#set-up">Set up the plugin</a></li>
+        <li><a href="#configure">Configure your chart</a></li>
+        <li><a href="#deploy">Deploy</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebSocket (Into the CAP)</title>
+<meta name="description" content="Watch a chat message travel over WebSocket into a CAP service and the received event get pushed to connected browsers, following capire and the plugin it links.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountWebsocket } from '../../assets/js/scenes/websocket.js';
+  mountWebsocket(document.getElementById('ws-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>WebSocket</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js-community/websocket</code>
+      <h1>WebSocket</h1>
+      <p class="lead">Exposes a WebSocket protocol via WebSocket standard or Socket.IO for CDS services.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">capire, Plugins, WebSocket</a>. capire's entry is short and links the plugin's repository; the handler, client code, options and user filter on this page come from that README and are marked as such.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ws-stage" aria-labelledby="ws-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ws-h">One chat message, pushed to every open browser</h2>
+          <p>Pick who should get the event. The yellow card is the message and the event on the move. The table shows which connected clients receive it.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ws-ch-l">Broadcast</span>
+          <div class="flow-choices" id="ws-choices" role="group" aria-labelledby="ws-ch-l">
+            <button type="button" data-sc="all" aria-pressed="true">To everyone</button>
+            <button type="button" data-sc="incl" aria-pressed="false">Only alice's tabs</button>
+            <button type="button" data-sc="excl" aria-pressed="false">Everyone but alice</button>
+            <button type="button" data-sc="io" aria-pressed="false">Over Socket.IO</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ws-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Message and event wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Return wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ws-code"></div>
+        </div>
+      </div>
+      <p class="simplified">three clients on one server instance. The service definition is capire's; the handler, the client code, the kind option and the @ws.user filter are from the plugin's README, which capire links. The emitted event and the function's return value travel independently; the picture shows them one after the other. Multi-instance broadcasting, tenants and other filters aren't shown.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="websocket">
+        <h2>WebSocket plugin</h2>
+        <p>Exposes a WebSocket protocol via WebSocket standard or Socket.IO for CDS services:</p>
+<pre class="code-static">@protocol: 'websocket'
+service ChatService {
+  function message(text: String) returns String;
+  event received {
+    text: String;
+  }
+}</pre>
+        <p>The plugin is available for Node.js.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">WebSocket</a></p>
+      </section>
+
+      <section id="server">
+        <h2>Server side, from the README</h2>
+        <p>The plugin's README, not capire itself: run <code>npm add @cap-js-community/websocket</code> in your project, define the service as above in <code>srv/chat-service.cds</code>, and implement it in <code>srv/chat-service.js</code>:</p>
+<pre class="code-static">module.exports = (srv) => {
+  srv.on("message", async (req) => {
+    await srv.emit("received", req.data);
+    return req.data.text;
+  });
+};</pre>
+        <p>If no protocol path is specified, it is determined from the service name and appended to the default protocol path <code>/ws</code>, which makes <code>/ws/chat</code> here. The option <code>kind</code> picks the implementation, <code>ws</code> (the default) or <code>socket.io</code>; all options can go under <code>cds.websocket</code> in your project configuration.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">WebSocket</a>, which links the plugin's repository</p>
+      </section>
+
+      <section id="client">
+        <h2>Client side, from the README</h2>
+        <p>With the WebSocket standard (<code>kind: ws</code>), the browser connects and sends events as JSON:</p>
+<pre class="code-static">const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+const socket = new WebSocket(protocol + window.location.host + "/ws/chat");
+
+socket.send(
+  JSON.stringify({
+    event: "message",
+    data: { text: input.value },
+  }),
+);</pre>
+        <p>With Socket.IO (<code>kind: socket.io</code>):</p>
+<pre class="code-static">const socket = io("/ws/chat");
+socket.emit("message", { text: "Hello World" });
+socket.on("received", (message) => {
+  console.log(message.text);
+});</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">WebSocket</a>, which links the plugin's repository</p>
+      </section>
+
+      <section id="who-receives">
+        <h2>Who receives an event, from the README</h2>
+        <p>The README describes filter layers for broadcasting: tenant and service are applied by default to ensure isolation; user, role, context and client identifier are optional. For the current user, the annotation <code>@websocket.user</code> or <code>@ws.user</code> on an event takes <code>'includeCurrent'</code> (only clients established in the context of the current user) or <code>'excludeCurrent'</code> (all clients except those of the current user):</p>
+<pre class="code-static">@websocket.user: 'includeCurrent'
+event received {
+  name: String;
+  text: String;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">WebSocket</a>, and <a href="../messaging/">Events and messaging</a> on this site for how CAP services emit events</p>
+        <div class="next-topics">
+          <a href="../messaging/"><strong>Events and messaging</strong><span>srv.emit between services</span></a>
+          <a href="../protocols/"><strong>Service protocols</strong><span>How @protocol picks the adapter</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#websocket">WebSocket plugin</a></li>
+        <li><a href="#server">Server side</a></li>
+        <li><a href="#client">Client side</a></li>
+        <li><a href="#who-receives">Who receives an event</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

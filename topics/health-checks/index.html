@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Checks (Into the CAP)</title>
+<meta name="description" content="Watch a Cloud Foundry or Kyma probe ask a CAP Node.js app at /health, and see when the platform restarts an instance or takes it out of rotation, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountHealthChecks } from '../../assets/js/scenes/health-checks.js';
+  mountHealthChecks(document.getElementById('hc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Health checks</span></nav>
+    <header class="topic-head">
+      <code class="pkg">/health</code>
+      <h1>Health Checks</h1>
+      <p class="lead">On both Cloud Foundry and Kubernetes, it is possible to provide two separate endpoints for liveness checks ("are you alive?") and readiness checks ("are you ready for more requests?"). For CAP Node.js, the runtime provides an out-of-the-box endpoint for both at <code>/health</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">capire, Guides, Deployment, Health Checks</a>, with <a href="https://cap.cloud.sap/docs/node.js/best-practices#availability-checks" rel="noopener">Availability Checks</a> from the Node.js best practices. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="hc-stage" aria-labelledby="hc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="hc-h">A probe asks the app how it is, and the platform acts on the answer</h2>
+          <p>Pick a situation. The yellow card is the probe and its answer; the table shows what the platform does with your app instance.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="hc-ch-l">Situation</span>
+          <div class="flow-choices" id="hc-choices" role="group" aria-labelledby="hc-ch-l">
+            <button type="button" data-sc="up" aria-pressed="true">Liveness at <code>/health</code></button><button type="button" data-sc="db" aria-pressed="false">Database unreachable</button><button type="button" data-sc="root" aria-pressed="false">Probe <code>/</code> in production</button><button type="button" data-sc="stuck" aria-pressed="false">Process not responding</button><button type="button" data-sc="ready" aria-pressed="false">Readiness fails</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="hc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Probe</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="hc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one app instance and one probe at a time. Probe intervals, timeouts and failure thresholds belong to Cloud Foundry and Kubernetes and aren't shown. capire's <code>values.yaml</code> shows <code>&lt;endpoint&gt;</code> for the probe paths and says <code>@sap/cds-dk</code> adds the necessary configurations to Helm charts; the picture fills in the path you pick. The built-in <code>server.js</code> is shortened as on capire. capire doesn't say what <code>/health</code> does when the database is down; it describes the endpoint as an anonymous ping that answers 200, which is what the picture shows.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="liveness-and-readiness">
+        <h2>Liveness and readiness</h2>
+        <p>On both Cloud Foundry and Kubernetes, it is possible to provide two separate endpoints:</p>
+        <table>
+          <thead><tr><th>Check</th><th>Question</th><th>On failure</th></tr></thead>
+          <tbody>
+            <tr><td>Liveness</td><td>"are you alive?"</td><td>leads to a restart</td></tr>
+            <tr><td>Readiness</td><td>"are you ready for more requests?"</td><td>temporarily takes the app instance out of the request dispatching rotation until a subsequent readiness probe is successful</td></tr>
+          </tbody>
+        </table>
+        <p>capire points to the platform documentation for details: <a href="https://docs.cloudfoundry.org/devguide/deploy-apps/healthchecks.html" rel="noopener">health checks on Cloud Foundry</a> and <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes" rel="noopener">health checks on Kubernetes</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a></p>
+      </section>
+
+      <section id="nodejs-health">
+        <h2>The /health endpoint in CAP Node.js</h2>
+        <p>For CAP Node.js, the runtime provides an out-of-the-box endpoint for liveness and readiness checks at <code>/health</code>. Requests that reach this public endpoint are answered with the status code 200 and the body <code>{ status: 'UP' }</code>.</p>
+        <p>In the built-in <code>server.js</code>, it is one of the middlewares mounted after the <code>bootstrap</code> event:</p>
+<pre class="code-static">cds.emit ('bootstrap', app)
+
+// mount static resources and middlewares
+if (o.cors)      app.use (o.cors)                     //> if not in prod
+if (o.health)    app.get ('/health', o.health)
+if (o.static)    app.use (express.static (o.static))  //> defaults to ./app</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-server-js" rel="noopener">Built-in server.js</a></p>
+      </section>
+
+      <section id="availability-checks">
+        <h2>Availability checks</h2>
+        <p>To proactively identify problems, projects should set up availability monitoring for all the components involved in their solution.</p>
+        <h3 id="anonymous-ping">Anonymous ping</h3>
+        <p>An anonymous ping service should be implemented with the least overhead possible. Hence, it should not use any authentication or authorization mechanism, but simply respond to whoever is asking. From <code>@sap/cds^7.8</code> onwards, the Node.js runtime provides such an endpoint for availability monitoring out of the box at <code>/health</code>, which returns <code>{ status: 'UP' }</code> (with status code 200).</p>
+        <p>You can override the default implementation and register a custom express middleware during bootstrapping as follows:</p>
+<pre class="code-static">cds.on('bootstrap', app => app.get('/health', (_, res) => {
+  res.status(200).send(`I'm fine, thanks.`)
+}))</pre>
+        <p>More sophisticated health checks, like database availability for example, should use authentication to prevent Denial of Service attacks.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#availability-checks" rel="noopener">Availability Checks</a></p>
+      </section>
+
+      <section id="kyma">
+        <h2>Kyma and Kubernetes</h2>
+        <p>For deployment to Kyma/ Kubernetes, <code>@sap/cds-dk</code> adds the necessary configurations to Helm charts. The CAP Helm chart's <code>values.yaml</code> has the probe settings under the <code>health</code> key of a workload such as <code>srv</code>:</p>
+<pre class="code-static">srv:
+  # Kubernetes Liveness, Readiness and Startup Probes
+  health:
+    liveness:
+      path: &lt;endpoint&gt;
+    readiness:
+      path: &lt;endpoint&gt;
+    startupTimeout: &lt;seconds&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-helm-chart" rel="noopener">Deploy to Kyma: Configure</a>. See also <a href="../to-kyma/">Deploy to Kyma</a>.</p>
+      </section>
+
+      <section id="cloud-foundry">
+        <h2>Limited support for readiness checks on Cloud Foundry</h2>
+        <p>Although supported by the Cloud Foundry core, readiness checks are not yet supported by the Cloud Foundry CLI as well as the Cloud MTA Build Tool (MBT).</p>
+        <p>Related, from capire's troubleshooting FAQs: a <code>404 Not Found: Requested route does not exist</code> can mean that the app (or all app instances, in case of horizontal scale-out) failed the readiness check.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-not-found-requested-route-does-not-exist" rel="noopener">Getting Help: 404 Not Found</a></p>
+      </section>
+
+      <section id="custom-health-checks">
+        <h2>Custom health checks</h2>
+        <p>Adjust the values created by <code>cds add</code> in case you use a fully custom <code>server.js</code>.</p>
+        <p>And don't use the root path: for security reasons, the index page is not served in production, so a request to your backend URL gives <code>404 Cannot GET /</code>. This also means you cannot use the <code>/</code> path as a health status indicator.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Adjust deployment descriptors for custom health checks</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get" rel="noopener">Getting Help: 404 Cannot GET /</a></p>
+        <div class="next-topics">
+          <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Probes in the CAP Helm chart</span></a>
+          <a href="../troubleshooting/"><strong>Getting Help</strong><span>More symptoms and their fixes</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#liveness-and-readiness">Liveness and readiness</a></li>
+        <li><a href="#nodejs-health">The /health endpoint</a></li>
+        <li><a href="#availability-checks">Availability checks</a></li>
+        <li><a href="#kyma">Kyma and Kubernetes</a></li>
+        <li><a href="#cloud-foundry">Readiness on Cloud Foundry</a></li>
+        <li><a href="#custom-health-checks">Custom health checks</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

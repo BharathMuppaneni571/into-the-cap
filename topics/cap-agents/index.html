@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP-level Agents (Into the CAP)</title>
+<meta name="description" content="Watch a CAP-level agent served via A2A answer a prompt with a ReAct loop and MCP tools, pause for @agent.hitl approval and enforce quotas, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCapAgents } from '../../assets/js/scenes/cap-agents.js';
+  mountCapAgents(document.getElementById('ag-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Native AI</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/agents</code>
+      <h1>CAP-level Agents</h1>
+      <p class="lead">The <code>@cap-js/agents</code> plugin allows to easily create enterprise grade CAP-level agents, served via the A2A protocol out-of-the-box. Simply annotate a CAP service with <code>@agent</code> to do so. The plugin uses state-of-the-art agent harness frameworks like LangChain or Pi internally.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents" rel="noopener">capire, Guides, Native AI, CAP-level Agents</a>, with <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample" rel="noopener">The XTravels Sample for AI</a> and <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration" rel="noopener">Integration to Joule</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ag-stage" aria-labelledby="ag-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ag-h">Chat with the bookshop's own agent</h2>
+          <p>Pick a prompt. The yellow card is the message and what the agent does with it. The yellow line is the annotation, setting or log line in play.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ag-ch-l">Prompt</span>
+          <div class="flow-choices" id="ag-choices" role="group" aria-labelledby="ag-ch-l">
+            <button type="button" data-sc="list" aria-pressed="true">list books</button>
+            <button type="button" data-sc="order" aria-pressed="false">order wuthering heights</button>
+            <button type="button" data-sc="hitl" aria-pressed="false">order, with @agent.hitl</button>
+            <button type="button" data-sc="long" aria-pressed="false">Message over the limit</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ag-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Prompt and tool wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ag-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the ReAct loop is drawn as one station; a real agent may go round it several times, and the LLM decides on its own which tools to call. The picture follows capire's log output for each prompt. Answers in the chat are illustrative, as are the shortened tool calls. The message-limit scenario sets maxIncomingMessageLength to 5 so that a short prompt trips it; capire's example value is 5000.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="add-the-agents-plugin">
+        <h2>Add the agents plugin</h2>
+        <p>Within your project root run this to add the <code>@cap-js/agents</code> plugin:</p>
+<pre class="code-static">npm add @cap-js/agents</pre>
+        <p>capire's caution: CAP-level agents are intended only for exposing <em>custom</em> CAP application services, not as a pathway for agentic access to SAP Application APIs (see SAP API Policy below).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#add-the-agents-plugin" rel="noopener">Add the Agents Plugin</a></p>
+      </section>
+
+      <section id="declare-agent-services">
+        <h2>Declare @agent services</h2>
+        <p>Simply add the <code>@agent</code> annotation to a service definition to create an agent. For example, clone the capire/bookshop sample, and add a new file <code>srv/cat-service-agent.cds</code>:</p>
+<pre class="code-static">using { CatalogService  } from './cat-service';
+annotate CatalogService with @agent;</pre>
+        <p>The A2A endpoint is served at <code>/a2a/&lt;service&gt;</code> by default; <code>@agent: '/cats-agent'</code> chooses another path. With that, the plugin auto-generates MCP tools from the service's entities and actions, creates a ReAct loop, and serves it via A2A protocol, no code required.</p>
+        <h3 id="using-agenthitl">Using @agent.hitl</h3>
+        <p>HITL stands for <em>Human-in-the-Loop</em>. Annotate a CDS <strong>action</strong> with <code>@agent.hitl</code> to require human approval before the agent may execute it:</p>
+<pre class="code-static">using { CatalogService  } from './cat-service';
+annotate CatalogService with @agent;
+annotate CatalogService.submitOrder with @agent.hitl;</pre>
+        <p>When the agent decides to call the action, the task pauses and transitions to the A2A <code>input-required</code> state instead of running the action immediately.</p>
+        <h3 id="optional-agentsmd">Optional: AGENTS.md and SKILL.md files</h3>
+        <p>An <code>AGENTS.md</code> file next to the service definition's <code>.cds</code> file adds detailed information about the agent's identity and behaviour. When present, it replaces the generic default agentification. The frontmatter populates the agent card; the body is the agent's system prompt. <code>SKILL.md</code> files in a <code>skills</code> subfolder define specific skills and their workflows:</p>
+<pre class="code-static">srv/travel-agent/
+ ├── AGENTS.md           # next to the service definition
+ ├── skills/
+ │ ├── flight-booking/SKILL.md
+ │ ├── itinerary/SKILL.md
+ │ └── planning/SKILL.md
+ ├── service.cds         # the service definition
+ └── service.js          # next to the service definition</pre>
+        <p>Subfolders like <code>./srv/travel-agent</code> are supported by the <code>cds.folders.srvs: srv/*</code> config option included with the plugin.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#declare-agent-services" rel="noopener">Declare @agent Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#using-agenthitl" rel="noopener">Using @agent.hitl</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-agentsmd" rel="noopener">Optional: AGENTS.md</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-skillmds" rel="noopener">Optional: */SKILL.md</a></p>
+      </section>
+
+      <section id="test-drive-locally">
+        <h2>Test-drive locally</h2>
+        <p>Start your server with <code>cds watch</code>; the <code>@agent</code>-annotated service gets served with an additional endpoint for the A2A protocol:</p>
+<pre class="code-static">[cds] - serving CatalogService {
+  at: [ ..., '/a2a/browse' ]
+  ...
+}</pre>
+        <p>In development profile, the plugin uses the pre-configured <code>cds.requires.llm: auto</code> option, which automatically fetches required or missing credentials from local installations of Claude Code or OpenCode, if any. <code>DEBUG=agents cds watch</code> shows detailed logs for the agent and LLM interactions.</p>
+        <p>A rudimentary experimental chat preview is provided in the generic index.html page; for the bookshop, open <code>http://localhost:4004/a2a/browse/preview/</code> and enter <code>list books</code> or <code>order wuthering heights</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#automatic-config" rel="noopener">Automatic Config</a></p>
+      </section>
+
+      <section id="served-out-of-the-box">
+        <h2>Served out of the box</h2>
+        <p>The plugin automatically creates an agent per <code>@agent</code> service with the configured models, served via A2A endpoints, with support for persistence, telemetry, quotas, content filtering, audit logging, data privacy, and security.</p>
+        <ul>
+          <li><strong>Autowired tools via MCP:</strong> all entities and actions/functions of the service are made available as MCP tools to the agent locally, constructed as in the <a href="../cap-mcp/">MCP adapter</a>.</li>
+          <li><strong>Subagents via A2A:</strong> a main agent coordinates subagents, including <code>@agent</code>-ified services imported from external CAP projects, and communicates with them via A2A endpoints.</li>
+          <li><strong>Audit logging:</strong> when <code>@cap-js/audit-logging</code> is installed, the plugin emits events such as <code>AgentTaskStarted</code>, <code>AgentDecision</code>, <code>ToolInvocation</code>, <code>AgentInputRequired</code>, <code>AgentTaskResumed</code> and <code>AgentTaskCompleted</code>. In development, audit events are logged to the console.</li>
+          <li><strong>Persistence:</strong> short-term memory via the connected primary database, SQLite in local dev and SAP HANA in production.</li>
+          <li><strong>Telemetry:</strong> with <code>@cap-js/telemetry</code>, OpenTelemetry tracing and metrics such as <code>agent.llm.input_tokens</code> and <code>agent.tool.invocations</code>; <code>cds.agents.mlflow</code> adds MLflow attributes.</li>
+        </ul>
+        <h3 id="quotas">Quotas</h3>
+        <p>The plugin enforces rate limits and resource quotas, configured with <code>cds.agents.quotas</code>:</p>
+<pre class="code-static">{
+  "cds": {
+    "agents": {
+      "quotas": {
+        "maxConcurrentTasksPerUser": 4,
+        "maxLLMCallTimeout": "120s",
+        "maxExecutionTimePerTask": "5min",
+        "maxIncomingMessageLength": 5000,
+        ...
+      }
+    }
+  }
+}</pre>
+        <p>Pre-request limits are checked before graph execution starts and answer with HTTP <code>429 Too Many Requests</code>, except <code>maxIncomingMessageLength</code>, which answers with HTTP 400. Per-task limits, like <code>maxToolCallsPerTask</code>, are checked after each LLM iteration and fail the task; on execution timeouts the graph asks via HITL whether to continue.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#served-out-of-the-box" rel="noopener">Served out of the box</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#autowired-tools-via-mcp" rel="noopener">Autowired Tools via MCP</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#subagents-via-a2a" rel="noopener">Subagents via A2A</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#audit-logging" rel="noopener">Audit Logging</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#quotas" rel="noopener">Quotas</a></p>
+      </section>
+
+      <section id="configuration">
+        <h2>Configuration</h2>
+        <p>The LLM used by an agent is configured via <code>cds.requires.llm</code>, with a <code>kind</code> as with any required service:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "llm": {
+      "kind": "aicore",
+      "model": "anthropic--claude-4.6-sonnet"
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Kind</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>aicore</code></td><td>The default for <code>production</code> and <code>hybrid</code>, connects to SAP AI Core</td></tr>
+            <tr><td><code>auto</code></td><td>The default for <code>development</code>, using local Claude, Codex or OpenCode configuration</td></tr>
+            <tr><td><code>mock</code></td><td>A pure mock for <code>development</code>, provides dummy responses when called</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#cdsrequiresllm" rel="noopener">cds.requires.llm</a></p>
+      </section>
+
+      <section id="xtravels-sample">
+        <h2>The XTravels sample</h2>
+        <p>The XTravels sample demonstrates how to integrate and use multiple MCP services and CAP-level agents in a cohesive travel booking scenario, with an <code>EventsService</code>, <code>HotelsService</code>, <code>FlightsService</code> and <code>TravelsService</code>. First the services are annotated with <code>@mcp</code> and used from a generic AI client. Then some are turned into agents:</p>
+<pre class="code-static">@agent:'/agent' service TravelAgentService { ... }
+@agent service EventsService { ... }
+@agent service HotelsService { ... }</pre>
+        <p>The <code>TravelAgentService</code> is the root agent. It delegates to <code>HotelsService</code> and <code>EventsService</code> as subagents via A2A, and keeps using the <code>FlightsService</code> via MCP. The <code>createTravel</code> action is annotated with <code>@agent.hitl</code>, so the user approves it before it runs.</p>
+        <table>
+          <thead><tr><th>Aspect</th><th>MCP services</th><th>Custom agents</th></tr></thead>
+          <tbody>
+            <tr><td>Client</td><td>Full-blown Generic AI client</td><td>Simple chat client (Browser-based)</td></tr>
+            <tr><td>Agent(s)</td><td>Generic agent provided by client</td><td>Custom agents in CAP apps</td></tr>
+            <tr><td>ReAct loops</td><td>Running within the client</td><td>Running within CAP apps</td></tr>
+            <tr><td>Knowledge</td><td>Works for well-known domains</td><td>Works also for specialized domains</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample" rel="noopener">The XTravels Sample for AI</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#custom-agents" rel="noopener">Custom Agents</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#delegation-to-subagents" rel="noopener">Delegation to Subagents</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#conclusion" rel="noopener">Conclusion</a></p>
+      </section>
+
+      <section id="joule-integration">
+        <h2>Integration to Joule</h2>
+        <p>capire marks this guide as under construction. It states that the CAP-level AI features integrate with SAP Joule Work and SAP Joule Studio, and outlines the planned topics: using CAP MCP services and CAP agents in SAP Joule Work and Studio, deploying CAP apps to the SAP Joule Studio runtime, and governance with SAP MCP Gateway.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration" rel="noopener">Integration to Joule</a></p>
+      </section>
+
+      <section id="sap-api-policy">
+        <h2>SAP API Policy</h2>
+        <p>CAP-level agents must not be used as gateways or proxies for SAP Application APIs. The <code>@cap-js/agents</code> plugin is not an SAP-endorsed architecture, data service, or service-specific pathway under section 2.2.2 of the SAP API Policy.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#sap-api-policy" rel="noopener">SAP API Policy</a></p>
+        <div class="next-topics">
+          <a href="../cap-mcp/"><strong>Model Context Protocol Adapter</strong><span>The tools the agent uses</span></a>
+          <a href="../audit-logging/"><strong>Audit logging</strong><span>Where the agent's audit events go</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#add-the-agents-plugin">Add the agents plugin</a></li>
+        <li><a href="#declare-agent-services">Declare @agent services</a></li>
+        <li><a href="#test-drive-locally">Test-drive locally</a></li>
+        <li><a href="#served-out-of-the-box">Served out of the box</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#xtravels-sample">The XTravels sample</a></li>
+        <li><a href="#joule-integration">Integration to Joule</a></li>
+        <li><a href="#sap-api-policy">SAP API Policy</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

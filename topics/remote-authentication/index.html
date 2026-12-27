@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outbound Authentication (Into the CAP)</title>
+<meta name="description" content="Follow a call from xtravels to the remote FlightsService of xflights and see how CAP authenticates it: token forwarding for co-located services, or an IAS App-2-App token exchange, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountRemoteAuthentication } from '../../assets/js/scenes/remote-authentication.js';
+  mountRemoteAuthentication(document.getElementById('ra-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Outbound authentication</span></nav>
+    <header class="topic-head">
+      <code class="pkg">remote services</code>
+      <h1>Outbound Authentication</h1>
+      <p class="lead">CAP's Remote Services architecture decouples the protocol level (exchanged content) from the connection level (established connection channel). CAP's connectivity component handles authentication, destination, and user propagation transparently through configuration.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication" rel="noopener">capire, Guides, Outbound Authentication</a>, with <a href="https://cap.cloud.sap/docs/guides/security/cap-users#remote-services" rel="noopener">User Propagation for Remote Services</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ra-stage" aria-labelledby="ra-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ra-h">One remote read, two ways to authenticate it</h2>
+          <p>Pick a setup. The yellow card is what travels from xtravels to xflights: the read, the HTTP call, the token, the rows. The yellow line in the code is what decides.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ra-ch-l">Setup</span>
+          <div class="flow-choices" id="ra-choices" role="group" aria-labelledby="ra-ch-l">
+            <button type="button" data-sc="colocated" aria-pressed="true">Co-located: forward the token</button>
+            <button type="button" data-sc="app2app" aria-pressed="false">External: IAS App-2-App</button>
+            <button type="button" data-sc="jwt" aria-pressed="false">App-2-App with user propagation</button>
+            <button type="button" data-sc="mismatch" aria-pressed="false">App-2-App, wrong dependency name</button>
+            <button type="button" data-sc="internal" aria-pressed="false">External call to internal-user</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ra-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ra-code"></div>
+        </div>
+      </div>
+      <p class="simplified">tokens are not shown in full, and the consumer code is a minimal <code>cds.connect.to</code> read. The HCQL request body, the three flights and the error texts are illustrative. Deployment steps (MTA, IAS console, cds up) are on the doc sections below, not in the picture.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="remote-services">
+        <h2>Remote service abstraction</h2>
+        <p>While the business context of the application impacts the protocol, the connectivity of the service endpoints is independent of it and mainly depends on platform-level capabilities. At the connectivity layer, these basic tasks can be addressed generically:</p>
+        <ul>
+          <li>Authentication (<em>how to set up a trusted channel</em>)</li>
+          <li>Destination (<em>how to find the target service</em>)</li>
+          <li>User propagation (<em>how to transport user information</em>)</li>
+        </ul>
+        <p>CAP supports out-of-the-box consumption of co-located services, which are part of the same deployment and bound to the same identity instance, and of external services that can be running on non-BTP platforms.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#remote-services" rel="noopener">Remote Service Abstraction</a></p>
+      </section>
+
+      <section id="co-located-services">
+        <h2>Co-located services</h2>
+        <p>Co-located services do not run in the same microservice, but are typically part of the same deployment unit and hence reside within the same trust boundary of the application zone, often as a result of a late-cut microservice approach. Technically, they share the same identity instance, which allows direct token forwarding. capire uses the <code>xflights</code> sample as provider and <code>xtravels</code> as consumer.</p>
+        <p>The consumer configures the remote service with the provider's URL and token forwarding:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "FlightsService": {
+        "kind": "hcql",
+        "[production]": {
+          "credentials": {
+            "url": "https://&lt;xflights-srv-cert url&gt;/hcql/data",
+            "forwardAuthToken": true
+          }
+        }
+      }
+    }
+  }
+}</pre>
+        <p>The provider restricts <code>FlightsService</code> to the technical client calling from the same application with the pseudo role <code>internal-user</code>:</p>
+<pre class="code-static">using { sap.capire.flights.FlightsService as data } from './data-service';
+annotate data with @(requires: 'internal-user');</pre>
+        <p>To establish the co-located setup, xflights shares the identity instance of xtravels in its <code>mta.yaml</code>: the resource <code>xflights-ias</code> becomes an <code>org.cloudfoundry.existing-service</code> with <code>service-name: xtravels-ias</code>. For production deployment, capire recommends combining both services with the shared identity instance in a single MTA descriptor.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#co-located-services" rel="noopener">Co-located Services</a>, <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#co-located-provider" rel="noopener">Prepare and Deploy the Provider Application</a></p>
+      </section>
+
+      <section id="ias-app-2-app">
+        <h2>External services: IAS App-2-App</h2>
+        <p>External services have a fully decoupled lifecycle and are provided by different owners; they can run cross-regionally, and even non-BTP systems might be involved. A prerequisite is a trust federation between consumer and provider. Technically, the connectivity component uses IAS App-2-App flows, which require a token exchange from a consumer token into a token for the provider. IAS issues the latter only if the consumer is configured with a valid IAS dependency pointing to the provider.</p>
+        <p>The provider exposes an API identifier in <code>provided-apis</code> of its identity instance, and protects the service with it:</p>
+<pre class="code-static">provided-apis:
+  - name: data-consumer
+    description: Grants technical access to data service API</pre>
+<pre class="code-static">annotate data with @(requires: 'data-consumer');</pre>
+        <p>The API identifiers listed in <code>provided-apis</code> are granted as CAP roles after successful authentication. capire's tip: use different CAP roles for technical clients without user propagation and for named business users.</p>
+        <p>In Node.js, the consumer uses a named BTP destination in <code>credentials</code>:</p>
+<pre class="code-static">"sap.capire.flights.FlightsService": {
+  "kind": "hcql",
+  "[production]": {
+    "credentials": {
+      "path": "/hcql/data",
+      "destination": "xflights-ias-app2app"
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Destination property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Name</td><td><code>xflights-ias-app2app</code></td></tr>
+            <tr><td>Authentication</td><td><code>OAuth2ClientCredentials</code> or <code>OAuth2JWTBearer</code></td></tr>
+            <tr><td>Token Service URL</td><td><code>https://&lt;IAS tenant&gt;/oauth2/token</code></td></tr>
+            <tr><td><code>tokenService.body.resource</code></td><td><code>urn:sap:identity:application:provider:name:data-consumer</code></td></tr>
+          </tbody>
+        </table>
+        <p><code>tokenService.body.resource</code> passes the <code>resource</code> parameter to IAS, triggering App-2-App token scoping and adding the <code>ias_apis</code> claim. <code>OAuth2JWTBearer</code> is for user propagation and requires a user token from the authorization_code flow. capire warns that MTA cannot resolve cross-service credential references, so the destination must be created manually in BTP Cockpit or via Destination Service API. Finally, the IAS dependency <code>data-consumer</code> is created in the IAS Administrative Console; its name must match the suffix in the URN.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#ias-app-2-app" rel="noopener">IAS App-2-App</a>, <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#consumer" rel="noopener">Prepare and Deploy the Consumer Application</a>, <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#connect" rel="noopener">Connect Consumer with Provider</a></p>
+      </section>
+
+      <section id="user-propagation">
+        <h2>User propagation in Node.js</h2>
+        <p>Remote APIs can be invoked either on behalf of a named user or a technical user, depending on the callee's specification. In Node.js, CAP utilizes BTP Destinations and <code>@sap-cloud-sdk/connectivity</code> to do most of the heavy lifting:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "SomeReuseService": {
+        "kind": "odata",
+        "model": "srv/external/SomeReuseService",
+        "credentials": {
+          "destination": "some-reuse-service",
+          "path": "/reuse/odata/api",
+        }
+      }
+    }
+  }
+}</pre>
+        <p>By default, the <em>tenant</em> of the current request context is propagated under the hood. capire's tip: always prefer using Remote Services over natively consuming the Cloud SDK.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#remote-services" rel="noopener">User Propagation: Remote Services</a></p>
+      </section>
+
+      <section id="pitfalls">
+        <h2>Pitfalls</h2>
+        <ul>
+          <li><strong>Don't write custom integration logic</strong> for consumed services. Leverage CAP's remote service architecture instead.</li>
+          <li><strong>Don't implement connectivity layer code</strong> (for example, to fetch or exchange tokens). Rely on the shared connectivity component.</li>
+          <li><strong>Don't treat co-located services as external services.</strong> This introduces unnecessary communication overhead and increases total cost of ownership.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/remote-authentication#pitfalls" rel="noopener">Pitfalls</a></p>
+        <div class="next-topics">
+          <a href="../cap-users/"><strong>CAP-level Users and Roles</strong><span>internal-user and other pseudo roles</span></a>
+          <a href="../microservices/"><strong>Microservices with CAP</strong><span>Where co-located services come from</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#remote-services">Remote service abstraction</a></li>
+        <li><a href="#co-located-services">Co-located services</a></li>
+        <li><a href="#ias-app-2-app">External services: IAS App-2-App</a></li>
+        <li><a href="#user-propagation">User propagation in Node.js</a></li>
+        <li><a href="#pitfalls">Pitfalls</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

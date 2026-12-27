@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receiving Events from SAP S/4HANA Cloud Systems (Into the CAP)</title>
+<meta name="description" content="Follow a BusinessPartner event from SAP S/4HANA through SAP Event Mesh or Event Hub to your CAP handler: imported API, added event declarations, agnostic and low-level consumption, as described in capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/s4-events.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountS4Events } from '../../assets/js/scenes/s4-events.js';
+  mountS4Events(document.getElementById('s4-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Events from SAP S/4HANA</span></nav>
+    <header class="topic-head">
+      <code class="pkg">BusinessPartner.Changed</code>
+      <h1>Receiving Events from SAP S/4HANA Cloud Systems</h1>
+      <p class="lead">SAP S/4HANA integrates SAP Event Mesh as well as SAP Cloud Application Event Hub for messaging. Hence, it is relatively easy for CAP-based applications to receive events from SAP S/4HANA systems: import the API, add the events it lacks, and handle them like events from any CAP service.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/events/s4" rel="noopener">capire, Guides, Events &amp; Messaging, Receiving Events from SAP S/4HANA Cloud Systems</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="s4-stage" aria-labelledby="s4-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="s4-h">Follow a BusinessPartner event into your handler</h2>
+          <p>Pick a setup. The yellow card is the S/4HANA event; it only reaches your code when the subscription, the declaration and the handler all fit.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="s4-ch-l">Setup</span>
+          <div class="flow-choices" id="s4-choices" role="group" aria-labelledby="s4-ch-l">
+            <button type="button" data-sc="em" aria-pressed="true">Event Mesh, agnostic</button>
+            <button type="button" data-sc="hub" aria-pressed="false">Event Hub, agnostic</button>
+            <button type="button" data-sc="missing" aria-pressed="false">Event not declared</button>
+            <button type="button" data-sc="low" aria-pressed="false">Low-level messaging</button>
+            <button type="button" data-sc="created" aria-pressed="false">S/4HANA sends Created</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="s4-flow" class="s4-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Event wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Delivery wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="s4-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the business partner ID is a sample value. capire says CAP creates the correct technical topic and subscription automatically; the picture shows the inputs it uses (the <code>subscribePrefix</code> and the event name), not the technical topic string. The msg table shows what reaches your handler, not stored data: capire's agnostic handler is <code>msg =&gt; {...}</code>. Where capire doesn't describe the outcome (a missing declaration, a refused subscription), the picture stops and says so. The lab is a simulation in your browser.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="find-import-apis">
+        <h2>Find and import APIs</h2>
+        <p>Find and <code>cds import</code> the API specification of an SAP S/4HANA service you want to receive events from. For example, for "BusinessPartner" using SAP Business Accelerator Hub: open the Business Partner (A2X) API, choose <em>API Specification</em>, download the EDMX spec, and import it as a CDS model:</p>
+<pre class="code-static">cds import &lt;downloaded edmx file&gt;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#find-import-apis" rel="noopener">Find &amp; Import APIs</a></p>
+      </section>
+
+      <section id="find-events">
+        <h2>Find information about events</h2>
+        <p>On SAP Business Accelerator Hub, find the BusinessPartner Events page, choose <em>View Event Reference</em>, expand the <em>POST</em> request, choose the <em>Schema</em> tab and expand the <code>data</code> property. That tells you all you need to know:</p>
+        <ul>
+          <li>the event name: <code>sap.s4.beh.businesspartner.v1.BusinessPartner.Changed.v1</code></li>
+          <li>the payload's schema, in <code>{...}</code></li>
+        </ul>
+        <p>All the other information on this page can be ignored, as it's about standard CloudEvents wire format attributes, which are always the same, and handled automatically by CAP behind the scenes for you.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#find-information-about-events" rel="noopener">Find Information About Events</a></p>
+      </section>
+
+      <section id="add-missing-event-declarations">
+        <h2>Add missing event declarations</h2>
+        <p>In contrast to CAP, the asynchronous APIs of SAP S/4HANA are separate from synchronous APIs (that is, OData, REST). On CAP side, you need to fill this gap. For an already imported SAP S/4HANA BusinessPartner API:</p>
+<pre class="code-static">// filling in missing events as found on SAP Business Accelerator Hub
+using { API_BUSINESS_PARTNER as S4 } from './API_BUSINESS_PARTNER';
+extend service S4 with {
+  event BusinessPartner.Created @(topic:'sap.s4.beh.businesspartner.v1.BusinessPartner.Created.v1') {
+    BusinessPartner : String
+  }
+  event BusinessPartner.Changed @(topic:'sap.s4.beh.businesspartner.v1.BusinessPartner.Changed.v1') {
+    BusinessPartner : String
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#add-missing-event-declarations" rel="noopener">Add Missing Event Declarations</a>, <a href="../aspects/">extend on this site</a></p>
+      </section>
+
+      <section id="consume-agnostically">
+        <h2>Consume events agnostically</h2>
+        <p>With agnostic consumption, you can easily receive events from SAP S/4HANA the same way as from CAP services:</p>
+<pre class="code-static">const S4Bupa = await cds.connect.to ('API_BUSINESS_PARTNER')
+S4bupa.on ('BusinessPartner.Changed', msg => {...})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#consume-events-agnostically" rel="noopener">Consume Events Agnostically</a>, <a href="../cds-connect/">cds.connect on this site</a></p>
+      </section>
+
+      <section id="configure-cap">
+        <h2>Configure CAP</h2>
+        <p>CAP has built-in support for SAP Event Mesh as well as SAP Cloud Application Event Hub. Configure the messaging service to let it automatically create correct technical topics to subscribe to SAP S/4HANA events. For SAP Event Mesh:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "kind": "enterprise-messaging-shared",
+      "format": "cloudevents",
+      // implicitly applied default prefixes
+      "publishPrefix": "$namespace/ce/",
+      "subscribePrefix": "+/+/+/ce/"
+    }
+  }
+}</pre>
+        <p>In contrast to the default configuration recommended in the SAP Event Mesh documentation, ensure you configure your service instance to allow the pattern <code>+/+/+/ce/*</code> for subscriptions. That is, <strong>do not</strong> restrict <code>subscribeFilter</code>s to <code>${namespace}</code>! For SAP Cloud Application Event Hub:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "kind": "event-broker"
+    }
+  }
+}</pre>
+        <p>With that, your developers can enter event names as they're found on SAP Business Accelerator Hub.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#configure-cap" rel="noopener">Configure CAP</a>, <a href="../message-brokers/">Message brokers on this site</a></p>
+      </section>
+
+      <section id="configure-s4">
+        <h2>Configure SAP S/4HANA</h2>
+        <p>As a prerequisite, the SAP S/4HANA system itself needs to be configured to send out specific event messages to a specific SAP Event Mesh or SAP Cloud Application Event Hub service instance. How to do that is out of scope of capire; it links to the SAP S/4HANA Cloud documentation.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#configure-sap-s-4hana" rel="noopener">Configure SAP S/4HANA</a></p>
+      </section>
+
+      <section id="low-level">
+        <h2>Using low-level messaging</h2>
+        <p>Instead of adding events to a CDS service model, you can use a messaging service directly. Bind the <code>messaging</code> service directly to the SAP Event Mesh or SAP Cloud Application Event Hub instance that the SAP S/4HANA system sends to, and register a handler on the <code>type</code> of the event:</p>
+<pre class="code-static">const messaging = await cds.connect.to ('messaging')
+messaging.on ('sap.s4.beh.businesspartner.v1.BusinessPartner.Changed.v1', (msg) => {
+  const { BusinessPartner } = msg.data
+  console.log('--> Event received: BusinessPartner changed (ID="'+BusinessPartner+'")')
+})</pre>
+        <p>All the complex processes, like determining the correct technical topic to subscribe to and adding this subscription to a queue, will be done automatically in the background.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/s4#using-low-level-messaging" rel="noopener">Using Low-Level Messaging</a></p>
+        <div class="next-topics">
+          <a href="../message-brokers/"><strong>Message brokers</strong><span>Event Mesh, Event Hub and advanced event mesh</span></a>
+          <a href="../messaging/"><strong>Events and Messaging</strong><span>Emitting and receiving in CAP</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#find-import-apis">Find and import APIs</a></li>
+        <li><a href="#find-events">Find event information</a></li>
+        <li><a href="#add-missing-event-declarations">Add event declarations</a></li>
+        <li><a href="#consume-agnostically">Consume agnostically</a></li>
+        <li><a href="#configure-cap">Configure CAP</a></li>
+        <li><a href="#configure-s4">Configure SAP S/4HANA</a></li>
+        <li><a href="#low-level">Low-level messaging</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

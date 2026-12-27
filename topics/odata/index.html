@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving OData APIs (Into the CAP)</title>
+<meta name="description" content="Watch an OData URL with $filter, $expand, $orderby or $apply become a query, rows and JSON, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/odata.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountOdata } from '../../assets/js/scenes/odata.js';
+  mountOdata(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Serving OData APIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">OData V4</code>
+      <h1>Serving OData APIs</h1>
+      <p class="lead">OData is an OASIS standard that enhances plain REST with standardized system query options like <code>$select</code>, <code>$expand</code>, <code>$filter</code>, and others. CAP serves them out of the box and maps your CDS model to the OData type system and annotations.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/protocols/odata" rel="noopener">capire, Guides, Protocols, Serving OData APIs</a>. Node.js only: Java-specific columns and sections are left out.</p>
+    </header>
+  </div>
+
+  <section class="stage od-page" id="od-stage" aria-labelledby="od-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="od-h">Follow one OData URL to the rows and back</h2>
+          <p>Pick a URL. The yellow card turns from query options into a query, then SQL, then JSON. Matching rows light up.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="od-ch-l">URL</span>
+          <div class="flow-choices" id="od-choices" role="group" aria-labelledby="od-ch-l">
+            <button type="button" data-sc="filter" aria-pressed="true">$select and $filter</button>
+            <button type="button" data-sc="expand" aria-pressed="false">$expand the author</button>
+            <button type="button" data-sc="order" aria-pressed="false">$orderby, $top, $count</button>
+            <button type="button" data-sc="apply" aria-pressed="false">$apply groupby</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="od-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="od-code"></div>
+        </div>
+      </div>
+      <p class="simplified">five books and four authors from the bookshop sample. The query is written in <code>cds.ql</code> style and the SQL is illustrative: the OData adapter and the database service build the real ones. JSON responses are shortened. The lab reads a subset of the OData syntax; where capire's tables say Node.js doesn't support an option, the lab says so.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="overview">
+        <h2>Feature overview</h2>
+        <table>
+          <thead><tr><th>Query option</th><th>Remarks</th><th>Node.js</th></tr></thead>
+          <tbody>
+            <tr><td><code>$search</code></td><td>Search in multiple/all text elements, as specified with <code>@cds.search</code></td><td>yes</td></tr>
+            <tr><td><code>$value</code></td><td>Retrieves single rows/values</td><td>yes</td></tr>
+            <tr><td><code>$top</code>, <code>$skip</code></td><td>Requests paginated results</td><td>yes</td></tr>
+            <tr><td><code>$filter</code></td><td>Like SQL where clause</td><td>yes</td></tr>
+            <tr><td><code>$select</code></td><td>Like SQL select clause</td><td>yes</td></tr>
+            <tr><td><code>$orderby</code></td><td>Like SQL order by clause</td><td>yes</td></tr>
+            <tr><td><code>$count</code></td><td>Gets number of rows for paged results</td><td>yes</td></tr>
+            <tr><td><code>$apply</code></td><td>For data aggregation</td><td>yes</td></tr>
+            <tr><td><code>$expand</code></td><td>Deep-read associated entities</td><td>yes</td></tr>
+            <tr><td><code>$compute</code></td><td>Dynamic expressions for other query options</td><td>limited subset</td></tr>
+            <tr><td>Lambda operators</td><td>Boolean expressions on a collection</td><td>yes</td></tr>
+            <tr><td>Parameter aliases</td><td>Replace literal value in URL with parameter alias</td><td>yes</td></tr>
+          </tbody>
+        </table>
+        <p>Inside <code>$expand</code>, Node.js supports nested <code>$select</code>, <code>$filter</code>, <code>$expand</code>, <code>$orderby</code>, <code>$top</code> and <code>$skip</code>, but not <code>$count</code> or <code>$search</code>. For data modification, Node.js supports <code>POST</code> to create, <code>PATCH</code> or <code>PUT</code> to update, ETags for avoiding update conflicts, and <code>DELETE</code>; delta payloads are deprecated, and patch collection isn't available.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#overview" rel="noopener">Feature Overview</a></p>
+      </section>
+
+      <section id="type-mapping">
+        <h2>Mapping of CDS types</h2>
+        <table>
+          <thead><tr><th>CDS type</th><th>OData V4</th></tr></thead>
+          <tbody>
+            <tr><td><code>UUID</code></td><td><em>Edm.Guid</em>, changeable with <code>@odata.Type='Edm.String'</code></td></tr>
+            <tr><td><code>Boolean</code></td><td><em>Edm.Boolean</em></td></tr>
+            <tr><td><code>UInt8</code></td><td><em>Edm.Byte</em></td></tr>
+            <tr><td><code>Int16</code></td><td><em>Edm.Int16</em></td></tr>
+            <tr><td><code>Int32</code>, <code>Integer</code></td><td><em>Edm.Int32</em></td></tr>
+            <tr><td><code>Int64</code>, <code>Integer64</code></td><td><em>Edm.Int64</em></td></tr>
+            <tr><td><code>Decimal</code></td><td><em>Edm.Decimal</em></td></tr>
+            <tr><td><code>Double</code></td><td><em>Edm.Double</em></td></tr>
+            <tr><td><code>Date</code></td><td><em>Edm.Date</em></td></tr>
+            <tr><td><code>Time</code></td><td><em>Edm.TimeOfDay</em></td></tr>
+            <tr><td><code>DateTime</code></td><td><em>Edm.DateTimeOffset</em></td></tr>
+            <tr><td><code>Timestamp</code></td><td><em>Edm.DateTimeOffset</em> with Precision="7"</td></tr>
+            <tr><td><code>String</code>, <code>LargeString</code></td><td><em>Edm.String</em></td></tr>
+            <tr><td><code>Binary</code>, <code>LargeBinary</code></td><td><em>Edm.Binary</em></td></tr>
+            <tr><td><code>Map</code></td><td>represented as an empty, open complex type</td></tr>
+            <tr><td><code>Vector</code></td><td>not supported: <code>cds.Vector</code> must not appear in an OData service</td></tr>
+          </tbody>
+        </table>
+        <p>Use <code>@odata.Type</code> first to override standard type mappings, then additionally <code>@odata {MaxLength, Precision, Scale, SRID}</code>. It is effective on scalar CDS types only, unknown types and non-matching facets are silently ignored, and it affects the client-side facing API only: no automatic data modification occurs behind the scenes.</p>
+<pre class="code-static">entity Books {
+  key ID : UUID @odata.Type:'Edm.String';
+  // ...
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#type-mapping" rel="noopener">Mapping of CDS Types</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">Overriding Type Mapping</a></p>
+      </section>
+
+      <section id="annotations">
+        <h2>OData annotations</h2>
+        <p>OData defines a strict two-fold key structure composed of <code>@&lt;Vocabulary&gt;.&lt;Term&gt;</code>. Values like <code>@UI.HeaderInfo</code> are flattened to individual key-value pairs in CSN and restructured to a record for OData exposure in EDMX:</p>
+<pre class="code-static">@Common.Label: 'Customer'
+@UI.HeaderInfo: {
+  TypeName       : 'Customer',
+  TypeNamePlural : 'Customers',
+  Title          : { Value : name }
+}
+entity Customers { /* ... */ }</pre>
+        <p>Annotations with a single-identifier key are skipped, all annotations with the same <code>@&lt;Vocabulary.Term&gt;</code> prefix are collected, one without a suffix is a scalar or array value, and more with suffix key parts form a record. Qualifiers are appended after a <code>#</code> sign, as in <code>@Common.Label#Legal: 'Client'</code>; CDS provides no interpretation for them. Only annotations from the OASIS and SAP vocabularies and the additional vocabularies capire lists are translated.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#annotations" rel="noopener">OData Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#vocabularies" rel="noopener">Annotation Vocabularies</a></p>
+      </section>
+
+      <section id="data-aggregation">
+        <h2>Data aggregation</h2>
+        <p>Data aggregation in OData V4 is leveraged by the <code>$apply</code> system query option, which defines a pipeline of transformations that is applied to the input set specified by the URI. On the result set of the pipeline, the standard system query options come into effect.</p>
+<pre class="code-static">GET /Orders(10)/books?
+    $apply=filter(year eq 2000)/
+           groupby((author/name),aggregate(price with average as avg))/
+    orderby(title)/
+    top(3)</pre>
+        <p>In Node.js, the transformations <code>filter</code>, <code>groupby</code>, <code>aggregate</code>, <code>concat</code>, <code>skip</code>/<code>top</code> and <code>orderby</code> are supported, and <code>TopLevels</code> and <code>ancestors</code>/<code>descendants</code> only to support requests from the UI5 Tree Table. <code>search</code>, <code>compute</code>, <code>expand</code>, <code>topcount</code>/<code>bottomcount</code>, <code>toppercent</code>/<code>bottompercent</code> and <code>topsum</code>/<code>bottomsum</code> are not. The aggregation methods are <code>min</code>, <code>max</code>, <code>sum</code>, <code>average</code>, <code>countdistinct</code>, custom aggregates and <code>$count</code>. If <code>groupby</code> only includes a subset of the entity keys, the result order might be unstable.</p>
+        <p>A custom aggregate is declared with <code>@Aggregation.default</code> on the measure and <code>@Aggregation.CustomAggregate</code> on the entity, so <code>$apply=aggregate(stock)</code> is equivalent to <code>aggregate(stock with sum as stock)</code>:</p>
+<pre class="code-static">@Aggregation.CustomAggregate#stock : 'Edm.Decimal'
+entity Books as projection on bookshop.Books {
+  ID,
+  title,
+
+  @Aggregation.default: #SUM
+  stock
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#data-aggregation" rel="noopener">Data Aggregation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#custom-aggregates" rel="noopener">Custom Aggregates</a></p>
+      </section>
+
+      <section id="open-types">
+        <h2>Open types</h2>
+        <p>An entity type or a complex type may be declared as open with <code>@open</code>, which allows clients to add properties dynamically to instances of the type. The EDMX gets <code>OpenType="true"</code>. Dynamic properties are not persisted in the underlying data source automatically and must be handled completely by custom code.</p>
+<pre class="code-static">service CatalogService {
+  @open
+  entity Book {
+    key id : Integer;
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#open-types" rel="noopener">Open Types</a></p>
+      </section>
+
+      <section id="singletons">
+        <h2>Singletons</h2>
+        <p>A singleton is a special one-element entity introduced in OData V4. You can address it directly by its name from the service root without specifying the entity's keys. Annotate an entity with <code>@odata.singleton</code> or <code>@odata.singleton.nullable</code>:</p>
+<pre class="code-static">service Sue {
+  @odata.singleton entity MySingleton {
+    key id : String; // can be omitted in OData v4.01
+    prop : String;
+    assoc : Association to myEntity;
+  }
+}</pre>
+        <p>Request it with <code>GET …/MySingleton</code>, <code>…/MySingleton/prop</code> or <code>…/MySingleton?$expand=assoc</code>, update it with <code>PATCH</code> or <code>PUT</code>. A <code>DELETE</code> is possible only with <code>@odata.singleton.nullable</code>; with <code>@odata.singleton</code> it results in an error. A <code>POST</code> isn't supported.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#singletons" rel="noopener">Singletons</a></p>
+      </section>
+
+      <section id="odata-v2-adapter-node">
+        <h2>V2 support</h2>
+        <p>CAP defaults to OData V4. OData V2 is deprecated: use it only if you need to support existing UIs or controls that don't work with V4 yet. CAP Node.js serves V2 through the OData V2 adapter for CDS, <code>npm add @cap-js-community/odata-v2-adapter</code>, at <code>/odata/v2/${path}</code> next to <code>/odata/v4/${path}</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#odata-v2-adapter-node" rel="noopener">Enabling OData V2 via CDS OData V2 Adapter in Node.js Apps</a>; see also <a href="../odata-v2-adapter/">the OData V2 adapter topic</a>.</p>
+      </section>
+
+      <section id="miscellaneous">
+        <h2>Miscellaneous</h2>
+        <ul>
+          <li><code>@cds.api.ignore</code> suppresses unwanted entity fields, such as foreign keys, in OData or OpenAPI. It doesn't suppress an <code>Edm.NavigationProperty</code>; on a managed association it propagates to the generated foreign keys.</li>
+          <li><code>cds.odata.contextAbsoluteUrl</code> gives an absolute context URL in Node.js. capire encourages staying with the default relative format, as it's proxy safe.</li>
+          <li>Atomicity groups in a <code>$batch</code> are processed sequentially by default. For batches with only <code>GET</code> requests, <code>cds.odata.max_batch_parallelization</code> sets how many are processed concurrently; this conflicts with the OData specification for <code>multipart/mixed</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#miscellaneous" rel="noopener">Miscellaneous</a></p>
+        <div class="next-topics">
+          <a href="../protocols/"><strong>Service protocols</strong><span>OData, REST, GraphQL side by side</span></a>
+          <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>The queries the adapter produces</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#overview">Feature overview</a></li>
+        <li><a href="#type-mapping">Mapping of CDS types</a></li>
+        <li><a href="#annotations">OData annotations</a></li>
+        <li><a href="#data-aggregation">Data aggregation</a></li>
+        <li><a href="#open-types">Open types</a></li>
+        <li><a href="#singletons">Singletons</a></li>
+        <li><a href="#odata-v2-adapter-node">V2 support</a></li>
+        <li><a href="#miscellaneous">Miscellaneous</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

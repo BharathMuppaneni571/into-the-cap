@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expression Notation (CXN) (Into the CAP)</title>
+<meta name="description" content="Watch cds.parse.expr turn CXL expressions into CXN objects: val, ref, func, list, xpr and binding parameters, with the ternary operator becoming CASE, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCxn } from '../../assets/js/scenes/cxn.js';
+  mountCxn(document.getElementById('cx-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Expression notation</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CXN</code>
+      <h1>Expression Notation (CXN)</h1>
+      <p class="lead">The Core Expression Notation captures expressions as plain JavaScript objects. Expressions in CDS definitions and queries can be literal values, references, operator expressions, function calls, lists, binding parameters, enum symbols or subqueries.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cxn" rel="noopener">capire, CDS, Expression Notation (CXN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cx-stage" aria-labelledby="cx-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cx-h">From CXL text to CXN objects</h2>
+          <p>Pick one of capire's examples. The yellow card is the expression on its way through the parser. The yellow line in the code is the example that runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cx-ch-l">Expression</span>
+          <div class="flow-choices" id="cx-choices" role="group" aria-labelledby="cx-ch-l">
+            <button type="button" data-sc="literal" aria-pressed="false">Literal <code>date'…'</code></button>
+            <button type="button" data-sc="ref" aria-pressed="false">Reference <code>foo.bar</code></button>
+            <button type="button" data-sc="func" aria-pressed="false">Function <code>sum(x)</code></button>
+            <button type="button" data-sc="list" aria-pressed="false">List <code>(1, 2, 3)</code></button>
+            <button type="button" data-sc="xpr" aria-pressed="true">Operators <code>x&lt;9 and (…)</code></button>
+            <button type="button" data-sc="ternary" aria-pressed="false">Ternary <code>? :</code></button>
+            <button type="button" data-sc="param" aria-pressed="false">Parameter <code>:y</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cx-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Parse wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cx-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the parser is drawn as two steps; <code>cds.parse.expr</code> is one call. The node table is a reading aid: nested nodes are indented with dots. The lab parses a subset of CXL, without infix filters, subqueries or window functions.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="expressions">
+        <h2>Expressions</h2>
+<pre class="code-static">expr = // one of...
+  val    |   // literal values
+  ref    |   // references or functions
+  xpr    |   // operator expressions
+  func   |   // function calls
+  list   |   // lists/tupels
+  param  |   // binding parameters
+  sym    |   // enum symbol
+  SELECT     // subqueries</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn" rel="noopener">Expression Notation (CXN)</a></p>
+      </section>
+
+      <section id="literal-values">
+        <h2>Literal values</h2>
+        <p>Literal values are represented as <code>{val:...}</code> with property <code>val</code> holding the actual literal value as specified in JSON.</p>
+<pre class="code-static">val = {val:literal}
+literal = string | number | true | false | null
+
+cds.parse.expr(`'a string'`)  == {val:'a string'}
+cds.parse.expr(`11`)  == {val:11}
+cds.parse.expr(`true`)  == {val:true}
+cds.parse.expr(`null`)  == {val:null}
+cds.parse.expr(`date'2023-04-15'`)  == {val: '2023-04-15', literal: 'date'}
+cds.parse.expr(`time'13:05:23Z'`)  == {val: '13:05:23Z', literal: 'time'}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#literal-values" rel="noopener">Literal Values</a></p>
+      </section>
+
+      <section id="references">
+        <h2>References</h2>
+        <p>A reference is represented as <code>{ ref: … }</code> with property <code>ref</code>. This property holds an array of reference segments as plain identifier strings. Only in case of infix filters and/or arguments, the property holds an object <code>{ id: 'identifier', … }</code>.</p>
+<pre class="code-static">cqn4(`![keyword]`) == {ref:['keyword']}
+cqn4(`foo.bar`) == {ref:['foo','bar']}
+cqn4(`foo[9].bar`) == {ref:[{ id:'foo', where:[{val:9}] }, 'bar' ]}
+cqn4(`foo(p:x).bar`) == {ref:[{ id:'foo', args:{p:{ref:['x']}} }, 'bar' ]}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#references" rel="noopener">References</a></p>
+      </section>
+
+      <section id="function-calls">
+        <h2>Function calls</h2>
+<pre class="code-static">func = { func:string, args: _positional | _named, xpr:_xpr }
+
+cqn4(`foo(p=>x)`) == {func:'foo', args:{p:{ref:['x']}}}
+cqn4(`sum(x)`)   == {func:'sum', args:[{ref:['x']}]}
+cqn4(`count(*)`) == {func:'count', args:['*']}
+cqn4(`rank() over (...)`) == {func:'rank', args:[], xpr:['over', {xpr:[...]}]}</pre>
+        <p>The optional attribute <code>xpr</code> is used for the <code>over</code> clause of SQL window functions. Method style function calls and instantiation syntax for spatial functions are represented as <code>{xpr:...}</code> with <code>.</code> and <code>new</code> as operators.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#function-calls" rel="noopener">Function Calls</a></p>
+      </section>
+
+      <section id="lists">
+        <h2>Lists</h2>
+        <p>Lists or tupels are represented as <code>{list:...}</code>, with property <code>list</code> holding an array of the list entries.</p>
+<pre class="code-static">cds.parse.expr(`(1, 2, 3)`) == {list: [{val: 1}, {val: 2}, {val: 3}]}
+cds.parse.expr(`(foo, bar)`) == {list: [{ref: ['foo']}, {ref: ['bar']}]}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#lists" rel="noopener">Lists</a></p>
+      </section>
+
+      <section id="operators">
+        <h2>Operator expressions</h2>
+        <p>Operators join one or more expressions into complex ones, represented as <code>{xpr:...}</code>. The property <code>xpr</code> holds a sequence of operators and operands.</p>
+        <ul>
+          <li>Operands can be any kind of expression</li>
+          <li>Operators are represented as plain strings, like <code>'='</code> or <code>'and'</code></li>
+          <li>Parentheses <code>( ... )</code> around sub-expressions are represented as nested <code>xpr</code></li>
+        </ul>
+<pre class="code-static">> cds.parse.expr(`x&lt;9 and (y=1 or z=2)`)  ==
+{xpr:[
+  {ref:['x']}, '&lt;', {val:9}, 'and', {xpr:[
+    {ref:['y']}, '=', {val:1}, 'or', {ref:['z']}, '=', {val:2}
+  ]}
+]}</pre>
+        <p>CQN intentionally doesn't aim to understand the individual operators and related expressions. It captures them as arbitrary sequences, in the same lexical structure and order they're written in the source. This 'ignorance' allows us to stay open to any kind of operators and keywords, for example native extensions of underlying database dialects.</p>
+        <p>As an exception to that rule, CDS supports the ternary conditional operator on source level, but immediately converts it to the corresponding CASE expression in CXN:</p>
+<pre class="code-static">> cds.parse.expr(`x&lt;10 ? y : z`)  ==
+{xpr:['case', 'when', {ref:['x']}, '&lt;', {val:10},
+      'then', {ref:['y']}, 'else', {ref:['z']}, 'end']}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#operators" rel="noopener">Operator Expressions</a></p>
+      </section>
+
+      <section id="binding-parameters">
+        <h2>Binding parameters</h2>
+        <p>Binding parameters for prepared statements are represented as <code>{ref:..., param:true}</code>:</p>
+<pre class="code-static">param = { ref:[ '?' | number | name ], param:true }
+
+> cds.parse.expr(`x=:1`) //> [{ref:['x']}, '=', {ref:[1], param:true}]
+> cds.parse.expr(`x=:y`) //> [{ref:['x']}, '=', {ref:['y'], param:true}]
+> cds.parse.expr(`x=?`)  //> [{ref:['x']}, '=', {ref:['?'], param:true}]</pre>
+        <p>Subqueries are <code>SELECT</code> queries, as described in <a href="../cqn/">Query Notation (CQN)</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn#binding-parameters" rel="noopener">Binding Parameters</a>, <a href="https://cap.cloud.sap/docs/cds/cxn#sub-queries" rel="noopener">Sub Queries</a></p>
+        <div class="next-topics">
+          <a href="../cxl/"><strong>CDS Expression Language (CXL)</strong><span>The human-readable syntax</span></a>
+          <a href="../cqn/"><strong>Query Notation (CQN)</strong><span>Where expressions are used</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#expressions">Expressions</a></li>
+        <li><a href="#literal-values">Literal values</a></li>
+        <li><a href="#references">References</a></li>
+        <li><a href="#function-calls">Function calls</a></li>
+        <li><a href="#lists">Lists</a></li>
+        <li><a href="#operators">Operator expressions</a></li>
+        <li><a href="#binding-parameters">Binding parameters</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

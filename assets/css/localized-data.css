@@ -1,0 +1,3 @@
+/* Localized Data: a second table (Books_texts) in the database card, scrolling sideways when narrow */
+.ld-page .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.ld-page .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }

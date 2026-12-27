@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customizing cds build: build tasks and plugins (Into the CAP)</title>
+<meta name="description" content="Watch cds build run its hana, mtx-sidecar, nodejs and custom plugin tasks into gen/, with file lists recorded from real builds, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsBuild } from '../../assets/js/scenes/cds-build.js';
+  mountCdsBuild(document.getElementById('cb-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Customizing cds build</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds build</code>
+      <h1>Customizing cds build</h1>
+      <p class="lead"><code>cds build</code> runs <em>build tasks</em> on your project to prepare it for deployment. Build tasks compile <em>source files</em> (typically CDS sources) and create required artifacts, for example, EDMX files or SAP HANA design-time artifacts. Build plugins add your own tasks.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/deploy/build" rel="noopener">capire, Guides, Customizing cds build</a>, with <a href="https://cap.cloud.sap/docs/tools/apis/cds-build" rel="noopener">Implement Build Plugins</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cb-stage" aria-labelledby="cb-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cb-h">Follow cds build from the terminal into gen/</h2>
+          <p>Pick a project setup. The yellow card is what each build task produces. The yellow line is the configuration or plugin code at work.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cb-ch-l">Setup</span>
+          <div class="flow-choices" id="cb-choices" role="group" aria-labelledby="cb-ch-l">
+            <button type="button" data-sc="dev" aria-pressed="true">cds build</button><button type="button" data-sc="prod" aria-pressed="false">--production with SAP HANA</button><button type="button" data-sc="custom" aria-pressed="false">Custom task list</button><button type="button" data-sc="plugin" aria-pressed="false">With your build plugin</button><button type="button" data-sc="mtx" aria-pressed="false">Multitenant sidecar</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cb-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Build order</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to the terminal</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cb-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the file lists were recorded by running <code>cds build</code> (@sap/cds-dk 10.2.2) on a bookshop with one entity, one service and one CSV file. Tasks are drawn one after another in a fixed order, and the long <code>gen/db/src/gen</code> and sidecar <code>_main</code> folders are folded into one row each. <code>my-plugin</code> is an example: its <code>build()</code> uses capire's documented methods, but capire doesn't ship it.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="automatic-build-tasks">
+        <h2>Automatic build tasks</h2>
+        <p><code>cds build</code> runs build tasks on your project to prepare it for deployment. For a full production build, this command should be enough for most projects:</p>
+<pre class="code-static">cds build --production</pre>
+        <p>Build tasks are derived from the CDS configuration and project context. By default, CDS models are resolved from these sources:</p>
+        <ul>
+          <li><em>db/</em>, <em>srv/</em>, <em>app/</em>: default root folders of a CAP project</li>
+          <li><em>fts/</em> and its subfolders when using feature toggles</li>
+          <li>CDS model folders and files defined by required services, for example Event Queues or MTX-related services</li>
+          <li>Explicit <code>src</code> folder configured in the build task</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/build#automatic-build-tasks" rel="noopener">Automatic Build Tasks</a></p>
+      </section>
+
+      <section id="custom-build-tasks">
+        <h2>Custom build tasks</h2>
+        <p>If custom build tasks are configured, those properties have precedence. For example, to configure the <em>src</em> folder and still add the default models, <strong>do not define the <em>model</em> option in your build task</strong>:</p>
+<pre class="code-static">{ "cds": {
+  "build": {
+   "target": "gen",
+   "tasks": [
+     { "for": "nodejs", "src": "srv" }
+    ]
+  }
+}}</pre>
+        <p>This way, the model paths are still determined dynamically, but the <em>src</em> folder is taken from the build task configuration. Add the tasks to your project configuration in <em>package.json</em> or <em>.cdsrc.json</em>.</p>
+        <h3 id="build-task-types">Build task types</h3>
+        <p>The <code>for</code> property defines the executed build task type creating its part of the deployment layout:</p>
+        <table>
+          <thead><tr><th>Type</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>hana</code></td><td>SAP HANA Development Infrastructure (HDI) artifacts</td></tr>
+            <tr><td><code>nodejs</code></td><td>Node.js applications</td></tr>
+            <tr><td><code>mtx-sidecar</code></td><td>MTX-enabled projects <em>with</em> sidecar architecture</td></tr>
+            <tr><td><code>mtx</code></td><td>MTX-enabled projects <em>without</em> sidecar architecture (Node.js only). Required services are served by the Node.js application itself.</td></tr>
+            <tr><td><code>mtx-extension</code></td><td>MTX extension project (<em>extension.tgz</em>), which is required for extension activation using <code>cds push</code>. Extension point restrictions are validated by default; if any is violated the build aborts and the errors are logged.</td></tr>
+          </tbody>
+        </table>
+        <p>Additional types may be supported by build plugin contributions. capire also lists <code>java</code>, which this site leaves out.</p>
+        <h3 id="build-task-properties">Build task properties</h3>
+        <table>
+          <thead><tr><th>Property</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>src</code></td><td>Source folder of module to be built.</td></tr>
+            <tr><td><code>dest</code></td><td>Optional destination of the module's build destination, relative to the enclosing project. The <em>src</em> folder is used by default.</td></tr>
+            <tr><td><code>options</code></td><td><code>model</code>: string or array of string. The given list of folders or individual <em>.cds</em> file names is resolved based on the current working directory or project folder passed to <code>cds build</code>. CDS built-in models (prefix <em>@sap/cds*</em>) are added by default.</td></tr>
+          </tbody>
+        </table>
+        <p>You can also pass these arguments on the command line; see <code>cds build --help</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/build#custom-build-tasks" rel="noopener">Custom Build Tasks</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/build#build-task-types" rel="noopener">Build Task Types</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/build#build-task-properties" rel="noopener">Build Task Properties</a></p>
+      </section>
+
+      <section id="build-target-folder">
+        <h2>Build target folder</h2>
+        <p>To change the default target folder, use <code>cds.build.target=path/to/my/folder</code>. It is resolved based on the root folder of your project.</p>
+        <p>Node.js projects use the folder <em>./gen</em> below the project root as build target folder by default. Relevant source files from <em>db</em> or <em>srv</em> folders are copied into this folder, which makes it self-contained and ready for deployment.</p>
+        <ul>
+          <li>Project files like <em>.cdsrc.json</em> or <em>.npmrc</em> located in the <em>root</em> folder or in the <em>srv</em> folder are copied into the application's deployment folder (default <em>gen/srv</em>). Files in <em>srv</em> have precedence over those in the project root, and they are used when deployed to production. Keep local-only configuration in <em>.cdsrc-private.json</em>.</li>
+          <li>The contents of the <em>node_modules</em> folder is <em>not</em> copied. For security reasons the files <em>default-env.json</em> and <em>.env</em> are also not copied.</li>
+          <li>Run <code>cds env --profile production</code> in <em>gen/srv</em> to see the configuration used in production.</li>
+        </ul>
+        <p>Build task options switch the copy behavior of specific files on or off:</p>
+<pre class="code-static">{
+  "build": {
+    "tasks": [
+      { "for": "nodejs", "options": { "contentCdsrcJson": false, "contentNpmrc": false } },
+      { "for": "hana", "options": { "contentNpmrc": false } }
+    ]
+  }
+}</pre>
+        <p>With the CLI option <code>--ws-pack</code> (beta), <code>cds build</code> creates a tarball in <em>gen/srv</em> for each npm workspace dependency that has a <code>*</code> version, so workspace dependencies can be deployed without being published to an npm registry first.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/build#build-target-folder" rel="noopener">Build Target Folder</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/build#build-ws" rel="noopener">npm Workspace Support</a></p>
+      </section>
+
+      <section id="add-build-logic">
+        <h2>Implement build plugins</h2>
+        <p>Build plugins are run by <code>cds build</code> to generate the required deployment artifacts. Build tasks hold the actual project specific configuration. The task's <code>for</code> property value has to match the build plugin ID. A build plugin is a Node.js module complying to the CDS plugin architecture, registered inside a top-level <em>cds-plugin.js</em> file. capire's reference is the postgres build plugin:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+const { fs, path } = cds.utils;
+
+cds.build?.register?.('postgres', class PostgresBuildPlugin extends cds.build.Plugin {
+  static taskDefaults = { src: cds.env.folders.db }
+  static hasTask() {
+    return cds.requires.db?.kind === 'postgres';
+  }
+  init() {
+    this.task.dest = path.join(this.task.dest, 'pg');
+  }
+  async build() {
+    const model = await this.model();
+    if (!model) return;
+
+    await this.write(cds.compile.to.json(model)).to(path.join('db', 'csn.json'))
+
+    if (fs.existsSync(path.join(this.task.src, 'data'))) {
+      await this.copy(data).to(path.join('db', 'data'))
+    }
+    . . .
+  }
+})</pre>
+        <ul>
+          <li>The build plugin id has to be unique.</li>
+          <li><code>cds.build</code> will be <code>undefined</code> in non-build CLI scenarios or if the <code>@sap/cds-dk</code> package isn't installed (globally or locally as a <code>devDependency</code> of the project).</li>
+        </ul>
+        <p>The build system calls these methods in this sequence:</p>
+        <ul>
+          <li><code>static taskDefaults</code>: defines default settings for build tasks of this type. Database related plugins use <code>cds.folders.db</code>, service related ones <code>cds.folders.srv</code>.</li>
+          <li><code>static hasTask()</code>: determines whether the plugin should be called for the running <code>cds build</code> command, returns <em>true</em> by default.</li>
+          <li><code>init()</code>: can be used to initialize properties of the plugin, for example, changing the default build output directory defined by the property <code>dest</code>.</li>
+          <li><code>async clean</code>: deletes existing build output, folder <code>this.task.dest</code> is deleted by default.</li>
+          <li><code>async build</code>: performs the build.</li>
+        </ul>
+        <p>The compiled CSN model is available through the asynchronous methods <code>model()</code>, which includes toggled feature enhancements, and <code>baseModel()</code>, which doesn't. A plugin can also add its build task type to the cds schema, for code completion in <em>package.json</em> and <em>.cdsrc.json</em>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-build#add-build-logic" rel="noopener">Add Build Logic</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/build#extending-cds-build" rel="noopener">Extending cds build</a></p>
+      </section>
+
+      <section id="write-build-output">
+        <h2>Write output and handle errors</h2>
+        <p>The <code>cds.build.Plugin</code> class provides methods for copying or writing contents to the file system. They ensure that build output is consistently reported in the console log. Paths are relative to the build task's <code>dest</code> folder.</p>
+<pre class="code-static">await this.copy(path.join(this.task.src, 'package.json')).to('package.json');
+await this.write({
+  dependencies: { '@sap/cds': '^10', '@cap-js/postgres': '^3' },
+  scripts: { start: 'cds-deploy' }
+}).to('package.json');</pre>
+        <p>Messages are issued with <code>pushMessage</code>:</p>
+<pre class="code-static">const { Plugin } = cds.build
+const { INFO, WARNING } = Plugin
+
+this.pushMessage('Info message', INFO);
+this.pushMessage('Warning message', WARNING);</pre>
+        <p>They are sorted and filtered according to the CLI parameter <code>log-level</code> and logged after the build has finished. A <code>BuildError</code> can be thrown in case of severe errors. In case of any CDS compilation errors, the entire build process is aborted.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-build#write-build-output" rel="noopener">Write Build Output</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-build#handle-errors" rel="noopener">Handle Errors</a></p>
+      </section>
+
+      <section id="run-the-plugin">
+        <h2>Run the plugin</h2>
+        <p>In the application's <em>package.json</em>, add your plugin package to <code>devDependencies</code>. Only use <code>dependencies</code> if the plugin also provides runtime integration, as <code>@cap-js/postgres</code> does. The build system auto-detects required tasks, or you run and configure them like the built-in ones:</p>
+<pre class="code-static">cds build
+cds build --for postgres</pre>
+        <p>Then test the application as it runs on the cloud. For Node.js, start it from <em>gen/srv</em> to use the result of <code>cds build</code>:</p>
+<pre class="code-static">cd gen/srv &amp;&amp; npm start
+# or
+npm start --prefix gen/srv</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-build#run-the-plugin" rel="noopener">Run the Plugin</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-build#test-run" rel="noopener">Test-Run Built Projects Locally</a></p>
+        <div class="next-topics">
+          <a href="../cds-plugins/"><strong>CDS Plugin Packages</strong><span>How cds-plugin.js files are found and loaded</span></a>
+          <a href="../deployment/"><strong>Deployment</strong><span>Where the gen/ folders go next</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#automatic-build-tasks">Automatic build tasks</a></li><li><a href="#custom-build-tasks">Custom build tasks</a></li><li><a href="#build-target-folder">Build target folder</a></li><li><a href="#add-build-logic">Implement build plugins</a></li><li><a href="#write-build-output">Write output and handle errors</a></li><li><a href="#run-the-plugin">Run the plugin</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

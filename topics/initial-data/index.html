@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adding Initial Data (Into the CAP)</title>
+<meta name="description" content="Watch CSV files from db/data and test/data load into the database per profile, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountInitialData } from '../../assets/js/scenes/initial-data.js';
+  mountInitialData(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Adding Initial Data</span></nav>
+    <header class="topic-head">
+      <code class="pkg">db/data/*.csv</code>
+      <h1>Adding Initial Data</h1>
+      <p class="lead">You can add <code>.csv</code> files to fill your database with initial data and test data. The runtime automatically loads these files whenever you bootstrap a database, run <code>cds watch</code> in development, or deploy and upgrade for production.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data" rel="noopener">capire, Guides, Databases, Adding Initial Data</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="id-stage" aria-labelledby="id-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="id-h">Follow one CSV file into the table</h2>
+          <p>Pick a situation. Whether the rows slide into the table depends on the folder and the profile.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="id-ch-l">Situation</span>
+          <div class="flow-choices" id="id-choices" role="group" aria-labelledby="id-ch-l">
+            <button type="button" data-sc="dev" aria-pressed="true">db/data, cds watch</button>
+            <button type="button" data-sc="test" aria-pressed="false">test/data in development</button>
+            <button type="button" data-sc="prod" aria-pressed="false">test/data in production</button>
+            <button type="button" data-sc="quotes" aria-pressed="false">Texts with commas and quotes</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="id-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="id-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one file for one entity, from capire's bookshop sample. The project has <code>.cds</code> sources in <code>db</code> and <code>srv</code>. The <code>INSERT</code> card is illustrative, and the production log is shortened. Line breaks inside quoted texts aren't modelled.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="using-cds-add-data">
+        <h2>Using cds add data</h2>
+        <p>Use <code>cds add data</code> to generate empty <code>.csv</code> files, with column headers based on the entities in your CDS model. By default they go to <code>db/data</code>; use <code>--out</code> for another folder, and <code>--records</code> to add generic data:</p>
+<pre class="code-static">cds add data
+cds add data -o test/data
+cds add data --records 10</pre>
+<pre class="code-static">Adding facet: data
+
+  creating db/data/sap.capire.bookshop-Authors.csv
+  creating db/data/sap.capire.bookshop-Books.csv
+  creating db/data/sap.capire.bookshop-Books.texts.csv
+  creating db/data/sap.capire.bookshop-Genres.csv
+  creating db/data/sap.capire.bookshop-Genres.texts.csv</pre>
+        <p>Each file contains a CSV header line reflecting the structure of the entity to which it corresponds. capire also suggests AI tools for more realistic domain-specific data.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#using-cds-add-data" rel="noopener">Using cds add data</a></p>
+      </section>
+
+      <section id="editing-csv-files">
+        <h2>Editing .csv files</h2>
+<pre class="code-static">ID,title,author_ID,stock
+201,Wuthering Heights,101,12
+207,Jane Eyre,107,11
+251,The Raven,150,333
+252,Eleonora,150,555
+271,Catweazle,170,22</pre>
+        <table>
+          <thead><tr><th>Condition</th><th>Handling</th></tr></thead>
+          <tbody>
+            <tr><td>If texts contain commas, or line breaks, or trailing whitespaces</td><td>enclose in double quotes</td></tr>
+            <tr><td>If texts contain double quotes</td><td>escape by doubling them</td></tr>
+            <tr><td>Numeric content should be treated as texts</td><td>enclose in double quotes</td></tr>
+            <tr><td>Boolean values should be treated as text</td><td>enclose in double quotes</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#editing-csv-files" rel="noopener">Editing .csv Files</a></p>
+      </section>
+
+      <section id="initial-vs-test-data">
+        <h2>Initial vs test data</h2>
+        <table>
+          <thead><tr><th>Location</th><th>Purpose</th><th>Deployed...</th></tr></thead>
+          <tbody>
+            <tr><td><code>db/data</code></td><td>(real) initial data</td><td>always, dev and prod</td></tr>
+            <tr><td><code>test/data</code></td><td>test data</td><td>in development only</td></tr>
+          </tbody>
+        </table>
+        <p>The bookshop sample's data is actually test data, placed in <code>db/data</code> for simplicity. Don't let users modify productive initial data, otherwise it might get overridden on SAP HANA. Other folders per profile are configured with <code>cds.requires.db.data</code>; this is the default:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "db": {
+      "[development]": { "data": [ "db/data", "test/data" ] },
+      "[production]": { "data": [ "db/data" ] }
+    }
+  }
+}</pre>
+        <p>Check the active configuration with <code>cds env requires.db.data --profile development</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#initial-vs-test-data" rel="noopener">Initial vs Test Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#custom-folders" rel="noopener">Custom Folders</a></p>
+      </section>
+
+      <section id="next-to-cds-files">
+        <h2>Next to .cds files</h2>
+        <p>In addition to the configured folders, you can place <code>.csv</code> files into <code>data</code> folders anywhere next to your CDS model sources: the runtime automatically loads all <code>db/data/*.csv</code> and <code>srv/data/*.csv</code> files located next to <code>.cds</code> sources. This is especially useful for remote service definitions imported with <code>cds import</code>, by default into <code>srv/external/</code>, to serve mock data for external services.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#next-to-cds-files" rel="noopener">Next to .cds Files</a></p>
+      </section>
+
+      <section id="from-reuse-packages">
+        <h2>From reuse packages</h2>
+        <p>The same technique enables reuse packages with initial data, such as <code>@capire/common</code>, which provides ISO data for <code>Countries</code>, <code>Currencies</code> and <code>Languages</code>. When packages include reuse models, the runtime discovers and loads CSV files from the adjacent <code>data</code> folder into the consuming application's database. A mere <code>npm install</code> suffices when the package uses the <code>cds-plugin.js</code> technique; otherwise add a <code>using from '@capire/common';</code>.</p>
+<pre class="code-static">[cds] - connect to db > sqlite { url: ':memory:' }
+  > init from node_modules/@capire/common/data/sap.common-Languages_texts.csv
+  > init from node_modules/@capire/common/data/sap.common-Languages.csv
+  > ...
+/> successfully deployed to in-memory database.</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#from-reuse-packages" rel="noopener">From Reuse Packages</a>, <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#plug-and-play-reuse" rel="noopener">Plug-and-Play Reuse</a></p>
+        <div class="next-topics">
+          <a href="../localized-data/"><strong>Localized Data</strong><span>Books_texts.csv for translations</span></a>
+          <a href="../schema-evolution/"><strong>Schema Evolution</strong><span>Keeping data when the model changes</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#using-cds-add-data">Using cds add data</a></li>
+        <li><a href="#editing-csv-files">Editing .csv files</a></li>
+        <li><a href="#initial-vs-test-data">Initial vs test data</a></li>
+        <li><a href="#next-to-cds-files">Next to .cds files</a></li>
+        <li><a href="#from-reuse-packages">From reuse packages</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

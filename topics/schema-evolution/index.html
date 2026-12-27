@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema Evolution (Into the CAP)</title>
+<meta name="description" content="Change a CDS model and deploy it with drop-create, a migration script or automatic migration, and see whether the rows survive, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountSchemaEvolution } from '../../assets/js/scenes/schema-evolution.js';
+  mountSchemaEvolution(document.querySelector('section.stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Schema Evolution</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds deploy</code>
+      <h1>Schema Evolution</h1>
+      <p class="lead">Schema evolution is the capability of a database to adapt its schema (tables, columns, indexes, constraints, etc.) to changes in the data model over time, without losing existing data. CAP provides built-in support for schema evolution across the supported databases.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution" rel="noopener">capire, Guides, Databases, Schema Evolution</a>. Liquibase, a Java option, is left out.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="se-stage" aria-labelledby="se-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="se-h">Change the model and see whether the rows survive</h2>
+          <p>Pick a change and a strategy. Struck rows are lost; lit cells are new.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="se-ch-l">Change and strategy</span>
+          <div class="flow-choices" id="se-choices" role="group" aria-labelledby="se-ch-l">
+            <button type="button" data-sc="auto" aria-pressed="true">Add bar, automatic</button>
+            <button type="button" data-sc="dev" aria-pressed="false">Add bar, drop-create</button>
+            <button type="button" data-sc="script" aria-pressed="false">Rename descr, --script</button>
+            <button type="button" data-sc="lossy" aria-pressed="false">Remove descr, automatic</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="se-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="se-code"></div>
+        </div>
+      </div>
+      <p class="simplified">a reduced bookshop model with three sample rows. The <code>ADD</code>, <code>ALTER ... TYPE</code>, <code>CREATE TABLE</code> and lossy <code>DROP</code> statements and warnings follow capire's examples; the statements for a rename's new element, a shorter length and a type change are illustrative, as capire only names them as disallowed. Views that CAP drops and recreates around a change are left out.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="drop-create-in-development">
+        <h2>Drop-create in development</h2>
+        <p>During development, schema evolution is typically handled using a drop-create strategy, where you drop and recreate the existing databases or schemas based on the current CDS model. It allows you to quickly iterate on your data models, and makes incompatible changes the standard. You see it with <code>cds deploy --dry</code>, and it is what happens automatically when running <code>cds watch</code>:</p>
+<pre class="code-static">DROP TABLE IF EXISTS sap_capire_bookshop_Authors;
+DROP TABLE IF EXISTS sap_capire_bookshop_Books;
+DROP TABLE IF EXISTS sap_capire_bookshop_Genres;
+...
+CREATE TABLE sap_capire_bookshop_Authors ...;
+CREATE TABLE sap_capire_bookshop_Books ...;
+CREATE TABLE sap_capire_bookshop_Genres ...;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#drop-create-in-development" rel="noopener">Drop-Create in Development</a></p>
+      </section>
+
+      <section id="schema-evolution-by-cap">
+        <h2>Schema evolution by CAP</h2>
+        <p>In production you can't use drop-create, as it would result in data loss. CAP generates migration scripts that you can review and apply:</p>
+<pre class="code-static">cds deploy --dry --model-only -o former.csn        # 1. capture the current state
+# 2. change your models
+cds deploy --script --delta-from former.csn -o migration.sql   # 3. generate</pre>
+<pre class="code-static">-- Alter Tables for New or Altered Columns
+ALTER TABLE sap_capire_bookshop_Books ALTER title TYPE VARCHAR(300);
+ALTER TABLE sap_capire_bookshop_Books_texts ALTER title TYPE VARCHAR(300);
+ALTER TABLE sap_capire_bookshop_Books ADD foo_ID VARCHAR(36);
+ALTER TABLE sap_capire_bookshop_Books ADD bar VARCHAR(255);
+
+-- Create New Tables
+CREATE TABLE sap_capire_bookshop_Foo (
+  ID VARCHAR(36) NOT NULL,
+  PRIMARY KEY(ID)
+);</pre>
+        <p>The full script also drops and re-creates the affected views. If you use SQLite, <code>ALTER ... TYPE</code> commands are not necessary and so, are not supported, as SQLite is essentially typeless.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#schema-evolution-by-cap" rel="noopener">Schema Evolution by CAP</a></p>
+      </section>
+
+      <section id="disallowed-changes">
+        <h2>Disallowed changes</h2>
+        <p>Some changes could lead to data loss or inconsistencies:</p>
+        <ul>
+          <li>Renaming entities or fields (instead, add new ones and migrate data)</li>
+          <li>Changing data types in incompatible ways (for example, from String to Integer)</li>
+          <li>Removing entities or fields (instead, consider deprecating them first)</li>
+          <li>Reducing the length of strings or binary fields</li>
+          <li>Reducing the precision of numeric fields</li>
+        </ul>
+        <p>When <code>cds deploy --script</code> detects such changes, it prints a warning and adds corresponding comments to the script:</p>
+<pre class="code-static">[WARNING] db/schema.cds:4:8: Dropping elements leads to data loss (in entity:“sap.capire.bookshop.Books”/element:“descr”)
+[WARNING] Found potentially lossy changes - check generated SQL statements</pre>
+<pre class="code-static">-- [WARNING] this statement is lossy
+ALTER TABLE sap_capire_bookshop_Books DROP descr;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#disallowed-changes" rel="noopener">Disallowed Changes</a></p>
+      </section>
+
+      <section id="automatic-migration">
+        <h2>Automatic migration</h2>
+<pre class="code-static">{ "cds": { "requires": {
+   "db": {
+      "kind": "sqlite",
+      "credentials": { "url": "db.sqlite" },
+      "schema_evolution": "auto"
+   }
+}}}</pre>
+        <p>This enables automatic schema migration when you run <code>cds deploy</code> in production-like environments. Whenever <code>cds deploy</code> succeeds, CAP stores the resulting state of the schema in an internal table. Before applying changes, it compares the new state of the models with the stored state and translates the differences into SQL statements. CAP applies only non-lossy changes automatically; if it detects lossy changes, <code>cds deploy</code> aborts with respective errors.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#automatic-migration" rel="noopener">Automatic Migration</a></p>
+      </section>
+
+      <section id="schema-evolution-by-hdi">
+        <h2>Schema evolution by HDI</h2>
+        <p>When deploying to SAP HANA, the HANA Deployment Infrastructure (HDI) handles schema evolution automatically. HDI manages the lifecycle of database artifacts and applies necessary schema changes based on the deployed CDS models, creating, altering, or dropping database objects as needed. capire's SAP HANA guide explains it in the section HDI Schema Evolution.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#schema-evolution-by-hdi" rel="noopener">Schema Evolution by HDI</a></p>
+        <div class="next-topics">
+          <a href="../cdl-to-ddl/"><strong>CDL to DDL</strong><span>How the CREATE statements are compiled</span></a>
+          <a href="../databases/"><strong>Database integration</strong><span>SQLite, SAP HANA and PostgreSQL</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#drop-create-in-development">Drop-create in development</a></li>
+        <li><a href="#schema-evolution-by-cap">Schema evolution by CAP</a></li>
+        <li><a href="#disallowed-changes">Disallowed changes</a></li>
+        <li><a href="#automatic-migration">Automatic migration</a></li>
+        <li><a href="#schema-evolution-by-hdi">Schema evolution by HDI</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

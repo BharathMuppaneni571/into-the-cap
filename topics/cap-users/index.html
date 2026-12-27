@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP-level Users and Roles (Into the CAP)</title>
+<meta name="description" content="Watch a login turn into a cds.User with id, roles and tenant, then see @requires and @restrict decide what that user may do, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCapUsers } from '../../assets/js/scenes/cap-users.js';
+  mountCapUsers(document.getElementById('cu-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Users and roles</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.User</code>
+      <h1>CAP-level Users &amp; Roles</h1>
+      <p class="lead">A successful authentication results in a CAP user representation reflecting the request user in a uniform way. It contains static information about the user such as name, ID, and tenant, and claims such as roles or assigned attributes that are relevant for authorization.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/cap-users" rel="noopener">capire, Guides, CAP-level Users &amp; Roles</a>, with <a href="https://cap.cloud.sap/docs/node.js/authentication#cds-user" rel="noopener">cds.User</a> and <a href="https://cap.cloud.sap/docs/node.js/authentication#mocked" rel="noopener">Mocked Authentication</a> from the Node.js reference.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cu-stage" aria-labelledby="cu-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cu-h">From a login to a CAP user to the rows it may touch</h2>
+          <p>Pick who sends the request. The yellow card is what travels: first the login, then the CAP user, then the query. The yellow line in the code is what decides.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cu-ch-l">Who and what</span>
+          <div class="flow-choices" id="cu-choices" role="group" aria-labelledby="cu-ch-l">
+            <button type="button" data-sc="books" aria-pressed="true">book-admin: PATCH a book</button>
+            <button type="button" data-sc="authors" aria-pressed="false">author-admin: PATCH a book</button>
+            <button type="button" data-sc="read" aria-pressed="false">author-admin: GET books</button>
+            <button type="button" data-sc="alice" aria-pressed="false">alice (admin): GET books</button>
+            <button type="button" data-sc="anon" aria-pressed="false">No login: GET books</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cu-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cu-code"></div>
+        </div>
+      </div>
+      <p class="simplified">two example mock users, <code>book-admin</code> and <code>author-admin</code>, are configured in the shape capire documents; <code>alice</code> and <code>yves</code> are pre-defined mock users. Only <code>Books</code> is shown, with three sample rows. The SQL is illustrative, and error responses are shortened to the status code.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="claims">
+        <h2>CAP user abstraction</h2>
+        <p>The abstraction serves to completely decouple authorization and business logic from pluggable authentication strategies. After <em>successful</em> authentication, a CAP user is mainly represented by the following properties:</p>
+        <ul>
+          <li><strong>Logon name</strong> identifying the user uniquely</li>
+          <li><strong>Tenant</strong> describes the tenant of the user (subscriber or provider) that implies the CDS model and business data container.</li>
+          <li><strong>Roles</strong> the user has been assigned by a user administrator (business user roles) or roles that are derived by the authentication level (pseudo roles).</li>
+          <li><strong>Attributes</strong> the user has been assigned, for example, for instance-based authorization.</li>
+        </ul>
+        <p>For Node.js, the user information is reflected in <code>req.user</code> and <code>req.tenant</code> attached to the request.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#claims" rel="noopener">CAP User Abstraction</a></p>
+      </section>
+
+      <section id="user-types">
+        <h2>User types</h2>
+        <p>CAP users can be classified in multiple dimensions:</p>
+        <table>
+          <thead><tr><th>Dimension</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td>Business users vs. technical users</td><td>Business users represent identifiable end users who log in to interact with the system. Technical users operate on behalf of an entire tenant at a technical API level.</td></tr>
+            <tr><td>Authenticated users vs. anonymous users</td><td>Authenticated users have successfully completed authentication by presenting valid credentials (for example, a token). Anonymous users are unidentifiable in general, as they usually don't present any credentials.</td></tr>
+            <tr><td>Provider vs. subscriber tenant</td><td>The provider tenant includes all users of the application owner. A subscriber tenant includes all users of a dedicated application customer.</td></tr>
+          </tbody>
+        </table>
+        <p>Apart from anonymous users, all users have a unique tenant. In a multitenant application the provider tenant usually has no business users, while there are technical users for the provider and for all subscribers. For a single-tenant application, the provider tenant coincides with the only subscriber tenant and therefore contains all business users.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-types" rel="noopener">User Types</a></p>
+      </section>
+
+      <section id="roles">
+        <h2>Roles</h2>
+        <p>CAP roles, which are defined on CDS resources such as services and entities, down to the events allowed on them, form the basis of static access control. Such roles should reflect basic operations performed by users interacting with the application. capire's bookshop example, used in the stage above:</p>
+<pre class="code-static">service AdminService @(requires: ['ManageAuthors', 'ManageBooks']) {
+  entity Books @(restrict: [
+    { grant: ['READ'], to: 'ManageAuthors' },
+    { grant: ['READ', 'WRITE'], to: 'ManageBooks' } ])
+  as projection on my.Books;
+  entity Authors @(restrict: [
+    { grant: ['READ', 'WRITE'], to: 'ManageAuthors' },
+    { grant: ['READ'], to: 'ManageBooks' } ])
+  as projection on my.Authors;
+}</pre>
+        <p>CAP roles are building blocks defined by developers at design time. User administrators combine them in higher-level policies and assign them to business users at runtime: with <a href="https://cap.cloud.sap/docs/guides/security/cap-users#roles-assignment-ams" rel="noopener">AMS roles</a> for IAS authentication, or <a href="https://cap.cloud.sap/docs/guides/security/cap-users#xsuaa-roles" rel="noopener">XSUAA roles</a> for XSUAA authentication. CDS-based authorization deliberately avoids technical concepts, such as <em>scopes</em> in <em>OAuth</em>, in favor of user roles.</p>
+        <h3 id="pseudo-roles">Pseudo roles</h3>
+        <p>Pseudo roles aren't assigned by user administrators, but are added by the runtime automatically on successful authentication, reflecting the technical level:</p>
+        <table>
+          <thead><tr><th>Pseudo role</th><th>Technical indicator</th><th>User name (Node.js)</th></tr></thead>
+          <tbody>
+            <tr><td><code>authenticated-user</code></td><td>successful authentication</td><td>derived from the token</td></tr>
+            <tr><td><code>any</code></td><td></td><td>derived from the token if available or <code>anonymous</code></td></tr>
+            <tr><td><code>system-user</code></td><td>grant type client credential</td><td><code>system</code></td></tr>
+            <tr><td><code>internal-user</code></td><td>grant type client credential and shared identity instance</td><td><code>system</code></td></tr>
+          </tbody>
+        </table>
+        <p><code>internal-user</code> allows to define application endpoints that can be accessed exclusively by the own provider tenant on technical level, suitable for technical intra-application communication. capire warns: all technical clients that have access to the application's XSUAA or IAS service instance can call your service endpoints as <code>internal-user</code>, so refrain from sharing this service instance with untrusted clients.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#roles" rel="noopener">Roles</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#pseudo-roles" rel="noopener">Pseudo Roles</a></p>
+      </section>
+
+      <section id="model-references">
+        <h2>Model references</h2>
+        <p>The resolved CAP user is attached to the current request context and has an impact on authorizations, on enriching business data with user data, and on setting database session variables. In the CDS model, some user properties can be referenced:</p>
+        <table>
+          <thead><tr><th>User property</th><th>CDS model reference</th><th>CDS artifact</th></tr></thead>
+          <tbody>
+            <tr><td>Name</td><td><code>$user</code></td><td>annotations and static views</td></tr>
+            <tr><td>Attribute</td><td><code>$user.&lt;attribute&gt;</code></td><td><code>@restrict</code></td></tr>
+            <tr><td>Role</td><td><code>&lt;role&gt;</code></td><td><code>@requires</code> and <code>@restrict.to</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#model-references" rel="noopener">Model References</a></p>
+      </section>
+
+      <section id="reflection">
+        <h2>Reflection in Node.js</h2>
+        <p>An instance of <code>cds.User</code> representing the current principal is available from the current request context in <code>req.user</code>. Similarly, the identifier of the user's tenant is available from <code>req.tenant</code>:</p>
+<pre class="code-static">srv.before('READ', srv.entities.Books, req => {
+  const { user, tenant } = req
+  // [...]
+})</pre>
+        <p>The same information is available from the global <code>cds.context</code>. capire's tip: prefer local <code>req</code> objects in your handlers, as each access to <code>cds.context</code> happens through <code>AsyncLocalStorage.getStore()</code>, which induces some minor overhead.</p>
+        <table>
+          <thead><tr><th>User property</th><th>Node.js</th><th>XSUAA JWT property</th><th>IAS JWT property</th><th><code>@restrict</code></th></tr></thead>
+          <tbody>
+            <tr><td>Logon name</td><td><code>user.id</code></td><td><code>user_name</code></td><td><code>sub</code></td><td><code>$user</code></td></tr>
+            <tr><td>Tenant</td><td><code>req.tenant</code> / <code>cds.context.tenant</code></td><td><code>zid</code></td><td><code>app_tid</code></td><td><code>$tenant</code></td></tr>
+            <tr><td>Attributes</td><td><code>attr(attr)</code></td><td><code>xs.user.attributes.&lt;attr&gt;</code></td><td>All non-meta attributes</td><td><code>$user.&lt;attr&gt;</code></td></tr>
+            <tr><td>Roles</td><td><code>is(role)</code></td><td><code>scopes</code></td><td>n/a - injected via AMS</td><td>String in <code>to</code>-clause</td></tr>
+          </tbody>
+        </table>
+        <p>capire's tip: in most cases, there is no need to write custom code dependent on the CAP user. Leverage CDS modelling whenever possible.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#reflection" rel="noopener">Reflection</a></p>
+      </section>
+
+      <section id="cds-user">
+        <h2>cds.User</h2>
+        <p>Represents the currently logged-in user as filled into <code>cds.context.user</code> by authentication middlewares.</p>
+        <table>
+          <thead><tr><th>Member</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>.is(role)</code></td><td>Checks if user has assigned the given role. The role names correspond to the values of <code>@requires</code> and the <code>@restrict.grants.to</code> annotations.</td></tr>
+            <tr><td><code>.id</code></td><td>A user's unique ID. It corresponds to <code>$user</code> in <code>@restrict</code> annotations.</td></tr>
+            <tr><td><code>.attr</code></td><td>User-related attributes, for example, from JWT tokens. These correspond to <code>$user.&lt;x&gt;</code> in <code>@restrict</code> annotations.</td></tr>
+            <tr><td><code>.authInfo</code></td><td>Optional generic container for authentication-related information. CAP does not guarantee the content of this property.</td></tr>
+            <tr><td><code>cds.User.Privileged</code></td><td>Bypasses authorization checks while consuming a local service; ready-to-use as <code>cds.User.privileged</code>.</td></tr>
+            <tr><td><code>cds.User.Anonymous</code></td><td>An anonymous user; ready-to-use as <code>cds.User.anonymous</code>.</td></tr>
+            <tr><td><code>cds.User.default</code></td><td>The fallback if a request couldn't be authenticated. By default it points to <code>cds.User.Anonymous</code>.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">const user = new cds.User('userId')
+const anotherUser = new cds.User(user)
+const yetAnotherUser = new cds.User({id: user.id, roles: user.roles, attr: user.attr})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#cds-user" rel="noopener">cds.User</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#privileged-user" rel="noopener">cds.User.Privileged</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#default-user" rel="noopener">cds.User.default</a></p>
+      </section>
+
+      <section id="mock-users">
+        <h2>Mock users during development</h2>
+        <p>The <code>mocked</code> strategy uses basic authentication with pre-defined mock users during development. It isn't suitable for production. You can configure users with <code>password</code>, <code>roles</code> and <code>attr</code>; this default configuration shipped with <code>@sap/cds</code> is merged with yours:</p>
+<pre class="code-static">"users": {
+  "alice": { "tenant": "t1", "roles": [ "admin" ] },
+  "bob":   { "tenant": "t1", "roles": [ "cds.ExtensionDeveloper" ] },
+  "carol": { "tenant": "t1", "roles": [ "admin", "cds.ExtensionDeveloper", "cds.UIFlexDeveloper" ] },
+  "dave":  { "tenant": "t1", "roles": [ "admin" ], "features": [] },
+  "erin":  { "tenant": "t2", "roles": [ "admin", "cds.ExtensionDeveloper", "cds.UIFlexDeveloper" ] },
+  "fred":  { "tenant": "t2", "features": [ "isbn" ] },
+  "me":    { "tenant": "t1", "features": [ "*" ] },
+  "yves":  { "roles": [ "internal-user" ] }
+  "*":     true //> all other logins are allowed as well
+}</pre>
+        <p>To trace the request user during development, set <code>cds.log.levels.auth</code> to <code>"debug"</code>. For mock users, the output looks like <code>[basic] - 401 &gt; login required</code> and <code>[basic] - authenticated: { user: 'alice', tenant: ..., features: [ ... ] }</code>. Refrain from activating user tracing in productive systems. The <code>dummy</code> strategy creates a user that passes all authorization checks; it's meant for temporarily disabling <code>@requires</code> and <code>@restrict</code> at development time.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-tracing" rel="noopener">Tracing</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#dummy" rel="noopener">Dummy Authentication</a></p>
+      </section>
+
+      <section id="customizing-users">
+        <h2>Customizing users</h2>
+        <p>To modify <code>cds.context.user</code> while still relying on existing generic middlewares, a new middleware must be registered after the <code>auth</code> middleware. Use cases include overriding user roles by calling <code>user.roles(roles)</code>, and overriding user attributes with <code>user.attr(attributes)</code>.</p>
+<pre class="code-static">cds.middlewares.before = [
+  cds.middlewares.context(),
+  cds.middlewares.trace(),
+  cds.middlewares.auth(),
+  function ctx_user (_,__,next) {
+    const ctx = cds.context
+    ctx.user.id = ctx.user.attr('origin') + ctx.user.id
+    next()
+  },
+  cds.middlewares.ctx_model()
+]</pre>
+        <p>capire warns: be very careful when redefining <code>$user</code>, because the user name is frequently stored with business data, for example with the <code>managed</code> aspect.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#customizing-users" rel="noopener">Customizing Users</a></p>
+      </section>
+
+      <section id="switching-users">
+        <h2>Switching users</h2>
+        <p>The preferred method for switching users and executing code for a different principal is to spawn a new root transaction using <code>srv.tx()</code>. The user passed in the <code>ctx</code> argument is used for nested operations; properties not specified are inherited from <code>cds.context</code>.</p>
+<pre class="code-static">srv.on('action', srv.entities.Books, async req => {
+  const systemUser = new cds.User({ id: 'system', roles: [ 'internal-user' ] })
+  await srv.tx({ user: systemUser , tenant: 'provider-tenant' }, async tx => {
+    // call remote CAP service
+  })
+})</pre>
+        <p>For regular background tasks, pass the context to <code>cds.spawn</code>, and to call a public service without sharing the request user, run in a context whose principal is the anonymous user:</p>
+<pre class="code-static">cds.spawn({ user: cds.User.privileged, tenant: 'tenant1', every: '1h' }, async tx => {
+    await persistenceService.run(SELECT.from(Books))
+})
+cds.tx({ user: cds.User.anonymous }, async tx => {
+  // Perform operations anonymously
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-users" rel="noopener">Switching Users</a></p>
+      </section>
+
+      <section id="user-propagation">
+        <h2>User propagation</h2>
+        <p>CAP's generic authentication middlewares for IAS and XSUAA keep resolved authentication information in <code>cds.context.user.authInfo</code>, an instance of <code>@sap/xssec</code>'s <code>SecurityContext</code>, which a non-CAP library can use:</p>
+<pre class="code-static">const authInfo = cds.context.user.authInfo  // @sap/xssec SecurityContext
+const token = authInfo.token                // @sap/xssec Token
+const jwtToken = token.jwt                  // string</pre>
+        <p>For remote APIs, capire's tip is to always prefer CAP's Remote Services over natively consuming the Cloud SDK. See <a href="../remote-authentication/">Outbound authentication</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-propagation" rel="noopener">User Propagation</a></p>
+      </section>
+
+      <section id="pitfalls">
+        <h2>Pitfalls</h2>
+        <ul>
+          <li><strong>Don't write custom code against user types of an identity service (XSUAA / IAS).</strong> Use CAP's user abstraction layer (<code>req.user</code> in Node.js).</li>
+          <li><strong>Don't try to propagate named user context in asynchronous requests.</strong> Use technical users for such scenarios.</li>
+          <li><strong>Don't mix CAP Roles for business and technical users.</strong></li>
+          <li><strong>Don't mix AMS Policy level with CAP Role level.</strong></li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#pitfalls" rel="noopener">Pitfalls</a></p>
+        <div class="next-topics">
+          <a href="../security/"><strong>Authentication and authorization</strong><span>@requires, @restrict and instance-based rules</span></a>
+          <a href="../remote-authentication/"><strong>Outbound authentication</strong><span>Who CAP is when it calls another service</span></a>
+        </div>
+      </section>
+
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#claims">CAP user abstraction</a></li>
+        <li><a href="#user-types">User types</a></li>
+        <li><a href="#roles">Roles</a></li>
+        <li><a href="#model-references">Model references</a></li>
+        <li><a href="#reflection">Reflection in Node.js</a></li>
+        <li><a href="#cds-user">cds.User</a></li>
+        <li><a href="#mock-users">Mock users during development</a></li>
+        <li><a href="#customizing-users">Customizing users</a></li>
+        <li><a href="#switching-users">Switching users</a></li>
+        <li><a href="#user-propagation">User propagation</a></li>
+        <li><a href="#pitfalls">Pitfalls</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

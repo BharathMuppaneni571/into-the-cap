@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compiler Messages (Into the CAP)</title>
+<meta name="description" content="Break a CDL model in capire's five ways and watch the CDS compiler report the message ID and severity, then apply capire's fix.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCompilerMessages } from '../../assets/js/scenes/compiler-messages.js';
+  mountCompilerMessages(document.getElementById('cm-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Compiler messages</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds compile</code>
+      <h1>Compiler Messages</h1>
+      <p class="lead">When the CDS compiler finds a problem in your model, it reports a message with an ID and a severity. capire's Compiler Messages page lists selected error messages and explanations on how to fix them. It is not a complete list of all compiler messages, and message IDs are not finalized, yet.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/compiler/messages" rel="noopener">capire, CDS, Compiler Messages</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cm-stage" aria-labelledby="cm-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cm-h">From a mistake in your model to a message and its fix</h2>
+          <p>Pick one of capire's examples. The yellow card is your model on its way through the compiler; the table collects the messages it reports.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cm-ch-l">Model</span>
+          <div class="flow-choices" id="cm-choices" role="group" aria-labelledby="cm-ch-l">
+            <button type="button" data-sc="projection" aria-pressed="true">Projection with <code>*</code></button><button type="button" data-sc="enum" aria-pressed="false">Integer enum</button><button type="button" data-sc="composition" aria-pressed="false">Composition of aspect</button><button type="button" data-sc="length" aria-pressed="false">String length</button><button type="button" data-sc="typeof" aria-pressed="false">Type of a calculated field</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cm-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Into the compiler</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to you</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cm-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the compiler's inner steps aren't described on capire; the picture groups them as reading the source and checking the definitions, and puts messages whose ID starts with <code>syntax-</code> on the reading step. capire doesn't show the exact console output of these messages, so the picture shows only the ID, the severity and the definition it is about. The string-length example is renamed <code>MyString</code>.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="about">
+        <h2>About this page</h2>
+        <p>This page lists selected error messages and explanations on how to fix them. It is not a complete list of all compiler messages. Message IDs are not finalized, yet. Each message comes with a severity: Info, Warning or Error. capire notes for some Info messages that the message's severity is Info but may be raised to Error in the SQL, SAP HANA, and OData backends.</p>
+        <p>The messages on capire's page:</p>
+        <p><code>anno-duplicate-unrelated-layer</code>, <code>anno-missing-rewrite</code>, <code>check-proper-type-of</code>, <code>def-duplicate-autoexposed</code>, <code>def-missing-type</code>, <code>def-upcoming-virtual-change</code>, <code>extend-repeated-intralayer</code>, <code>extend-unrelated-layer</code>, <code>file-unexpected-case-mismatch</code>, <code>redirected-to-ambiguous</code>, <code>redirected-to-complex</code>, <code>redirected-to-unrelated</code>, <code>rewrite-not-supported</code>, <code>rewrite-undefined-key</code>, <code>syntax-expecting-unsigned-int</code>, <code>type-missing-enum-value</code>, <code>type-unexpected-foreign-keys</code>, <code>type-unexpected-on-condition</code>, <code>wildcard-excluding-one</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages" rel="noopener">Compiler Messages</a></p>
+      </section>
+
+      <section id="wildcard-excluding-one">
+        <h2>wildcard-excluding-one</h2>
+        <p>Severity Info. You're replacing an element in your projection, that is already included by using the wildcard <code>*</code>.</p>
+<pre class="code-static">entity Book {
+  key id : String;
+  isbn : String;
+  content : String;
+};
+entity IsbnBook as projection on Book {
+  *,
+  isbn as id, // ✗
+};</pre>
+        <p><code>IsbnBook:id</code> replaces <code>Book:id</code>, which was included in <code>IsbnBook</code> through the wildcard <code>*</code>. Add the replaced element to the list of wildcard excludes:</p>
+<pre class="code-static">entity IsbnBook as projection on Book {
+  *,
+  isbn as id
+} excluding { id };</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#wildcard-excluding-one" rel="noopener">wildcard-excluding-one</a></p>
+      </section>
+
+      <section id="type-missing-enum-value">
+        <h2>type-missing-enum-value</h2>
+        <p>Severity Warning. An enum definition is missing explicit values for one or more of its entries.</p>
+<pre class="code-static">entity Books {
+  // …
+  category: Integer enum {
+    Fiction; // ✗
+    Action; // ✗
+    // …
+  } default #Action;
+};</pre>
+        <p>Enum definitions that aren't based on string-types do not get implicit values. They have therefore to be defined explicitly in the model. Explicitly assign a value or change the type to a string if the values are not important in your model:</p>
+<pre class="code-static">entity Books {
+  // …
+  category: Integer enum {
+    Fiction = 1;
+    Action = 2;
+    // …
+  } default #Action;
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#type-missing-enum-value" rel="noopener">type-missing-enum-value</a></p>
+      </section>
+
+      <section id="type-unexpected-foreign-keys">
+        <h2>type-unexpected-foreign-keys</h2>
+        <p>Severity Error. Foreign keys were specified in a composition-of-aspect.</p>
+<pre class="code-static">aspect Item {
+  key ID : UUID;
+  field : String;
+};
+entity Model {
+  key ID : UUID;
+  Item : Composition of Item { ID }; // ✗
+};</pre>
+        <p>Compositions of aspects are managed by the compiler. Specifying a foreign key list is not supported. If you need to specify foreign keys, use a composition of an entity instead. Either remove the explicit list of foreign keys and let the compiler handle the composition, or use a composition of entity instead:</p>
+<pre class="code-static">entity Model {
+  key ID : UUID;
+  Item : Composition of Model.Item { ID }; // ok
+};
+entity Model.Item : Item { };</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#type-unexpected-foreign-keys" rel="noopener">type-unexpected-foreign-keys</a></p>
+      </section>
+
+      <section id="syntax-expecting-unsigned-int">
+        <h2>syntax-expecting-unsigned-int</h2>
+        <p>Severity Error. The compiler expects a safe non-negative integer here.</p>
+<pre class="code-static">type LengthIsUnsafe : String(9007199254740992); // ✗
+type NotAnInteger : String(42.1); // ✗</pre>
+        <p>In the erroneous example, the string length for the type <code>LengthIsUnsafe</code> is not a safe integer. It is too large. Likewise, the string length for the type <code>NotAnInteger</code> is a decimal. You have to provide a safe integer:</p>
+<pre class="code-static">type LengthIsSafe : String(9007199254740991);
+type AnInteger : String(42);</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#syntax-expecting-unsigned-int" rel="noopener">syntax-expecting-unsigned-int</a></p>
+      </section>
+
+      <section id="check-proper-type-of">
+        <h2>check-proper-type-of</h2>
+        <p>Severity Info, which may be raised to Error in the SQL, SAP HANA, and OData backends. An element in a <code>type of</code> expression doesn't have proper type information.</p>
+<pre class="code-static">entity Foo {
+  key id : Integer;
+};
+view ViewFoo as select from Foo {
+  1+1 as calculatedField @(anno)
+};
+entity Bar {
+  // ✗ `e` has no proper type but has the annotation `@anno`.
+  e : ViewFoo:calculatedField;
+};</pre>
+        <p><code>ViewFoo:calculatedField</code> is a calculated field without an explicit type. The element still inherits <code>ViewFoo:calculatedField</code>'s annotations and other properties but won't have a proper type, which is required by some backends. Assign an explicit type to <code>ViewFoo:calculatedField</code>:</p>
+<pre class="code-static">view ViewFoo as select from Foo {
+  1+1 as calculatedField @(anno) : Integer
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#check-proper-type-of" rel="noopener">check-proper-type-of</a></p>
+      </section>
+
+      <section id="def-missing-type">
+        <h2>def-missing-type</h2>
+        <p>Severity Info, which may be raised to Error in the SQL, SAP HANA, and OData backends. A type artifact doesn't have proper type information. capire's example is CSN:</p>
+<pre class="code-static">{
+  "definitions": {
+    "MainType": {
+      "kind": "type"
+    }
+  }
+}</pre>
+        <p><code>MainType</code> is of kind "type" but has not further type-information. Add explicit type information to <code>MainType</code>, for example, add an <code>elements</code> property to make a structured type:</p>
+<pre class="code-static">{
+  "definitions": {
+    "MainType": {
+      "kind": "type",
+      "elements": {
+        "id": {
+          "type": "cds.String"
+        }
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#def-missing-type" rel="noopener">def-missing-type</a>. The other messages are explained on capire's page.</p>
+        <div class="next-topics">
+          <a href="../cdl/"><strong>CDL</strong><span>The language the compiler reads</span></a>
+          <a href="../cds-compile/"><strong>cds.compile</strong><span>Compile models from Node.js</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#about">About this page</a></li>
+        <li><a href="#wildcard-excluding-one">wildcard-excluding-one</a></li>
+        <li><a href="#type-missing-enum-value">type-missing-enum-value</a></li>
+        <li><a href="#type-unexpected-foreign-keys">type-unexpected-foreign-keys</a></li>
+        <li><a href="#syntax-expecting-unsigned-int">syntax-expecting-unsigned-int</a></li>
+        <li><a href="#check-proper-type-of">check-proper-type-of</a></li>
+        <li><a href="#def-missing-type">def-missing-type</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

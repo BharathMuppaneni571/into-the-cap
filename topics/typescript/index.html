@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using TypeScript: cds watch, tsx, ts-node and native TypeScript (Into the CAP)</title>
+<meta name="description" content="Watch a TypeScript handler reach a running CAP service through tsx, ts-node, Node.js 24 native loading or a precompiled build, and see where type errors are caught, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTypescript } from '../../assets/js/scenes/typescript.js';
+  mountTypescript(document.getElementById('ts-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Using TypeScript</span></nav>
+    <header class="topic-head">
+      <code class="pkg">.ts</code>
+      <h1>Using TypeScript</h1>
+      <p class="lead">How to enable and use TypeScript in a CAP Node.js project. Once you have setup everything correctly, you can start using TypeScript files instead of JavaScript files: for service handlers, a custom <em>server.ts</em> file, or database <em>init.ts</em> seeding files.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/typescript" rel="noopener">capire, Node.js, Using TypeScript</a>, with the <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release notes</a> on native TypeScript.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ts-stage" aria-labelledby="ts-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ts-h">Follow a .ts handler to a running service</h2>
+          <p>Pick a way to start the project. The yellow card is what the runner does with your file. The yellow line is the TypeScript involved.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ts-ch-l">Start</span>
+          <div class="flow-choices" id="ts-choices" role="group" aria-labelledby="ts-ch-l">
+            <button type="button" data-sc="watch" aria-pressed="true">cds watch with tsconfig.json</button><button type="button" data-sc="native" aria-pressed="false">Node.js 24, no tsconfig.json</button><button type="button" data-sc="slip" aria-pressed="false">Type error with tsx</button><button type="button" data-sc="cdsts" aria-pressed="false">Type error with cds-ts</button><button type="button" data-sc="build" aria-pressed="false">Production build</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ts-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Start-up order</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to the terminal</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ts-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the handler is a small example in capire's style, not code from capire. capire says tsx is faster because it doesn't perform type checks; that ts-node reports the type error is drawn from that, and its real error output isn't shown. Error texts are shortened. Native loading follows the October 2026 release notes.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="enable-typescript-support">
+        <h2>Enable TypeScript support</h2>
+        <ol>
+          <li>Install typescript packages globally:
+<pre class="code-static">npm i -g typescript ts-node tsx</pre></li>
+          <li>Add a basic <em>tsconfig.json</em> file to your project:
+<pre class="code-static">cds add typescript</pre></li>
+        </ol>
+        <p>You can modify this configuration file to match your project setup. Adding the <code>typescript</code> facet also adds <a href="../cds-typer/">cds-typer</a> to your project automatically. For a full TypeScript application, capire points to the <a href="https://github.com/SAP-samples/cap-sflight" rel="noopener">SFlight application</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#enable-typescript-support" rel="noopener">Enable TypeScript Support</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#writing-typescript-files" rel="noopener">Writing TypeScript Files</a></p>
+      </section>
+
+      <section id="native-typescript">
+        <h2>Native TypeScript on Node.js 24</h2>
+        <p>From capire's October 2026 release notes: on Node.js 24 or later, the CAP runtime can load .ts service implementations, server.ts, and init.ts using Node.js's native TypeScript support. That means you can start with a .ts handler and run <code>cds watch</code> without a tsconfig.json, an additional TypeScript loader, or a compilation step. This reduces initial setup and lets you adopt TypeScript gradually alongside existing JavaScript implementations.</p>
+        <p>Native loading strips type annotations but doesn't type-check. TypeScript features that require transformation, such as enums, still need a compiler or loader. See Node.js's TypeScript documentation for supported syntax.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">Release notes, October 2026</a></p>
+      </section>
+
+      <section id="cds-watch">
+        <h2>Using cds watch</h2>
+        <p>Preferably use <code>cds watch</code> in a TypeScript project as if it was a JavaScript project. It detects TypeScript mode based on a <code>tsconfig.json</code> and runs <code>cds-tsx</code> under the hood. The same applies to <code>cds serve</code>.</p>
+<pre class="code-static">cap/sflight $ cds watch
+
+Detected tsconfig.json. Running with tsx.
+...
+[cds] serving TravelService { impl: 'srv/travel-service.ts', path: '/processor' }
+...</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#cds-watch" rel="noopener">Using cds watch</a></p>
+      </section>
+
+      <section id="cds-tsx">
+        <h2>Using cds-tsx and cds-ts</h2>
+        <p>Alternatively, use the <code>cds-tsx</code> CLI command instead of <code>cds</code> for automatic TypeScript transpilation. Under the hood, the tsx engine is used to run the files instead of the default <code>node</code> engine.</p>
+<pre class="code-static">cds-tsx watch
+cds-tsx serve</pre>
+        <p><strong>Not for production.</strong> Use <code>cds-watch</code> and <code>cds-tsx</code> / <code>tsx</code> during development only. For productive usage, always precompile TypeScript code to JavaScript for best performance and use <code>cds-serve</code> as usual.</p>
+        <p>Much like <code>cds-tsx</code>, the <code>cds-ts</code> CLI command uses the ts-node engine under the hood:</p>
+<pre class="code-static">cds-ts watch
+cds-ts serve</pre>
+        <p><strong>tsx or ts-node?</strong> In general, <code>tsx</code> is the better choice, as <code>tsx</code> is considerably faster than <code>ts-node</code> because it doesn't perform type checks.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#cds-tsx" rel="noopener">Using cds-tsx</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#cds-ts" rel="noopener">Using cds-ts</a></p>
+      </section>
+
+      <section id="testing-with-ts-jest">
+        <h2>Testing with ts-jest</h2>
+        <p>Run your Jest tests with preset <code>ts-jest</code> without precompiling TypeScript files. Install it with <code>npm install -D ts-jest</code>, then tell Jest to use the preset:</p>
+<pre class="code-static">module.exports = {
+  preset: "ts-jest",
+  globalSetup: "./test/setup.ts"
+};</pre>
+        <p>Set the <code>CDS_TYPESCRIPT</code> environment variable, because it isn't possible to programmatically detect that the preset <code>ts-jest</code> is used and CAP has to know whether to look for <em>.ts</em> or <em>.js</em> files. In <em>./test/setup.ts</em>:</p>
+<pre class="code-static">module.exports = async () => {
+  process.env.CDS_TYPESCRIPT = "true";
+};</pre>
+        <p>Then run your tests as usual with <code>jest</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#testing-with-ts-jest" rel="noopener">Testing with ts-jest</a></p>
+      </section>
+
+      <section id="building-typescript-projects">
+        <h2>Building and running built projects</h2>
+        <p>A dedicated build task for <code>cds build</code> is provided as part of the <code>cds-typer</code> package. The artifacts deployed to the various cloud platforms are generated in the <code>gen/srv/</code> folder, so to test the application as it runs on the cloud, start it from there:</p>
+<pre class="code-static">cds build     # to create the js files
+cd gen/srv &amp;&amp; npm start</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#building-typescript-projects" rel="noopener">Building TypeScript Projects</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#running-built-projects-locally" rel="noopener">Running Built Projects Locally</a>, <a href="../cds-build/">Customizing cds build</a></p>
+      </section>
+
+      <section id="typescript-apis-in-sap-cds">
+        <h2>TypeScript APIs in @sap/cds</h2>
+        <p>The package <code>@cap-js/cds-types</code> contains all TypeScript declarations for <code>@sap/cds</code> APIs. They are used automatically when you write TypeScript files, and also enable IntelliSense and type checking for standard JavaScript development in Visual Studio Code:</p>
+<pre class="code-static">npm add @cap-js/cds-types</pre>
+<pre class="code-static">import { Request } from '@sap/cds'
+
+function myHandler(req: Request) { }</pre>
+        <p>Types are available even in JavaScript through JSDoc comments:</p>
+<pre class="code-static">/**
+ * @param { import('@sap/cds').Request } req
+ */
+function myHandler(req) { }</pre>
+        <p>Import types through the <code>cds</code> facade class only. Never code against paths inside <code>@sap/cds/apis/</code>, such as <code>'@sap/cds/apis/events'</code>. As <code>@sap/cds</code> is a JavaScript library, typings aren't always up to date: expect a delay for typings related to the latest release, even gaps, and errors.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#typescript-apis-in-sap-cds" rel="noopener">TypeScript APIs in @sap/cds</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#type-imports" rel="noopener">Type Imports</a></p>
+      </section>
+
+      <section id="generating-model-types-automatically">
+        <h2>Generating model types automatically</h2>
+        <p>The <code>cds-typer</code> package offers a way to derive TypeScript definitions from a CDS model to give you enhanced code completion and a certain degree of type safety when implementing services:</p>
+<pre class="code-static">class CatalogService extends cds.ApplicationService { init() {
+    const { Book } = require('#cds-models/sap/capire/bookshop')
+
+    this.before('CREATE', Book, req => {
+        req.data.…  // known to be a Book. Code completion suggests:
+              // ID (number)
+              // title (string)
+              // author (Author)
+              // createdAt (Date)
+              // …
+    })
+}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#generating-model-types-automatically" rel="noopener">Generating Model Types Automatically</a></p>
+        <div class="next-topics">
+          <a href="../cds-typer/"><strong>CDS Typer</strong><span>Types generated from your model</span></a>
+          <a href="../cds-build/"><strong>Customizing cds build</strong><span>Where the precompiled files go</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul><li><a href="#enable-typescript-support">Enable TypeScript support</a></li><li><a href="#native-typescript">Native TypeScript on Node.js 24</a></li><li><a href="#cds-watch">Using cds watch</a></li><li><a href="#cds-tsx">Using cds-tsx and cds-ts</a></li><li><a href="#testing-with-ts-jest">Testing with ts-jest</a></li><li><a href="#building-typescript-projects">Building and running</a></li><li><a href="#typescript-apis-in-sap-cds">TypeScript APIs in @sap/cds</a></li><li><a href="#generating-model-types-automatically">Generating model types</a></li></ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
