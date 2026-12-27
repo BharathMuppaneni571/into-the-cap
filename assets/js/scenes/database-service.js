@@ -1,14 +1,22 @@
-// Scene: a database service runs queries in a transaction on a pooled connection.
-// Code and SQL follow capire, node.js/cds-tx (Automatic Transactions, tx.commit, tx.rollback, Manual Transactions)
-// and node.js/databases (srv.begin, Pool).
+// Scene: a database transaction as an actor flow. Your code calls db.read('Books') or runs a
+// manual tx; cds.DatabaseService acquires a physical connection from the pool (or connects),
+// begins, runs the statements on the table, then commits or rolls back and releases the
+// connection to the pool. SQL-level steps, code and method descriptions are capire's
+// (node.js/databases: Automatic Transactions, Manual Transactions, srv.begin, tx.commit/rollback).
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
-const CODES = {
-  read: `await db.read('Books')`,
-  manual: `let db = await cds.connect.to('db')
+const AUTO_JS = `await db.read('Books')`;
+const AUTO_SQL = `-- ACQUIRE connection from pool
+CONNECT; -- if no pooled one
+BEGIN;
+SELECT * from Books;
+COMMIT;
+-- RELEASE connection to pool`;
+const TX_JS = `let db = await cds.connect.to('db')
 let tx = db.tx()
 try {
   await tx.run (SELECT.from(Foo))
@@ -17,186 +25,133 @@ try {
   await tx.commit()
 } catch(e) {
   await tx.rollback(e)
-}`,
-};
-
-const SQL = `-- ACQUIRE connection from pool
-CONNECT; -- if no pooled one
-BEGIN;
-SELECT * from Books;
-COMMIT;
--- RELEASE connection to pool`;
-
-const POOL = `{
-  "cds": {
-    "requires": {
-      "db": {
-        "kind": "hana",
-        "pool": {
-          "acquireTimeoutMillis": 5000,
-          "min": 0,
-          "max": 100,
-          "fifo": true
-        }
-      }
-    }
-  }
 }`;
 
-export function mountDatabase(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
-  const opts = { code: 'read', pool: 'empty' };
-  let steps, player;
+const BOOKS = [
+  { ID: 201, title: 'Wuthering Heights', stock: 12 },
+  { ID: 251, title: 'The Raven', stock: 333 },
+  { ID: 271, title: 'Catweazle', stock: 222 },
+];
+const FOO = [{ ID: 1, name: 'first' }, { ID: 2, name: 'second' }];
 
-  const code = codePanel(stage.querySelector('#db-code'), [
-    { id: 'code', label: 'your code', lang: 'js', code: CODES.read },
-    { id: 'sql', label: 'on SQL level', lang: 'sql', code: SQL, caption: "capire's listing for await db.read('Books')." },
-    { id: 'pool', label: 'pool config', lang: 'js', code: POOL, caption: "capire's example of adjusting the pool. The default pool configuration doesn't apply to @cap-js database implementations." },
-  ], { label: 'Database code' });
+const actors = (tx) => [
+  { id: 'code', kind: 'app', title: 'Your code', sub: tx ? 'manual transaction' : 'automatic transaction', outCaption: 'Runs a query', inCaption: 'Gets the result', grow: 1.1, min: 210 },
+  { id: 'db', kind: 'service', title: 'cds.DatabaseService', sub: "cds.connect.to('db')", grow: 2.3, stations: [
+    { id: 'acquire', title: 'acquire', code: 'connection pool' },
+    { id: 'begin', title: 'begin', code: 'BEGIN' },
+    { id: 'commit', title: 'commit', code: 'or rollback', lane: 'out' },
+    { id: 'release', title: 'release', code: 'back to the pool', lane: 'out' },
+  ] },
+  { id: 'sql', kind: 'db', title: 'Database', sub: 'one physical connection', grow: 1.4, min: 260, inCaption: 'SQL in', outCaption: 'Result out',
+    table: tx ? { name: 'Foo', key: 'ID', columns: ['ID', 'name'], rows: FOO } : { name: 'Books', key: 'ID', columns: ['ID', 'title', 'stock'], rows: BOOKS } },
+];
 
-  // Connections: c1 was released first, c2 last
-  function pick() {
-    if (opts.pool === 'empty') return null;
-    return opts.pool === 'fifo' ? 'c1' : 'c2';
-  }
-
-  function buildSteps() {
-    const S = [];
-    const conn0 = opts.pool === 'empty' ? [] : [{ id: 'c1', state: 'idle', note: 'released first' }, { id: 'c2', state: 'idle', note: 'released last' }];
-    let cur = { tx: 'none', conns: conn0, log: [], rows: null, using: null, err: false };
-    const add = (patch, cap) => {
-      cur = { ...cur, hot: [], fly: null, out: null, ...patch };
-      S.push({ ...cur, conns: cur.conns.map((c) => ({ ...c })), log: [...cur.log], cap });
-    };
-    const chosen = pick();
-    const manual = opts.code !== 'read';
-    const L = (n) => ['code', [n]];
-
-    if (!manual) {
-      add({ tx: 'root', hot: ['call', 'tx'], code: L(1) },
-        "<code>db.read('Books')</code> is a service operation. The framework ensures it will either join an existing transaction, or create a new root transaction; here there is none to join.");
-    } else {
-      add({ tx: 'root', hot: ['call', 'tx'], code: L(2) },
-        '<code>db.tx()</code> creates a transaction object. No physical connection is used yet.');
-    }
-    const firstQuery = manual ? 4 : 1;
-    const sqlOr = (n) => (manual ? L(firstQuery) : ['sql', [n]]);
-    const acquire = (cap) => {
-      if (chosen) {
-        const conns = cur.conns.map((c) => (c.id === chosen ? { ...c, state: 'busy', note: 'in use' } : c));
-        add({ conns, using: chosen, log: ['-- ACQUIRE connection from pool'], hot: ['conn-' + chosen, 'log-0'], code: opts.pool === 'fifo' ? ['pool', ['"fifo": true']] : sqlOr(1), fly: ['tx', 'conn-' + chosen] },
-          cap + ` The pool has idle connections. With <code>fifo: ${opts.pool === 'fifo'}</code>, ${opts.pool === 'fifo' ? 'the oldest resources are allocated first (queue)' : 'the most recently released resources are allocated first (stack)'}.`);
-      } else {
-        add({ log: ['-- ACQUIRE connection from pool'], hot: ['pool', 'log-0'], code: sqlOr(1), fly: ['tx', 'pool'] }, cap + ' The pool is empty.');
-        add({ conns: [{ id: 'c1', state: 'busy', note: 'new, in use' }], using: 'c1', log: [...cur.log, 'CONNECT;'], hot: ['conn-c1', 'log-1'], code: sqlOr(2) },
-          'There is no pooled connection, so a new one is opened: <code>CONNECT</code>.');
-      }
-    };
-    acquire(manual ? '<code>tx.run</code> is the first query, so <code>srv.begin()</code> is called automatically: it acquires a physical connection from the pool.' : 'The first query calls <code>srv.begin()</code> automatically, which acquires a physical connection from the pool.');
-    add({ log: [...cur.log, 'BEGIN;'], hot: ['log-' + cur.log.length, 'conn-' + cur.using], code: sqlOr(3) },
-      '<code>srv.begin()</code> optionally sends a command to the database like <code>BEGIN TRANSACTION</code>.');
-    if (!manual) {
-      add({ log: [...cur.log, 'SELECT * from Books;'], rows: 'Books', hot: ['log-' + cur.log.length, 'db'], code: ['sql', [4]], fly: ['conn-' + cur.using, 'db'] },
-        'The query runs on that connection.');
-    } else {
-      add({ log: [...cur.log, 'SELECT * from Foo;'], rows: 'Foo', hot: ['log-' + cur.log.length, 'db'], code: L(firstQuery), fly: ['conn-' + cur.using, 'db'] },
-        '<code>tx.run (SELECT.from(Foo))</code> runs on that connection.');
-      if (opts.code === 'rollback') {
-        add({ err: true, hot: ['call'], code: L(5) },
-          '<code>tx.create (Foo, {...})</code> throws, and the <code>catch</code> block takes over.');
-        add({ log: [...cur.log, 'ROLLBACK;'], hot: ['log-' + cur.log.length, 'tx'], tx: 'rolledback', code: L(9) },
-          '<code>tx.rollback(e)</code> sends <code>ROLLBACK</code> to the database. The rollback is propagated to all nested transactions.');
-        const conns = cur.conns.map((c) => (c.id === cur.using ? { ...c, state: 'idle', note: 'released last' } : (c.state === 'idle' && c.note === 'released last' ? { ...c, note: 'released earlier' } : c)));
-        add({ conns, log: [...cur.log, '-- RELEASE connection to pool'], hot: ['conn-' + cur.using, 'log-' + cur.log.length], code: L(9), fly: ['db', 'conn-' + cur.using], using: null, out: ['err', 'Error rethrown'] },
-          'It releases the physical connection, back to the pool. Since an <code>err</code> object was passed, it is rethrown.');
-        return S;
-      }
-      add({ log: [...cur.log, 'INSERT INTO Foo …;'], hot: ['log-' + cur.log.length, 'db'], code: L(5) },
-        '<code>tx.create (Foo, {...})</code> runs in the same transaction, on the same connection.');
-      add({ log: [...cur.log, 'SELECT * from Foo;'], hot: ['log-' + cur.log.length, 'db'], code: L(6) },
-        '<code>tx.read (Foo)</code> too.');
-    }
-    add({ log: [...cur.log, 'COMMIT;'], tx: 'committed', hot: ['log-' + cur.log.length, 'tx'], code: manual ? L(7) : ['sql', [5]] },
-      manual ? '<code>tx.commit()</code> sends a <code>COMMIT</code> to the database, and the commit is propagated to all nested transactions.'
-        : 'The framework commits the transaction it created: <code>COMMIT</code>.');
-    const conns = cur.conns.map((c) => (c.id === cur.using ? { ...c, state: 'idle', note: 'released last' } : (c.state === 'idle' && c.note === 'released last' ? { ...c, note: 'released earlier' } : c)));
-    add({ conns, log: [...cur.log, '-- RELEASE connection to pool'], hot: ['conn-' + cur.using, 'log-' + cur.log.length], code: manual ? L(7) : ['sql', [6]], fly: ['db', 'conn-' + cur.using], using: null, out: ['ok', manual ? 'Committed' : 'Books read'] },
-      'The physical connection is released, that is returned to the connection pool, ready for the next transaction.');
+function steps(k) {
+  const S = [];
+  if (k === 'pooled' || k === 'empty') {
+    const T = (x = {}) => ({ sql: { rows: BOOKS, ...x } });
+    const call = { title: 'db.read', meta: 'Books', pill: "read('Books')", lines: ["await db.read('Books')"] };
+    const g = { code: { ...call, title: 'Called' } };
+    S.push({ at: 'code', token: call, tables: T(), file: 'js', code: [1],
+      cap: 'Your code reads Books. It never starts a transaction itself: whenever a service operation like <code>db.read()</code> is executed, the core framework either joins an existing transaction or creates a new root transaction.' });
+    S.push({ at: 'acquire', token: k === 'pooled' ? { title: 'connection', meta: 'from the pool', pill: 'pooled', lines: ['pool: 2 idle', 'takes the most recently', 'released one'] } : { title: 'connection', meta: 'new', pill: 'CONNECT', lines: ['pool: empty', 'CONNECT;'] },
+      ghosts: g, notes: { acquire: k === 'pooled' ? 'Reuses a pooled one' : 'No pooled one: connects' }, tables: T(), file: 'sql', code: k === 'pooled' ? [1] : [1, 2],
+      cap: k === 'pooled' ? 'The transaction starts by acquiring a physical connection from the connection pool. With the default <code>fifo: false</code>, the most recently released connection is allocated first.'
+        : 'The transaction starts by acquiring a physical connection from the pool. There is no pooled one, so a new connection is established: <code>CONNECT</code>.' });
+    S.push({ at: 'begin', token: { title: 'BEGIN', meta: 'srv.begin', pill: 'BEGIN', lines: ['BEGIN;'] }, ghosts: g, notes: { begin: 'Called for you' }, tables: T(), file: 'sql', code: [3],
+      cap: '<code>srv.begin()</code> optionally sends a command like <code>BEGIN TRANSACTION</code>. It is called automatically by the framework on the first query, so you never have to call it.' });
+    S.push({ at: 'sql', token: { title: 'SQL', meta: 'on the connection', pill: 'SELECT', lines: ['SELECT * from Books;'] }, ghosts: g, active: ['begin'], tables: T({ hi: [201, 251, 271] }), file: 'sql', code: [4],
+      cap: 'The query runs on that connection. All three books are read.' });
+    S.push({ at: 'sql:back', token: { title: 'rows', meta: '3 rows', pill: '3 rows', lines: BOOKS.map((b) => `${b.ID}  ${b.title}`) }, ghosts: g, tables: T(), file: 'sql', code: [4],
+      cap: 'The rows come back.' });
+    S.push({ at: 'commit', token: { title: 'COMMIT', meta: 'automatic', pill: 'COMMIT', lines: ['COMMIT;'] }, ghosts: g, notes: { commit: 'Commits for you' }, tables: T(), file: 'sql', code: [5],
+      cap: 'The core framework automatically cares for committing the transaction.' });
+    S.push({ at: 'release', token: { title: 'connection', meta: 'released', pill: 'release', lines: ['back to the pool', 'for the next request'] }, ghosts: g, notes: { release: 'Returns it' }, tables: T(), file: 'sql', code: [6],
+      cap: 'The connection is released to the pool. Instead of opening and closing a connection for every request, the pool reuses connections.' });
+    S.push({ at: 'code:back', token: { title: 'books', meta: '3 rows', pill: '3 rows', lines: ['[', ...BOOKS.map((b) => `  { ID: ${b.ID}, … },`), ']'] }, ghosts: g, tables: T(), file: 'js', code: [1],
+      cap: '<code>await db.read(\'Books\')</code> resolves with the books. One line of code, a whole transaction on SQL level.' });
     return S;
   }
 
-  visual.querySelector('.db-body').innerHTML = `
-    <div class="dbs-flow">
-      <div class="dbs-col dbs-you">
-        <div class="dbs-h">Your code</div>
-        <span class="chip dbs-call" data-k="call"></span>
-        <div class="dbs-tx" data-k="tx"></div>
-      </div>
-      <div class="dbs-col dbs-pool" data-k="pool">
-        <div class="dbs-h">Connection pool <span>min 0, max 100</span></div>
-        <div class="dbs-conns"></div>
-      </div>
-      <div class="dbs-col dbs-db" data-k="db">
-        <div class="dbs-h">Database</div>
-        <ol class="dbs-log"></ol>
-        <div class="dbs-rows"></div>
-      </div>
-    </div>
-    <div class="dbs-outcome"></div>`;
+  // manual transaction
+  const fail = k === 'rollback';
+  const T = (x = {}) => ({ sql: { rows: FOO, ...x } });
+  const withNew = [...FOO, { ID: 3, name: 'third' }];
+  const txTok = { title: 'tx', meta: 'db.tx()', pill: 'tx', lines: ['let tx = db.tx()', 'no connection yet'] };
+  const g = { code: { ...txTok, title: 'tx' } };
+  S.push({ at: 'code', token: txTok, tables: T(), file: 'js', code: ['let tx = db.tx()'],
+    cap: 'Your code manages a transaction object itself, to make sure several queries run in a single transaction.' });
+  S.push({ at: 'acquire', token: { title: 'connection', meta: 'from the pool', pill: 'acquire', lines: ['first query: tx.run', 'acquire a connection'] }, ghosts: g, notes: { acquire: 'On the first query' }, tables: T(), file: 'js', code: ['await tx.run'],
+    cap: 'The first query, <code>tx.run</code>, makes the framework call <code>srv.begin()</code>: it acquires a physical connection from the pool.' });
+  S.push({ at: 'begin', token: { title: 'BEGIN', meta: 'srv.begin', pill: 'BEGIN', lines: ['BEGIN;'] }, ghosts: g, notes: { begin: 'Transaction open' }, tables: T(), file: 'js', code: ['await tx.run'],
+    cap: 'It optionally sends a command to the database like <code>BEGIN TRANSACTION</code>. All three statements run on this one connection.' });
+  S.push({ at: 'sql', token: { title: 'tx.run', meta: '1 of 3', pill: 'SELECT', lines: ['SELECT * FROM Foo'] }, ghosts: g, active: ['begin'], tables: T({ hi: [1, 2] }), file: 'js', code: ['await tx.run'],
+    cap: '<code>tx.run(SELECT.from(Foo))</code> reads <code>Foo</code>.' });
+  S.push({ at: 'sql', token: { title: 'tx.create', meta: '2 of 3', pill: 'INSERT', lines: ['INSERT INTO Foo', 'VALUES (?, ?)'] }, ghosts: g, active: ['begin'], tables: T({ rows: withNew, fresh: [3] }), file: 'js', code: ['await tx.create'],
+    cap: '<code>tx.create</code> inserts a new row, inside the open transaction: nothing is committed yet.' });
+  S.push({ at: 'sql', token: fail ? { title: 'tx.read', meta: 'fails', pill: 'error', lines: ['SELECT * FROM Foo', 'throws an error'], em: [1] } : { title: 'tx.read', meta: '3 of 3', pill: 'SELECT', lines: ['SELECT * FROM Foo'] }, ghosts: g, active: ['begin'], tables: T({ rows: withNew, hi: fail ? [] : [1, 2, 3] }), file: 'js', code: ['await tx.read'],
+    cap: fail ? '<code>tx.read</code> throws an error, so the code jumps to <code>catch</code>.' : '<code>tx.read</code> reads <code>Foo</code> again and sees the new row: same transaction.' });
+  S.push({ at: 'sql:back', token: fail ? { title: 'error', meta: 'thrown', pill: 'error', lines: ['e: Error …'] } : { title: 'rows', meta: '3 rows', pill: '3 rows', lines: withNew.map((r) => `${r.ID}  ${r.name}`) }, ghosts: g, tables: T({ rows: withNew }), file: 'js', code: fail ? ['} catch(e) {'] : ['await tx.read'],
+    cap: fail ? 'The error comes back from the database work.' : 'The rows come back.' });
+  S.push({ at: 'commit', token: fail ? { title: 'ROLLBACK', meta: 'tx.rollback(e)', pill: 'ROLLBACK', lines: ['ROLLBACK;'] } : { title: 'COMMIT', meta: 'tx.commit()', pill: 'COMMIT', lines: ['COMMIT;'] }, ghosts: g, notes: { commit: fail ? 'Rolls back' : 'Commits' },
+    tables: fail ? T({ rows: withNew, struck: [3] }) : T({ rows: withNew }), file: 'js', code: fail ? ['await tx.rollback(e)'] : ['await tx.commit()'],
+    cap: fail ? '<code>tx.rollback(e)</code> sends a <code>ROLLBACK</code> command to the database. The inserted row is undone. The rollback is propagated to all nested transactions.'
+      : '<code>tx.commit()</code> sends a <code>COMMIT</code> command to the database. The new row is now stored. The commit is propagated to all nested transactions.' });
+  S.push({ at: 'release', token: { title: 'connection', meta: 'released', pill: 'release', lines: ['returned to the pool'] }, ghosts: g, notes: { release: 'Returns it' }, tables: fail ? T() : T({ rows: withNew }), file: 'js', code: fail ? ['await tx.rollback(e)'] : ['await tx.commit()'],
+    cap: `It also releases the physical connection, that is, returns it to the connection pool.${fail ? ' <code>Foo</code> is back to its two rows.' : ''}` });
+  S.push({ at: 'code:back', token: fail ? { title: 'error', meta: 'rethrown', pill: 'error', lines: ['tx.rollback(e)', 'rethrows e'] } : { title: 'done', meta: 'committed', pill: 'done', lines: ['Foo: 3 rows'] }, ghosts: g, tables: fail ? T() : T({ rows: withNew }), file: 'js', code: fail ? ['await tx.rollback(e)'] : ['await tx.commit()'],
+    cap: fail ? 'Because an <code>err</code> object was passed to <code>tx.rollback</code>, it is rethrown to your code.' : 'Your code carries on. All three statements ran in one transaction.' });
+  return S;
+}
 
-  const q = (s) => visual.querySelector(s);
-  const K = (k) => q(`[data-k="${k}"]`);
+const CASES = ['pooled', 'empty', 'commit', 'rollback'];
 
-  function draw(i) {
-    const st = steps[i];
-    q('.dbs-call').textContent = opts.code === 'read' ? "db.read('Books')" : 'tx = db.tx()';
-    q('.dbs-call').classList.toggle('is-err', !!st.err);
-    const tx = K('tx');
-    tx.dataset.state = st.tx;
-    tx.innerHTML = `<b>${{ none: 'No transaction', root: 'Root transaction', committed: 'Committed', rolledback: 'Rolled back' }[st.tx]}</b><span>${st.using ? 'on ' + st.using.replace('c', 'connection ') : (st.tx === 'root' ? 'no connection yet' : '')}</span>`;
-    q('.dbs-conns').innerHTML = st.conns.length
-      ? st.conns.map((c) => `<div class="dbs-conn" data-k="conn-${c.id}" data-state="${c.state}"><b>${c.id.replace('c', 'connection ')}</b><span>${c.state === 'busy' ? (c.note.startsWith('new') ? 'new, in use' : 'in use') : 'idle, ' + c.note}</span></div>`).join('')
-      : '<p class="dbs-empty">No connections</p>';
-    q('.dbs-log').innerHTML = st.log.length ? st.log.map((l, j) => `<li data-k="log-${j}">${l.replace(/</g, '&lt;')}</li>`).join('') : '<li class="dbs-none">Nothing sent yet</li>';
-    q('.dbs-rows').innerHTML = st.rows ? `<span>${st.rows === 'Books' ? 'Rows from Books' : 'Rows from Foo'}</span>` : '';
-    visual.querySelectorAll('[data-k]').forEach((e) => e.classList.toggle('is-active', st.hot.includes(e.dataset.k)));
-    q('.dbs-outcome').innerHTML = st.out ? `<span class="outcome ${st.out[0]}">${st.out[1]}</span>` : '';
-    code.show(st.code[0], st.code[1]);
-    const lastLog = q('.dbs-log li:last-child');
-    if (lastLog && st.hot.some((h) => h.startsWith('log-'))) lastLog.scrollIntoView?.({ block: 'nearest' });
+export function mountDatabase(stage) {
+  const choices = stage.querySelector('#db-choices');
+  const host = stage.querySelector('#db-flow');
+  let k = 'pooled', flow, txMode = null;
+  const S = Object.fromEntries(CASES.map((x) => [x, steps(x)]));
+  const code = codePanel(stage.querySelector('#db-code'), [
+    { id: 'js', label: 'your code', lang: 'js', code: AUTO_JS },
+    { id: 'sql', label: 'on SQL level', lang: 'sql', code: AUTO_SQL },
+  ], { label: 'Code and what happens on SQL level' });
+  const sqlTab = stage.querySelector('#db-code-tab-sql');
+
+  function buildFlow() {
+    const tx = k === 'commit' || k === 'rollback';
+    if (tx === txMode && flow) return;
+    txMode = tx;
+    flow?.ro?.disconnect();
+    flow = new Flow(host, { actors: actors(tx), label: 'A database transaction on a pooled connection' });
+    flow.reserve(CASES.filter((x) => (x === 'commit' || x === 'rollback') === tx).flatMap((x) => S[x]));
+    code.setCode('js', tx ? TX_JS : AUTO_JS);
+    if (sqlTab) sqlTab.hidden = tx;
   }
 
   async function render(i, { animate, direction, isCurrent }) {
-    const st = steps[i];
-    if (animate && direction === 1 && st.fly && i > 0) {
-      draw(i - 1);
-      code.show(st.code[0], st.code[1]);
-      const label = st.fly[1] === 'db' ? 'query' : st.fly[0] === 'db' ? 'release' : 'acquire';
-      await travel(layer, K(st.fly[0]), K(st.fly[1]) || K('pool'), label, { duration: 620 });
-      if (!isCurrent()) return;
-    }
-    draw(i);
-    if (animate) {
-      const nl = st.hot.find((h) => h.startsWith('log-'));
-      if (nl) appear(K(nl), { from: 'translateX(-6px)' });
-      if (st.out) appear(q('.dbs-outcome .outcome'), { from: 'scale(.94)' });
-    }
+    const st = S[k][i];
+    flow.settle();
+    code.show(st.file, st.code);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
+  buildFlow();
+  const caps = () => S[k].map((s) => ({ caption: s.cap }));
+  const player = new Player(stage, { steps: caps(), render, hold: 2600, name: 'Database transaction' });
 
-  function update() {
-    stage.querySelectorAll('.seg[data-db] button').forEach((b) => b.setAttribute('aria-pressed', String(opts[b.closest('.seg').dataset.db] === b.dataset.v)));
-    code.setCode('code', opts.code === 'read' ? CODES.read : CODES.manual);
-    steps = buildSteps();
-    if (player) player.setSteps(steps.map((s) => ({ caption: s.cap })));
-  }
-
-  update();
-  player = new Player(stage, { steps: steps.map((s) => ({ caption: s.cap })), render, name: 'Database transaction' });
-  stage.querySelectorAll('.seg[data-db]').forEach((seg) => seg.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-v]');
+  choices.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sc]');
     if (!b) return;
-    opts[seg.dataset.db] = b.dataset.v;
-    update();
-  }));
+    choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    k = b.dataset.sc;
+    buildFlow();
+    flow.state = null;
+    player.setSteps(caps());
+    if (!reducedMotion()) player.play();
+  });
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
+    }, { threshold: 0.3 });
+    io.observe(host);
+  }
 }

@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/cds-serve.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,36 +55,36 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="sv-h">From service definitions to mounted paths</h2>
-          <p>Pick an annotation for <code>CatalogService</code>, type a name for one more service, and watch where each one ends up.</p>
+          <h2 id="sv-h">Follow cds.serve from your server.js to the express app</h2>
+          <p>Pick a call or an annotation. The yellow card is what cds.serve works on; the table fills with the routers it adds.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="sv-anno-l">Annotation on CatalogService</span>
-          <div class="seg" id="sv-anno" role="group" aria-labelledby="sv-anno-l">
-            <button type="button" data-v="none" aria-pressed="true">none</button>
-            <button type="button" data-v="path" aria-pressed="false">@path: 'browse'</button>
-            <button type="button" data-v="abs" aria-pressed="false">@path: '/browse'</button>
-            <button type="button" data-v="multi" aria-pressed="false">@protocol: [3]</button>
-            <button type="button" data-v="kind" aria-pressed="false">@protocol: [{ kind, path }]</button>
+          <span class="legend" id="sv-ch-l">Serve</span>
+          <div class="flow-choices" id="sv-choices" role="group" aria-labelledby="sv-ch-l">
+            <button type="button" data-sc="plain" aria-pressed="true"><code>'all'</code>, defaults</button>
+            <button type="button" data-sc="rel" aria-pressed="false"><code>@path: 'browse'</code></button>
+            <button type="button" data-sc="abs" aria-pressed="false"><code>@path: '/browse'</code></button>
+            <button type="button" data-sc="multi" aria-pressed="false">Three protocols</button>
+            <button type="button" data-sc="single" aria-pressed="false">One service <code>.at('/cat')</code></button>
+            <button type="button" data-sc="error" aria-pressed="false"><code>'all'</code> with <code>.at</code></button>
           </div>
         </div>
-        <div class="field">
-          <label for="sv-name">One more service</label>
-          <input id="sv-name" type="text" value="ReviewsService" autocomplete="off" spellcheck="false" aria-describedby="sv-hint">
-          <p class="hint" id="sv-hint" aria-live="polite">Served at /odata/v4/reviews</p>
+      </div>
+      <div class="flow-stage">
+        <div id="sv-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Bootstrapping</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Providers returned</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="sv-code"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="sv-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
-        </div>
-        <div id="sv-code"></div>
-      </div>
-      <div data-player></div>
-      <p class="simplified">the services are empty and the files are sample names. <code>@protocol: [3]</code> stands for capire's example <code>@protocol: ['odata', 'rest', 'graphql']</code>; GraphQL needs the package <code>@cap-js/graphql</code>. Middlewares are left out.</p>
+      <p class="simplified">the services are empty and AdminService is a sample. The routers table is a picture of what's mounted in the express app, not a real data structure. Middlewares are left out, and the order of the stations is for reading: capire describes what each option does, not the internal order.</p>
     </div>
   </section>
 

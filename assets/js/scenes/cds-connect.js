@@ -1,11 +1,18 @@
-// Scene: cds.connect.to() resolves configuration from cds.requires into a service instance.
-// Code and configuration follow capire, node.js/cds-connect.
+// Scene: cds.connect.to('ReviewsService') as an actor flow. Your code asks for a service by
+// name; cds.connect looks up its entry in cds.requires, fills in credentials (from
+// .cdsrc-private.json, process.env or .env), follows the kind to an implementation and
+// constructs the instance, cached in cds.services. Your code then reads Reviews through that
+// client proxy from the remote service. Code and configuration are capire's (node.js/cds-connect).
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
-const PKG = `{"cds":{
+const CODE = `const ReviewsService = await cds.connect.to('ReviewsService')
+let reviews = await ReviewsService.read ('Reviews')`;
+
+const REQUIRES = `{"cds":{
   "requires": {
     "db": { "kind": "sqlite", "credentials": { "url":"db.sqlite" }},
     "ReviewsService": {
@@ -36,173 +43,112 @@ const SOURCES = {
       }
     }
   }
-}`, cap: 'Credentials come from <code>.cdsrc-private.json</code>, the file for hybrid testing. Make sure it isn\'t checked into your project.' },
-  env: { label: 'terminal', from: 'process.env', lang: 'text', line: 'cds_requires_ReviewsService_credentials_url', code: `export cds_requires_ReviewsService_credentials_url=http://localhost:4005/reviews
+}`, cap: 'through a <code>.cdsrc-private.json</code> file for hybrid testing. Make sure it is not checked into your project.' },
+  env: { label: 'shell', meta: 'process.env', lang: 'text', line: 'export cds_requires_ReviewsService_credentials_url', code: `export cds_requires_ReviewsService_credentials_url=http://localhost:4005/reviews
 export cds_requires_db_credentials_database=sqlite.db
-cds watch fiori`, cap: 'Credentials come from process environment variables, with <code>_</code> as delimiter in the configuration path.' },
+cds watch fiori`, cap: 'through process environment variables, for example in ad-hoc tests from the command line.' },
   dotenv: { label: '.env', lang: 'text', line: 'cds.requires.ReviewsService.credentials', code: `cds.requires.ReviewsService.credentials = { "url": "http://localhost:4005/reviews" }
-cds.requires.db.credentials.database = sqlite.db`, cap: 'Credentials come from a local <code>.env</code> file for repeated local tests. Never check in or deploy such files.' },
+cds.requires.db.credentials.database = sqlite.db`, cap: 'in a <code>.env</code> file for repeated local tests. Never check in or deploy such files.' },
 };
 
-const APPS = {
-  reviews: `const ReviewsService = await cds.connect.to('ReviewsService')
-let reviews = await ReviewsService.read ('Reviews')
+const REVIEWS = [
+  { ID: 1, subject: '201', rating: 5 },
+  { ID: 2, subject: '251', rating: 4 },
+  { ID: 3, subject: '271', rating: 3 },
+];
 
-// somewhere else, later
-const ReviewsService = await cds.connect.to('ReviewsService')`,
-  db: `const db = await cds.connect.to('db')
+const SVC_ICON = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="24" height="22" rx="4"/><path d="M4 12h24"/><path d="M10 18h4M10 22h8" stroke-linecap="round"/></svg>';
 
-// somewhere else, later
-const db = await cds.connect.to('db')`,
-  adhoc: `const db2 = await cds.connect.to ({
-  kind: 'sqlite', credentials: { url: 'db2.sqlite' }
-})`,
-};
+const ACTORS = [
+  { id: 'code', kind: 'app', title: 'Your code', sub: 'srv/cat-service.js', outCaption: 'Asks for a service', inCaption: 'Gets the result', grow: 1.15, min: 210 },
+  { id: 'connect', kind: 'service', title: 'cds.connect.to', sub: '@sap/cds', grow: 2.7, stations: [
+    { id: 'lookup', title: 'cds.requires', code: 'look up by name' },
+    { id: 'creds', title: 'credentials', code: 'filled in' },
+    { id: 'make', title: 'kind', code: 'impl, instance' },
+    { id: 'proxy', title: 'ReviewsService', code: 'client proxy', lane: 'out' },
+  ] },
+  { id: 'remote', kind: 'db', title: 'ReviewsService', sub: 'remote, localhost:4005', grow: 1.35, min: 250, inCaption: 'Request in', outCaption: 'Data out',
+    table: { name: 'Reviews', key: 'ID', columns: ['ID', 'subject', 'rating'], rows: REVIEWS } },
+];
+
+function steps(k) {
+  const again = k === 'again';
+  const src = SOURCES[again ? 'private' : k];
+  const T = (x = {}) => ({ remote: { rows: REVIEWS, ...x } });
+  const call = { title: 'cds.connect.to', meta: again ? 'again' : 'by name', pill: "to('ReviewsService')", lines: ["cds.connect.to (", "  'ReviewsService')"] };
+  const g = { code: { ...call, title: again ? 'Asked again' : 'Asked' } };
+  const S = [];
+  S.push({ at: 'code', token: call, tables: T(), file: 'code', code: ["cds.connect.to('ReviewsService')"],
+    cap: again ? 'Somewhere else in your app, code asks for <code>\'ReviewsService\'</code> once more.'
+      : 'Your code asks for a service by name. The method returns a promise resolving to a Service instance which acts as a client proxy to the service\'s API.' });
+  if (again) {
+    S.push({ at: 'lookup', token: { title: 'cds.services', meta: 'cached', pill: 'cached', lines: ['ReviewsService', '  already connected'] }, ghosts: g, notes: { lookup: 'Found in cds.services' }, tables: T(), file: 'code', code: ["cds.connect.to('ReviewsService')"],
+      cap: 'The service instance is cached in <code>cds.services</code> under the service name. Subsequent calls with the same service name will all return the same instance.' });
+    S.push({ at: 'make', token: { title: 'same instance', meta: 'from cache', pill: 'same instance', lines: ['nothing to construct'] }, ghosts: g, dim: ['creds'], notes: { creds: 'Not needed again', make: 'Same instance' }, tables: T(), file: 'code', code: ["cds.connect.to('ReviewsService')"],
+      cap: 'No new lookup of credentials, no new instance: you get the one from the first call. With ad-hoc options, by contrast, the instance is not cached.' });
+  } else {
+    S.push({ at: 'lookup', token: { title: "requires.ReviewsService", meta: 'config', pill: 'cds.requires', lines: [['kind', "'odata'"], ['model', "'@capire/reviews'"]] }, ghosts: g, notes: { lookup: 'Entry found' }, tables: T(), file: 'requires', code: ['"ReviewsService": {', '"kind": "odata", "model": "@capire/reviews"'],
+      cap: 'The name is used to look up connect options from configured services, in the <code>cds.requires</code> section of your configuration. Such an entry also tells the service loader not to serve that service as part of your application.' });
+    S.push({ at: 'creds', token: { title: 'credentials', meta: src.meta ?? src.label, pill: 'credentials', lines: ['url:', '  http://localhost', '  :4005/reviews'] }, ghosts: g, notes: { creds: `From ${src.meta ?? src.label}` }, tables: T(), file: 'creds', code: [src.line],
+      cap: `Credentials are filled in: ${src.cap} Never add secrets or passwords to <code>package.json</code> or <code>.cdsrc.json</code>.` });
+    S.push({ at: 'make', token: { title: 'instance', meta: "kind 'odata'", pill: 'new instance', lines: [['kind', "'odata'"], ['impl', "'[...]/odata/service'"], 'cached in cds.services'], em: [1] }, ghosts: g, notes: { make: 'Constructs, caches' }, tables: T(), file: 'kinds', code: ['"odata": { "impl"'],
+      cap: 'Service configurations inherit from each other along kind chains: <code>odata</code> leads to an <code>impl</code>, the module that implements the client. The instance is constructed and cached in <code>cds.services</code>.' });
+  }
+  const read = { title: 'read', meta: 'via the proxy', pill: "read('Reviews')", lines: ["ReviewsService.read (", "  'Reviews')"] };
+  S.push({ at: 'make', token: read, ghosts: g, notes: { make: again ? 'Same instance' : 'Instance ready' }, tables: T(), file: 'code', code: ["ReviewsService.read ('Reviews')"],
+    cap: 'The promise resolves to the instance, and your code reads <code>Reviews</code> through it, as if the service were local.' });
+  S.push({ at: 'remote', token: { title: 'request', meta: 'to the URL', pill: 'GET Reviews', lines: ['http://localhost', '  :4005/reviews', '  /Reviews'] }, ghosts: g, active: ['make'], tables: T({ hi: [1, 2, 3] }), file: 'creds', code: [src.line],
+    cap: 'The client sends the request to the remote service at the URL from the credentials. All three reviews match.' });
+  S.push({ at: 'remote:back', token: { title: 'data', meta: '3 rows', pill: '3 rows', lines: REVIEWS.map((r) => `${r.ID}  ${r.subject}  ${r.rating}`) }, ghosts: g, tables: T(), file: 'code', code: ["ReviewsService.read ('Reviews')"],
+    cap: 'The remote service answers with the data.' });
+  S.push({ at: 'proxy', token: { title: 'reviews', meta: 'array', pill: 'reviews', lines: REVIEWS.map((r) => `{ ID: ${r.ID}, rating: ${r.rating} }`) }, ghosts: g, notes: { proxy: 'Returns plain objects' }, tables: T(), file: 'code', code: ['let reviews'],
+    cap: 'The client proxy hands the result back as plain JavaScript objects.' });
+  S.push({ at: 'code:back', token: { title: 'reviews', meta: '3 rows', pill: '3 rows', lines: ['[', ...REVIEWS.map((r) => `  { ID: ${r.ID}, … },`), ']'] }, ghosts: g, tables: T(), file: 'code', code: ['let reviews'],
+    cap: '<code>await ReviewsService.read(\'Reviews\')</code> resolves: <code>reviews</code> holds the three rows.' });
+  return S;
+}
 
 export function mountConnect(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
-  const opts = { target: 'reviews', source: 'private' };
-  let steps, player;
-
-  const code = codePanel(stage.querySelector('#cn-code'), [
-    { id: 'app', label: 'your code', lang: 'js', code: APPS.reviews },
-    { id: 'pkg', label: 'package.json', lang: 'js', code: PKG },
-    { id: 'kinds', label: 'defaults', lang: 'js', code: KINDS, caption: 'Default configurations, as capire sketches them. Run cds env get requires to see yours.' },
-    { id: 'src', label: SOURCES.private.label, lang: 'js', code: SOURCES.private.code },
-  ], { label: 'Connect code' });
-  const srcTab = stage.querySelector('#cn-code [role="tab"]:last-of-type');
-
-  function buildSteps() {
-    const t = opts.target;
-    if (t === 'adhoc') return [
-      { hot: ['call'], code: ['app', [1, 2, 3]], cfg: null, kind: null, cred: null, inst: null,
-        cap: 'Options passed programmatically instead of a name: <code>kind</code> refers to a preset, <code>credentials</code> are given right here.' },
-      { hot: ['k-sqlite'], code: ['kinds', ['"sqlite"']], cfg: null, kind: 'sqlite', cred: null, inst: null, fly: ['call', 'k-sqlite'],
-        cap: 'Kind <code>sqlite</code> brings its default configuration, including the <code>impl</code> of the service.' },
-      { hot: ['cred'], code: ['app', [2]], cfg: null, kind: 'sqlite', cred: "{ url: 'db2.sqlite' }", inst: null,
-        cap: 'The credentials come from the options.' },
-      { hot: ['inst'], code: ['app', [1]], cfg: null, kind: 'sqlite', cred: "{ url: 'db2.sqlite' }", inst: 'db2', fly: ['cred', 'inst'],
-        cap: 'The promise resolves to a service instance.' },
-      { hot: ['cache'], code: ['app', [1]], cfg: null, kind: 'sqlite', cred: "{ url: 'db2.sqlite' }", inst: 'db2', cached: false, out: ['err', 'Not cached'],
-        cap: 'If ad-hoc options are provided, the instance is not cached in <code>cds.services</code>.' },
-    ];
-    const isDb = t === 'db';
-    const name = isDb ? 'db' : 'ReviewsService';
-    const kind = isDb ? 'sqlite' : 'odata';
-    const cred = isDb ? '{ "url": "db.sqlite" }' : '{ "url": "http://localhost:4005/reviews" }';
-    const src = SOURCES[opts.source];
-    const S = [
-      { hot: ['call'], code: ['app', [1]], cfg: null, kind: null, cred: null, inst: null,
-        cap: `<code>cds.connect.to('${name}')</code>: the name is used to look up connect options in the <code>cds.requires</code> section of your configuration.` },
-      { hot: ['c-' + name], code: ['pkg', [`"${name}"`]], cfg: name, kind: null, cred: null, inst: null, fly: ['call', 'c-' + name],
-        cap: isDb ? 'The entry <code>db</code> is found: kind <code>sqlite</code>, with credentials.' : 'The entry <code>ReviewsService</code> is found: kind <code>odata</code>, and its imported <code>model</code>, which is loaded into <code>cds.model</code> upon bootstrapping.' },
-      { hot: ['k-' + kind], code: ['kinds', [`"${kind}"`]], cfg: name, kind, cred: null, inst: null, fly: ['c-' + name, 'k-' + kind],
-        cap: `Service configurations inherit from each other along kind chains. Kind <code>${kind}</code> refers to a default configuration with the <code>impl</code> to use.` },
-      isDb
-        ? { hot: ['cred'], code: ['pkg', ['"db"']], cfg: name, kind, cred, inst: null, credFrom: 'package.json',
-          cap: 'The credentials are already in the configuration entry, as in capire\'s sample for a local SQLite file.' }
-        : { hot: ['cred'], code: ['src', [src.line]], cfg: name, kind, cred, inst: null, credFrom: src.from || src.label, cap: src.cap },
-      { hot: ['inst'], code: ['app', [1]], cfg: name, kind, cred, inst: name, credFrom: isDb ? 'package.json' : (src.from || src.label), fly: ['cred', 'inst'],
-        cap: 'The promise resolves to a <code>Service</code> instance, which acts as a client proxy to the service\'s API.' },
-      { hot: ['cache'], code: ['app', [1]], cfg: name, kind, cred, inst: name, credFrom: isDb ? 'package.json' : (src.from || src.label), cached: true, fly: ['inst', 'cache'],
-        cap: `The instance is cached in <code>cds.services</code> under the service name: <code>cds.services.${name}</code>.` },
-    ];
-    if (!isDb) S.push({ hot: ['inst', 'remote'], code: ['app', [2]], cfg: name, kind, cred, inst: name, credFrom: src.from || src.label, cached: true, remote: true, fly: ['inst', 'remote'],
-      cap: '<code>ReviewsService.read(\'Reviews\')</code> goes through the proxy to the URL from the credentials.' });
-    S.push({ hot: ['call', 'cache'], code: ['app', [isDb ? 4 : 5]], cfg: name, kind, cred, inst: name, credFrom: isDb ? 'package.json' : (src.from || src.label), cached: true, again: true, out: ['ok', 'Same instance'],
-      cap: 'Subsequent calls to <code>cds.connect.to()</code> with the same service name all return the same instance.' });
-    return S;
-  }
-
-  visual.querySelector('.cn-body').innerHTML = `
-    <div class="cn-flow">
-      <div class="cn-col cn-you">
-        <div class="cn-h">Your code</div>
-        <span class="chip cn-call" data-k="call"></span>
-        <span class="cn-again"></span>
-      </div>
-      <div class="cn-col cn-req">
-        <div class="cn-h"><code>cds.requires</code></div>
-        <span class="chip" data-k="c-db">db: kind sqlite</span>
-        <span class="chip" data-k="c-ReviewsService">ReviewsService: kind odata</span>
-        <span class="chip" data-k="c-OrdersService">OrdersService: kind odata</span>
-      </div>
-      <div class="cn-col cn-kinds">
-        <div class="cn-h">Kinds</div>
-        <span class="chip" data-k="k-sqlite">sqlite <span class="an">impl [...]/sqlite/service</span></span>
-        <span class="chip" data-k="k-odata">odata <span class="an">impl [...]/odata/service</span></span>
-      </div>
-      <div class="cn-col cn-out">
-        <div class="cn-h">Credentials</div>
-        <div class="cn-cred" data-k="cred"><span class="cn-cred-v"></span><em></em></div>
-        <div class="cn-h">Service instance</div>
-        <div class="cn-inst" data-k="inst"></div>
-      </div>
-    </div>
-    <div class="cn-bottom">
-      <div class="cn-cache" data-k="cache"><code>cds.services</code><span class="cn-cache-v"></span></div>
-      <div class="cn-remote" data-k="remote"><span>Remote <code>ReviewsService</code></span><em>http://localhost:4005/reviews</em></div>
-      <div class="cn-outcome"></div>
-    </div>`;
-
-  const q = (s) => visual.querySelector(s);
-  const K = (k) => q(`[data-k="${k}"]`);
-
-  function draw(i) {
-    const st = steps[i];
-    const t = opts.target;
-    q('.cn-call').textContent = t === 'adhoc' ? "cds.connect.to({ kind: 'sqlite', … })" : `cds.connect.to('${t === 'db' ? 'db' : 'ReviewsService'}')`;
-    q('.cn-again').textContent = st.again ? 'Called again' : '';
-    q('.cn-req').classList.toggle('is-skipped', t === 'adhoc');
-    visual.querySelectorAll('[data-k^="c-"]').forEach((e) => e.classList.toggle('is-found', st.cfg === e.dataset.k.slice(2)));
-    visual.querySelectorAll('[data-k^="k-"]').forEach((e) => e.classList.toggle('is-found', st.kind === e.dataset.k.slice(2)));
-    const cred = K('cred');
-    cred.classList.toggle('is-empty', !st.cred);
-    q('.cn-cred-v').textContent = st.cred || 'Not filled yet';
-    cred.querySelector('em').textContent = st.cred ? (st.credFrom ? 'from ' + st.credFrom : 'from the options') : '';
-    const inst = K('inst');
-    inst.classList.toggle('is-empty', !st.inst);
-    inst.innerHTML = st.inst ? `<code>${st.inst}</code><span>${t === 'reviews' ? 'client proxy, kind odata' : 'kind sqlite'}</span>` : '<span>None yet</span>';
-    q('.cn-cache-v').textContent = st.cached ? `.${st.inst}` : (st.cached === false ? 'not cached' : 'empty');
-    K('cache').classList.toggle('is-filled', !!st.cached);
-    K('remote').hidden = t !== 'reviews';
-    K('remote').classList.toggle('is-on', !!st.remote);
-    visual.querySelectorAll('[data-k]').forEach((e) => e.classList.toggle('is-active', st.hot.includes(e.dataset.k)));
-    q('.cn-outcome').innerHTML = st.out ? `<span class="outcome ${st.out[0]}">${st.out[1]}</span>` : '';
-    code.show(st.code[0], st.code[1]);
-  }
+  const choices = stage.querySelector('#cc-choices');
+  const host = stage.querySelector('#cc-flow');
+  const flow = new Flow(host, { actors: ACTORS, label: 'cds.connect.to resolving a required service, then a read through it' });
+  host.querySelector('[data-actor="remote"] .fl-icon').innerHTML = SVC_ICON;
+  let k = 'private';
+  const code = codePanel(stage.querySelector('#cc-code'), [
+    { id: 'code', label: 'your code', lang: 'js', code: CODE },
+    { id: 'requires', label: 'package.json', lang: 'js', code: REQUIRES },
+    { id: 'creds', label: SOURCES[k].label, lang: SOURCES[k].lang, code: SOURCES[k].code },
+    { id: 'kinds', label: 'kinds', lang: 'js', code: KINDS },
+  ], { label: 'Code, configuration and credentials' });
+  const S = Object.fromEntries(['private', 'env', 'dotenv', 'again'].map((x) => [x, steps(x)]));
+  flow.reserve(Object.values(S).flat());
 
   async function render(i, { animate, direction, isCurrent }) {
-    const st = steps[i];
-    if (animate && direction === 1 && st.fly) {
-      code.show(st.code[0], st.code[1]);
-      const label = st.fly[1] === 'inst' ? 'new instance' : st.fly[1] === 'remote' ? "read('Reviews')" : st.fly[1] === 'cache' ? 'cache' : 'lookup';
-      await travel(layer, K(st.fly[0]), K(st.fly[1]), label, { duration: 640 });
-      if (!isCurrent()) return;
-    }
-    draw(i);
-    if (animate && st.out) appear(q('.cn-outcome .outcome'), { from: 'scale(.94)' });
+    const st = S[k][i];
+    flow.settle();
+    code.show(st.file, st.code);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
+  const caps = () => S[k].map((s) => ({ caption: s.cap }));
+  const player = new Player(stage, { steps: caps(), render, hold: 2600, name: 'Connecting to a service' });
 
-  function update() {
-    stage.querySelectorAll('.seg[data-cn] button').forEach((b) => b.setAttribute('aria-pressed', String(opts[b.closest('.seg').dataset.cn] === b.dataset.v)));
-    stage.querySelector('[data-cn-field="source"]').hidden = opts.target !== 'reviews';
-    code.setCode('app', APPS[opts.target]);
-    const src = SOURCES[opts.source];
-    code.setCode('src', src.code);
-    srcTab.textContent = src.label;
-    srcTab.hidden = opts.target !== 'reviews';
-    steps = buildSteps();
-    if (player) player.setSteps(steps.map((s) => ({ caption: s.cap })));
-  }
-
-  update();
-  player = new Player(stage, { steps: steps.map((s) => ({ caption: s.cap })), render, name: 'Connect' });
-  stage.querySelectorAll('.seg[data-cn]').forEach((seg) => seg.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-v]');
+  choices.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sc]');
     if (!b) return;
-    opts[seg.dataset.cn] = b.dataset.v;
-    update();
-  }));
+    choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    k = b.dataset.sc;
+    const src = SOURCES[k === 'again' ? 'private' : k];
+    code.setCode('creds', src.code);
+    const tab = stage.querySelector('#cc-code-tab-creds');
+    if (tab) tab.textContent = src.label;
+    flow.state = null;
+    player.setSteps(caps());
+    if (!reducedMotion()) player.play();
+  });
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
+    }, { threshold: 0.3 });
+    io.observe(host);
+  }
 }

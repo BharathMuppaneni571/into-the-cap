@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/protocols.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,54 +55,36 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="pr-h">One service, one or more endpoints</h2>
-          <p>Choose how the service is annotated, then play or step with the arrow keys.</p>
+          <h2 id="pr-h">Follow a request to the right adapter, the service and the table</h2>
+          <p>Pick how CatalogService is annotated. The yellow card is the request on the move; its path decides which protocol adapter takes it.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="pr-style-l">Annotate with</span>
-          <div class="seg" id="pr-style" role="group" aria-labelledby="pr-style-l">
-            <button type="button" data-style="default" aria-pressed="false">nothing</button>
-            <button type="button" data-style="protocol" aria-pressed="true">@protocol</button>
-            <button type="button" data-style="shortcut" aria-pressed="false">shortcuts</button>
-          </div>
-        </div>
-        <fieldset class="field pr-kinds" id="pr-kinds" style="border:0;padding:0;margin:0">
-          <legend class="legend">Protocols</legend>
-          <div class="toggles">
-            <label class="toggle"><input type="checkbox" name="pr-kind" value="odata" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>odata</label>
-            <label class="toggle"><input type="checkbox" name="pr-kind" value="rest" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>rest</label>
-            <label class="toggle"><input type="checkbox" name="pr-kind" value="graphql"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>graphql</label>
-          </div>
-          <div class="hint" id="pr-kinds-hint" aria-live="polite"></div>
-        </fieldset>
-        <div class="field">
-          <span class="legend" id="pr-path-l">Path</span>
-          <div class="seg" id="pr-path" role="group" aria-labelledby="pr-path-l">
-            <button type="button" data-path="none" aria-pressed="true">no @path</button>
-            <button type="button" data-path="rel" aria-pressed="false">@path: 'browse'</button>
-            <button type="button" data-path="abs" aria-pressed="false">@path: '/browse'</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="legend" id="pr-name-l">Service</span>
-          <div class="seg" id="pr-name" role="group" aria-labelledby="pr-name-l">
-            <button type="button" data-name="CatalogService" aria-pressed="true">CatalogService</button>
-            <button type="button" data-name="AdminService" aria-pressed="false">AdminService</button>
-            <button type="button" data-name="Sue" aria-pressed="false">Sue</button>
+          <span class="legend" id="pr-ch-l">CatalogService is annotated with</span>
+          <div class="flow-choices" id="pr-choices" role="group" aria-labelledby="pr-ch-l">
+            <button type="button" data-sc="plain" aria-pressed="false">Nothing</button>
+            <button type="button" data-sc="rel" aria-pressed="false"><code>@path: 'browse'</code></button>
+            <button type="button" data-sc="abs" aria-pressed="false"><code>@path: '/browse'</code></button>
+            <button type="button" data-sc="rest" aria-pressed="true">Three protocols, REST request</button>
+            <button type="button" data-sc="odata" aria-pressed="false">Three protocols, OData request</button>
+            <button type="button" data-sc="none" aria-pressed="false"><code>@protocol: 'none'</code></button>
           </div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="pr-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="pr-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="pr-code"></div>
         </div>
-        <div id="pr-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">capire lists GraphQL at /graphql, so the stage does too, whatever the path. The request lines show where a request for Books would go; capire documents the served paths, not per-protocol requests.</p>
+      <p class="simplified">capire documents the paths each annotation serves, not individual requests; the request for Books, the logged-in user alice and the three sample rows are the stage's. The SQL is illustrative and responses are shortened. capire doesn't spell out how adapters write responses; the formats shown are those of OData V4 JSON and plain REST. What a browser gets back for the path of an internal service isn't described by capire.</p>
     </div>
   </section>
 

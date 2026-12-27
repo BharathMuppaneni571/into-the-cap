@@ -1,10 +1,13 @@
-// Scene: call one of capire's Sue actions or functions and follow it from the CDS declaration
-// through the request to the handler and back. Model, handlers and calls are copied from capire,
-// guides/services/custom-actions; only the argument values change with the inputs.
+// Scene: call one of capire's Sue actions or functions and follow it as an actor flow:
+// the caller (a browser over HTTP, or your code with srv.send or the typed API) -> service Sue
+// (the declaration in the model, then the this.on handler) -> the stocks data -> back.
+// Model, handlers and calls are copied from capire, guides/services/custom-actions.
+// capire's handlers use a stocks object it doesn't define; the stage shows three sample values.
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear, pulse } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
 const CDS = `service Sue {
   // unbound actions & functions
@@ -23,7 +26,7 @@ const CDS = `service Sue {
   }
 }`;
 
-const IMPL_ON = `module.exports = function Sue(){
+const IMPL = `module.exports = function Sue(){
   this.on('sum', ({data:{x,y}}) => x+y)
   this.on('add', ({data:{x,to}}) => stocks[to] += x)
   this.on('stock', ({data:{id}}) => stocks[id])
@@ -31,310 +34,198 @@ const IMPL_ON = `module.exports = function Sue(){
   this.on('order','Foo', ({params:[id],data:{x}}) => stocks[id] -= x)
 }`;
 
-const IMPL_CLASS = `module.exports = class Sue extends cds.Service {
-  sum(x,y) { return x+y }
-  add(x,to) { return stocks[to] += x }
-  stock(id) { return stocks[id] }
-  getStock(Foo,id) { return stocks[id] }
-  order(Foo,id,x) { return stocks[id] -= x }
-}`;
+const HTTP = `GET .../sue/sum(x=1,y=2)              // unbound function
+GET .../sue/stock(id=2)               // unbound function
+POST .../sue/add {"x":11,"to":2}      // unbound action
+GET .../sue/Foo(2)/Sue.getStock()     // bound function
+POST .../sue/Foo(2)/Sue.order {"x":3} // bound action`;
 
-// a: argument names shown in the form (k = bound entity key)
+const SEND = `const srv = await cds.connect.to('Sue')
+// unbound actions/functions
+await srv.send('sum',{x:1,y:2})
+await srv.send('stock',{id:2})
+await srv.send('add',{x:11,to:2})
+// actions/functions bound to collection
+await srv.send('getStock','Foo',{id:2})
+// for actions/functions bound to entity instance, use this syntax
+await srv.send({ event: 'order', entity: 'Foo', data: {x:3}, params: [{id:2}]})`;
+
+const TYPED = `const srv = await cds.connect.to(Sue)
+// unbound actions/functions
+srv.sum(1,2)
+srv.stock(2)
+srv.add(11,2)
+// bound actions/functions
+srv.getStock('Foo',2)
+srv.order('Foo',2,3)`;
+
+const STOCKS = [{ id: 1, stock: 10 }, { id: 2, stock: 20 }, { id: 3, stock: 30 }];
+
+// capire's five calls. key: the stocks row touched; next: the new value for actions.
 const OPS = {
-  sum: { kind: 'function', bound: false, a: [['x', 1], ['y', 2]], decl: 'function sum (' },
-  stock: { kind: 'function', bound: false, a: [['id', 2]], decl: 'function stock (' },
-  add: { kind: 'action', bound: false, a: [['x', 11], ['to', 2]], decl: 'action add (' },
-  getStock: { kind: 'function', bound: true, a: [['k', 2]], decl: 'function getStock()' },
-  order: { kind: 'action', bound: true, a: [['k', 2], ['x', 3]], decl: 'action order (' },
+  sum: { kind: 'function', bound: false, decl: 'function sum (', impl: "this.on('sum',", data: '{x:1, y:2}', result: 3,
+    http: ['GET', '.../sue/', 'sum(x=1,y=2)'], send: ['srv.send(', "  'sum',", '  {x:1,y:2})'], typed: ['srv.sum(1,2)'],
+    httpLine: 'GET .../sue/sum', sendLine: "srv.send('sum'", typedLine: 'srv.sum(' },
+  stock: { kind: 'function', bound: false, decl: 'function stock (', impl: "this.on('stock',", data: '{id:2}', key: 2, result: 20,
+    http: ['GET', '.../sue/', 'stock(id=2)'], send: ['srv.send(', "  'stock',", '  {id:2})'], typed: ['srv.stock(2)'],
+    httpLine: 'GET .../sue/stock', sendLine: "srv.send('stock'", typedLine: 'srv.stock(' },
+  add: { kind: 'action', bound: false, decl: 'action add (', impl: "this.on('add',", data: '{x:11, to:2}', key: 2, next: 31, result: 31, expr: 'stocks[2] += 11',
+    http: ['POST', '.../sue/add', '{"x":11,"to":2}'], send: ['srv.send(', "  'add',", '  {x:11,to:2})'], typed: ['srv.add(11,2)'],
+    httpLine: 'POST .../sue/add', sendLine: "srv.send('add'", typedLine: 'srv.add(' },
+  getStock: { kind: 'function', bound: true, decl: 'function getStock()', impl: "this.on('getStock','Foo'", params: '[2]', key: 2, result: 20,
+    http: ['GET', '.../sue/Foo(2)/', 'Sue.getStock()'], send: ['srv.send(', "  'getStock',", "  'Foo',{id:2})"], typed: ['srv.getStock(', "  'Foo',2)"],
+    httpLine: 'Sue.getStock()', sendLine: "srv.send('getStock'", typedLine: 'srv.getStock(' },
+  order: { kind: 'action', bound: true, decl: 'action order (', impl: "this.on('order','Foo'", data: '{x:3}', params: '[2]', key: 2, next: 17, result: 17, expr: 'stocks[2] -= 3',
+    http: ['POST', '.../sue/Foo(2)/', 'Sue.order', '{"x":3}'], send: ['srv.send({', "  event: 'order',", "  entity: 'Foo',", '  data: {x:3},', '  params: [{id:2}]})'], typed: ['srv.order(', "  'Foo',2,3)"],
+    httpLine: 'Sue.order', sendLine: "event: 'order'", typedLine: 'srv.order(' },
 };
-const START = { 1: 10, 2: 20, 3: 30 };
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const CALLER = {
+  http: { id: 'caller', kind: 'user', title: 'User', sub: 'browser, over HTTP', outCaption: 'Sends a request', inCaption: 'Gets the result' },
+  send: { id: 'caller', kind: 'app', title: 'Your code', sub: 'srv.send', outCaption: 'Calls the service', inCaption: 'Gets the result' },
+  typed: { id: 'caller', kind: 'app', title: 'Your code', sub: 'typed API', outCaption: 'Calls the service', inCaption: 'Gets the result' },
+};
 
-export function mountActionsFunctions(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
-  const opSeg = stage.querySelector('#af-op');
-  const viaSeg = stage.querySelector('#af-via');
-  const implSeg = stage.querySelector('#af-impl');
-  const argsBox = stage.querySelector('#af-args');
-  const hint = stage.querySelector('#af-hint');
-  let op = 'sum', via = 'http', impl = 'on', vals = {}, steps, code, player, els;
+const actors = (via) => [
+  { ...CALLER[via], grow: 1.15, min: 210 },
+  { id: 'srv', kind: 'service', title: 'service Sue', sub: 'srv/sue.cds + srv/sue.js', grow: 2.1, stations: [
+    { id: 'model', title: 'model', code: 'srv/sue.cds' },
+    { id: 'on', title: 'on', code: 'srv/sue.js' },
+    { id: 'ret', title: 'result', code: 'returns Integer', lane: 'out' },
+  ] },
+  { id: 'db', kind: 'db', title: 'stocks', sub: 'sample data', grow: 1.2, min: 220, inCaption: 'Handler reads or writes', outCaption: 'Value out',
+    table: { name: 'stocks', key: 'id', columns: ['id', 'stock'], rows: STOCKS } },
+];
 
-  const v = (n) => vals[n] ?? Object.fromEntries(OPS[op].a)[n];
+function steps(opKey, via) {
+  const o = OPS[opKey];
+  const what = o.kind === 'action' ? 'Actions modify data in the server' : 'Functions retrieve data';
+  const T = (x = {}) => ({ db: { rows: STOCKS, ...x } });
+  const changed = o.next !== undefined ? STOCKS.map((r) => (r.id === o.key ? { ...r, stock: o.next } : r)) : STOCKS;
+  const callCode = via === 'http' ? [o.httpLine] : via === 'send' ? [o.sendLine] : [o.typedLine];
 
-  function calls() {
-    const w = (k, n) => (k === op ? v(n) : Object.fromEntries(OPS[k].a)[n]);
-    const http = {
-      sum: `GET .../sue/sum(x=${w('sum','x')},y=${w('sum','y')})`,
-      stock: `GET .../sue/stock(id=${w('stock','id')})`,
-      add: `POST .../sue/add {"x":${w('add','x')},"to":${w('add','to')}}`,
-      getStock: `GET .../sue/Foo(${w('getStock','k')})/Sue.getStock()`,
-      order: `POST .../sue/Foo(${w('order','k')})/Sue.order {"x":${w('order','x')}}`,
-    };
-    const send = {
-      sum: `await srv.send('sum',{x:${w('sum','x')},y:${w('sum','y')}})`,
-      stock: `await srv.send('stock',{id:${w('stock','id')}})`,
-      add: `await srv.send('add',{x:${w('add','x')},to:${w('add','to')}})`,
-      getStock: `await srv.send('getStock','Foo',{id:${w('getStock','k')}})`,
-      order: `await srv.send({ event: 'order', entity: 'Foo', data: {x:${w('order','x')}}, params: [{id:${w('order','k')}}]})`,
-    };
-    const typed = {
-      sum: `srv.sum(${w('sum','x')},${w('sum','y')})`,
-      stock: `srv.stock(${w('stock','id')})`,
-      add: `srv.add(${w('add','x')},${w('add','to')})`,
-      getStock: `srv.getStock('Foo',${w('getStock','k')})`,
-      order: `srv.order('Foo',${w('order','k')},${w('order','x')})`,
-    };
-    return { http, send, typed };
+  let call;
+  if (via === 'http') {
+    const [method, ...rest] = o.http;
+    call = { title: 'HTTP request', meta: method, pill: `${method} ${opKey}`, lines: rest };
+  } else {
+    call = { title: via === 'send' ? 'srv.send' : 'typed API', meta: 'call', pill: opKey, lines: o[via] };
   }
+  const sent = { ...call, title: 'Sent' };
+  const reqLines = [['event', `'${opKey}'`]];
+  if (o.bound) reqLines.push(['target', 'Foo'], ['params', o.params]);
+  if (o.data) reqLines.push(['data', o.data]);
+  const req = { title: 'req', meta: 'cds.Request', pill: 'req', lines: reqLines };
+  const reqEm = (rows) => ({ ...req, em: rows });
+  const dataIdx = reqLines.findIndex((l) => l[0] === 'data');
+  const paramIdx = reqLines.findIndex((l) => l[0] === 'params');
+  const emIdx = o.bound ? [paramIdx] : [dataIdx];
 
-  function callFile() {
-    const c = calls();
-    const order = ['sum', 'stock', 'add', 'getStock', 'order'];
-    if (via === 'http') {
-      const cm = { sum: '// unbound function', stock: '// unbound function', add: '// unbound action', getStock: '// bound function', order: '// bound action' };
-      return order.map((k) => `${c.http[k]}  ${cm[k]}`).join('\n');
-    }
-    if (via === 'send') {
-      return [`const srv = await cds.connect.to('Sue')`, '// unbound actions/functions',
-        c.send.sum, c.send.stock, c.send.add, '// actions/functions bound to collection', c.send.getStock,
-        '// for actions/functions bound to entity instance, use this syntax', c.send.order].join('\n');
-    }
-    return [`const srv = await cds.connect.to(Sue)`, '// unbound actions/functions', c.typed.sum, c.typed.stock, c.typed.add,
-      '// bound actions/functions', c.typed.getStock, c.typed.order].join('\n');
-  }
+  const callCap = via === 'http'
+    ? (o.kind === 'function'
+      ? (o.bound ? 'The browser calls a bound function: <code>GET</code> on <code>Foo(2)</code>, prefixed with the service\'s name as <code>Sue.getStock</code>, with the <code>()</code> you always need for functions.' : 'The browser calls a function with <code>GET</code>. The arguments go inside the <code>()</code>, which you always need to add for functions.')
+      : (o.bound ? 'The browser calls a bound action: <code>POST</code> on <code>Foo(2)</code>, prefixed with the service\'s name as <code>Sue.order</code>, with the arguments in the JSON body.' : 'The browser calls an action with <code>POST</code>, with the arguments in the JSON body.'))
+    : via === 'send'
+      ? (o.bound ? 'Your code calls it with the generic <code>srv.send</code>. For bound actions and functions, always pass the target entity name as second argument.' : 'Your code calls it with the generic <code>srv.send</code>: the event name, then the data.')
+      : (o.bound ? `Your code calls the generated method <code>srv.${opKey}</code>. Even with the typed APIs, always pass the target entity name as second argument.` : `Node.js equips the service instance with a method matching the definition, so your code calls <code>srv.${opKey}</code>.`);
 
-  function implLine() {
-    return impl === 'on'
-      ? (op === 'getStock' || op === 'order' ? `this.on('${op}','Foo'` : `this.on('${op}',`)
-      : `  ${op}(`;
-  }
-  function implText() {
-    const src = impl === 'on' ? IMPL_ON : IMPL_CLASS;
-    const line = src.split('\n').find((l) => l.includes(implLine()));
-    return line.trim();
-  }
-
-  function compute() {
-    const s = { ...START };
-    let result, touched = [];
-    if (op === 'sum') result = v('x') + v('y');
-    if (op === 'stock') { result = s[v('id')]; touched = [v('id')]; }
-    if (op === 'add') { s[v('to')] = (s[v('to')] ?? NaN) + v('x'); result = s[v('to')]; touched = [v('to')]; }
-    if (op === 'getStock') { result = s[v('k')]; touched = [v('k')]; }
-    if (op === 'order') { s[v('k')] = (s[v('k')] ?? NaN) - v('x'); result = s[v('k')]; touched = [v('k')]; }
-    return { s, result, touched };
-  }
-
-  function reqData() {
-    const o = OPS[op];
-    const data = o.a.filter(([n]) => n !== 'k').map(([n]) => `${n}:${v(n)}`);
-    return { data: data.length ? `{ ${data.join(', ')} }` : '{}', params: o.bound ? `[ ${v('k')} ]` : '' };
-  }
-
-  // ---------- DOM
-  function build() {
-    const opChip = (name) => `<span class="af-op" data-op="${name}"><code>${name}</code><span class="af-kind">${OPS[name] ? OPS[name].kind : name === 'customCreate' || name === 'discard' ? 'action' : ''}</span></span>`;
-    visual.querySelector('.af-body').innerHTML = `
-      <div class="af-top">
-        <div class="ghost-card af-client">
-          <div class="af-label">Caller</div>
-          <span class="af-method"></span>
-          <span class="chip af-call"></span>
-          <div class="af-res" aria-live="polite"></div>
-        </div>
-        <div class="card af-service">
-          <div class="card-title"><code>service Sue</code><span>served at .../sue</span></div>
-          <div class="af-group"><span class="af-gh">unbound</span>${['sum', 'stock', 'add'].map(opChip).join('')}</div>
-          <div class="af-group af-foo"><span class="af-gh">bound to <code>entity Foo</code></span>${['getStock', 'order', 'customCreate', 'discard'].map(opChip).join('')}</div>
-        </div>
-      </div>
-      <div class="af-bottom">
-        <div class="card af-handler">
-          <div class="card-title"><code>srv/sue.js</code><span class="af-impl-kind"></span></div>
-          <span class="chip af-hcode"></span>
-          <dl class="af-req">
-            <div data-k="data"><dt>req.data</dt><dd></dd></div>
-            <div data-k="params"><dt>req.params</dt><dd></dd></div>
-          </dl>
-        </div>
-        <div class="card af-stocks">
-          <div class="card-title"><code>stocks</code><span>sample values</span></div>
-          <table><tbody>${Object.keys(START).map((k) => `<tr data-k="${k}"><th scope="row">stocks[${k}]</th><td><span class="v"></span><span class="old"></span></td></tr>`).join('')}</tbody></table>
-        </div>
-      </div>`;
-    els = {
-      method: visual.querySelector('.af-method'),
-      call: visual.querySelector('.af-call'),
-      res: visual.querySelector('.af-res'),
-      service: visual.querySelector('.af-service'),
-      op: (n) => visual.querySelector(`.af-op[data-op="${n}"]`),
-      hcode: visual.querySelector('.af-hcode'),
-      implKind: visual.querySelector('.af-impl-kind'),
-      data: visual.querySelector('.af-req [data-k="data"]'),
-      params: visual.querySelector('.af-req [data-k="params"]'),
-      row: (k) => visual.querySelector(`.af-stocks tr[data-k="${k}"]`),
-      stocks: visual.querySelector('.af-stocks'),
-    };
-  }
-
-  // ---------- Steps
-  function buildSteps() {
-    const o = OPS[op];
-    const c = calls();
-    const callLine = { http: c.http[op], send: c.send[op], typed: c.typed[op] }[via];
-    const { s, result, touched } = compute();
-    const what = o.kind === 'action' ? 'Actions modify data in the server' : 'Functions retrieve data';
-    const S = [];
-    S.push({
-      caption: o.bound
-        ? `<code>${op}</code> is a bound ${o.kind} of <code>Foo</code>. ${what}; bound ones always receive the bound entity's primary key as implicit first argument.`
-        : `<code>${op}</code> is an unbound ${o.kind}. ${what}; unbound ones are like plain unbound functions in JavaScript.`,
-      file: 'cds', lines: [o.decl],
-      st: { decl: true },
-    });
-    let callCap;
-    if (via === 'http') {
-      callCap = o.kind === 'function'
-        ? (o.bound ? 'A bound function call: <code>GET</code>, prefixed with the service\'s name as <code>Sue.getStock</code>, with the <code>()</code> you always need for functions.' : 'A function call: <code>GET</code>, with the arguments inside the <code>()</code> you always need to add for functions.')
-        : (o.bound ? 'A bound action call: <code>POST</code> on <code>Foo(' + v('k') + ')</code>, prefixed with the service\'s name as <code>Sue.order</code>, with the arguments in the JSON body.' : 'An action call: <code>POST</code>, with the arguments in the JSON body.');
-    } else if (via === 'send') {
-      callCap = o.bound ? 'Programmatic call with the generic <code>srv.send</code>. For bound actions and functions, always pass the target entity name as second argument.' : 'Programmatic call with the generic <code>srv.send</code>: the event name, then the data.';
-    } else {
-      callCap = o.bound ? 'Typed API: the generated method <code>srv.' + op + '</code>. Even here, always pass the target entity name as second argument.' : 'Typed API: Node.js equips the service instance with a method matching the definition, <code>srv.' + op + '</code>.';
-    }
-    S.push({ caption: callCap, file: 'call', lines: [callLine], st: { decl: true, called: true }, anim: 'call' });
-    const rd = reqData();
-    S.push({
-      caption: impl === 'on'
-        ? `The handler registered with <code>this.on('${op}'${o.bound ? ",'Foo'" : ''}, ...)</code> serves it.` + (o.bound ? ' The key of <code>Foo(' + v('k') + ')</code> arrives in <code>req.params</code>.' : ' No entity is specific for unbound actions/functions.')
-        : `Method-style: the method <code>${op}</code> of the <code>cds.Service</code> subclass serves it, with the arguments as plain parameters.`,
-      file: 'impl', lines: [implLine()],
-      st: { decl: true, called: true, handler: true, rd },
-      anim: 'handler',
-    });
-    S.push({
-      caption: op === 'sum' ? `It adds <code>x</code> and <code>y</code>: no stored data is touched.`
-        : o.kind === 'action' ? `The action changes <code>stocks[${touched[0]}]</code>.` : `The function reads <code>stocks[${touched[0]}]</code>.`,
-      file: 'impl', lines: [implLine()],
-      st: { decl: true, called: true, handler: true, rd, stocks: s, touched, changed: o.kind === 'action' },
-      anim: op === 'sum' ? null : 'stocks',
-    });
-    S.push({
-      caption: Number.isFinite(result) ? `The result <code>${result}</code> goes back to the caller.` : `There is no <code>stocks[${touched[0]}]</code> in this sample, so the handler returns no number.`,
-      file: 'call', lines: [callLine],
-      st: { decl: true, called: true, handler: true, rd, stocks: s, touched, result },
-      anim: 'back',
-    });
+  const S = [
+    { at: 'caller', token: call, tables: T(), file: 'call', code: callCode, cap: callCap },
+    { at: 'model', token: reqEm(emIdx), ghosts: { caller: sent }, tables: T(), file: 'cds', code: [o.decl],
+      notes: { model: o.bound ? `Bound ${o.kind} of Foo` : `Unbound ${o.kind}` },
+      cap: o.bound
+        ? `<code>${opKey}</code> is declared as ${o.kind === 'action' ? 'an' : 'a'} ${o.kind} bound to <code>Foo</code>. ${what}. Bound ones always receive the bound entity's primary key as implicit first argument: here <code>2</code>, in <code>req.params</code>.`
+        : `<code>${opKey}</code> is declared as an unbound ${o.kind}. ${what}. Unbound ones are like plain unbound functions in JavaScript: the arguments arrive in <code>req.data</code>.` },
+    { at: 'on', token: reqEm(emIdx), ghosts: { caller: sent }, tables: T(), file: 'impl', code: [o.impl],
+      notes: { on: `this.on('${opKey}'${o.bound ? ",'Foo'" : ''})` },
+      cap: `Custom operations always need custom implementations. The handler registered with <code>this.on('${opKey}'${o.bound ? ",'Foo'" : ''}, ...)</code> serves it${o.bound ? ', reading the key from <code>params</code>' : ''}.` },
+  ];
+  if (opKey === 'sum') {
+    S.push({ at: 'ret', route: 'direct', token: { title: 'returns', meta: 'Integer', pill: '3', lines: ['1 + 2 = 3'] }, ghosts: { caller: sent }, tables: T(), file: 'impl', code: [o.impl],
+      notes: { on: 'Returned x+y' },
+      cap: '<code>sum</code> just adds <code>x</code> and <code>y</code>. No stored data is touched: the return value <code>3</code> is the result, an <code>Integer</code> as declared.' });
+    S.push({ at: 'caller:back', token: { title: 'Result', meta: via === 'http' ? 'response' : 'resolved', pill: '3', lines: ['3'] }, ghosts: { caller: sent }, tables: T(), file: 'call', code: callCode,
+      cap: via === 'http' ? '<code>3</code> goes back to the browser in the response.' : 'The call resolves with <code>3</code>, and your code carries on.' });
     return S;
   }
+  if (o.next !== undefined) {
+    S.push({ at: 'db', token: { title: o.expr, meta: 'write', pill: o.expr, lines: [`20 ${o.next > 20 ? '+' : '-'} ${Math.abs(o.next - 20)} = ${o.next}`] }, ghosts: { caller: sent }, active: ['on'], file: 'impl', code: [o.impl],
+      tables: T({ rows: changed, cells: { [o.key]: ['stock'] }, old: { [o.key]: { stock: 20 } } }),
+      cap: `The action changes data in the server: <code>stocks[2]</code> goes from 20 to ${o.next}.` });
+  } else {
+    S.push({ at: 'db', token: { title: 'stocks[2]', meta: 'read', pill: 'stocks[2]', lines: ['read stocks[2]'] }, ghosts: { caller: sent }, active: ['on'], file: 'impl', code: [o.impl],
+      tables: T({ hi: [o.key] }),
+      cap: 'The function only retrieves data: it reads <code>stocks[2]</code> and changes nothing.' });
+  }
+  S.push({ at: 'db:back', token: { title: o.next !== undefined ? 'new value' : 'value', meta: 'stocks[2]', pill: String(o.result), lines: [String(o.result)] }, ghosts: { caller: sent }, active: ['on'], file: 'impl', code: [o.impl],
+    tables: T({ rows: changed }),
+    cap: o.next !== undefined ? `The assignment <code>${o.expr}</code> evaluates to the new value, <code>${o.result}</code>, which the arrow function returns.` : `The arrow function returns the value it read, <code>${o.result}</code>.` });
+  S.push({ at: 'ret', token: { title: 'returns', meta: 'Integer', pill: String(o.result), lines: [String(o.result)] }, ghosts: { caller: sent }, file: 'cds', code: [o.decl],
+    tables: T({ rows: changed }),
+    cap: `The handler's return value is the result of <code>${opKey}</code>: an <code>Integer</code>, as the declaration says with <code>returns Integer</code>.` });
+  S.push({ at: 'caller:back', token: { title: 'Result', meta: via === 'http' ? 'response' : 'resolved', pill: String(o.result), lines: [String(o.result)] }, ghosts: { caller: sent }, file: 'call', code: callCode,
+    tables: T({ rows: changed }),
+    cap: via === 'http' ? `<code>${o.result}</code> goes back to the browser in the response.` : `The call resolves with <code>${o.result}</code>, and your code carries on.` });
+  return S;
+}
 
-  // ---------- Draw
-  function draw(i) {
-    const st = steps[i].st;
-    const o = OPS[op];
-    const c = calls();
-    const callLine = { http: c.http[op], send: c.send[op], typed: c.typed[op] }[via];
-    els.method.textContent = via === 'http' ? (o.kind === 'function' ? 'GET' : 'POST') : via === 'send' ? 'srv.send' : 'typed API';
-    els.call.textContent = callLine.replace(/^(GET|POST) /, '');
-    els.call.classList.toggle('is-active', i === 1);
-    els.call.classList.toggle('is-dim', !st.called);
-    visual.querySelectorAll('.af-op').forEach((e) => {
-      const me = e.dataset.op === op;
-      e.classList.toggle('is-target', me);
-      e.classList.toggle('is-active', me && i === 0);
-    });
-    els.implKind.textContent = impl === 'on' ? 'this.on handlers' : 'method-style';
-    els.hcode.textContent = implText();
-    els.hcode.classList.toggle('is-active', i === 2);
-    els.hcode.classList.toggle('is-dim', !st.handler);
-    els.data.querySelector('dd').textContent = st.rd ? st.rd.data : '';
-    els.params.querySelector('dd').textContent = st.rd ? (st.rd.params || 'none') : '';
-    els.data.classList.toggle('is-active', i === 2 && !o.bound);
-    els.params.classList.toggle('is-active', i === 2 && o.bound);
-    const shown = st.stocks || START;
-    Object.keys(START).forEach((k) => {
-      const tr = els.row(k);
-      tr.querySelector('.v').textContent = shown[k];
-      const hot = (st.touched || []).map(String).includes(k);
-      tr.classList.toggle('is-active', hot && i === 3);
-      tr.querySelector('.old').textContent = st.stocks && hot && shown[k] !== START[k] ? START[k] : '';
-    });
-    els.res.innerHTML = st.result !== undefined
-      ? `<span class="outcome ${Number.isFinite(st.result) ? 'ok' : 'err'}">${Number.isFinite(st.result) ? `returns ${st.result}` : 'returns no number'}</span>` : '';
-    code.show(steps[i].file, steps[i].lines);
+export function mountActionsFunctions(stage) {
+  const opSeg = stage.querySelector('#af-op');
+  const viaSeg = stage.querySelector('#af-via');
+  const host = stage.querySelector('#af-flow');
+  const codeHost = stage.querySelector('#af-code');
+  let op = 'order', via = 'http', flow, S, player;
+  const callFile = () => ({ id: 'call', label: via === 'http' ? 'HTTP calls' : via === 'send' ? 'srv.send calls' : 'typed API calls', lang: 'js', code: via === 'http' ? HTTP : via === 'send' ? SEND : TYPED });
+  const code = codePanel(codeHost, [
+    callFile(),
+    { id: 'cds', label: 'srv/sue.cds', lang: 'cds', code: CDS },
+    { id: 'impl', label: 'srv/sue.js', lang: 'js', code: IMPL },
+  ], { label: 'Calls, model and implementation' });
+
+  function buildFlow() {
+    flow?.ro?.disconnect();
+    flow = new Flow(host, { actors: actors(via), label: 'A call to service Sue and back' });
+    flow.reserve(Object.keys(OPS).flatMap((k) => steps(k, via)));
   }
 
   async function render(i, { animate, direction, isCurrent }) {
-    const step = steps[i];
-    if (animate && direction === 1 && step.anim) {
-      draw(i - 1);
-      code.show(step.file, step.lines);
-      const o = OPS[op];
-      let p;
-      if (step.anim === 'call') p = travel(layer, els.call, els.op(op), esc(op));
-      if (step.anim === 'handler') p = travel(layer, els.op(op), o.bound ? els.params : els.data, esc(reqData()[o.bound ? 'params' : 'data']));
-      if (step.anim === 'stocks') p = travel(layer, els.hcode, els.row(compute().touched[0]) || els.stocks, `stocks[${compute().touched[0]}]`);
-      if (step.anim === 'back') p = travel(layer, els.hcode, els.res, esc(String(compute().result)));
-      await p;
-      if (!isCurrent()) return;
-    }
-    draw(i);
-    if (animate && step.anim === 'stocks') pulse(els.row(compute().touched[0]));
-    if (animate && step.anim === 'back') appear(els.res.firstElementChild);
+    const st = S[i];
+    flow.settle();
+    code.show(st.file, st.code);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
 
-  // ---------- Form
-  function buildArgs() {
-    const label = (n) => (n === 'k' ? 'Foo key (ID)' : n);
-    argsBox.innerHTML = OPS[op].a.map(([n, d]) => `
-      <div class="field af-num">
-        <label for="af-a-${n}">${label(n)}</label>
-        <input id="af-a-${n}" data-n="${n}" type="text" inputmode="numeric" value="${vals[n] ?? d}" spellcheck="false" autocomplete="off" maxlength="5">
-      </div>`).join('');
-  }
-  function readArgs() {
-    let ok = true;
-    argsBox.querySelectorAll('input').forEach((inp) => {
-      const good = /^-?\d{1,4}$/.test(inp.value.trim());
-      inp.setAttribute('aria-invalid', String(!good));
-      if (good) vals[inp.dataset.n] = parseInt(inp.value.trim(), 10); else ok = false;
-    });
-    hint.textContent = ok ? '' : 'Integer parameters: use whole numbers, up to four digits.';
-    return ok;
+  function setup(autoplay) {
+    S = steps(op, via);
+    flow.state = null;
+    const caps = S.map((s) => ({ caption: s.cap }));
+    if (!player) player = new Player(stage, { steps: caps, render, hold: 2600, name: 'Action call' });
+    else player.setSteps(caps);
+    if (autoplay && !reducedMotion()) player.play();
   }
 
-  function setup() {
-    build();
-    steps = buildSteps();
-    const f = [
-      { id: 'cds', label: 'srv/sue.cds', lang: 'cds', code: CDS, caption: 'Service Sue from capire\'s Custom Actions and Functions guide.' },
-      { id: 'impl', label: 'srv/sue.js', lang: 'js', code: impl === 'on' ? IMPL_ON : IMPL_CLASS, caption: 'capire\'s handlers. stocks is not defined in capire\'s sample; the stage uses sample values.' },
-      { id: 'call', label: 'calls', lang: 'js', code: callFile(), caption: 'Calls as capire shows them, with your arguments.' },
-    ];
-    if (!code) code = codePanel(stage.querySelector('#af-code'), f, { label: 'Model, implementation and calls' });
-    else f.forEach((x) => code.setCode(x.id, x.code));
-    if (!player) player = new Player(stage, { steps, render, name: 'Action call' });
-    else player.setSteps(steps);
-  }
-
-  function press(segEl, attr, val) { segEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
-
+  const press = (seg, b) => seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   opSeg.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-op]'); if (!b) return;
-    op = b.dataset.op; vals = {}; press(opSeg, 'op', op); buildArgs(); readArgs(); setup();
+    const b = e.target.closest('button[data-op]');
+    if (!b) return;
+    op = b.dataset.op; press(opSeg, b); setup(true);
   });
   viaSeg.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-via]'); if (!b) return;
-    via = b.dataset.via; press(viaSeg, 'via', via); setup();
+    const b = e.target.closest('button[data-via]');
+    if (!b) return;
+    via = b.dataset.via; press(viaSeg, b);
+    const f = callFile();
+    code.setCode('call', f.code);
+    codeHost.querySelector(`#${codeHost.id}-tab-call`).textContent = f.label;
+    buildFlow(); setup(true);
   });
-  implSeg.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-impl]'); if (!b) return;
-    impl = b.dataset.impl; press(implSeg, 'impl', impl); setup();
-  });
-  let timer;
-  argsBox.addEventListener('input', () => { clearTimeout(timer); if (readArgs()) timer = setTimeout(setup, 300); });
-  buildArgs();
-  setup();
+
+  buildFlow();
+  setup(false);
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
+    }, { threshold: 0.3 });
+    io.observe(host);
+  }
 }

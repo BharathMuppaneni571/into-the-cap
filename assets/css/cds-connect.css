@@ -1,47 +1,6 @@
-/* Scene: cds.connect() */
+/* Scene: cds.connect(). Only used by topics/cds-connect/.
+   The stage is the shared actor flow (flow.css); the remote service is drawn as a plain box, not a database. */
 .stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
 .topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
-.cn-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.cn-col { border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1px solid var(--on-cobalt-rule); background: rgba(255, 255, 255, .08); transition: opacity 240ms var(--ease-out); }
-.cn-you { border-style: dashed; background: transparent; }
-.cn-h { font: 700 14px/1.25 var(--font); }
-.cn-h code { font-size: 14px; background: none; padding: 0; color: inherit; }
-.cn-col .chip { font-size: 12px; }
-.cn-col .chip .an { display: block; color: var(--muted); }
-.cn-req .chip, .cn-kinds .chip { opacity: .6; }
-.cn-req .chip.is-found, .cn-kinds .chip.is-found { opacity: 1; box-shadow: inset 3px 0 0 var(--ink); }
-.cn-col .chip.is-active { opacity: 1; }
-.cn-col .chip.is-active .an { color: var(--hi-ink); }
-.cn-req.is-skipped { opacity: .4; }
-.cn-again { font-size: 13px; color: var(--on-cobalt-muted); }
-.cn-again:empty { display: none; }
-.cn-cred, .cn-inst { background: var(--ground); color: var(--ink); border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; font: 400 12px/1.35 var(--mono); overflow-wrap: anywhere; }
-.cn-cred em { font-style: normal; color: var(--muted); font-family: var(--font); font-size: 12px; }
-.cn-inst code { font-size: 13px; font-weight: 700; background: none; padding: 0; }
-.cn-inst span { color: var(--muted); }
-.cn-cred.is-empty, .cn-inst.is-empty { background: transparent; color: var(--on-cobalt-muted); outline: 1.5px dashed var(--on-cobalt-rule); outline-offset: -1px; font-family: var(--font); }
-.cn-inst.is-empty span { color: var(--on-cobalt-muted); }
-.cn-cred.is-active, .cn-inst.is-active { background: var(--hi); color: var(--hi-ink); outline: 0; }
-.cn-cred.is-active em, .cn-inst.is-active span { color: var(--hi-ink); }
-.cn-bottom { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.cn-cache, .cn-remote { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--on-cobalt-rule); font-size: 13px; min-height: 40px; }
-.cn-cache code { font-size: 13px; font-weight: 700; }
-.cn-cache-v { font-family: var(--mono); color: var(--on-cobalt-muted); }
-.cn-cache.is-filled { background: var(--ground); color: var(--ink); border-color: var(--ground); }
-.cn-cache.is-filled .cn-cache-v { color: var(--ink); }
-.cn-cache.is-active { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-.cn-cache.is-active .cn-cache-v { color: var(--hi-ink); }
-.cn-remote[hidden] { display: none; }
-.cn-remote em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--on-cobalt-muted); }
-.cn-remote.is-on { border-color: var(--on-cobalt-muted); }
-.cn-remote.is-active { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-.cn-remote.is-active em { color: var(--hi-ink); }
-.cn-outcome { margin-left: auto; }
-.field[hidden] { display: none; }
-@media (max-width: 980px) and (min-width: 761px) { .cn-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 760px) {
-  .cn-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cn-outcome { margin-left: 0; }
-}
-@media (max-width: 480px) { .cn-flow { grid-template-columns: minmax(0, 1fr); } .cn-you { flex-direction: row; flex-wrap: wrap; align-items: center; } .cn-you .cn-h { width: 100%; } }
-.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
+#cn-stage .fl-db { border-radius: 16px; padding-top: 12px; }
+#cn-stage .fl-db::before { display: none; }

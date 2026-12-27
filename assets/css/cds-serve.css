@@ -1,45 +1,7 @@
-/* Scene: cds.serve() */
+/* Scene: cds.serve(). Only used by topics/cds-serve/.
+   The stage is the shared actor flow (flow.css); the express app is drawn as a plain box, not a database. */
 .stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
 .topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
-.sv-flow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1.25fr); gap: 8px; align-items: stretch; }
-.sv-col { border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1px solid var(--on-cobalt-rule); background: rgba(255, 255, 255, .08); }
-.sv-col:first-child { border-style: dashed; background: transparent; }
-.sv-h { font: 700 14px/1.25 var(--font); }
-.sv-h code { font-size: 14px; background: none; padding: 0; color: inherit; }
-.sv-col .chip { font-size: 12px; }
-.sv-prov { background: var(--ground); color: var(--ink); border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; transition: opacity 240ms var(--ease-out); }
-.sv-prov code { font-size: 13px; font-weight: 700; background: none; padding: 0; word-break: break-word; }
-.sv-prov span { font: 400 12px/1.35 var(--mono); color: var(--muted); word-break: break-word; }
-.sv-prov.is-pending { background: transparent; color: transparent; outline: 1.5px dashed var(--on-cobalt-rule); outline-offset: -1px; }
-.sv-prov.is-pending span { color: transparent; }
-.sv-prov.is-active { background: var(--hi); color: var(--hi-ink); }
-.sv-prov.is-active span { color: var(--hi-ink); }
-.sv-cache-note { margin: 0; font-size: 13px; color: var(--on-cobalt-muted); }
-.sv-cache.is-cached { border-color: var(--on-cobalt-muted); }
-.sv-cache.is-active { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
-.sv-cache.is-active .sv-cache-note { color: var(--on-cobalt); }
-.sv-routes { display: grid; gap: 4px; transition: opacity 240ms var(--ease-out); }
-.sv-route { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; background: var(--ground); color: var(--ink); border-radius: 8px; padding: 8px 10px; font: 400 12px/1.35 var(--mono); }
-.sv-route b { font-weight: 700; font-size: 13px; word-break: break-all; }
-.sv-route em { font-style: normal; color: var(--muted); }
-.sv-routes.is-pending .sv-route { background: transparent; color: transparent; outline: 1.5px dashed var(--on-cobalt-rule); outline-offset: -1px; }
-.sv-routes.is-pending .sv-route em { color: transparent; }
-.sv-routes.is-active .sv-route { background: var(--hi); color: var(--hi-ink); }
-.sv-routes.is-active .sv-route em { color: var(--hi-ink); }
-.sv-app.is-active { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
-.sv-listen { margin: 0; }
-.sv-listen:empty { display: none; }
-#sv-name { width: 220px; }
-@media (max-width: 760px) {
-  .sv-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .sv-app { grid-column: 1 / -1; }
-}
-@media (max-width: 400px) { #sv-name { width: 100%; } .field:has(#sv-name) { width: 100%; } }
-.sv-cache-note { overflow-wrap: anywhere; }
-@media (max-width: 560px) {
-  .sv-flow { grid-template-columns: minmax(0, 1fr); }
-  .sv-col:first-child { flex-direction: row; flex-wrap: wrap; }
-  .sv-col:first-child .sv-h { width: 100%; }
-  .sv-prov span { word-break: normal; }
-}
-.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
+#sv-stage .fl-db { border-radius: 16px; padding-top: 12px; }
+#sv-stage .fl-db::before { display: none; }
+#sv-stage .fl-table td { white-space: nowrap; }

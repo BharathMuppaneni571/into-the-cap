@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/cds-queued.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,45 +55,36 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="qd-h">One message through the queue</h2>
-          <p>Emit a message, commit, and watch it being dispatched. Make <code>yourService</code> fail and follow the retries until the message lands in the dead letter queue.</p>
+          <h2 id="qd-h">Follow one message into the table, out to yourService, and away</h2>
+          <p>Pick what happens. The yellow card is the message on the move; the row in <code>cds.outbox.Messages</code> shows what the queue remembers.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="qd-kind-l">Queue kind</span>
-          <div class="seg" data-qd="kind" role="group" aria-labelledby="qd-kind-l">
-            <button type="button" data-v="persistent" aria-pressed="true">persistent-queue</button>
-            <button type="button" data-v="memory" aria-pressed="false">in-memory-queue</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="legend" id="qd-out-l">What happens</span>
-          <div class="seg" data-qd="outcome" role="group" aria-labelledby="qd-out-l">
-            <button type="button" data-v="ok" aria-pressed="false">Succeeds</button>
-            <button type="button" data-v="twice" aria-pressed="true">Fails twice</button>
-            <button type="button" data-v="always" aria-pressed="false">Always fails</button>
-            <button type="button" data-v="unrec" aria-pressed="false">Unrecoverable</button>
-            <button type="button" data-v="rollback" aria-pressed="false">Rollback</button>
-          </div>
-        </div>
-        <div class="field" data-qd-field="max">
-          <span class="legend" id="qd-max-l">maxAttempts</span>
-          <div class="seg" data-qd="max" role="group" aria-labelledby="qd-max-l">
-            <button type="button" data-v="20" aria-pressed="true">20 (default)</button>
-            <button type="button" data-v="3" aria-pressed="false">3</button>
+          <span class="legend" id="qd-ch-l">What happens</span>
+          <div class="flow-choices" id="qd-choices" role="group" aria-labelledby="qd-ch-l">
+            <button type="button" data-sc="ok" aria-pressed="false">yourService succeeds</button>
+            <button type="button" data-sc="twice" aria-pressed="true">Fails twice, then succeeds</button>
+            <button type="button" data-sc="always" aria-pressed="false">Always fails</button>
+            <button type="button" data-sc="unrec" aria-pressed="false">Unrecoverable error</button>
+            <button type="button" data-sc="rollback" aria-pressed="false">Your transaction rolls back</button>
+            <button type="button" data-sc="memory" aria-pressed="false">In-memory queue, emit fails</button>
           </div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="qd-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="qd-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Message stored</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Message dispatched</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="qd-code"></div>
         </div>
-        <div id="qd-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">one message and one target service. Delays are not to scale: capire says only that they increase exponentially. The table shows four of the columns of <code>cds.outbox.Messages</code>, and the error text is sample data. "Fails twice", "Always fails" and "Rollback" are scenarios to try, not settings.</p>
+      <p class="simplified">one message and one target service. Delays are not to scale: capire says only that they increase exponentially. The table shows three of the columns of <code>cds.outbox.Messages</code>; the error text and the SQL are illustrative. "Always fails" jumps from attempt 1 to 20. The scenarios are things to try, not settings.</p>
     </div>
   </section>
 

@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/constraints.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,47 +55,35 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="cn-h">Type a payload, see what rejects it</h2>
-          <p>Pick a constraint, type a value or tap a sample, then play or step with the arrow keys.</p>
+          <h2 id="cn-h">Save a travel and watch the constraints answer</h2>
+          <p>Pick what the user sends. The yellow card is the data on the move; the yellow line is the constraint that runs. Watch the row arrive in the table, and leave again when a check fails.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="cn-case-l">Constraint</span>
-          <div class="seg" id="cn-case" role="group" aria-labelledby="cn-case-l">
-            <button type="button" data-case="mandatory" aria-pressed="false">@mandatory</button>
-            <button type="button" data-case="range" aria-pressed="true">@assert.range</button>
-            <button type="button" data-case="format" aria-pressed="false">@assert.format</button>
-            <button type="button" data-case="target" aria-pressed="false">@assert.target</button>
-            <button type="button" data-case="assert" aria-pressed="false">@assert: (case)</button>
+          <span class="legend" id="cn-ch-l">The user sends</span>
+          <div class="flow-choices" id="cn-choices" role="group" aria-labelledby="cn-ch-l">
+            <button type="button" data-sc="ok" aria-pressed="false">A valid travel</button>
+            <button type="button" data-sc="missing" aria-pressed="false">No agency</button>
+            <button type="button" data-sc="short" aria-pressed="true">Description "ab"</button>
+            <button type="button" data-sc="agency" aria-pressed="false">Agency that doesn't exist</button>
+            <button type="button" data-sc="dates" aria-pressed="false">Begins after it ends</button>
           </div>
         </div>
-        <div class="field" id="cn-range-field">
-          <span class="legend" id="cn-range-l">Range</span>
-          <div class="seg" id="cn-range" role="group" aria-labelledby="cn-range-l">
-            <button type="button" data-range="closed" aria-pressed="true">[ 0, 3 ]</button>
-            <button type="button" data-range="openMin" aria-pressed="false">[(0),100]</button>
-            <button type="button" data-range="openMax" aria-pressed="false">[0,(100)]</button>
-            <button type="button" data-range="openBoth" aria-pressed="false">[(0),(100)]</button>
-            <button type="button" data-range="positive" aria-pressed="false">[(0),_]</button>
-          </div>
-        </div>
-        <div class="field cn-value-field">
-          <label for="cn-value" id="cn-value-l">Value for bar</label>
-          <input id="cn-value" type="text" value="5" spellcheck="false" autocomplete="off" maxlength="60" aria-describedby="cn-hint">
-          <div class="cn-presets" id="cn-presets" role="group" aria-label="Sample values"></div>
-          <div class="hint" id="cn-hint" aria-live="polite"></div>
+      </div>
+      <div class="flow-stage">
+        <div id="cn-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cn-code"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="cn-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
-        </div>
-        <div id="cn-code"></div>
-      </div>
-      <div data-player></div>
-      <p class="simplified">one constraint at a time, each on capire's own example entity; capire shows the open ranges as bare annotations, applied here to bar. Authors and their IDs are sample rows. capire prints a full error response only for @assert.target; the other default messages are those shipped with @sap/cds 10.2. The format check tests like JavaScript's RegExp, as @sap/cds 10.2 does, so a match anywhere in the string passes.</p>
+      <p class="simplified">capire's xtravels excerpt on one Travels table with two sample rows; the Bookings branch isn't exercised. The SQL is illustrative: capire shows the validation query with "..." and doesn't print the exact statement or its where clause. The error responses follow the shape of capire's @assert.target example; the status code and the default @mandatory text aren't given by capire for these cases, so the message is shown as "…" where capire doesn't give it.</p>
     </div>
   </section>
 

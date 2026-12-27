@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/actions-functions.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,24 +55,20 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="af-h">Call one and follow it</h2>
-          <p>Pick an operation, change its arguments and how it's called, then play or step with the arrow keys.</p>
+          <h2 id="af-h">Call an operation and follow it to the data and back</h2>
+          <p>Pick one of capire's five calls and who makes it. The yellow card is the call on the move. The yellow line in the code is what runs.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
           <span class="legend" id="af-op-l">Operation of service Sue</span>
-          <div class="seg" id="af-op" role="group" aria-labelledby="af-op-l">
-            <button type="button" data-op="sum" aria-pressed="true">sum</button>
-            <button type="button" data-op="stock" aria-pressed="false">stock</button>
-            <button type="button" data-op="add" aria-pressed="false">add</button>
-            <button type="button" data-op="getStock" aria-pressed="false">Foo.getStock</button>
-            <button type="button" data-op="order" aria-pressed="false">Foo.order</button>
+          <div class="flow-choices" id="af-op" role="group" aria-labelledby="af-op-l">
+            <button type="button" data-op="sum" aria-pressed="false"><code>sum</code>, unbound function</button>
+            <button type="button" data-op="stock" aria-pressed="false"><code>stock</code>, unbound function</button>
+            <button type="button" data-op="add" aria-pressed="false"><code>add</code>, unbound action</button>
+            <button type="button" data-op="getStock" aria-pressed="false"><code>Foo.getStock</code>, bound function</button>
+            <button type="button" data-op="order" aria-pressed="true"><code>Foo.order</code>, bound action</button>
           </div>
-        </div>
-        <div class="af-form-row">
-          <div id="af-args"></div>
-          <p class="af-hint" id="af-hint" aria-live="polite"></p>
         </div>
         <div class="field">
           <span class="legend" id="af-via-l">Called via</span>
@@ -81,23 +78,20 @@
             <button type="button" data-via="typed" aria-pressed="false">typed API</button>
           </div>
         </div>
-        <div class="field">
-          <span class="legend" id="af-impl-l">Implemented as</span>
-          <div class="seg" id="af-impl" role="group" aria-labelledby="af-impl-l">
-            <button type="button" data-impl="on" aria-pressed="true">this.on</button>
-            <button type="button" data-impl="class" aria-pressed="false">method-style</button>
-          </div>
+      </div>
+      <div class="flow-stage">
+        <div id="af-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Call wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="af-code"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="af-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
-        </div>
-        <div id="af-code"></div>
-      </div>
-      <div data-player></div>
-      <p class="simplified">capire's handlers use a stocks object that its sample doesn't define; the stage starts every call from three sample values. The req.data and req.params rows show what capire's handlers destructure; capire doesn't spell out how each programmatic call style fills them.</p>
+      <p class="simplified">capire's handlers use a <code>stocks</code> object that its sample doesn't define; the stage shows it as a small table of three sample values, and every call starts from them. The req card shows what capire's handlers destructure (<code>data</code>, <code>params</code>); capire doesn't spell out how each programmatic call style fills them. The HTTP response is shortened to its value.</p>
     </div>
   </section>
 

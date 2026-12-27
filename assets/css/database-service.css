@@ -1,47 +1,5 @@
-/* Scene: Class cds.DatabaseService */
+/* Scene: Class cds.DatabaseService. Only used by topics/database-service/.
+   The stage is the shared actor flow (flow.css). */
 .stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
 .topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
 .doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
-.topic-head h1 { overflow-wrap: break-word; }
-@media (max-width: 560px) { .topic-head h1 { font-size: clamp(28px, 8.4vw, 40px); } }
-.dbs-flow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: stretch; }
-.dbs-col { border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1px solid var(--on-cobalt-rule); background: rgba(255, 255, 255, .08); }
-.dbs-you { border-style: dashed; background: transparent; }
-.dbs-h { font: 700 14px/1.25 var(--font); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
-.dbs-h span { font: 400 12px/1.4 var(--mono); color: var(--on-cobalt-muted); }
-.dbs-call { font-size: 12px; align-self: start; }
-.dbs-call.is-err:not(.is-active) { box-shadow: inset 3px 0 0 var(--err); }
-.dbs-tx { border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; border: 1px dashed var(--on-cobalt-rule); }
-.dbs-tx b { font-size: 14px; font-weight: 500; }
-.dbs-tx span { font: 400 12px/1.35 var(--mono); color: var(--on-cobalt-muted); }
-.dbs-tx span:empty { display: none; }
-.dbs-tx[data-state="root"] { background: var(--ground); color: var(--ink); border: 0; }
-.dbs-tx[data-state="root"] span { color: var(--muted); }
-.dbs-tx[data-state="committed"] { border: 0; box-shadow: inset 3px 0 0 var(--ok); background: var(--ground); color: var(--ink); }
-.dbs-tx[data-state="rolledback"] { border: 0; box-shadow: inset 3px 0 0 var(--err); background: var(--ground); color: var(--ink); }
-.dbs-tx.is-active { background: var(--hi); color: var(--hi-ink); border: 0; }
-.dbs-tx.is-active span { color: var(--hi-ink); }
-.dbs-conns { display: grid; gap: 6px; }
-.dbs-conn { border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; border: 1.5px solid var(--on-cobalt-muted); }
-.dbs-conn b { font: 700 13px/1.3 var(--mono); }
-.dbs-conn span { font-size: 12px; color: var(--on-cobalt-muted); }
-.dbs-conn[data-state="busy"] { background: var(--ground); color: var(--ink); border-color: var(--ground); }
-.dbs-conn[data-state="busy"] span { color: var(--muted); }
-.dbs-conn.is-active { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-.dbs-conn.is-active span { color: var(--hi-ink); }
-.dbs-empty { margin: 0; font-size: 13px; color: var(--on-cobalt-muted); border: 1.5px dashed var(--on-cobalt-rule); border-radius: 8px; padding: 10px; }
-.dbs-pool.is-active { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
-.dbs-log { list-style: none; margin: 0; padding: 8px; display: grid; gap: 3px; background: var(--ground); color: var(--ink); border-radius: 8px; font: 400 12px/1.4 var(--mono); max-height: 260px; overflow-y: auto; }
-.dbs-log li { padding: 3px 6px; border-radius: 4px; }
-.dbs-log li[data-k^="log"]:not(.is-active) { color: var(--ink); }
-.dbs-log li.is-active { background: var(--hi); color: var(--hi-ink); }
-.dbs-log li.dbs-none { color: var(--muted); font-family: var(--font); }
-.dbs-db.is-active { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
-.dbs-rows span { display: inline-block; font-size: 13px; color: var(--on-cobalt-muted); }
-.dbs-outcome { margin-top: 10px; }
-.dbs-outcome:empty { display: none; }
-@media (max-width: 760px) {
-  .dbs-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .dbs-db { grid-column: 1 / -1; }
-}
-@media (max-width: 400px) { .dbs-flow { grid-template-columns: minmax(0, 1fr); } }
