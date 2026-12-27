@@ -38,6 +38,20 @@ button:disabled{opacity:.45;cursor:default}
 @media(max-width:900px){.stage .grid{grid-template-columns:minmax(0,1fr)}}
 .viz{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.16);border-radius:18px;overflow:hidden}
 .gl{position:relative;min-height:300px;touch-action:pan-y}.gl canvas{display:block}.nogl{padding:40px 24px;color:#dfe5ff}
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;will-change:transform;transition:opacity 200ms ease}
+.hl b{display:block;font:700 15px/1.15 "Schibsted Grotesk",sans-serif;color:#fff;text-shadow:0 1px 2px rgb(10 20 80/.55)}
+.hl small{display:block;font:500 12px/1.35 "JetBrains Mono",monospace;color:#dfe5ff;text-shadow:0 1px 2px rgb(10 20 80/.55)}
+.hl.big b{font-size:19px}
+.hl.code b{font:600 12.5px "JetBrains Mono",monospace;color:#ffd23f}
+.hl.faint b{font:500 12px "Schibsted Grotesk",sans-serif;color:#c9d2ff}
+.hl.pill{padding:5px 11px 6px;border-radius:9px;box-shadow:0 6px 18px rgb(10 20 80/.35)}
+.hl.pill b,.hl.pill small{color:#14213d;text-shadow:none}
+.hl.row{display:flex;gap:14px;padding:0 10px;font:600 12px "JetBrains Mono",monospace;color:#14213d}
+.hl.row span:first-child{min-width:1.6em;text-align:start}
+.hl.hdr{color:#c9d2ff}
+@media(max-width:640px){.hl b{font-size:13.5px}.hl.big b{font-size:16px}.hl small,.hl.row{font-size:11px}.hl.code b{font-size:11px}}
+
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .ctl button{background:rgb(255 255 255/.12);color:#fff;border-color:rgb(255 255 255/.22)}
 @media(hover:hover) and (pointer:fine){.ctl button:hover:not(:disabled){background:rgb(255 255 255/.2)}}
@@ -301,24 +315,28 @@ function tick(now){
 /* scene */
 let gl=false, renderer, scene, camera, R={};
 const host=$('#gl');
-function label(lines,{w=512,h=128,size=44,color='#ffffff',bg=null,scale=2.6,align='center'}={}){
- const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
- const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
- const draw=(ls,c=color,b=bg)=>{x.clearRect(0,0,w,h);if(b){x.fillStyle=b;x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,22):x.rect(4,4,w-8,h-8);x.fill()}
-  x.fillStyle=c;x.textAlign=align;x.textBaseline='middle';const n=ls.length;
-  ls.forEach((t,i)=>{const big=i===0;x.font=`${big?700:400} ${big?size:size*.72}px ${big?'"Schibsted Grotesk"':'"JetBrains Mono"'},sans-serif`;
-   x.fillText(t,align==='center'?w/2:24,h/2+(i-(n-1)/2)*size*1.05)});tex.needsUpdate=true};
- draw(lines);
- const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});const s=new THREE.Sprite(m);
- s.scale.set(scale,scale*h/w,1);s.userData.draw=draw;return s;
+const labels=[]; let ovEl=null;
+function mk(cls){const e=document.createElement('div');e.className='hl '+cls;ovEl.appendChild(e);return e}
+function label(lines,{bg=null,cls=''}={}){
+ const o=new THREE.Object3D(), e=mk(cls||'tag');
+ const draw=(ls,c,b=bg)=>{e.innerHTML=ls.map((t,i)=>i?`<small>${esc(t)}</small>`:`<b>${esc(t)}</b>`).join('');e.style.background=b||'';e.classList.toggle('pill',!!b)};
+ draw(lines); o.userData.draw=draw; labels.push({o,e}); return o;
 }
-function plane(lines,w,h,{size=40,color='#14213d',cw=512}={}){
- const ch=Math.round(cw*h/w),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const x=cv.getContext('2d');
- const tex=new THREE.CanvasTexture(cv);
- const draw=(ls,c=color)=>{x.clearRect(0,0,cw,ch);x.fillStyle=c;x.textBaseline='middle';x.font=`500 ${size}px "JetBrains Mono",monospace`;
-  ls.forEach((t,i)=>x.fillText(t,20+i*cw*.28,ch/2));tex.needsUpdate=true};draw(lines);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
- m.rotation.x=-Math.PI/2;m.userData.draw=draw;return m;
+function plane(lines,w,h,{cls='row'}={}){
+ const o=new THREE.Object3D(), e=mk(cls);
+ const draw=ls=>{e.innerHTML=ls.map(t=>`<span>${esc(t)}</span>`).join('')};
+ draw(lines); o.userData.draw=draw; labels.push({o,e,w}); return o;
+}
+function placeLabels(){
+ const w=host.clientWidth,h=renderer.domElement.clientHeight,v=new THREE.Vector3();
+ for(let i=labels.length-1;i>=0;i--){const L=labels[i];let n=L.o,vis=true,root=n,op=1;
+  while(n){if(!n.visible)vis=false;if(n.userData&&n.userData.mat)op=Math.min(op,n.userData.mat.opacity);root=n;n=n.parent}
+  if(root!==scene){L.e.remove();labels.splice(i,1);continue}
+  L.o.getWorldPosition(v);v.project(camera);
+  if(!vis||v.z>1){L.e.style.opacity=0;continue}
+  L.e.style.opacity=op;L.e.style.transform=`translate(${((v.x+1)/2*w).toFixed(1)}px,${((1-v.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;
+  if(L.w){const a=new THREE.Vector3(),b2=new THREE.Vector3();L.o.getWorldPosition(a);b2.copy(a);a.x-=L.w/2;b2.x+=L.w/2;a.project(camera);b2.project(camera);L.e.style.width=((b2.x-a.x)/2*w).toFixed(0)+'px'}
+ }
 }
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05,...o});
 
@@ -330,9 +348,10 @@ function initGL(){
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
  }catch(e){host.innerHTML='<p class="nogl">This browser can’t draw the 3D stage, but the code and narration still step through every run.</p>';return}
  gl=true;
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputEncoding=THREE.sRGBEncoding;
  host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-hidden','true');
+ ovEl=document.createElement('div');ovEl.className='ov';ovEl.setAttribute('aria-hidden','true');host.appendChild(ovEl);
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(32,1.6,.1,100);
  scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a2a8a,.85));
@@ -346,22 +365,22 @@ function initGL(){
  R.timer=new THREE.Group();R.timer.position.copy(TIMER);scene.add(R.timer);
  R.segs=[...Array(24)].map((_,i)=>{const a=Math.PI/2-i/24*Math.PI*2;const m=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,.22),std(0xffffff,{transparent:true,opacity:.28}));
   m.position.set(Math.cos(a)*1.15,Math.sin(a)*1.15,0);m.rotation.z=a;m.castShadow=true;R.timer.add(m);return m});
- R.tCore=label(['every','1000 ms'],{size:46,scale:2});R.timer.add(R.tCore);
- R.tFn=label(['setInterval(fn, 1000)'],{size:34,scale:2.8,h:80});R.tFn.position.set(0,-1.75,0);R.timer.add(R.tFn);
+ R.tCore=label(['every','1000 ms'],{cls:'tag big'});R.timer.add(R.tCore);
+ R.tFn=label(['setInterval(fn, 1000)'],{cls:'tag code'});R.tFn.position.set(0,-1.75,0);R.timer.add(R.tFn);
  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.75-1.15),std(0xffffff,{transparent:true,opacity:.4}));post.position.set(0,-1.45,0);R.timer.add(post);
 
  // caller
  R.caller=new THREE.Mesh(new THREE.BoxGeometry(2.2,.5,1.1),std(0x3a58e6));R.caller.position.set(-5.2,.25,3);R.caller.castShadow=true;scene.add(R.caller);
- const cl=label(['cds.context','caller · own tx'],{size:40,scale:2.3});cl.position.set(0,.9,0);R.caller.add(cl);
+ const cl=label(['cds.context','caller · own tx']);cl.position.set(0,.9,0);R.caller.add(cl);
  const dash=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5.2,.6,2.4),new THREE.Vector3(-4.3,1.2,.6)]),new THREE.LineDashedMaterial({color:0xc9d2ff,dashSize:.14,gapSize:.12}));dash.computeLineDistances();scene.add(dash);
- const cp=label(['user, tenant copied'],{size:30,scale:2.2,h:70,color:'#c9d2ff'});cp.position.set(-3.2,1.05,2.05);scene.add(cp);
+ const cp=label(['user, tenant copied'],{cls:'tag faint'});cp.position.set(-3.2,1.05,2.05);scene.add(cp);
 
  // outbox table
  R.table=new THREE.Group();R.table.position.copy(TABLE);scene.add(R.table);
  const slab=new THREE.Mesh(new THREE.BoxGeometry(3.8,.36,4.6),std(0x1b33b0));slab.position.y=.18;slab.receiveShadow=true;slab.castShadow=true;R.table.add(slab);
  const head=new THREE.Mesh(new THREE.BoxGeometry(3.4,.12,.5),std(0x0f1d6e));head.position.set(0,.42,-1.85);R.table.add(head);
- const hp=plane(['ID','to'],3.2,.46,{color:'#c9d2ff',size:34});hp.position.set(0,.49,-1.85);R.table.add(hp);
- const tl=label(['Outbox'],{size:52,scale:2,h:96});tl.position.set(0,1.15,-2.55);R.table.add(tl);
+ const hp=plane(['ID','to'],3.2,.46,{cls:'row hdr'});hp.position.set(0,.49,-1.85);R.table.add(hp);
+ const tl=label(['Outbox'],{cls:'tag big'});tl.position.set(0,.9,-2.6);R.table.add(tl);
  R.rowsG=new THREE.Group();R.table.add(R.rowsG);
 
  // mail server tower
@@ -369,13 +388,13 @@ function initGL(){
  const tb=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.8,1.7),std(0xf4f6ff));tb.position.y=1.4;tb.castShadow=true;tb.receiveShadow=true;R.tower.add(tb);
  const slot=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.05),std(C.ink));slot.position.set(0,2.05,.86);R.tower.add(slot);
  R.towerTop=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,1.7),std(C.yellow,{emissive:C.yellow,emissiveIntensity:.0}));R.towerTop.position.y=2.87;R.tower.add(R.towerTop);
- R.tLabel=label(['MailServer','0 sent'],{size:44,scale:2.3});R.tLabel.position.set(0,3.7,0);R.tower.add(R.tLabel);
+ R.tLabel=label(['MailServer','0 sent']);R.tLabel.position.set(0,3.7,0);R.tower.add(R.tLabel);
 
  // run capsule
  R.cap=new THREE.Group();scene.add(R.cap);R.cap.visible=false;
  R.capMat=std(C.yellow,{emissive:C.yellow,emissiveIntensity:.25});
  R.capBox=new THREE.Mesh(new THREE.BoxGeometry(1.5,.75,.9),R.capMat);R.capBox.castShadow=true;R.cap.add(R.capBox);
- R.capLabel=label(['run 1','new root tx'],{size:46,scale:2.4,color:'#14213d',bg:'rgba(255,210,63,.96)'});R.capLabel.position.set(0,1.05,0);R.cap.add(R.capLabel);
+ R.capLabel=label(['run 1','new root tx'],{cls:'tag cap',bg:'#ffd23f'});R.capLabel.position.set(0,.95,0);R.cap.add(R.capLabel);
  R.fly=new THREE.Group();scene.add(R.fly);
 
  // pointer sway
@@ -386,22 +405,25 @@ function initGL(){
  // pause drawing when off screen
  new IntersectionObserver(es=>{R.visible=es[0].isIntersecting}).observe(host);R.visible=true;
 }
-function size(){ if(!gl)return; const w=host.clientWidth,h=Math.max(300,Math.min(560,w*.66));renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix();
- R.dist=w/h<1.2?27:w/h<1.5?22:19.5 }
+function size(){ if(!gl)return; const w=host.clientWidth,narrow=w<640,h=Math.round(narrow?Math.min(w*1.08,620):Math.max(320,Math.min(600,w*.64)));
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5));renderer.setSize(w,h,true);
+ camera.aspect=w/h;camera.fov=narrow?42:32;camera.updateProjectionMatrix();
+ const halfW=7.4, hf=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect); R.dist=Math.max(15,halfW/Math.tan(hf)+3); R.narrow=narrow }
 function render(now){
  if(!R.visible)return;
  const L=R.look;L.x+=(L.tx-L.x)*.06;L.y+=(L.ty-L.y)*.06; const idle=RM?0:Math.sin(now/4200)*.04;
  const a=-.18+L.x*.22+idle, d=R.dist||19.5;
- camera.position.set(Math.sin(a)*d,8.2-L.y*1.6,Math.cos(a)*d);camera.lookAt(0,.9,.3);
+ const hy=R.narrow?d*.62:8.2;camera.position.set(Math.sin(a)*d,hy-L.y*1.6,Math.cos(a)*d);camera.lookAt(0,1,.3);
  if(R.cap.visible&&!RM)R.capBox.position.y=Math.sin(now/380)*.05;
  renderer.render(scene,camera);
+ placeLabels();
 }
 
 /* scene actions (no-ops without WebGL) */
 function ringTo(p){ if(!gl)return; const n=Math.round(p*24); R.segs.forEach((m,i)=>{const on=i<n;m.material.color.setHex(on?C.yellow:0xffffff);m.material.opacity=on?1:.28;m.material.emissive&&m.material.emissive.setHex(on?0x7a5a00:0)}) }
 function timerText(){ if(!gl)return; R.tCore.userData.draw(state.mode==='none'?['once','no delay']:[state.mode,state.ms+' ms']);
  R.tFn.userData.draw([state.mode==='none'?'setImmediate(fn)':state.mode==='after'?`setTimeout(fn, ${state.ms})`:`setInterval(fn, ${state.ms})`]) }
-function timerDim(on){ if(!gl)return; R.timer.traverse(o=>{if(o.material){if(o.userData.op==null)o.userData.op=o.material.opacity;o.material.transparent=true;o.material.opacity=on?.15:o.userData.op}}); if(!on)ringTo(0) }
+function timerDim(on){ if(!gl)return; R.timer.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=on?.18:(o.material.map?1:o.material.opacity)}}); R.timer.userData.mat=on?{opacity:.3}:undefined; if(!on)ringTo(0) }
 function capLabel(a,b,bg){ if(gl)R.capLabel.userData.draw([a,b],'#14213d',bg) }
 function capColor(hex){ if(!gl)return; R.capMat.color.setHex(hex);R.capMat.emissive.setHex(hex) }
 const capPos=()=>gl?R.cap.position:{x:0,y:0,z:0};
@@ -413,7 +435,7 @@ const rowZ=i=>-1.25+i*.62;
 function makeRow(r){
  const g=new THREE.Group();const mat=std(C.row,{transparent:true,opacity:1});
  const b=new THREE.Mesh(new THREE.BoxGeometry(3.3,.16,.5),mat);b.castShadow=true;g.add(b);
- const t=plane([String(r.id),people[(r.id-1)%people.length]+'mail'],3.1,.46,{size:34});t.position.y=.09;g.add(t);
+ const t=plane([String(r.id),people[(r.id-1)%people.length]+'mail'],3.1,.46);t.position.y=.09;g.add(t);
  g.userData={mat,t};return g;
 }
 function addMail(){
@@ -473,12 +495,12 @@ async function oneRun(){
  hl('send'); say(fail?'<b>MailServer.send(mails)</b> throws an error.':'<b>MailServer.send(mails)</b> hands the mails to the mail server.');
  await capTo('tower'); if(!ok())return;
  if(fail){
-  capColor(C.red); capLabel('run '+runN,'send threw','rgba(255,140,140,.97)');
+  capColor(C.red); capLabel('run '+runN,'send threw','#ff9a9a');
   await shake(); if(!ok())return;
   await beat(900); if(!ok())return;
   hot(false);
   hl('failed'); say('The error ends the run. Its transaction is <b>rolled back</b>, so nothing is deleted and the rows wait in Outbox for the next run. <b>failed</b> fires, then <b>done</b>.');
-  capLabel('run '+runN,'rolled back','rgba(255,140,140,.97)');
+  capLabel('run '+runN,'rolled back','#ff9a9a');
   log('failed','run '+runN+' · rolled back'); await beat(1300); if(!ok())return;
   hl('done'); log('done','run '+runN); $('#fail').checked=false;
  } else {
@@ -489,7 +511,7 @@ async function oneRun(){
   await capTo('table'); if(!ok())return;
   await removeRows(picked); if(!ok())return;
   await beat(700); if(!ok())return;
-  hl('end'); capColor(C.green); capLabel('run '+runN,'commit','rgba(120,235,185,.97)');
+  hl('end'); capColor(C.green); capLabel('run '+runN,'commit','#86ecc0');
   say('The function returns, so the transaction <b>commits</b> on its own.');
   if(gl){await tween(R.cap.scale,{x:1.12,y:1.12,z:1.12},160,EO);await tween(R.cap.scale,{x:1,y:1,z:1},260,EO)}
   await beat(900); if(!ok())return;
