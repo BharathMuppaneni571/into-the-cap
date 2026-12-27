@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Querying with cds.ql (Into the CAP)</title>
+<meta name="description" content="Watch a cds.ql query become a CQN object and then SQL with binding parameters, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsQl } from '../../assets/js/scenes/cds-ql.js';
+  mountCdsQl(document.getElementById('ql-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>cds.Queries</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.ql</code>
+      <h1>Querying in JavaScript</h1>
+      <p class="lead">Module <code>cds.ql</code> provides facilities to construct queries in Core Query Notation (CQN) in different flavours and styles.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-ql" rel="noopener">capire, Node.js, cds.Queries</a>, with <a href="https://cap.cloud.sap/docs/cds/cqn" rel="noopener">Query Notation (CQN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ql-stage" aria-labelledby="ql-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ql-h">From a query to CQN to SQL</h2>
+          <p>Build a query, then step through what happens when it runs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ql-kind-l">Statement</span>
+          <div class="seg" id="ql-kind" role="group" aria-labelledby="ql-kind-l">
+            <button type="button" data-kind="SELECT" aria-pressed="true">SELECT</button>
+            <button type="button" data-kind="INSERT" aria-pressed="false">INSERT</button>
+            <button type="button" data-kind="UPDATE" aria-pressed="false">UPDATE</button>
+            <button type="button" data-kind="DELETE" aria-pressed="false">DELETE</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend">Options</span>
+          <div id="ql-opts" class="ql-opts"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="ql-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="ql-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the SQL is illustrative. capire describes the steps (translated to plain SQL with binding parameters, then executed with values from the {val} entries); the exact SQL depends on the database service and the database. The queries use the entity name as a string for brevity, where capire recommends reflected definitions.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="constructing-queries">
+        <h2>Constructing queries</h2>
+        <p>The API is made available through global objects <code>SELECT</code>, <code>INSERT</code>, <code>UPSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. Queries can be written with the fluent API, as tagged template literals, mixing both, or as plain CQN objects:</p>
+<pre class="code-static">let q = SELECT.from('Books').where({ID:201}).orderBy({title:1})
+let q = cds.ql `SELECT from Books where ID=${201} order by title`
+let p = SELECT.from `Books`.where`ID=${201}`.orderBy`title`</pre>
+        <p>capire recommends using entity definitions reflected from a service's model, such as <code>const { Books } = cds.entities</code>, to construct queries. For tagged template literals, its rule is:</p>
+        <blockquote><p>Never surround tagged template strings with parentheses!</p></blockquote>
+<pre class="code-static">SELECT.from `Books` .where ({ ID: req.data.ID }) // qbe
+SELECT.from `Books` .where `ID = ${req.data.ID}` // tts
+SELECT.from `Books` .where ('ID =', req.data.ID) // expr/value list</pre>
+        <p>While both CQL / CQN as well as the fluent API of <code>cds.ql</code> resemble well-known SQL syntax, neither of them are locked in to SQL. Queries can be sent to any kind of services, including NoSQL databases or remote services for execution.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql" rel="noopener">Constructing Queries</a></p>
+      </section>
+
+      <section id="executing-queries">
+        <h2>Executing queries</h2>
+        <p>Queries are executed by passing them to a service's <code>srv.run()</code> method, for example, to the primary database:</p>
+<pre class="code-static">let query = SELECT `ID,title` .from `Books`
+let books = await cds.db.run (query)</pre>
+        <p>Alternatively, you can just <code>await</code> a constructed query, which by default passes the query to <code>cds.db.run()</code>:</p>
+<pre class="code-static">let books = await SELECT `ID,title` .from `Books`</pre>
+        <h3 id="first-class-objects">First-class objects</h3>
+        <p>Constructing queries doesn't execute them immediately, but just captures the given query information. Very much like functions in JavaScript, queries are first-class objects, which can be assigned to variables, modified, passed as arguments, or returned from functions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql" rel="noopener">Executing Queries, First-Class Objects</a></p>
+      </section>
+
+      <section id="avoiding-sql-injection">
+        <h2>Avoiding SQL injection</h2>
+        <p>All the APIs are designed to avoid SQL injection by default:</p>
+<pre class="code-static">let input = 201 //> might be entered by end users
+let books = await SELECT.from `Books` .where `ID=${input}`</pre>
+        <ul>
+          <li>The query is captured as a CQN object with the where clause represented as <code>..., where:[ {ref:['ID']}, '=', {val:201} ]</code></li>
+          <li>translated to a plain SQL string with binding parameters: <code>SELECT ID from Books where ID=?</code></li>
+          <li>executed with binding parameters provided from <code>{val}</code> entries in CQN: <code>dbc.run (sql, [201])</code></li>
+        </ul>
+        <blockquote><p>Never use string concatenation when constructing queries! Never surround tagged template strings with parentheses!</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql" rel="noopener">Avoiding SQL Injection</a></p>
+      </section>
+
+      <section id="select">
+        <h2>SELECT</h2>
+<pre class="code-static">function SELECT.from (
+  entity : string | CSN definition | tagged template string,
+  key? : string | number | object,
+  cols? : array | projection
+)</pre>
+<pre class="code-static">SELECT.from (Books,201)
+SELECT.from (Books,201, b => { b.ID, b.title })
+SELECT.one.from (Books) .where ({ID:201})
+SELECT.from `Books` .columns `title, author.name as author`
+SELECT ... .orderBy ('a.name', 'b desc')
+SELECT ... .limit (25) //> first page
+SELECT ... .limit (25,100) //> fifth page</pre>
+        <p><code>.where()</code> accepts query-by-example objects, tagged template strings, or alternating expression and value lists. Subsequent calls are combined, wrapping an existing where clause in an <code>xpr</code> if needed.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#select" rel="noopener">SELECT</a></p>
+      </section>
+
+      <section id="insert">
+        <h2>INSERT</h2>
+<pre class="code-static">await INSERT.into (Books) .entries (
+  { ID:201, title:'Wuthering Heights', author_id:101, stock:12 },
+  { ID:251, title:'The Raven', author_id:150, stock:333 },
+  { ID:271, title:'Catweazle', author_id:170, stock:222 }
+)</pre>
+        <p>Besides <code>.entries()</code>, capire documents <code>.values()</code> and <code>.rows()</code> together with <code>.columns()</code>, and <code>.from()</code> to insert the results of a SELECT.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#insert" rel="noopener">INSERT</a></p>
+      </section>
+
+      <section id="upsert">
+        <h2>UPSERT</h2>
+        <p><code>UPSERT.into(...).entries(...)</code> works like INSERT. CQN representations for INSERT and UPSERT are essentially identical. Remember from managed data: in case of UPSERT operations, the handlers for <code>@cds.on.update</code> are executed, but not the ones for <code>@cds.on.insert</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#upsert" rel="noopener">UPSERT</a></p>
+      </section>
+
+      <section id="update">
+        <h2>UPDATE</h2>
+<pre class="code-static">UPDATE `Books` .set `stock = stock - ${quantity}` -- as shortcut to:
+UPDATE.entity `Books` .set `stock = stock - ${quantity}`
+
+UPDATE (Books,ID) .with ({
+  title: 'Sturmhöhe', //> simple value
+  stock: {'-=': quantity}, //> qbe expression
+  descr: {xpr: [{ref:[descr]}, '||', 'Some addition to descr.']}
+})</pre>
+        <p>Method <code>.set</code> and <code>.with</code> are aliases to the same method.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#update" rel="noopener">UPDATE</a></p>
+      </section>
+
+      <section id="delete">
+        <h2>DELETE</h2>
+<pre class="code-static">DELETE.from('Books').where ({stock:{'&lt;':1}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#delete" rel="noopener">DELETE</a></p>
+      </section>
+
+      <section id="cqn">
+        <h2>The CQN behind it</h2>
+        <p>Each statement is a plain object with one top-level property. From capire's CQN reference:</p>
+        <table>
+          <thead><tr><th>Statement</th><th>Properties</th></tr></thead>
+          <tbody>
+            <tr><td><code>SELECT</code></td><td><code>from</code>, <code>columns?</code>, <code>where?</code>, <code>orderBy?</code>, <code>limit?: { rows, offset }</code>, among others</td></tr>
+            <tr><td><code>INSERT</code>, <code>UPSERT</code></td><td><code>into</code>, <code>entries?</code>, <code>columns?</code>, <code>values?</code>, <code>rows?</code></td></tr>
+            <tr><td><code>UPDATE</code></td><td><code>entity</code>, <code>where?</code>, <code>data</code>, <code>with</code></td></tr>
+            <tr><td><code>DELETE</code></td><td><code>from</code>, <code>where?</code></td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">let q = {INSERT:{ into: { ref: ['Books'] }, entries: [
+  { ID:201, title:'Wuthering Heights' },
+  { ID:271, title:'Catweazle' }
+]}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn" rel="noopener">Query Notation (CQN)</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>Where queries usually run</span></a>
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>What INSERT and UPDATE fill in for you</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#constructing-queries">Constructing queries</a></li>
+        <li><a href="#executing-queries">Executing queries</a></li>
+        <li><a href="#avoiding-sql-injection">Avoiding SQL injection</a></li>
+        <li><a href="#select">SELECT</a></li>
+        <li><a href="#insert">INSERT</a></li>
+        <li><a href="#upsert">UPSERT</a></li>
+        <li><a href="#update">UPDATE</a></li>
+        <li><a href="#delete">DELETE</a></li>
+        <li><a href="#cqn">The CQN behind it</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
