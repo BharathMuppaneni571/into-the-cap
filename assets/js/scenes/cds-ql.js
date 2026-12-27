@@ -149,7 +149,7 @@ export function mountCdsQl(stage) {
     const last = Q.lines.length + 2;
     S.push({ caption: 'Queries are thenables: awaiting one passes it to <code>cds.db.run()</code>, the primary database.', line: last, snap: Q.final, phase: 'run' });
     S.push({ caption: 'The database service translates the CQN to a plain SQL string with binding parameters.', line: last, snap: Q.final, phase: 'sql' });
-    S.push({ caption: 'It executes with binding parameters provided from the <code>{val}</code> entries in CQN, so user input never becomes SQL text.', line: last, snap: Q.final, phase: 'params' });
+    S.push({ caption: 'It executes with binding parameters provided from the <code>{val}</code> entries in CQN. That\'s how the APIs avoid SQL injection by default.', line: last, snap: Q.final, phase: 'params' });
     S.push({ caption: `Done: ${esc(Q.result)}.`, line: last, snap: Q.final, phase: 'done' });
     return S;
   }
