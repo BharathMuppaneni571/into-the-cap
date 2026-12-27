@@ -378,7 +378,7 @@ button.fl-st-head { background: none; padding: 0; }
 @media (hover: hover) and (pointer: fine) { .fl-tap .fl-more { opacity: 0; transition: opacity 160ms ease; } .fl-tap:hover .fl-more, .fl-tap:focus-visible .fl-more { opacity: 1; } }
 
 .flow.fl-snake { --fl-on: var(--cobalt); --fl-fail: #D64545; --fl-node: color-mix(in srgb, var(--panel) 70%, var(--card)); padding-left: 40px; }
-.flow.fl-snake .fl-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 56px; row-gap: 78px; align-items: start; padding-top: 4px; }
+.flow.fl-snake .fl-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 56px; row-gap: 68px; align-items: start; padding-top: 4px; }
 .flow.fl-snake .fl-service, .flow.fl-snake .fl-lanes, .flow.fl-snake .fl-lane { display: contents; }
 .flow.fl-snake .fl-lane-spacer { display: none; }
 .flow.fl-snake .fl-slot, .flow.fl-snake .fl-slotwrap, .flow.fl-snake .fl-ends, .flow.fl-snake .fl-db-slots, .flow.fl-snake .fl-st-num { display: none; }
@@ -418,7 +418,7 @@ button.fl-st-head { background: none; padding: 0; }
 .flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does, .flow.fl-snake .fl-station.is-on .fl-st-note, .flow.fl-snake .fl-station.is-on .fl-st-lane,
 .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name small, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-end-cap, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name strong, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-more { color: #fff; }
 .flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does { opacity: .88; }
-.flow.fl-snake .fl-station.is-on .fl-st-ic, .flow.fl-snake .fl-actor.is-on:not(.fl-service) > .fl-head .fl-icon { background: rgba(255, 255, 255, .16); color: #fff; }
+.flow.fl-snake .fl-station.is-on .fl-st-ic, .flow.fl-snake .fl-actor.is-on:not(.fl-service):not(.fl-db) > .fl-head .fl-icon { background: rgba(255, 255, 255, .16); color: #fff; }
 .flow.fl-snake .fl-station.is-active:not(.is-on) { box-shadow: 0 0 0 2px var(--fl-on); background: color-mix(in srgb, var(--fl-on) 8%, var(--card)); }
 .flow.fl-snake .fl-station.is-done { background: color-mix(in srgb, var(--fl-node) 50%, var(--card)); }
 /* skipped: dashed and faded, the card passes by */
@@ -436,8 +436,12 @@ button.fl-st-head { background: none; padding: 0; }
 .flow.fl-snake .fl-table td, .flow.fl-snake .fl-table th { padding: 8px 12px; }
 
 /* the card panel: what the yellow card holds right now */
-.flow.fl-snake .fl-now { display: block; position: relative; z-index: 2; align-self: start; }
-.flow.fl-snake .fl-now .fl-token { box-shadow: 0 10px 26px -14px rgba(8, 14, 48, .5); max-width: 640px; }
+.flow.fl-snake .fl-now { display: grid; gap: 12px; position: relative; z-index: 2; align-self: start; max-width: 680px; }
+.fl-now-cap { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink); }
+.fl-now-cap:empty { display: none; }
+.fl-now-n { display: block; font: 600 13px/1.4 var(--mono); color: var(--muted); margin-bottom: 2px; }
+.fl-now-cap code { font-size: .9em; }
+.flow.fl-snake .fl-now .fl-token { box-shadow: 0 10px 26px -14px rgba(8, 14, 48, .5); }
 .flow.fl-snake .fl-now .fl-card-body { font-size: 14px; }
 .flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .62); color: #0B6B45; font-weight: 700; }
 :root[data-theme="dark"] .flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .7); }

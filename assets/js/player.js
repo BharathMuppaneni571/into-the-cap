@@ -145,11 +145,29 @@ export class Player {
     return token === this.token;
   }
 
+  // wide flows show the step's words next to the card at the top; keep that box as tall as
+  // its longest caption so the flow below never jumps
+  mirror(s) {
+    const cap = this.root.querySelector('.fl-now-cap');
+    if (!cap || !cap.offsetParent) return;
+    const n = cap.querySelector('.fl-now-n'), t = cap.querySelector('.fl-now-t');
+    const key = `${cap.offsetWidth}:${this.steps.length}:${isSimple()}:${this.steps[0]?.caption?.length}`;
+    if (cap.dataset.k !== key) {
+      cap.dataset.k = key; cap.style.minHeight = '';
+      let max = 0;
+      this.steps.forEach((x, j) => { n.textContent = `Step ${j + 1} of ${this.steps.length}`; t.innerHTML = isSimple() && x.simple ? x.simple : x.caption; max = Math.max(max, cap.offsetHeight); });
+      cap.style.minHeight = `${max}px`;
+    }
+    n.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
+    t.innerHTML = isSimple() && s.simple ? s.simple : s.caption;
+  }
+
   updateUi() {
     const s = this.steps[this.index];
     this.el.count.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
     this.el.dockCount.textContent = `${this.index + 1} / ${this.steps.length}`;
     this.el.text.innerHTML = isSimple() && s.simple ? s.simple : s.caption;
+    this.mirror(s);
     this.el.prev.disabled = this.index === 0;
     this.el.next.disabled = this.index === this.steps.length - 1;
     [...this.el.dots.children].forEach((d, j) => {

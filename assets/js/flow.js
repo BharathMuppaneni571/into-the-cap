@@ -192,7 +192,9 @@ export class Flow {
     grid.style.setProperty('--fl-cols', cols.join(' '));
     this.now = document.createElement('div');
     this.now.className = 'fl-now';
-    this.now.setAttribute('aria-live', 'polite');
+    // the step's words (mirrored from the player, which is what screen readers hear) above the card
+    this.now.innerHTML = '<p class="fl-now-cap" aria-hidden="true"><span class="fl-now-n"></span><span class="fl-now-t"></span></p><div class="fl-now-card"></div>';
+    this.nowCard = this.now.querySelector('.fl-now-card');
     grid.appendChild(this.now);
     h.appendChild(grid);
     this.grid = grid;
@@ -332,15 +334,15 @@ export class Flow {
       const key = `snake:${this.host.clientWidth}`;
       if (!this.reserved || this.measured === key) return;
       this.measured = key;
-      const keep = this.now.innerHTML;
-      this.now.style.minHeight = '';
+      const keep = this.nowCard.innerHTML;
+      this.nowCard.style.minHeight = '';
       let max = 0;
-      this.reserved.forEach((st) => { if (!st.token) return; this.now.innerHTML = cardHtml(st.token, 'fl-card fl-token'); max = Math.max(max, this.now.offsetHeight); });
-      this.now.innerHTML = keep;
-      this.now.style.minHeight = `${Math.ceil(max)}px`;
+      this.reserved.forEach((st) => { if (!st.token) return; this.nowCard.innerHTML = cardHtml(st.token, 'fl-card fl-token'); max = Math.max(max, this.nowCard.offsetHeight); });
+      this.nowCard.innerHTML = keep;
+      this.nowCard.style.minHeight = `${Math.ceil(max)}px`;
       return;
     }
-    this.now.style.minHeight = '';
+    this.nowCard.style.minHeight = '';
     if (this.mode === 'col') {
       // phones: no reserved boxes; a slot only takes room while it holds a card
       this.measured = null;
@@ -761,7 +763,7 @@ export class Flow {
     });
     h.querySelectorAll('.fl-actor').forEach((a) => a.classList.toggle('is-active', (state.actorsOn || []).includes(a.dataset.actor)));
     // the card panel and what each end is doing now
-    this.now.innerHTML = state.token ? cardHtml(state.token, 'fl-card fl-token') : '';
+    this.nowCard.innerHTML = state.token ? cardHtml(state.token, 'fl-card fl-token') : '';
     const failed = state.route === 'direct' && FAIL.test(`${state.token?.title || ''} ${state.token?.meta || ''} ${state.token?.pill || ''}`);
     this.now.classList.toggle('is-fail', failed);
     const holder = this.nodes[state.at];
