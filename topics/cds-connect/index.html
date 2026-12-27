@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cds.connect(): Connecting to Required Services (Into the CAP)</title>
+<meta name="description" content="Watch cds.connect.to resolve a cds.requires entry, its kind and its credentials into a service instance cached in cds.services, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cds-connect.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountConnect } from '../../assets/js/scenes/cds-connect.js';
+  mountConnect(document.getElementById('cn-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>cds.connect()</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Connecting to Required Services</code>
+      <h1>cds.connect()</h1>
+      <p class="lead">Use <code>cds.connect.to()</code> to connect to services configured in a project's <code>cds.requires</code> configuration. It returns a promise resolving to a service instance, which acts as a client proxy to the service's API, and caches that instance in <code>cds.services</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-connect" rel="noopener">capire, Node.js, Connecting to Required Services</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cn-stage" aria-labelledby="cn-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cn-h">From a name to a service instance</h2>
+          <p>Choose what to connect to and where the credentials come from. Watch the configuration resolve into an instance.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cn-t-l">Connect to</span>
+          <div class="seg" data-cn="target" role="group" aria-labelledby="cn-t-l">
+            <button type="button" data-v="reviews" aria-pressed="true">'ReviewsService'</button>
+            <button type="button" data-v="db" aria-pressed="false">'db'</button>
+            <button type="button" data-v="adhoc" aria-pressed="false">ad-hoc options</button>
+          </div>
+        </div>
+        <div class="field" data-cn-field="source">
+          <span class="legend" id="cn-s-l">Credentials from</span>
+          <div class="seg" data-cn="source" role="group" aria-labelledby="cn-s-l">
+            <button type="button" data-v="private" aria-pressed="true">.cdsrc-private.json</button>
+            <button type="button" data-v="env" aria-pressed="false">process.env</button>
+            <button type="button" data-v="dotenv" aria-pressed="false">.env</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="cn-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="cn-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the kind chain is shown as one step, with capire's shortened <code>impl</code> paths. The local URL is capire's sample. Service bindings on Cloud Foundry and Kubernetes fill in credentials the same way; they aren't shown here.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-connect-to">
+        <h2>cds.connect.to()</h2>
+<pre class="code-static">async function cds.connect.to (
+  name? : string,  // reference to an entry in `cds.requires` config
+  options? : {
+    kind : string  // reference to a preset in `cds.requires.kinds` config
+    impl : string  // module name of the implementation
+  }
+) : Promise&lt;Service&gt;</pre>
+        <p>The method returns a promise resolving to a <code>Service</code> instance which acts as a client proxy to the service's API. Argument <code>name</code> is used to look up connect options from configured services, which are defined in the <code>cds.requires</code> section of your configuration.</p>
+<pre class="code-static">const ReviewsService = await cds.connect.to('ReviewsService')
+let reviews = await ReviewsService.read ('Reviews')</pre>
+        <p>Argument <code>options</code> also allows to pass additional options such as credentials programmatically:</p>
+<pre class="code-static">const db2 = await cds.connect.to ({
+  kind: 'sqlite', credentials: { url: 'db2.sqlite' }
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-connect-to" rel="noopener">cds.connect.to()</a></p>
+      </section>
+
+      <section id="cds-services">
+        <h2>cds.services</h2>
+        <p>The service instance is cached in <code>cds.services</code> under the service name. Subsequent calls to <code>cds.connect.to()</code> with the same service name will all return the same instance. If ad-hoc options are provided, the instance is not cached.</p>
+<pre class="code-static">const { ReviewsService } = cds.services</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-services" rel="noopener">cds.services</a></p>
+      </section>
+
+      <section id="configuring-required-services">
+        <h2>Configuring required services</h2>
+        <p>Add entries to the <code>cds.requires</code> section in your <code>package.json</code>, or in <code>.cdsrc.json</code> or <code>.yaml</code>. Entries there tell the service loader to not serve that service as part of your application.</p>
+<pre class="code-static">{"cds":{
+  "requires": {
+    "db": { "kind": "sqlite", "credentials": { "url":"db.sqlite" }},
+    "ReviewsService": {
+      "kind": "odata", "model": "@capire/reviews"
+    },
+    "OrdersService": {
+      "kind": "odata", "model": "@capire/orders"
+    },
+  }
+}}</pre>
+        <table>
+          <thead><tr><th>Property</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.requires.&lt;srv&gt;.impl</code></td><td>Service implementations are ultimately configured here. Prefix the module path with <code>./</code> to refer to a file relative to your project root.</td></tr>
+            <tr><td><code>cds.requires.&lt;srv&gt;.kind</code></td><td>As service configurations inherit from each other along kind chains, you can refer to default configurations. Run <code>cds env get requires</code> to see all default configurations.</td></tr>
+            <tr><td><code>cds.requires.&lt;srv&gt;.model</code></td><td>Specify (imported) models for remote services. Upon bootstrapping, all these required models will be loaded and compiled into the effective <code>cds.model</code> as well.</td></tr>
+            <tr><td><code>cds.requires.&lt;srv&gt;.service</code></td><td>By default, the name of the service that is checked for is the name of the required service. Set this to use another one, for example <code>"BusinessPartnerService"</code>.</td></tr>
+            <tr><td><code>cds.requires.&lt;srv&gt;.credentials</code></td><td>Filled from the process environment when starting server processes, managed by deployment environments.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">"cds": { "requires": {
+  "db": { "kind": "sqlite" },
+  "remote-service": { "kind": "odata" }
+}}
+
+"cds": { "requires": {
+  "sqlite": { "impl": "[...]/sqlite/service" },
+  "odata": { "impl": "[...]/odata/service" },
+}}</pre>
+        <blockquote><p>Never add secrets or passwords to <code>package.json</code> or <code>.cdsrc.json</code>!</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#configuring-required-services" rel="noopener">Configuring Required Services</a></p>
+      </section>
+
+      <section id="service-bindings">
+        <h2>Service bindings</h2>
+        <p>A service binding connects an application with a cloud service. The CAP Node.js runtime expects to find the service bindings in <code>cds.env.requires</code>; service bindings essentially fill in credentials to these entries.</p>
+<pre class="code-static">const { ReviewsService } = cds.env.requires
+ReviewsService.credentials = { url: "http://localhost:4005/reviews" }</pre>
+        <ul>
+          <li>In Cloud Foundry, credentials come through the <code>VCAP_SERVICES</code> environment variable. The service's name is matched against the <code>name</code> property of its entries, and all the config properties found in the first matched entry are copied into <code>cds.requires.&lt;srv&gt;.credentials</code>.</li>
+          <li>In Kubernetes and Kyma, CAP supports servicebinding.io service bindings and SAP BTP service bindings created by the SAP BTP Service Operator, through environment variables like <code>cds_requires_&lt;your service&gt;_credentials_</code> or through the file system with <code>CDS_CONFIG</code>.</li>
+        </ul>
+        <h3 id="local-testing">For hybrid and local testing</h3>
+<p>Through a <code>.cdsrc-private.json</code> file for hybrid testing. Make sure it is not checked into your project.</p>
+<pre class="code-static">{
+  "requires": {
+    "ReviewsService": {
+      "credentials": {
+        "url": "http://localhost:4005/reviews"
+      }
+    },
+    "db": {
+      "credentials": {
+        "url": "db.sqlite"
+      }
+    }
+  }
+}</pre>
+        <p>Through process environment variables, for example in ad-hoc tests from the command line:</p>
+<pre class="code-static">export cds_requires_ReviewsService_credentials_url=http://localhost:4005/reviews
+export cds_requires_db_credentials_database=sqlite.db
+cds watch fiori</pre>
+        <p>In a <code>.env</code> file for repeated local tests. Never check in or deploy such files.</p>
+<pre class="code-static">cds.requires.ReviewsService.credentials = { "url": "http://localhost:4005/reviews" }
+cds.requires.db.credentials.database = sqlite.db</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#service-bindings" rel="noopener">Service Bindings</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-connect#provide-service-bindings" rel="noopener">Provide Service Bindings</a></p>
+        <div class="next-topics">
+          <a href="../cds-serve/"><strong>cds.serve()</strong><span>Serve the services you provide</span></a>
+          <a href="../database-service/"><strong>Class cds.DatabaseService</strong><span>What cds.connect.to('db') gives you</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-connect-to">cds.connect.to()</a></li>
+        <li><a href="#cds-services">cds.services</a></li>
+        <li><a href="#configuring-required-services">Configuring required services</a></li>
+        <li><a href="#service-bindings">Service bindings</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

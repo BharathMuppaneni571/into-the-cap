@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class cds.DatabaseService (Into the CAP)</title>
+<meta name="description" content="Watch a database service acquire a pooled connection on the first query, send BEGIN, the query and COMMIT or ROLLBACK, and release the connection, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/database-service.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDatabase } from '../../assets/js/scenes/database-service.js';
+  mountDatabase(document.getElementById('db-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Class cds.DatabaseService</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Database Services</code>
+      <h1>Class cds.<wbr>DatabaseService</h1>
+      <p class="lead"><code>cds.DatabaseService</code> and subclasses thereof are technical services representing persistent storage. Queries run in transactions, and each transaction works on a physical connection that it acquires from a pool on the first query and releases on commit or rollback.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/databases" rel="noopener">capire, Node.js, Database Services</a>, with <a href="https://cap.cloud.sap/docs/node.js/cds-tx" rel="noopener">Transaction Management</a> and <a href="https://cap.cloud.sap/docs/node.js/core-services" rel="noopener">Class cds.Service</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="db-stage" aria-labelledby="db-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="db-h">One transaction on a pooled connection</h2>
+          <p>Pick the code and the state of the pool. Watch the connection being acquired, the statements going to the database, and the connection going back.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="db-c-l">Code</span>
+          <div class="seg" data-db="code" role="group" aria-labelledby="db-c-l">
+            <button type="button" data-v="read" aria-pressed="true">db.read('Books')</button>
+            <button type="button" data-v="commit" aria-pressed="false">db.tx(), commit</button>
+            <button type="button" data-v="rollback" aria-pressed="false">db.tx(), error</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="db-p-l">Pool before</span>
+          <div class="seg" data-db="pool" role="group" aria-labelledby="db-p-l">
+            <button type="button" data-v="empty" aria-pressed="true">empty</button>
+            <button type="button" data-v="lifo" aria-pressed="false">2 idle, fifo: false</button>
+            <button type="button" data-v="fifo" aria-pressed="false">2 idle, fifo: true</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="db-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="db-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the statements for <code>tx.create</code> and <code>tx.read</code> are shortened, and "db.tx(), error" makes <code>tx.create</code> throw to show the <code>catch</code> path. The pool picture follows the generic-pool options capire lists; those defaults don't apply to <code>@cap-js</code> database implementations.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-databaseservice">
+        <h2>cds.DatabaseService class</h2>
+<pre class="code-static">class cds.DatabaseService extends cds.Service</pre>
+        <p><code>cds.DatabaseService</code> and subclasses thereof are technical services representing persistent storage. You get one with <code>cds.connect.to('db')</code>, configured in <code>cds.requires.db</code>.</p>
+        <h3 id="srv-begin">srv.begin () → this</h3>
+        <p>In case of database services, this actually starts the transaction by acquiring a physical connection from the connection pool, and optionally sends a command to the database like <code>BEGIN TRANSACTION</code>.</p>
+        <p>This method is called automatically by the framework on the first query, so you never have to call it in application coding. There are only very rare cases where you'd want to do so, for example to reuse a <code>tx</code> object to start subsequent physical transactions after a former commit or rollback. But this is not considered good practice.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-databaseservice" rel="noopener">cds.DatabaseService class</a></p>
+      </section>
+
+      <section id="automatic-transactions">
+        <h2>Automatic transactions</h2>
+        <p>Whenever an instance of <code>cds.Service</code> processes requests, the core framework automatically cares for starting and committing or rolling back database transactions, connection pooling, principal propagation and tenant isolation. For example a call like that:</p>
+<pre class="code-static">await db.read('Books')</pre>
+        <p>will cause this to take place on SQL level:</p>
+<pre class="code-static">-- ACQUIRE connection from pool
+CONNECT; -- if no pooled one
+BEGIN;
+SELECT * from Books;
+COMMIT;
+-- RELEASE connection to pool</pre>
+        <p>Whenever a service operation like <code>db.read()</code> is executed, the core framework ensures it will either join an existing transaction, or create a new root transaction. Within event handlers, your service always is in a transaction.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#automatic-transactions" rel="noopener">Automatic Transactions</a></p>
+      </section>
+
+      <section id="manual-transactions">
+        <h2>Manual transactions and db.run</h2>
+        <p>Use <code>cds.tx()</code> to start and commit transactions manually, if you need to ensure two or more queries to run in a single transaction:</p>
+<pre class="code-static">cds.tx (async ()=>{
+  const [ Emily ] = await db.insert (Authors, {name:'Emily Brontë'})
+  await db.insert (Books, { title: 'Wuthering Heights', author: Emily })
+})</pre>
+        <p>This creates a new root transaction, executes all nested operations in it, and automatically finalizes the transaction with commit or rollback. Or manage a transaction object yourself:</p>
+<pre class="code-static">let db = await cds.connect.to('db')
+let tx = db.tx()
+try {
+  await tx.run (SELECT.from(Foo))
+  await tx.create (Foo, {...})
+  await tx.read (Foo)
+  await tx.commit()
+} catch(e) {
+  await tx.rollback(e)
+}</pre>
+        <table>
+          <thead><tr><th>Method</th><th>In case of database services, from capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>tx.commit (res?) ⇢ res</code></td><td>Sends a <code>COMMIT</code> (or <code>ROLLBACK</code>) command to the database and releases the physical connection, that is returns it to the connection pool. The commit is propagated to all nested transactions.</td></tr>
+            <tr><td><code>tx.rollback (err?) ⇢ err</code></td><td>Sends <code>ROLLBACK</code> command to the database and releases the physical connection. The rollback is propagated to all nested transactions, and if an <code>err</code> object is passed, it is rethrown.</td></tr>
+          </tbody>
+        </table>
+        <p><code>srv.run (fn)</code> ensures the operations in the given function run in a proper transaction, either a new root transaction or a nested one. Without the enclosing <code>db.run(...)</code>, the two INSERTs below would run in separate transactions:</p>
+<pre class="code-static">const db = await cds.connect.to('db')
+await db.run (tx => {
+  let [ Emily, Charlotte ] = await db.create (Authors, [
+    { name: 'Emily Brontë' },
+    { name: 'Charlotte Brontë' },
+  ])
+  await db.create (Books, [
+    { title: 'Wuthering Heights', author: Emily },
+    { title: 'Jane Eyre', author: Charlotte },
+  ])
+})</pre>
+        <blockquote><p>If you're using SQLite, two transactions waiting for each other lead to deadlocks. Parallel transactions are not allowed, and a new transaction is not started before the previous one is finished.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions" rel="noopener">Manual Transactions</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-run-fn" rel="noopener">srv.run (fn)</a></p>
+      </section>
+
+      <section id="insert-result">
+        <h2>InsertResult (beta)</h2>
+        <p>On <code>INSERT</code>, database services return an instance of <code>InsertResult</code>:</p>
+        <ul>
+          <li>Its iterator returns the keys of the created entries, for example <code>[...result]</code> gives <code>[{ ID: 1 }, { ID: 2 }, ...]</code>. In case of <code>INSERT...as(SELECT...)</code>, it returns <code>{}</code> for each row.</li>
+          <li><code>affectedRows</code>: the number of inserted (root) entries, or the number of affected rows in case of <code>INSERT</code> into <code>SELECT</code>.</li>
+          <li><code>valueOf()</code> returns <code>affectedRows</code>, so that comparisons like <code>result &gt; 0</code> can be used.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#insertresult-beta" rel="noopener">InsertResult (Beta)</a></p>
+      </section>
+
+      <section id="pool">
+        <h2>Pool</h2>
+        <p>Instead of opening and closing a database connection for every request, a pool reuses connections. By default, this pool configuration is used:</p>
+<pre class="code-static">{
+  "acquireTimeoutMillis": &lt;if (NODE_ENV='production') 1000 else 10000&gt;,
+  "evictionRunIntervalMillis": &lt;2 * (idleTimeoutMillis || softIdleTimeoutMillis || 30000)&gt;,
+  "min": 0,
+  "max": 100,
+  "numTestsPerEvictionRun": &lt;(max - min) / 3&gt;,
+  "softIdleTimeoutMillis": 30000,
+  "idleTimeoutMillis": 30000,
+  "testOnBorrow": true,
+  "fifo": false
+}</pre>
+        <blockquote><p>This default pool configuration does not apply to <code>@cap-js</code> database implementations.</p></blockquote>
+        <table>
+          <thead><tr><th>Option</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>acquireTimeoutMillis</code></td><td>How much time it is allowed to wait until an existing connection is fetched from the pool or a new connection is established.</td></tr>
+            <tr><td><code>evictionRunIntervalMillis</code></td><td>How often to run eviction checks. In case of 0 the check is not run.</td></tr>
+            <tr><td><code>min</code></td><td>Minimum number of database connections to keep in pool at any given time. This should be kept at the default 0.</td></tr>
+            <tr><td><code>max</code></td><td>Maximum number of database connections to keep in pool at any given time.</td></tr>
+            <tr><td><code>numTestsPerEvictionRun</code></td><td>Number of database connections to be checked with one eviction run.</td></tr>
+            <tr><td><code>softIdleTimeoutMillis</code></td><td>Amount of time a connection may sit idle in the pool before it is eligible for eviction. At least <code>min</code> connections should stay in the pool. In case of -1 no connection can get evicted.</td></tr>
+            <tr><td><code>idleTimeoutMillis</code></td><td>The minimum amount of time that a connection may stay idle in the pool before it is eligible for eviction due to idle time. Supersedes <code>softIdleTimeoutMillis</code>.</td></tr>
+            <tr><td><code>testOnBorrow</code></td><td>Should the pool validate the connections before giving them to the clients?</td></tr>
+            <tr><td><code>fifo</code></td><td>If false, the most recently released resources will be the first to be allocated (stack). If true, the oldest resources will be first to be allocated (queue). Default value: false.</td></tr>
+          </tbody>
+        </table>
+        <p>Adjust it with the <code>pool</code> option:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "hana",
+        "pool": {
+          "acquireTimeoutMillis": 5000,
+          "min": 0,
+          "max": 100,
+          "fifo": true
+        }
+      }
+    }
+  }
+}</pre>
+        <p>capire adds that the parameters are very specific to the technical setup, such as the application environment and database location, and expects each application to provide its own configuration based on its needs.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#pool" rel="noopener">Pool</a></p>
+      </section>
+
+      <section id="upsert">
+        <h2>UPSERT</h2>
+        <p>The main use case of upsert is data replication. Upsert updates existing entity records from the given data or inserts new ones if they don't exist in the database.</p>
+<pre class="code-static">UPSERT.into('db.Books')
+  .entries({ ID: 4711, title: 'Wuthering Heights', stock: 100 })</pre>
+        <p>UPSERT queries unfold to an <code>UPSERT</code> SQL statement on SAP HANA and to an <code>INSERT ON CONFLICT</code> SQL statement on SQLite. The upsert data must contain all key elements of the entity, and it has "PATCH semantics". Even if an entity doesn't exist in the database, upsert is not equivalent to insert. These are not performed on upsert:</p>
+        <ul>
+          <li>UUID key values are not generated.</li>
+          <li>The <code>@cds.on.insert</code> annotation is not handled.</li>
+          <li>Elements are not initialized with default values if the element's value is not given.</li>
+          <li>Generic CAP handlers, such as audit logging, are not invoked.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-databaseservice-upsert" rel="noopener">UPSERT</a></p>
+        <div class="next-topics">
+          <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>Build the queries a database service runs</span></a>
+          <a href="../cds-spawn/"><strong>cds.spawn()</strong><span>Background jobs with their own transactions</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-databaseservice">cds.DatabaseService class</a></li>
+        <li><a href="#automatic-transactions">Automatic transactions</a></li>
+        <li><a href="#manual-transactions">Manual transactions</a></li>
+        <li><a href="#insert-result">InsertResult (beta)</a></li>
+        <li><a href="#pool">Pool</a></li>
+        <li><a href="#upsert">UPSERT</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class cds.ApplicationService (Into the CAP)</title>
+<meta name="description" content="Step through cds.ApplicationService.prototype.init() and watch it register its generic handlers, override one or add your own, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/application-service.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAppService } from '../../assets/js/scenes/application-service.js';
+  mountAppService(document.getElementById('as-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Class cds.ApplicationService</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Application Services</code>
+      <h1>Class cds.<wbr>ApplicationService</h1>
+      <p class="lead"><code>cds.ApplicationService</code> is the default service provider implementation, adding generic handlers on top of <code>cds.Service</code>: authorization, ETags, input validation, temporal, localized and managed data, paging, Fiori drafts and CRUD. Its <code>init()</code> registers them, one static <code>handle_</code> method after another.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/app-services" rel="noopener">capire, Node.js, Application Services</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="as-stage" aria-labelledby="as-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="as-h">init() registers the generic handlers</h2>
+          <p>Step through <code>init()</code> and watch the handlers pile up. Override one <code>handle_</code> method, or add your own, and run it again.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <fieldset class="toggles">
+          <legend class="visually-hidden">Variations from capire</legend>
+          <label class="toggle"><input type="checkbox" name="as-opt" value="override"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>override handle_validations()</label>
+          <label class="toggle"><input type="checkbox" name="as-opt" value="log"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>add handle_log_events</label>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="as-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="as-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">each <code>handle_</code> method is drawn as one handler, though it can add several. The methods run in the order capire lists them; capire doesn't say whether that order matters, and where your own <code>handle_log_events</code> lands in the list isn't documented either.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="class-cds-applicationservice">
+        <h2>Class cds.ApplicationService</h2>
+        <p>For a service definition like this one:</p>
+<pre class="code-static">service AdminService {
+  entity Authors as projection on my.Authors;
+  entity Books as projection on my.Books;
+  entity Genre as projection on my.Genre;
+}</pre>
+        <p><code>cds.serve</code> would create and instantiate instances of <code>cds.ApplicationService</code> by default like so:</p>
+<pre class="code-static">// srv/admin-service.cds
+let name = 'AdminService', options = {...}
+let srv = new cds.ApplicationService (name, cds.model, options)
+await srv.init()</pre>
+        <p>If you add a custom implementation, it's commonly derived from <code>cds.ApplicationService</code>:</p>
+<pre class="code-static">// srv/admin-service.js
+const cds = require('@sap/cds')
+module.exports = class AdminService extends cds.ApplicationService {
+  init() {
+    // register your handlers ...
+    return super.init()
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#class-cds-applicationservice" rel="noopener">Class cds.ApplicationService</a></p>
+      </section>
+
+      <section id="generic-handlers">
+        <h2>Generic handlers in srv.init()</h2>
+        <p>Generic handlers are registered via respective class methods in <code>cds.ApplicationService.prototype.init()</code> like so:</p>
+<pre class="code-static">class cds.ApplicationService extends cds.Service {
+  init() {
+    const generics = //... all static method with prefix 'handle_'
+    for (let each of generics) this[each].call(this)
+    return super.init()
+  }
+  static handle_authorization() {...}
+  static handle_etags() {...}
+  static handle_validations() {...}
+  static handle_temporal_data() {...}
+  static handle_localized_data() {...}
+  static handle_managed_data() {...}
+  static handle_paging() {...}
+  static handle_fiori() {...}
+  static handle_crud() {...}
+}</pre>
+        <table>
+          <thead><tr><th>Method</th><th>Adds request handlers for, from capire</th><th>Documented in</th></tr></thead>
+          <tbody>
+            <tr><td><code>handle_authorization()</code></td><td>initial authorization checks</td><td>Authorization guide</td></tr>
+            <tr><td><code>handle_etags()</code></td><td>out-of-the-box concurrency control using ETags</td><td>Providing Services guide</td></tr>
+            <tr><td><code>handle_validations()</code></td><td>input validation based on <code>@assert</code> annotations, and other</td><td>Providing Services guide</td></tr>
+            <tr><td><code>handle_temporal_data()</code></td><td>handling temporal data</td><td>Temporal Data guide</td></tr>
+            <tr><td><code>handle_localized_data()</code></td><td>handling localized data</td><td>Localized Data guide</td></tr>
+            <tr><td><code>handle_managed_data()</code></td><td>handling managed data</td><td>Providing Services guide</td></tr>
+            <tr><td><code>handle_paging()</code></td><td>paging &amp; implicit sorting</td><td>Providing Services guide</td></tr>
+            <tr><td><code>handle_fiori()</code></td><td>handling Fiori Drafts and other Fiori-specifics</td><td>Serving Fiori guide</td></tr>
+            <tr><td><code>handle_crud()</code></td><td>all CRUD operations including deep CRUD</td><td>Providing Services guide</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#generic-handlers-in-srv-init" rel="noopener">Generic Handlers in srv.init()</a></p>
+      </section>
+
+      <section id="overriding-generic-handlers">
+        <h2>Overriding generic handlers</h2>
+        <p>You can override some of these methods in subclasses, for example to skip certain generic features, or to add additional ones:</p>
+<pre class="code-static">class YourService extends cds.ApplicationService {
+  static handle_validations() {
+    // Note: this is an instance of YourService here:
+    this.on('CREATE','*', req => {...})
+    return super.handle_validations()
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#overriding-generic-handlers" rel="noopener">Overriding Generic Handlers</a></p>
+      </section>
+
+      <section id="adding-generic-handlers">
+        <h2>Adding generic handlers</h2>
+        <p>You can also add own sets of generic handlers to all instances of <code>cds.ApplicationService</code>, and subclasses thereof, by simply adding a new class method prefixed with <code>handle_</code>:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.ApplicationService.handle_log_events = cds.service.impl (function(){
+  this.on('*', req => console.log(req.event))
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#adding-generic-handlers" rel="noopener">Adding Generic Handlers</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>srv.on, before, after()</strong><span>How your handlers meet the generic ones</span></a>
+          <a href="../cds-serve/"><strong>cds.serve()</strong><span>Where application services get constructed</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#class-cds-applicationservice">Class cds.ApplicationService</a></li>
+        <li><a href="#generic-handlers">Generic handlers in srv.init()</a></li>
+        <li><a href="#overriding-generic-handlers">Overriding generic handlers</a></li>
+        <li><a href="#adding-generic-handlers">Adding generic handlers</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queueing with cds.queued (Into the CAP)</title>
+<meta name="description" content="Follow one message through the persistent queue of cds.queued: stored in the transaction, dispatched after commit, retried until it succeeds or lands in the dead letter queue, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cds-queued.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountQueued } from '../../assets/js/scenes/cds-queued.js';
+  mountQueued(document.getElementById('qd-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Queueing with cds.queued</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.queued</code>
+      <h1>Queueing with cds.queued</h1>
+      <p class="lead">The task queue defers event processing, for example to emit messages to a remote service only once the main transaction has committed. With the persistent queue, the message is stored in a database table within the current transaction, dispatched after commit, and retried until it succeeds or runs out of attempts.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/queue" rel="noopener">capire, Node.js, Queueing with cds.queued</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="qd-stage" aria-labelledby="qd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="qd-h">One message through the queue</h2>
+          <p>Emit a message, commit, and watch it being dispatched. Make <code>yourService</code> fail and follow the retries until the message lands in the dead letter queue.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="qd-kind-l">Queue kind</span>
+          <div class="seg" data-qd="kind" role="group" aria-labelledby="qd-kind-l">
+            <button type="button" data-v="persistent" aria-pressed="true">persistent-queue</button>
+            <button type="button" data-v="memory" aria-pressed="false">in-memory-queue</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="qd-out-l">What happens</span>
+          <div class="seg" data-qd="outcome" role="group" aria-labelledby="qd-out-l">
+            <button type="button" data-v="ok" aria-pressed="false">Succeeds</button>
+            <button type="button" data-v="twice" aria-pressed="true">Fails twice</button>
+            <button type="button" data-v="always" aria-pressed="false">Always fails</button>
+            <button type="button" data-v="unrec" aria-pressed="false">Unrecoverable</button>
+            <button type="button" data-v="rollback" aria-pressed="false">Rollback</button>
+          </div>
+        </div>
+        <div class="field" data-qd-field="max">
+          <span class="legend" id="qd-max-l">maxAttempts</span>
+          <div class="seg" data-qd="max" role="group" aria-labelledby="qd-max-l">
+            <button type="button" data-v="20" aria-pressed="true">20 (default)</button>
+            <button type="button" data-v="3" aria-pressed="false">3</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="qd-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="qd-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">one message and one target service. Delays are not to scale: capire says only that they increase exponentially. The table shows four of the columns of <code>cds.outbox.Messages</code>, and the error text is sample data. "Fails twice", "Always fails" and "Rollback" are scenarios to try, not settings.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="queueing-a-service">
+        <h2>Queueing a service</h2>
+<pre class="code-static">function cds.queued ( srv: Service ) => QueuedService</pre>
+        <p><code>cds.queued(srv)</code> returns a queued version of the given service. <code>emit</code> and <code>send</code> on it are asynchronous: you still <code>await</code> them, but the message is only stored for later processing.</p>
+<pre class="code-static">const srv = await cds.connect.to('yourService')
+const qd_srv = cds.queued(srv)
+await qd_srv.emit('someEvent', { some: 'message' }) // asynchronous
+await qd_srv.send('someEvent', { some: 'message' }) // asynchronous</pre>
+        <p><code>cds.unqueued(srv)</code> gives you the original service back. capire lists <code>cds.outboxed</code> and <code>cds.unboxed</code> as synonyms.</p>
+<pre class="code-static">function cds.unqueued ( srv: QueuedService ) => Service
+const srv = cds.unqueued(qd_srv)</pre>
+        <h3 id="per-configuration">Per configuration</h3>
+        <p>You can also queue a service through its configuration with <code>outboxed</code>. capire notes that <code>cds.MessagingService</code> and <code>cds.AuditLogService</code> are outboxed by default.</p>
+<pre class="code-static">{
+  "requires": {
+    "yourService": {
+      "kind": "odata",
+      "outboxed": true
+    }
+  }
+}</pre>
+        <blockquote><p>The task queue feature can be disabled globally via <code>cds.requires.queue = false</code>.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#queueing-a-service" rel="noopener">Queueing a Service</a>, <a href="https://cap.cloud.sap/docs/node.js/queue#per-configuration" rel="noopener">Per Configuration</a></p>
+      </section>
+
+      <section id="persistent-queue">
+        <h2>Persistent queue (default)</h2>
+        <p>The persistent queue is the default configuration:</p>
+<pre class="code-static">{
+  "requires": {
+    "queue": {
+      "kind": "persistent-queue",
+      "maxAttempts": 20,
+      "storeLastError": true,
+      "legacyLocking": true,
+      "timeout": "1h"
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Option</th><th>Default</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>maxAttempts</code></td><td><code>20</code></td><td>The number of unsuccessful emits until the message is considered unprocessable.</td></tr>
+            <tr><td><code>storeLastError</code></td><td><code>true</code></td><td>Specifies whether error information of the last failed emit is stored in the tasks table.</td></tr>
+            <tr><td><code>legacyLocking</code></td><td><code>true</code></td><td>If set to <code>false</code>, database locks are only used to set the status of the message to processing. capire recommends <code>false</code>, which isn't compatible with task runners on <code>@sap/cds</code> ^8.</td></tr>
+            <tr><td><code>timeout</code></td><td><code>"1h"</code></td><td>The time after which a message with <code>status === "processing"</code> is considered to be abandoned. Only applies with <code>legacyLocking: false</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>What happens to a message, in capire's words:</p>
+        <ul>
+          <li>The to-be-emitted message is stored in a database table within the current transaction.</li>
+          <li>Once the transaction succeeds, the messages are read from the database table and dispatched.</li>
+          <li>If processing was successful, the respective message is deleted from the database table.</li>
+          <li>If processing failed, the system retries the message after exponentially increasing delays.</li>
+          <li>After a maximum number of attempts, the message is ignored for processing and remains in the database, which therefore also acts as a dead letter queue.</li>
+          <li>There is only one active message processor per service, tenant, app instance, and message.</li>
+        </ul>
+        <p>Your model is extended with this entity:</p>
+<pre class="code-static">namespace cds.outbox;
+
+entity Messages {
+  key ID : UUID;
+  timestamp : Timestamp;
+  target : String;
+  msg : LargeString;
+  attempts : Integer default 0;
+  partition : Integer default 0;
+  lastError : LargeString;
+  lastAttemptTimestamp : Timestamp @cds.on.update: $now;
+  status : String(23);
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#persistent-queue" rel="noopener">Persistent Queue (Default)</a></p>
+      </section>
+
+      <section id="unrecoverable-errors">
+        <h2>Unrecoverable errors</h2>
+        <p>Some errors during the emit are identified as unrecoverable, for example in SAP Event Mesh if the used topic is forbidden. The message is then updated and the <code>attempts</code> field is set to <code>maxAttempts</code> to prevent further processing. Programming errors crash the server instance and must be fixed.</p>
+        <p>To mark your own errors as unrecoverable, set <code>unrecoverable = true</code> on the error object.</p>
+        <h3 id="known-limitations">Known limitations</h3>
+        <ul>
+          <li>If the app crashes, another emit for the respective tenant and service is necessary to restart the message processing. It can be triggered manually using the <code>flush</code> method.</li>
+          <li>The service that handles the queued event must not rely on user roles and attributes: asynchronous tasks are always processed in a privileged mode. The user ID is stored to re-create the correct context.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#unrecoverable-errors" rel="noopener">Unrecoverable errors</a>, <a href="https://cap.cloud.sap/docs/node.js/queue#known-limitations" rel="noopener">Known Limitations</a></p>
+      </section>
+
+      <section id="dead-letter-queue">
+        <h2>Managing the dead letter queue</h2>
+        <p>Messages that ran out of attempts stay in <code>cds.outbox.Messages</code>. capire shows how to manage them in three steps.</p>
+        <h3>1. Define the service</h3>
+<pre class="code-static">using from '@sap/cds/srv/outbox';
+
+@requires: 'internal-user'
+service OutboxDeadLetterQueueService {
+  @readonly
+  entity DeadOutboxMessages as projection on cds.outbox.Messages
+  actions {
+    action revive();
+    action delete();
+  };
+}</pre>
+        <h3>2. Filter for dead entries and 3. implement the bound actions</h3>
+<pre class="code-static">const cds = require('@sap/cds')
+
+module.exports = class OutboxDeadLetterQueueService extends cds.ApplicationService {
+  async init() {
+
+    this.before('READ', 'DeadOutboxMessages', function (req) {
+      const { maxAttempts } = cds.env.requires.outbox
+      req.query.where('attempts >= ', maxAttempts)
+    })
+
+    this.on('revive', 'DeadOutboxMessages', async function (req) {
+      await UPDATE(req.subject).set({ attempts: 0 })
+    })
+
+    this.on('delete', 'DeadOutboxMessages', async function (req) {
+      await DELETE.from(req.subject)
+    })
+
+    await super.init()
+  }
+}</pre>
+        <p><code>revive</code> sets <code>attempts</code> back to 0, so the message is processed again; <code>delete</code> removes it.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#managing-the-dead-letter-queue" rel="noopener">Managing the Dead Letter Queue</a></p>
+      </section>
+
+      <section id="additional-apis">
+        <h2>Additional APIs (alpha)</h2>
+        <p>capire marks these APIs as alpha.</p>
+        <h3 id="task-scheduling">Task scheduling</h3>
+        <p>Use <code>schedule</code> as a shortcut for <code>cds.queued(srv).send()</code>, with optional scheduling options <code>after</code> and <code>every</code>:</p>
+<pre class="code-static">await srv.schedule('someEvent', { some: 'message' })
+await srv.schedule('someEvent', { some: 'message' }).after('1h') // after one hour
+await srv.schedule('someEvent', { some: 'message' }).every('1h') // every hour after each processing</pre>
+        <h3 id="task-processing">Task processing</h3>
+<pre class="code-static">const srv = await cds.connect.to('yourService')
+cds.queued(srv).flush()</pre>
+        <h3 id="task-callbacks">Task callbacks</h3>
+        <p>Once a message has been successfully processed, it triggers the <code>&lt;event&gt;/#succeeded</code> handlers. Use <code>&lt;event&gt;/#failed</code> to handle failed messages, once the maximum retry count is reached. Event handlers have to be registered for these specific events; the <code>*</code> wildcard handler is not called for these.</p>
+<pre class="code-static">srv.after('someEvent/#succeeded', (data, req) => {
+  // `data` is the result of the event processor
+  console.log('Message successfully processed:', data)
+})
+srv.after('someEvent/#failed', (data, req) => {
+  // `data` is the error from the event processor
+  console.log('Message could not be processed:', data)
+})</pre>
+        <h3 id="in-memory-queue">In-memory queue</h3>
+<pre class="code-static">{
+  "requires": {
+    "queue": {
+      "kind": "in-memory-queue"
+    }
+  }
+}</pre>
+        <p>Messages are emitted only after the current transaction is successfully committed. Until then, they are only kept in memory. There's no retry mechanism: the message is lost if the emit fails.</p>
+        <h3 id="immediate-emit">Immediate emit</h3>
+        <p>To disable deferred emitting for a particular service only, set its <code>outboxed</code> option to <code>false</code>:</p>
+<pre class="code-static">{
+  "requires": {
+    "messaging": {
+      "kind": "enterprise-messaging",
+      "outboxed": false
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#additional-apis" rel="noopener">Additional APIs</a></p>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <p>To delete entries, delete from <code>cds.outbox.Messages</code> directly, or expose it in a service:</p>
+<pre class="code-static">const db = await cds.connect.to('db')
+await DELETE.from('cds.outbox.Messages')</pre>
+        <p>If the messages table isn't found, add <code>@sap/cds/srv/outbox</code> to <code>requires.db.model</code>. Projects with the standard <code>db</code>, <code>srv</code> and <code>app</code> folders don't need this.</p>
+<pre class="code-static">"requires": {
+  "db": { ...
+  "model": [..., "@sap/cds/srv/outbox"]
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/queue#troubleshooting" rel="noopener">Troubleshooting</a></p>
+        <div class="next-topics">
+          <a href="../cds-spawn/"><strong>cds.spawn()</strong><span>Background jobs in their own transaction</span></a>
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>Get the service you want to queue</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#queueing-a-service">Queueing a service</a></li>
+        <li><a href="#persistent-queue">Persistent queue</a></li>
+        <li><a href="#unrecoverable-errors">Unrecoverable errors</a></li>
+        <li><a href="#dead-letter-queue">Dead letter queue</a></li>
+        <li><a href="#additional-apis">Additional APIs (alpha)</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

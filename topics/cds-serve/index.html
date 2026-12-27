@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cds.serve(): Serving Provided Services (Into the CAP)</title>
+<meta name="description" content="Watch cds.serve construct service providers, cache them in cds.services and mount them at paths derived from @path and @protocol, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cds-serve.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountServe } from '../../assets/js/scenes/cds-serve.js';
+  mountServe(document.getElementById('sv-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>cds.serve()</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Serving Provided Services</code>
+      <h1>cds.serve()</h1>
+      <p class="lead">Use <code>cds.serve()</code> to construct service providers from the service definitions in corresponding CDS models. Each provider gets an implementation, is cached in <code>cds.services</code>, and is mounted into an express app at a path that follows from its name, <code>@path</code> and <code>@protocol</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-serve" rel="noopener">capire, Node.js, Serving Provided Services</a>, with <a href="https://cap.cloud.sap/docs/node.js/app-services" rel="noopener">Application Services</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="sv-stage" aria-labelledby="sv-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="sv-h">From service definitions to mounted paths</h2>
+          <p>Pick an annotation for <code>CatalogService</code>, type a name for one more service, and watch where each one ends up.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="sv-anno-l">Annotation on CatalogService</span>
+          <div class="seg" id="sv-anno" role="group" aria-labelledby="sv-anno-l">
+            <button type="button" data-v="none" aria-pressed="true">none</button>
+            <button type="button" data-v="path" aria-pressed="false">@path: 'browse'</button>
+            <button type="button" data-v="abs" aria-pressed="false">@path: '/browse'</button>
+            <button type="button" data-v="multi" aria-pressed="false">@protocol: [3]</button>
+            <button type="button" data-v="kind" aria-pressed="false">@protocol: [{ kind, path }]</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sv-name">One more service</label>
+          <input id="sv-name" type="text" value="ReviewsService" autocomplete="off" spellcheck="false" aria-describedby="sv-hint">
+          <p class="hint" id="sv-hint" aria-live="polite">Served at /odata/v4/reviews</p>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="sv-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="sv-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the services are empty and the files are sample names. <code>@protocol: [3]</code> stands for capire's example <code>@protocol: ['odata', 'rest', 'graphql']</code>; GraphQL needs the package <code>@cap-js/graphql</code>. Middlewares are left out.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-serve">
+        <h2>cds.serve (...)</h2>
+<pre class="code-static">async function cds.serve (
+  service : 'all' | string | cds.Service | typeof cds.Service,
+  options : { service = 'all', ... }
+) .from ( model : string | CSN )  // default: cds.model
+  .to ( protocol : string | 'rest' | 'odata' | 'odata-v2' | 'odata-v4' | ... )
+  .at ( path : string )
+  .in ( app : express.Application )  // default: cds.app
+  .with ( impl : string | function | cds.Service | typeof cds.Service )</pre>
+        <p>Use it to construct service providers from the service definitions in corresponding CDS models. The first argument is a single service name or <code>'all'</code>:</p>
+<pre class="code-static">cds.serve('CatalogService') //> serve a single service
+cds.serve('all') //> serve all services found</pre>
+        <p>The call returns the constructed providers, so you can pick them up by name:</p>
+<pre class="code-static">const { CatalogService, AdminService } = await cds.serve('all')
+const ReviewsService = await cds.serve('ReviewsService')</pre>
+        <h3 id="caching">Caching</h3>
+        <p>The constructed service providers are cached in <code>cds.services</code>, which (a) makes them accessible to <code>cds.connect</code>, as well as (b) allows us to extend already constructed services through subsequent invocation of <code>cds.serve</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-serve" rel="noopener">cds.serve (...)</a></p>
+      </section>
+
+      <section id="common-usages">
+        <h2>Common usages and defaults</h2>
+        <p>Most commonly, you'd use <code>cds.serve</code> in a custom file to add all the services to your express.js app:</p>
+<pre class="code-static">const app = require('express')()
+cds.serve('all').in(app)
+app.listen()</pre>
+        <table>
+          <thead><tr><th>Method</th><th>If omitted, from capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>.from (model)</code></td><td><code>'./srv'</code> is used as default.</td></tr>
+            <tr><td><code>.to (protocol)</code></td><td><code>'fiori'</code> is used as default.</td></tr>
+            <tr><td><code>.at (path)</code></td><td>The mount point is determined from annotation <code>@path</code>, if present, or from the service's lowercase name, excluding trailing <code>Service</code>.</td></tr>
+            <tr><td><code>.in (express app)</code></td><td><code>cds.app</code>. Adds all service providers as routers to the given express app.</td></tr>
+            <tr><td><code>.with (impl)</code></td><td>An implementation is resolved from annotation <code>@impl</code>, if present, or from a <code>.js</code> file with the same basename as the CDS model.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#common-usages-and-defaults" rel="noopener">Common Usages and Defaults</a></p>
+      </section>
+
+      <section id="at-path">
+        <h2>.at (path)</h2>
+        <p>Only possible when constructing single services:</p>
+<pre class="code-static">cds.serve('CatalogService').at('/cat')
+cds.serve('all').at('/cat') //> error</pre>
+        <p>Without it, the path comes from the model:</p>
+<pre class="code-static">service MyService @(path:'/cat'){...} //> served at: /cat
+service CatalogService {...} //> served at: /catalog</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#at-path" rel="noopener">.at (path)</a></p>
+      </section>
+
+      <section id="with-impl">
+        <h2>.with (impl)</h2>
+        <p>Specifies a function that adds event handlers to the service provider, or an implementation module:</p>
+<pre class="code-static">cds.serve('./srv/cat-service.cds') .with ('./srv/cat-service.js')
+cds.serve('./srv/cat-service') .with (srv => {
+  srv.on ('READ','Books', (req) => req.reply([...]))
+})</pre>
+        <p>Without it, <code>@impl</code> is used if present, otherwise the sibling <code>.js</code> file:</p>
+<pre class="code-static">service MyService @(impl:'cat-service.js'){...}
+
+srv/cat-service.cds  #> CDS model with service definition
+srv/cat-service.js   #> service implementation used by default</pre>
+        <p>Services without an implementation are served by instances of <code>cds.ApplicationService</code>, which adds generic handlers.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#with-impl" rel="noopener">.with (impl)</a>, <a href="https://cap.cloud.sap/docs/node.js/app-services" rel="noopener">Application Services</a></p>
+      </section>
+
+      <section id="protocols">
+        <h2>cds.protocols</h2>
+        <p>The framework provides adapters for OData V4 and REST out of the box. In addition, GraphQL can be served by using the open source package <code>@cap-js/graphql</code>. By default, the protocols are served at these paths:</p>
+        <table>
+          <thead><tr><th>Protocol</th><th>Path</th></tr></thead>
+          <tbody>
+            <tr><td>OData V4</td><td><code>/odata/v4</code></td></tr>
+            <tr><td>REST</td><td><code>/rest</code></td></tr>
+            <tr><td>GraphQL</td><td><code>/graphql</code></td></tr>
+          </tbody>
+        </table>
+        <h3 id="protocol">@protocol</h3>
+        <p>Configures at which protocol(s) a service is served. If none is given, the default protocol is OData V4.</p>
+<pre class="code-static">@odata
+service CatalogService {}
+//> serves CatalogService at: /odata/v4/catalog
+
+@protocol: ['odata', 'rest', 'graphql']
+service CatalogService {}
+//> serves CatalogService at: /odata/v4/catalog, /rest/catalog and /graphql
+
+@protocol: [{ kind: 'odata', path: 'some/path' }]
+service CatalogService {}
+//> serves CatalogService at: /odata/v4/some/path</pre>
+        <p><code>@protocol</code> has precedence over the shortcuts, and the shortcuts <code>@rest</code>, <code>@odata</code> and <code>@graphql</code> are only supported for services served at only one protocol.</p>
+        <h3 id="path">@path</h3>
+        <p>Configures the path at which a service is served:</p>
+<pre class="code-static">@path: 'browse'
+service CatalogService {}
+//> serves CatalogService at: /odata/v4/browse
+
+@path: '/browse'
+service CatalogService {}
+//> serves CatalogService at: /browse</pre>
+        <p>Be aware that using an absolute path will disallow serving the service at multiple protocols.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-protocols" rel="noopener">cds.protocols</a></p>
+      </section>
+
+      <section id="middlewares">
+        <h2>cds.middlewares</h2>
+        <p>The framework registers a configurable set of express middlewares by default:</p>
+<pre class="code-static">app.use (cds.middlewares.before, protocol_adapter)
+
+cds.middlewares.before = [
+  context(),   // provides cds.context
+  trace(),     // provides detailed trace logs when DEBUG=trace
+  auth(),      // provides cds.context.user &amp; .tenant
+  ctx_model(), // fills in cds.context.model, in case of extensibility
+]</pre>
+        <p>The configuration of middlewares must be done programmatically before bootstrapping the CDS services, for example with <code>cds.middlewares.add (mw, {before:'auth'})</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-middlewares" rel="noopener">cds.middlewares</a></p>
+        <div class="next-topics">
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>Consume the services you serve or require</span></a>
+          <a href="../application-service/"><strong>Class cds.ApplicationService</strong><span>The default provider and its generic handlers</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-serve">cds.serve (...)</a></li>
+        <li><a href="#common-usages">Common usages and defaults</a></li>
+        <li><a href="#at-path">.at (path)</a></li>
+        <li><a href="#with-impl">.with (impl)</a></li>
+        <li><a href="#protocols">cds.protocols</a></li>
+        <li><a href="#middlewares">cds.middlewares</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

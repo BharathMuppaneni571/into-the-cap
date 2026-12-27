@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cds.log(): Minimalistic Logging Facade (Into the CAP)</title>
+<meta name="description" content="Set the level of a cds.log logger through package.json, code or DEBUG, then step through LOG calls and see which ones print, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cds-log.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountLog } from '../../assets/js/scenes/cds-log.js';
+  mountLog(document.getElementById('lg-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>cds.log()</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Minimalistic Logging Facade</code>
+      <h1>cds.log()</h1>
+      <p class="lead"><code>cds.log()</code> returns a logger identified by the given id. Loggers look and behave very much like JavaScript's standard <code>console</code> object, and each one has a log level that decides which of its calls produce output.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-log" rel="noopener">capire, Node.js, Minimalistic Logging Facade</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="lg-stage" aria-labelledby="lg-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="lg-h">Change a level, see which lines print</h2>
+          <p>Set the level of the <code>foo</code> logger one of the ways capire describes, then step through the calls.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="lg-how-l">Set the level with</span>
+          <div class="seg" data-lg="how" role="group" aria-labelledby="lg-how-l">
+            <button type="button" data-v="default" aria-pressed="true">nothing (default)</button>
+            <button type="button" data-v="pkg" aria-pressed="false">cds.log.levels</button>
+            <button type="button" data-v="prog" aria-pressed="false">cds.log('foo', level)</button>
+            <button type="button" data-v="debug" aria-pressed="false">DEBUG=foo</button>
+          </div>
+        </div>
+        <div class="field" data-lg-field="level" hidden>
+          <span class="legend" id="lg-lv-l">Level</span>
+          <div class="seg" data-lg="level" role="group" aria-labelledby="lg-lv-l">
+            <button type="button" data-v="silent" aria-pressed="false">silent</button>
+            <button type="button" data-v="error" aria-pressed="false">error</button>
+            <button type="button" data-v="warn" aria-pressed="true">warn</button>
+            <button type="button" data-v="info" aria-pressed="false">info</button>
+            <button type="button" data-v="debug" aria-pressed="false">debug</button>
+            <button type="button" data-v="trace" aria-pressed="false">trace</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="lg-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="lg-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the messages are sample data, and the console shows the output of the default plain formatter only; in production the JSON formatter is the default.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-log">
+        <h2>cds.log (id?, options?)</h2>
+        <p>Returns a logger identified by the given id:</p>
+<pre class="code-static">const LOG = cds.log('sql')
+LOG.info ('whatever', you, 'like...')</pre>
+        <p>Loggers are cached and shared: calls with the same id return the same logger.</p>
+<pre class="code-static">const LOG1 = cds.log('foo')
+const LOG2 = cds.log('foo')
+console.log (LOG1 === LOG2) //> true</pre>
+        <p>The second argument sets the level, as a shorthand string or in an options object, case-insensitive:</p>
+<pre class="code-static">// all following are equivalent...
+const LOG = cds.log('foo', 'warn') //> shorthand for:
+const LOG = cds.log('foo', { level: 'warn' })
+// including case-insensitivity...
+const LOG = cds.log('foo', 'WARN') //> shorthand for:
+const LOG = cds.log('foo', { level: 'WARN' })</pre>
+        <p>Option <code>label</code> sets the label used to prefix log output, for example <code>cds.log('foo',{label:'bar'})</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log" rel="noopener">cds.log (id?, options?)</a></p>
+      </section>
+
+      <section id="logger-usage">
+        <h2>Logger usage: much like console</h2>
+<pre class="code-static">cds.log() → {
+  trace(...), _trace,
+  debug(...), _debug,
+  info(...), _info, log(...), // alias for info()
+  warn(...), _warn,
+  error(...), _error,
+}</pre>
+        <p>The underscored properties tell whether a level is enabled, for example <code>LOG._debug</code> is true if debug is enabled. Use them to further minimize overhead:</p>
+<pre class="code-static">const LOG = cds.log('sql')
+LOG._info &amp;&amp; LOG.info ('whatever', you, 'like...')</pre>
+        <h3 id="recommendations">Recommendations</h3>
+        <p>Pass arguments instead of formatting messages yourself:</p>
+<pre class="code-static">// DONT:
+const { format } = require('util')
+LOG.debug (`Expected ${arg} to be a string, but got: ${format(value)}`)
+// DO:
+LOG.debug ('Expected', arg, 'to be a string, but got', value)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#logger-usage-much-like-console" rel="noopener">Logger usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#recommendations" rel="noopener">Recommendations</a></p>
+      </section>
+
+      <section id="cds-log-levels">
+        <h2>cds.log.levels</h2>
+<pre class="code-static">cds.log.levels = {
+  SILENT: 0, // all log output switched off
+  ERROR: 1, // logs errors only
+  WARN: 2, // logs errors and warnings only
+  INFO: 3, // logs errors, warnings and general infos
+  DEBUG: 4, // logs errors, warnings, info, and debug
+  // (and trace when using default logger implementation)
+  TRACE: 5, // most detailed log level
+  SILLY: 5, // alias for TRACE
+  VERBOSE: 5 // alias for TRACE
+}</pre>
+        <h3 id="configuring-log-levels">Configuring log levels</h3>
+        <p>Configure initial log levels per module through <code>cds.log.levels</code>, for example in your <code>package.json</code>. The keys refer to the loggers' ids:</p>
+<pre class="code-static">{
+  "cds": {
+    "log": {
+      "levels": {
+        "sql": "debug",
+        "cds": "info"
+      }
+    }
+  }
+}</pre>
+        <h3 id="programmatically-set-log-levels">Programmatically set log levels</h3>
+        <p>Because loggers are shared, changing the level in one module changes it for all of them:</p>
+<pre class="code-static">// some-module.js
+const LOG = cds.log('foo') // using default log level 'info'
+// some-other-module.js
+const LOG = cds.log('foo') // shares the same logger as above
+// some-controller-module.js
+cds.log('foo','debug') // switches the 'foo' logger to 'debug' level</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-levels" rel="noopener">cds.log.levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuring-log-levels" rel="noopener">Configuring Log Levels</a></p>
+      </section>
+
+      <section id="debug-env-variable">
+        <h2>DEBUG env variable</h2>
+        <p>Use the env variable <code>DEBUG</code> to quickly switch on debug output from the command line, or the value <code>all</code> to switch on all debug output:</p>
+<pre class="code-static">DEBUG=app,sql cds watch
+DEBUG=all cds watch</pre>
+        <p>A logger can match multiple values of <code>DEBUG</code>:</p>
+<pre class="code-static">const LOG = cds.log('db|sql')</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#debug-env-variable" rel="noopener">DEBUG env variable</a></p>
+      </section>
+
+      <section id="cds-log-format">
+        <h2>cds.log.format</h2>
+        <p>The plain log formatter is the default formatter in non-production; the JSON log formatter is the default formatter in production. To opt out of the JSON formatter in production, set <code>cds.log.format: plain</code>. capire shows the default plain formatter like this:</p>
+<pre class="code-static">// the current default:
+cds.log.format = (id, level, ...args) => [ `[${id}]`, '-', ...args ]</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-format" rel="noopener">cds.log.format</a></p>
+      </section>
+
+      <section id="common-ids">
+        <h2>Common IDs</h2>
+        <table>
+          <thead><tr><th>Component</th><th>Logger IDs</th></tr></thead>
+          <tbody>
+            <tr><td>Server and common output</td><td><code>cds</code></td></tr>
+            <tr><td>CLI output</td><td><code>cli</code></td></tr>
+            <tr><td>CDS build output</td><td><code>build</code></td></tr>
+            <tr><td>Application Service</td><td><code>app</code></td></tr>
+            <tr><td>Databases</td><td><code>db|sql</code></td></tr>
+            <tr><td>Messaging Service</td><td><code>messaging</code></td></tr>
+            <tr><td>Remote Service</td><td><code>remote</code></td></tr>
+            <tr><td>AuditLog Service</td><td><code>audit-log</code></td></tr>
+            <tr><td>OData Protocol Adapter</td><td><code>odata</code></td></tr>
+            <tr><td>REST Protocol Adapter</td><td><code>rest</code></td></tr>
+            <tr><td>GraphQL Protocol Adapter</td><td><code>graphql</code></td></tr>
+            <tr><td>Authentication</td><td><code>auth</code></td></tr>
+            <tr><td>Database Deployment</td><td><code>deploy</code></td></tr>
+            <tr><td>Multitenancy and Extensibility</td><td><code>mtx</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#common-ids" rel="noopener">Common IDs</a></p>
+        <div class="next-topics">
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>Turn on <code>remote</code> or <code>db</code> logs while you connect</span></a>
+          <a href="../event-handlers/"><strong>srv.on, before, after()</strong><span>Where your own <code>LOG</code> calls usually live</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-log">cds.log (id?, options?)</a></li>
+        <li><a href="#logger-usage">Logger usage</a></li>
+        <li><a href="#cds-log-levels">cds.log.levels</a></li>
+        <li><a href="#debug-env-variable">DEBUG env variable</a></li>
+        <li><a href="#cds-log-format">cds.log.format</a></li>
+        <li><a href="#common-ids">Common IDs</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
