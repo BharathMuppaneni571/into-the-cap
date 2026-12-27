@@ -1,13 +1,17 @@
-// Scene: a CXL expression parsed into its CXN tree, node by node.
-// Representations follow capire's Expression Notation (CXN) page (cds/cxn):
+// Scene: a CXL expression in a query travels from your code to the Books table and back.
+// cds.ql parses it into CXN, the database service renders it into SQL, the database
+// evaluates it row by row (matching rows light up, or the cells it reads), and the
+// result comes back.
+// CXN representations follow capire's Expression Notation (CXN) page (cds/cxn):
 // {val}, {ref}, {xpr}, {func, args}, {list}, {ref, param:true}; operators as plain strings;
 // parentheses as nested xpr; the ternary ?: converted to a CASE expression.
-// The parser below handles a subset of CXL in the browser. For capire's own examples its
-// output equals capire's; other input follows the same rules.
+// Example expressions are capire's (cds/cxl). The parser and the row evaluator below handle
+// a subset of CXL in the browser; for other input they follow the same rules.
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const KW = new Set(['and', 'or', 'not', 'is', 'like', 'between', 'in', 'exists', 'case', 'when', 'then', 'else', 'end', 'escape']);
@@ -255,110 +259,364 @@ function caption(n, parent, root) {
   }
 }
 
+
+// ---------- the Books table (sample data, not from capire)
+const BOOKS = [
+  { ID: 201, title: 'Wuthering Heights', price: 11.11, stock: 12 },
+  { ID: 207, title: 'Jane Eyre', price: 9.5, stock: 11 },
+  { ID: 251, title: 'The Raven', price: 13.13, stock: 333 },
+  { ID: 252, title: 'Eleonora', price: 14, stock: 555 },
+  { ID: 271, title: 'Catweazle', price: null, stock: 22 },
+];
+const COLS = ['ID', 'title', 'price', 'stock'];
+const SHOWN = BOOKS.map((b) => ({ ...b, price: b.price ?? 'null' }));
+
+const PRESETS = [
+  { x: 'price > 10', alias: null },
+  { x: 'price * stock', alias: 'total' },
+  { x: 'substring(title, 1, 3)', alias: 'shortTitle' },
+  { x: 'price is null', alias: null },
+  { x: "stock > 100 ? 'many' : 'few'", alias: 'supply' },
+];
+
+// ---------- evaluating an expression on one row (SQL-style nulls)
+const BOOL_OPS = new Set(['<', '>', '<=', '>=', '=', '==', '!=', '<>', 'and', 'or', 'not', 'is', 'like', 'between', 'in', 'exists']);
+const BIN = { or: 1, and: 2, '=': 4, '==': 4, '!=': 4, '<>': 4, '<': 4, '>': 4, '<=': 4, '>=': 4, is: 4, like: 4, between: 4, in: 4, '||': 5, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7 };
+class NotHere extends Error {}
+
+function isBool(n) {
+  if (n.k === 'val') return typeof n.v === 'boolean';
+  if (n.k !== 'xpr') return false;
+  if (n.items[0]?.k === 'op' && n.items[0].v === 'case') return false;
+  return n.items.some((it) => it.k === 'op' && BOOL_OPS.has(it.v)) || (n.paren && n.items.length === 1 && isBool(n.items[0]));
+}
+
+function evalNode(n, row) {
+  switch (n.k) {
+    case 'val': if (n.lit) throw new NotHere('Date and time literals are not evaluated on this page.'); return n.v;
+    case 'ref': {
+      if (n.segs.length !== 1 || n.segs[0].where) throw new NotHere('Paths and infix filters need associations, which this Books table doesn\'t have.');
+      const c = n.segs[0].id;
+      if (!COLS.includes(c)) throw new NotHere(`Books has no element ${c}. Try ID, title, price or stock.`);
+      return row[c];
+    }
+    case 'xpr': return evalSeq(n.items, row);
+    case 'list': return n.items.map((x) => evalNode(x, row));
+    case 'func': return evalFunc(n, row);
+    case 'param': throw new NotHere('Binding parameters need values, which aren\'t given here.');
+    default: throw new NotHere('That expression isn\'t evaluated on this page.');
+  }
+}
+
+function evalFunc(n, row) {
+  const f = n.name.toLowerCase();
+  if (n.named) throw new NotHere('Named arguments aren\'t evaluated on this page.');
+  if (f === 'count') throw new NotHere('count() aggregates rows and is only evaluated on its own here.');
+  const a = n.args.map((x) => evalNode(x, row));
+  if (a.some((v) => v === null)) return f === 'coalesce' ? (a.find((v) => v !== null) ?? null) : null;
+  switch (f) {
+    case 'substring': return String(a[0]).substr(Number(a[1]) - 1, a[2] === undefined ? undefined : Number(a[2]));
+    case 'upper': case 'toupper': return String(a[0]).toUpperCase();
+    case 'lower': case 'tolower': return String(a[0]).toLowerCase();
+    case 'length': return String(a[0]).length;
+    case 'concat': return a.join('');
+    case 'abs': return Math.abs(a[0]);
+    case 'round': return Number(Number(a[0]).toFixed(a[1] ?? 0));
+    case 'coalesce': return a[0];
+    default: throw new NotHere(`The function ${n.name} isn't evaluated on this page.`);
+  }
+}
+
+const like = (s, p) => new RegExp(`^${String(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.')}$`, 's').test(String(s));
+
+function evalSeq(items, row) {
+  let i = 0;
+  const isOp = (it, v) => it && it.k === 'op' && it.v === v;
+  function primary() {
+    const it = items[i];
+    if (!it) throw new NotHere('Incomplete expression.');
+    if (it.k === 'op') {
+      if (it.v === 'not') { i++; const v = expr(2); return v === null ? null : !v; }
+      if (it.v === '-') { i++; const v = expr(7); return v === null ? null : -v; }
+      if (it.v === '+') { i++; return expr(7); }
+      if (it.v === 'case') {
+        i++;
+        let res = null, done = false;
+        while (isOp(items[i], 'when')) {
+          i++; const c = expr(0);
+          if (!isOp(items[i], 'then')) throw new NotHere('Expected then.');
+          i++; const r = expr(0);
+          if (!done && c) { res = r; done = true; }
+        }
+        if (isOp(items[i], 'else')) { i++; const r = expr(0); if (!done) { res = r; done = true; } }
+        if (!isOp(items[i], 'end')) throw new NotHere('Expected end.');
+        i++;
+        return res;
+      }
+      throw new NotHere(`The operator ${it.v} isn't evaluated on this page.`);
+    }
+    i++;
+    return evalNode(it, row);
+  }
+  function expr(minP) {
+    let left = primary();
+    for (;;) {
+      const it = items[i];
+      if (!it || it.k !== 'op') break;
+      let op = it.v, neg = false;
+      if (op === 'not' && items[i + 1]?.k === 'op' && ['like', 'between', 'in'].includes(items[i + 1].v)) { neg = true; op = items[i + 1].v; }
+      const p = BIN[op];
+      if (p === undefined || p <= minP) break;
+      i += neg ? 2 : 1;
+      if (op === 'is') {
+        let not = false;
+        if (isOp(items[i], 'not')) { not = true; i++; }
+        if (!isOp(items[i], 'null')) throw new NotHere('Only is null and is not null are evaluated here.');
+        i++;
+        left = not ? left !== null : left === null;
+        continue;
+      }
+      if (op === 'between') {
+        const lo = expr(4);
+        if (!isOp(items[i], 'and')) throw new NotHere('Expected and.');
+        i++;
+        const hi = expr(4);
+        const r = left === null || lo === null || hi === null ? null : left >= lo && left <= hi;
+        left = r === null ? null : neg ? !r : r;
+        continue;
+      }
+      if (op === 'in') {
+        const list = primary();
+        const arr = Array.isArray(list) ? list : [list];
+        const r = left === null ? null : arr.includes(left);
+        left = r === null ? null : neg ? !r : r;
+        continue;
+      }
+      const right = expr(p);
+      if (op === 'and') { left = left === false || right === false ? false : left === null || right === null ? null : true; continue; }
+      if (op === 'or') { left = left === true || right === true ? true : left === null || right === null ? null : false; continue; }
+      if (left === null || right === null) { left = null; continue; }
+      switch (op) {
+        case 'like': { const r = like(left, right); left = neg ? !r : r; break; }
+        case '=': case '==': left = left === right; break;
+        case '!=': case '<>': left = left !== right; break;
+        case '<': left = left < right; break;
+        case '>': left = left > right; break;
+        case '<=': left = left <= right; break;
+        case '>=': left = left >= right; break;
+        case '||': left = String(left) + String(right); break;
+        case '+': left = left + right; break;
+        case '-': left = left - right; break;
+        case '*': left = left * right; break;
+        case '/': left = left / right; break;
+        case '%': left = left % right; break;
+        default: throw new NotHere(`The operator ${op} isn't evaluated on this page.`);
+      }
+    }
+    return left;
+  }
+  const v = expr(0);
+  if (i < items.length) throw new NotHere('That expression isn\'t evaluated on this page.');
+  return v;
+}
+
+const fmt = (v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? String(Number.isInteger(v) ? v : +v.toFixed(2)) : typeof v === 'string' ? `'${v}'` : String(v));
+
+// ---------- the expression as SQL
+const UP = new Set(['and', 'or', 'not', 'is', 'null', 'like', 'between', 'in', 'exists', 'case', 'when', 'then', 'else', 'end', 'escape']);
+function toSql(n) {
+  switch (n.k) {
+    case 'op': return UP.has(n.v) ? n.v.toUpperCase() : n.v;
+    case 'star': return '*';
+    case 'val': return n.lit ? `${n.lit}'${n.v}'` : n.v === null ? 'NULL' : typeof n.v === 'string' ? `'${n.v.replace(/'/g, "''")}'` : String(n.v);
+    case 'param': return '?';
+    case 'ref': return n.segs.map((s) => (s.where ? `${s.id}[${s.where.map(toSql).join(' ')}]` : s.id)).join('.');
+    case 'xpr': { const t = n.items.map(toSql).join(' '); return n.paren ? `(${t})` : t; }
+    case 'list': return `(${n.items.map(toSql).join(', ')})`;
+    case 'func': return `${n.name}(${n.named ? Object.entries(n.named).map(([k, v]) => `${k} => ${toSql(v)}`).join(', ') : n.args.map(toSql).join(', ')})`;
+    default: return '';
+  }
+}
+
+// split a long SQL text into card lines of up to ~24 characters
+function wrapText(t, max = 20) {
+  const words = t.split(' ');
+  const out = [];
+  let cur = '';
+  words.forEach((w) => {
+    if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = `  ${w}`; } else cur = cur ? `${cur} ${w}` : w;
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+
+const KIND_ORDER = ['xpr', 'op', 'ref', 'val', 'func', 'list', 'param', 'star'];
+
+const ACTORS = [
+  { id: 'app', kind: 'app', title: 'Your code', sub: 'query.js', outCaption: 'Sends the query', inCaption: 'Gets the rows', grow: 1.2, min: 210 },
+  { id: 'srv', kind: 'service', title: 'cds.db', sub: 'database service', grow: 2.2, stations: [
+    { id: 'run', title: 'run', code: 'cds.db.run (q)' },
+    { id: 'sql', title: 'render', code: 'CXN to SQL' },
+  ] },
+  { id: 'db', kind: 'db', title: 'Database', sub: 'SQLite', grow: 1.75, min: 280, inCaption: 'SQL in', outCaption: 'Rows out',
+    table: { name: 'Books', key: 'ID', columns: COLS, rows: SHOWN } },
+];
+
+function refsOf(n, out = new Set()) {
+  if (n.k === 'ref' && n.segs.length === 1) out.add(n.segs[0].id);
+  (n.items || []).forEach((c) => refsOf(c, out));
+  (n.args || []).forEach((c) => refsOf(c, out));
+  return out;
+}
+
 export function mountCxl(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
   const input = stage.querySelector('#cxl-expr');
   const hint = stage.querySelector('#cxl-hint');
   const presets = stage.querySelector('#cxl-presets');
-  let code, player, steps, tree, src, outLines;
+  const flow = new Flow(stage.querySelector('#cxl-flow'), { actors: ACTORS, label: 'A CXL expression travelling from your code to the Books table and back' });
+  let code, player, S;
 
-  function box(n) {
-    const k = n.k;
-    if (k === 'op') return `<span class="cx-op" data-id="${n.id}">${esc(n.v)}</span>`;
-    if (k === 'star') return `<span class="cx-op" data-id="${n.id}">*</span>`;
-    let inner = '';
-    if (k === 'val') inner = `<span class="cx-v">${esc(lit(n.v))}</span>${n.lit ? `<span class="cx-tag">literal: ${n.lit}</span>` : ''}`;
-    if (k === 'param') inner = `<span class="cx-v">${esc(String(n.v))}</span><span class="cx-tag">param</span>`;
-    if (k === 'ref') inner = n.segs.map((s) => (s.where
-      ? `<span class="cx-seg cx-seg-f"><span class="cx-seg-id">id: ${esc(s.id)}</span><span class="cx-where"><span class="cx-tag">where</span>${s.where.map(box).join('')}</span></span>`
-      : `<span class="cx-seg">${esc(s.id)}</span>`)).join('<span class="cx-dot" aria-hidden="true"></span>');
-    if (k === 'xpr' || k === 'list') inner = n.items.map(box).join('');
-    if (k === 'func') inner = `<span class="cx-fn">${esc(n.name)}</span>${n.named ? Object.entries(n.named).map(([a, v]) => `<span class="cx-named"><span class="cx-tag">${esc(a)}</span>${box(v)}</span>`).join('') : n.args.map(box).join('')}`;
-    return `<div class="cx-node cx-${k}" data-id="${n.id}"><span class="cx-k">${k}</span><div class="cx-c">${inner}</div></div>`;
-  }
-
-  function build() {
-    visual.querySelector('.cxl-body').innerHTML = `
-      <div class="cxl-src" aria-label="Expression"><span class="cxl-src-h">CXL</span><code></code></div>
-      <div class="cxl-tree" aria-label="CXN tree">${box(tree)}</div>`;
-  }
-
-  function drawSrc(n) {
-    const c = visual.querySelector('.cxl-src code');
-    if (!n) { c.textContent = src; return; }
-    c.innerHTML = `${esc(src.slice(0, n.s))}<mark>${esc(src.slice(n.s, n.e))}</mark>${esc(src.slice(n.e))}`;
-  }
-
-  function draw(i, active = true) {
-    const seen = new Set(steps.slice(0, i + 1).map((s) => s.n.id));
-    const cur = steps[i].n.id;
-    visual.querySelectorAll('[data-id]').forEach((el) => {
-      const id = Number(el.dataset.id);
-      el.classList.toggle('is-pending', !seen.has(id));
-      el.classList.toggle('is-active', active && id === cur);
+  function build(src, tree, alias) {
+    const where = isBool(tree);
+    const isCount = tree.k === 'func' && tree.name.toLowerCase() === 'count';
+    const as = alias || (isCount ? 'count' : 'value');
+    const cql = where ? `SELECT from Books where ${src}` : `SELECT from Books { ID, ${src} as ${as} }`;
+    const outLines = lines(tree);
+    const repl = [`> cds.parse.expr(\`${src}\`)`, ...outLines.map((l) => l.t)].join('\n');
+    const js = `let q = cds.ql \`${isCount ? `SELECT from Books { ${src} as ${as} }` : cql}\`\nlet rows = await q`;
+    const files = [
+      { id: 'js', label: 'query.js', lang: 'js', code: js },
+      { id: 'repl', label: 'cds repl', lang: 'text', code: repl, caption: 'CXN in capire\'s notation, as printed on the Expression Notation page.' },
+    ];
+    const cxnLines = outLines.map((l) => l.t);
+    const steps = [];
+    const tables = (x = {}) => ({ db: { rows: SHOWN, ...x } });
+    steps.push({ at: 'app', token: { title: 'CQL', meta: 'string', pill: 'CQL', lines: wrapText(isCount ? `SELECT from Books { ${src} as ${as} }` : cql) }, tables: tables(), file: 'js', code: [1],
+      cap: where
+        ? `Your code uses the expression <code>${esc(src)}</code> as the <code>where</code> condition of a query.`
+        : `Your code uses the expression <code>${esc(src)}</code> as a column of a query, named <code>${esc(as)}</code>.` });
+    // one step per kind of CXN node, in order of first appearance
+    const nodes = walk(tree).map((w) => w.n);
+    const kinds = [];
+    nodes.forEach((n) => { if (!kinds.find((k) => k.k === n.k)) kinds.push({ k: n.k, n }); });
+    kinds.sort((a, b) => KIND_ORDER.indexOf(a.k) - KIND_ORDER.indexOf(b.k));
+    const ternary = nodes.find((n) => n.k === 'op' && n.synth);
+    if (ternary) kinds.splice(1, 0, { k: 'ternary', n: ternary });
+    kinds.slice(0, 5).forEach(({ k, n }) => {
+      const ofKind = nodes.filter((x) => (k === 'ternary' ? x.k === 'op' && x.synth : x.k === k));
+      const idSet = new Set(ofKind.map((x) => x.id));
+      const em = []; outLines.forEach((l, j) => { if ([...l.ids].some((id) => idSet.has(id)) && (k !== 'xpr' || l.ids.size === 1 || j === 0)) em.push(j); });
+      steps.push({ at: 'app', token: { title: 'CXN', meta: 'cds.parse.expr', pill: 'CXN', lines: cxnLines, em: em.length ? em : [0], tree: true }, tables: tables(), file: 'repl', code: em.map((j) => j + 2),
+        cap: `${k === 'xpr' || k === 'op' ? '' : ''}${caption(n, null, tree)}` });
     });
-    drawSrc(active ? steps[i].n : null);
-  }
-
-  function codeLines(i) {
-    const id = steps[i].n.id;
-    const out = [];
-    outLines.forEach((l, k) => { if (l.ids.has(id)) out.push(k + 2); });
-    return out;
+    const cxnGhost = { title: 'CXN', meta: where ? 'where' : 'column', lines: cxnLines.length > 6 ? [...cxnLines.slice(0, 5), '…'] : cxnLines, tree: true };
+    const g = { app: cxnGhost };
+    steps.push({ at: 'run', token: { title: 'q', meta: 'CQN', pill: 'await q', lines: ['{ SELECT: {', `  from: {ref:['Books']},`, where ? '  where: [ …CXN ]' : '  columns: [ …CXN ]', '} }'], em: [2] }, ghosts: g, notes: { run: 'Receives q' }, tables: tables(), file: 'js', code: [2],
+      cap: `Inside the query, the expression is CXN under <code>${where ? 'where' : 'columns'}</code>. Awaiting <code>q</code> passes it to <code>cds.db.run()</code>.` });
+    const exprSql = toSql(tree);
+    const sql = where ? ['SELECT * FROM Books', ...wrapText(`WHERE ${exprSql}`)] : [`SELECT ID,`, ...wrapText(`  ${exprSql} AS ${as}`), 'FROM Books'];
+    const sqlEm = sql.map((_, j) => j).filter((j) => (where ? j >= 1 : j >= 1 && j < sql.length - 1));
+    steps.push({ at: 'sql', token: { title: 'SQL', pill: 'SQL', lines: sql, em: sqlEm }, ghosts: g, notes: { sql: 'Renders the expression' }, tables: tables(), file: 'js', code: [2],
+      cap: `The database service renders the CXN into SQL: <code>${esc(exprSql)}</code>${ternary ? ', with the ternary already a <code>CASE</code> expression' : ''}.` });
+    const sqlGhost = { title: 'SQL', lines: sql };
+    // evaluate
+    let res = null, why = '';
+    try {
+      if (isCount) {
+        if (!(tree.args.length === 1 && tree.args[0].k === 'star')) throw new NotHere('Only count(*) is evaluated here.');
+        res = { count: BOOKS.length };
+      } else {
+        const vals = BOOKS.map((r) => evalNode(tree, r));
+        res = { vals };
+      }
+    } catch (e) { if (e instanceof NotHere) why = e.message; else throw e; }
+    if (!res) {
+      steps.push({ at: 'db', token: { title: 'SQL', meta: 'not run here', pill: 'SQL', lines: sql }, ghosts: { ...g, sql: sqlGhost }, active: ['sql'], tables: tables(), file: 'js', code: [2],
+        cap: `This page stops here: ${esc(why)}` });
+      return { steps, files };
+    }
+    const refs = [...refsOf(tree)].filter((c) => COLS.includes(c));
+    let dbStep, rowsOut, n;
+    if (isCount) {
+      n = 1;
+      rowsOut = ['count', String(res.count)];
+      dbStep = { tables: tables({ hi: BOOKS.map((b) => b.ID) }), cap: `<code>count(*)</code> counts the rows: all ${BOOKS.length} rows of <code>Books</code> light up and become one number.` };
+    } else if (where) {
+      const t = BOOKS.filter((_, j) => res.vals[j] === true);
+      const nul = BOOKS.filter((_, j) => res.vals[j] === null);
+      n = t.length;
+      rowsOut = ['ID, title', ...t.map((b) => `${b.ID}  ${b.title}`)];
+      dbStep = { tables: tables({ hi: t.map((b) => b.ID) }),
+        cap: `The database evaluates the condition on every row. It is true for ${n} row${n === 1 ? '' : 's'}, which light up${nul.length ? `; for ${nul.map((b) => esc(b.title)).join(', ')} it is null, because <code>price</code> is null there, so ${nul.length === 1 ? 'that row doesn\'t' : 'those rows don\'t'} match either` : ''}.` };
+    } else {
+      n = BOOKS.length;
+      rowsOut = [`ID, ${as}`, ...BOOKS.map((b, j) => `${b.ID}  ${fmt(res.vals[j])}`)];
+      const cells = Object.fromEntries(BOOKS.map((b) => [b.ID, refs]));
+      const nul = BOOKS.filter((_, j) => res.vals[j] === null && refs.some((c) => BOOKS[j][c] === null));
+      dbStep = { tables: tables({ cells }),
+        cap: `The database computes <code>${esc(as)}</code> for every row from the cells it reads${refs.length ? `: <code>${refs.map(esc).join('</code> and <code>')}</code>` : ''}.${nul.length ? ` Where an operand is null, as <code>price</code> for ${esc(nul[0].title)}, the result is null.` : ''}` };
+    }
+    steps.push({ at: 'db', token: { title: 'SQL', meta: 'runs', pill: 'SQL', lines: sql }, ghosts: { ...g, sql: sqlGhost }, active: ['sql'], ...dbStep, file: 'js', code: [2] });
+    const tok = (title, meta) => ({ title, meta, pill: n ? `${n} row${n === 1 ? '' : 's'}` : 'no rows', lines: n || isCount ? rowsOut : ['[ ]'] });
+    const g2 = { ...g, sql: sqlGhost };
+    steps.push({ at: 'db:back', token: tok('result', 'rows'), ghosts: g2, tables: tables(), file: 'js', code: [2],
+      cap: n ? 'The result rows come back out of the database.' : 'No row matches, so an empty result comes back.' });
+    steps.push({ at: 'app:back', token: tok('rows', 'array'), ghosts: g2, tables: tables(), file: 'js', code: [2],
+      cap: '<code>await q</code> resolves with the rows. The table is unchanged: an expression only reads.' });
+    return { steps, files };
   }
 
   async function render(i, { animate, direction, isCurrent }) {
-    code.show('repl', codeLines(i));
-    if (animate && direction === 1 && i > 0) {
-      draw(i - 1, false);
-      drawSrc(steps[i].n);
-      const from = visual.querySelector('.cxl-src mark');
-      const to = visual.querySelector(`[data-id="${steps[i].n.id}"]`);
-      const text = inline(steps[i].n);
-      await travel(layer, from, to, esc(text.length > 40 ? text.slice(0, 38) + '…' : text), { duration: 620 });
-      if (!isCurrent()) return;
-    }
-    draw(i);
-    if (animate) appear(visual.querySelector('.cxl-tree .is-active'), { from: 'scale(.96)', duration: 300 });
+    const st = S[i];
+    flow.settle();
+    code.show(st.file, st.code);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
 
-  function setup() {
-    src = input.value.trim();
-    try {
-      tree = parse(src);
-    } catch (err) {
+  function setup(autoplay) {
+    const src = input.value.trim();
+    let tree;
+    try { tree = parse(src); } catch (err) {
       input.setAttribute('aria-invalid', 'true');
       hint.textContent = err.message;
       return;
     }
     input.setAttribute('aria-invalid', 'false');
     hint.textContent = '';
-    build();
-    steps = walk(tree).slice(0, 40).map(({ n, parent }) => ({ n, caption: caption(n, parent, tree) }));
-    outLines = lines(tree);
-    const repl = [`> cds.parse.expr(\`${src}\`)`, ...outLines.map((l) => l.t)].join('\n');
-    const files = [{ id: 'repl', label: 'cds repl', lang: 'text', code: repl, caption: 'CXN in capire\'s notation, as printed on the Expression Notation page.' }];
-    if (!code) code = codePanel(stage.querySelector('#cxl-code'), files, { label: 'cds repl' });
-    else code.setCode('repl', repl);
-    if (!player) player = new Player(stage, { steps, render, name: 'Expression to CXN', hold: 1500 });
-    else player.setSteps(steps);
+    const preset = PRESETS.find((p) => p.x === src);
     presets.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.x === src)));
+    const built = build(src, tree, preset?.alias);
+    S = built.steps;
+    flow.state = null;
+    flow.reserve(S);
+    if (!code) code = codePanel(stage.querySelector('#cxl-code'), built.files, { label: 'Query and CXN' });
+    else built.files.forEach((f) => code.setCode(f.id, f.code));
+    const caps = S.map((s) => ({ caption: s.cap }));
+    if (!player) player = new Player(stage, { steps: caps, render, hold: 2400, name: 'Expression in a query' });
+    else player.setSteps(caps);
+    if (autoplay && !reducedMotion()) player.play();
   }
 
   let timer;
   input.addEventListener('input', () => {
     clearTimeout(timer);
     if (input.value.length > 90) { input.setAttribute('aria-invalid', 'true'); hint.textContent = 'Keep it under 90 characters.'; return; }
-    timer = setTimeout(setup, 400);
+    timer = setTimeout(() => setup(false), 400);
   });
   presets.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-x]');
     if (!b) return;
     input.value = b.dataset.x;
-    setup();
+    setup(true);
   });
-  setup();
+  setup(false);
+
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player?.play(); }
+    }, { threshold: 0.3 });
+    io.observe(stage.querySelector('#cxl-flow'));
+  }
 }
 
 export { parse, inline };

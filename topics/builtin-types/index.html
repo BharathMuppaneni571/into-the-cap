@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core / Built-in Types (Into the CAP)</title>
-<meta name="description" content="The CDS built-in types with their CSN, ANSI SQL, database-specific and OData mappings, following capire.">
+<meta name="description" content="Follow one CDS built-in type through the cds compiler to CSN, OData and SQL, and into a database column for SAP HANA, SQLite, H2 or PostgreSQL, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/builtin-types.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,8 +55,8 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="bt-h">One type, four representations</h2>
-          <p>Pick a type, its parameters and a database. Then play, or step with the arrow keys.</p>
+          <h2 id="bt-h">Follow one type from your model to a table column</h2>
+          <p>Pick a type, its parameters and a database. The yellow card is the type on the move: CDL, then CSN, then the OData type and the SQL type, then the column it creates. The yellow line in the code is what is being compiled.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -96,15 +97,18 @@
           <div class="hint"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="bt-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="bt-flow" class="flow-oneway"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Compile path</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Being compiled now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="bt-code"></div>
         </div>
-        <div id="bt-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">the element is always called <code>bar</code> in an entity <code>Foo</code>, as in capire's DDL examples. The $metadata tab shows only the EDM type.</p>
+      <p class="simplified">the element is always called <code>bar</code> in an entity <code>Foo</code>, as in capire's DDL examples. The three stations are labels for what the compiler produces, not API names; the $metadata tab shows only the EDM type.</p>
     </div>
   </section>
 

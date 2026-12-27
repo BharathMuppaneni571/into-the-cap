@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/annotations.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,45 +55,36 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="an-h">Switch an annotation on and off</h2>
-          <p>Pick an annotation, change the input, and compare the effect with and without it.</p>
+          <h2 id="an-h">Send a book through the annotation checks</h2>
+          <p>Pick a request. The yellow card is the data on the move: watch annotations drop values, reject the request or fill in data before it reaches the table. The yellow line in the model is the annotation at work.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="an-pick-l">Annotation</span>
-          <div class="seg" id="an-pick" role="group" aria-labelledby="an-pick-l">
-            <button type="button" data-a="mandatory" aria-pressed="true">@mandatory</button>
-            <button type="button" data-a="readonly" aria-pressed="false">@readonly</button>
-            <button type="button" data-a="range" aria-pressed="false">@assert.range</button>
-            <button type="button" data-a="format" aria-pressed="false">@assert.format</button>
-            <button type="button" data-a="oninsert" aria-pressed="false">@cds.on.insert</button>
-            <button type="button" data-a="persist" aria-pressed="false">@cds.persistence</button>
+          <span class="legend" id="an-ch-l">Request</span>
+          <div class="flow-choices" id="an-choices" role="group" aria-labelledby="an-ch-l">
+            <button type="button" data-sc="valid" aria-pressed="true">Valid book</button>
+            <button type="button" data-sc="readonly" aria-pressed="false">Sends <code>stock</code>, <code>@readonly</code></button>
+            <button type="button" data-sc="oninsert" aria-pressed="false">Sends <code>createdAt</code>, <code>@cds.on.insert</code></button>
+            <button type="button" data-sc="mandatory" aria-pressed="false">Empty title, <code>@mandatory</code></button>
+            <button type="button" data-sc="range" aria-pressed="false">Rating 5, <code>@assert.range</code></button>
+            <button type="button" data-sc="format" aria-pressed="false">Code 'beer', <code>@assert.format</code></button>
           </div>
         </div>
-        <div class="field">
-          <span class="legend">On or off</span>
-          <label class="toggle"><input type="checkbox" id="an-on" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span><span id="an-on-label">@mandatory applied</span></label>
-        </div>
-        <div class="field" id="an-var-field" hidden>
-          <span class="legend" id="an-var-l">Variant</span>
-          <div class="seg" id="an-var" role="group" aria-labelledby="an-var-l"></div>
-        </div>
-        <div class="field" id="an-val-field">
-          <label for="an-val" id="an-val-l">Value</label>
-          <input id="an-val" class="an-wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="an-val-hint">
-          <div class="hint" id="an-val-hint" aria-live="polite"></div>
+      </div>
+      <div class="flow-stage">
+        <div id="an-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="an-code"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="an-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
-        </div>
-        <div id="an-code"></div>
-      </div>
-      <div data-player></div>
-      <p class="simplified">capire gives no code sample for <code>@readonly</code>, so its model here is a variant of capire's <code>@mandatory</code> sample. Rejections show no error text, since capire documents none for these checks. The <code>@assert.format</code> check uses JavaScript's RegExp test on the input. Requests use capire's short notation.</p>
+      <p class="simplified">one entity combines capire's separate samples; the elements stock, rating and code and the rows are ours. The cleanse and check stations group what the runtime does: capire doesn't define their order, and says only that static <code>@mandatory</code> checks run directly on the input data while <code>@assert: (constraint)</code> checks are pushed down to the database. capire documents no error text or status code for these checks, so the error response is shortened. The table leaves out the code column, createdAt shows only the time, and the INSERT is illustrative.</p>
     </div>
   </section>
 
@@ -134,7 +126,7 @@
             <tr id="assert-range"><td><code>@assert.range</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#assertrange" rel="noopener">Input Validation</a></td></tr>
           </tbody>
         </table>
-        <h3 id="what-they-do">What the stage shows, from Declarative Constraints</h3>
+        <h3 id="what-they-do">What they do, from Declarative Constraints</h3>
         <ul>
           <li><code>@mandatory</code>: elements marked with it are checked for missing and empty input and respective requests are rejected. It also adds <code>Common.FieldControl</code> with <code>Mandatory</code> to the EDMX.</li>
           <li><code>@readonly</code>: elements annotated with it, as well as calculated elements, are protected against write operations; values in CREATE or UPDATE operations are silently ignored. Do not use it on keys. Static <code>@readonly</code> adds <code>Common.FieldControl</code> with <code>ReadOnly</code>.</li>
@@ -185,7 +177,7 @@
             <tr id="sql-append"><td><code>@sql.append</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#sqlprepend--append" rel="noopener">Generating DDL Files</a></td></tr>
           </tbody>
         </table>
-        <h3 id="persistence-effects">What the stage shows</h3>
+        <h3 id="persistence-effects">What they do</h3>
         <ul>
           <li><code>@cds.persistence.skip</code>: the entity is skipped from generated DDL scripts, and also no SQL views are generated on top of it.</li>
           <li><code>@cds.persistence.exists</code>: the entity is skipped from generated DDL scripts; in contrast to <code>skip</code>, a database table or view is expected to exist, so SQL views on top are generated.</li>

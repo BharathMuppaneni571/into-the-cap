@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Query Language (CQL) (Into the CAP)</title>
-<meta name="description" content="CQL path expressions, infix filters and nested projections unfolding into SQL joins step by step, following capire.">
+<meta name="description" content="Follow a CQL query with a path expression from your code through the database service, where it unfolds into SQL joins, to two real tables and back, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/cql.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,21 +55,19 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="cql-h">A path expression unfolds</h2>
-          <p>Pick one of capire's queries and follow each path segment into the plain SQL.</p>
+          <h2 id="cql-h">Follow a path expression to the tables and back</h2>
+          <p>Pick one of capire's queries. The yellow card is the query on the move: CQL, then CQN, then plain SQL with its joins, then the rows. The yellow line in the code is what runs.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="cql-q-l">Query</span>
-          <div class="seg" id="cql-q" role="group" aria-labelledby="cql-q-l">
-            <button type="button" data-q="select" aria-pressed="true">In select</button>
-            <button type="button" data-q="deep" aria-pressed="false">Several hops</button>
-            <button type="button" data-q="where" aria-pressed="false">In where</button>
+          <span class="legend" id="cql-ch-l">Query</span>
+          <div class="flow-choices" id="cql-choices" role="group" aria-labelledby="cql-ch-l">
+            <button type="button" data-q="select" aria-pressed="true">Path in select</button>
+            <button type="button" data-q="where" aria-pressed="false">Path in where</button>
             <button type="button" data-q="infix" aria-pressed="false">Infix filter</button>
-            <button type="button" data-q="from" aria-pressed="false">In from</button>
-            <button type="button" data-q="exists" aria-pressed="false">Exists</button>
-            <button type="button" data-q="inline" aria-pressed="false">Nested inline</button>
+            <button type="button" data-q="from" aria-pressed="false">Path in from</button>
+            <button type="button" data-q="exists" aria-pressed="false">Exists predicate</button>
           </div>
         </div>
         <div class="field" id="cql-val-field" hidden>
@@ -77,15 +76,19 @@
           <div class="hint" id="cql-val-hint" aria-live="polite"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="cql-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="cql-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Query wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cql-code"></div>
         </div>
-        <div id="cql-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">capire lists the queries and their plain SQL counterparts but not the model behind them; the schema.cds tab is an assumed model with the associations they navigate. Typed values are inserted into the query and SQL as literals, the way capire writes them.</p>
+      <p class="simplified">capire lists these queries and their plain SQL counterparts but not the model or data behind them; schema.cds and the rows are assumed samples, and the tables show only the columns the queries touch. The two stations are labels for what the database service does, not API names. The SQL is capire's, with values written as literals the way capire writes them; the real statement depends on the database service and the database. Result rows are shown as values only.</p>
     </div>
   </section>
 
@@ -157,6 +160,13 @@ entity Boo as select from Foo { foo, car };</pre>
         <h3 id="path-expressions-in-all-other-clauses">In all other clauses</h3>
         <p>Path expressions in all other clauses are very much like standard SQL's column expressions with table aliases as single prefixes. CQL essentially extends the standard behavior to paths with multiple prefixes, each resolving to a table alias from a corresponding <code>LEFT OUTER JOIN</code>.</p>
         <blockquote><p>All column references get qualified: in contrast to plain SQL joins there's no risk of ambiguous or conflicting column names.</p></blockquote>
+        <p>A path with several prefixes gets one join and one alias per prefix:</p>
+<pre class="code-static">SELECT *, author.address.town.name from Books;
+-- plain SQL
+SELECT Books.*, author_address_town.name from Books
+LEFT JOIN Authors author ON author.ID = Books.author_ID
+LEFT JOIN Addresses author_address ON author_address.ID = author.address_ID
+LEFT JOIN Towns author_address_town ON author_address_town.ID = author_address.town_ID;</pre>
         <h3 id="with-infix-filters">With infix filters</h3>
         <p>Append infix filters to associations in path expressions to narrow the resulting joins. If an infix filter effectively reduces the cardinality of a to-many association to one, make this explicit with <code>books[1: favorite=true].title</code>. The <code>:1</code> syntax in the filter has no effect on the result; it is only an information by the developer.</p>
         <h3 id="exists-predicate">Exists predicate</h3>

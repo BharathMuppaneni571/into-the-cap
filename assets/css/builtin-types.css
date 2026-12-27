@@ -1,4 +1,4 @@
-/* Scene: Core / Built-in Types */
+/* Scene: Core / Built-in Types. The stage uses the shared actor flow (flow.css). */
 .stage-form .field .toggle { display: inline-flex; margin-bottom: 0; }
 #bt-params { display: contents; }
 .field select {
@@ -10,23 +10,13 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E8ECFF' stroke-width='1.8'/%3E%3C/svg%3E"); } }
 .field input.bt-num { width: 110px; }
 .field input.bt-num:disabled { opacity: .5; }
-.bt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.bt-card { display: grid; gap: 8px; align-content: start; transition: opacity 240ms var(--ease-out); }
-.bt-card.is-pending { opacity: .45; }
-.bt-card.is-current { box-shadow: 0 0 0 3px var(--on-cobalt); }
-.bt-chip { font-size: 14px; }
-.bt-remark { font-size: 14px; color: var(--muted); margin: 0; }
-.bt-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.bt-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 8px; border-radius: 6px; font-size: 14px; }
-.bt-rows li span { color: var(--muted); white-space: nowrap; }
-.bt-rows li code { font: 500 13px/1.35 var(--mono); text-align: right; overflow-wrap: anywhere; background: none; padding: 0; }
-.bt-rows li code em { font-style: normal; color: var(--muted); font-weight: 400; }
-.bt-rows li.is-db { box-shadow: inset 3px 0 0 var(--cobalt); }
-.bt-rows li.is-active { background: var(--hi); color: var(--hi-ink); }
-.bt-rows li.is-active span, .bt-rows li.is-active code em { color: var(--hi-ink); }
-.bt-card.is-pending .bt-rows li code, .bt-card.is-pending .chip { visibility: hidden; }
-.bt-card .bt-rows li:not(.is-seen) code { opacity: .5; }
-@media (max-width: 760px) { .bt-grid { grid-template-columns: 1fr; } }
 .simplified code { background: rgba(255, 255, 255, .16); color: inherit; }
 .doc .bt-table td:first-child { white-space: nowrap; }
 .doc .bt-table tr:target td { background: var(--hi); color: var(--hi-ink); }
+
+/* one-way flow: compile time has no response path */
+.flow-oneway .fl-wire-out, .flow-oneway .fl-slotwrap.fl-out { visibility: hidden; }
+.flow-oneway.fl-row .fl-slotwrap.fl-out { display: none; }
+.flow-oneway.fl-row .fl-lane-out { display: none; }
+.flow-oneway.fl-col .fl-ends, .flow-oneway.fl-col .fl-db-slots, .flow-oneway.fl-col .fl-lanes { grid-template-columns: minmax(0, 1fr); }
+.flow-oneway.fl-col .fl-slotwrap.fl-out, .flow-oneway.fl-col .fl-lane-out { display: none; }

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aspects: Into the CAP</title>
-<meta name="description" content="Named aspects, includes and the extend directive from capire, shown merging into one effective entity.">
+<meta name="description" content="Watch named aspects such as cuid and managed land in one effective Books entity, as includes or extends, and compile to one database table, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/aspects.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,8 +55,8 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="ap-h">From named aspects to one effective entity</h2>
-          <p>Pick the aspects and the syntax. Then play, or step with the arrow keys.</p>
+          <h2 id="ap-h">Follow named aspects into one entity and one table</h2>
+          <p>Pick the aspects and the syntax. The yellow card is Books on the move: each aspect adds its elements, then the effective entity becomes one table. The yellow line in the code is what is being applied.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -75,15 +76,18 @@
           </div>
         </fieldset>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="ap-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="ap-flow" class="flow-oneway"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Compile path</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Being applied now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ap-code"></div>
         </div>
-        <div id="ap-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">chips show element names and types only; annotations such as those of managed come along, as the effective tab shows. The element order follows capire's equivalence of includes and a sequence of extends.</p>
+      <p class="simplified">cards show element names and types only; annotations such as those of managed come along, as the effective tab shows. The element order follows capire's equivalence of includes and a sequence of extends. The two stations are labels, not API names, and the table uses SQLite types from capire's type mapping.</p>
     </div>
   </section>
 

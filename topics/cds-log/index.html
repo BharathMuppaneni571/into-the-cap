@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cds.log(): Minimalistic Logging Facade (Into the CAP)</title>
-<meta name="description" content="Set the level of a cds.log logger through package.json, code or DEBUG, then step through LOG calls and see which ones print, following capire.">
+<meta name="description" content="Follow LOG calls from your module through the foo logger's level and the plain formatter into the console, with levels set the ways capire describes.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/cds-log.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,8 +55,8 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="lg-h">Change a level, see which lines print</h2>
-          <p>Set the level of the <code>foo</code> logger one of the ways capire describes, then step through the calls.</p>
+          <h2 id="lg-h">Follow your LOG calls to the console</h2>
+          <p>Set the level of the <code>foo</code> logger one of the ways capire describes. The yellow card is your calls on the move: the level lets some through, the formatter formats them, the console prints them. The yellow line in the code is what runs.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -80,15 +81,18 @@
           </div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="lg-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="lg-flow" class="flow-oneway"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Call path</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="lg-code"></div>
         </div>
-        <div id="lg-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">the messages are sample data, and the console shows the output of the default plain formatter only; in production the JSON formatter is the default.</p>
+      <p class="simplified">the messages are sample data, all calls travel together, and the console shows the output of the default plain formatter only; in production the JSON formatter is the default. The two stations are labels for what the logger does, not API names.</p>
     </div>
   </section>
 
