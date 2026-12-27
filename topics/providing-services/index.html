@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Define Provided Services (Into the CAP)</title>
+<meta name="description" content="Project a domain entity into a CAP service, exclude elements and see where it's served, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountProvidingServices } from '../../assets/js/scenes/providing-services.js';
+  mountProvidingServices(document.getElementById('ps-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Services &amp; APIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">service ... { entity ... as projection on ... }</code>
+      <h1>Define Provided Services</h1>
+      <p class="lead">Services usually expose views, aka projections, on underlying domain model entities. That makes a service a facade over encapsulated domain data.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">capire, Guides, Define Provided Services</a>, with serving paths from <a href="https://cap.cloud.sap/docs/node.js/cds-serve" rel="noopener">cds.serve()</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ps-stage" aria-labelledby="ps-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ps-h">From a domain entity to a served projection</h2>
+          <p>Choose what the service adds, then step through.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Service definition</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" name="ps-opt" value="excluding" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>excluding { createdBy, modifiedBy }</label>
+            <label class="toggle"><input type="checkbox" name="ps-opt" value="readonly" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>@readonly</label>
+            <label class="toggle"><input type="checkbox" name="ps-opt" value="path"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>@(path:'/browse')</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="ps-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="ps-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">one entity and one protocol. The path shown is for OData V4, which capire's cds.serve() page lists at /odata/v4 by default.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="services-as-facades">
+        <h2>Services as facades</h2>
+        <p>In contrast to an all-in-one definition, services usually expose views, aka projections, on underlying domain model entities:</p>
+<pre class="code-static">using { sap.capire.bookshop as my } from '../db/schema';
+service BookshopService {
+  entity Books as projection on my.Books;
+  entity Authors as projection on my.Authors;
+  action submitOrder (book : Books:ID, quantity : Integer);
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Services as Facades</a></p>
+      </section>
+
+      <section id="denormalized-views">
+        <h2>Denormalized views</h2>
+        <p>Instead of exposing access to underlying data in a 1:1 fashion, services frequently expose denormalized views, tailored to specific use cases:</p>
+<pre class="code-static">using { sap.capire.bookshop as my } from '../db/schema';
+/** For serving end users */
+service CatalogService @(path:'/browse') {
+  /** For displaying lists of Books */
+  @readonly entity ListOfBooks as projection on Books
+  excluding { descr };
+  /** For display in details pages */
+  @readonly entity Books as projection on my.Books { *,
+    author.name as author
+  } excluding { createdBy, modifiedBy };
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Denormalized Views</a></p>
+      </section>
+
+      <section id="auto-exposed-entities">
+        <h2>Auto-exposed entities</h2>
+        <p>Annotate entities with <code>@cds.autoexpose</code> to automatically include them in services containing entities with associations referring to them. This is commonly used for code lists, such as the ones from <a href="../common-types/#common-code-lists">@sap/cds/common</a>, which are annotated with <code>@cds.autoexpose</code> in the shipped model.</p>
+<pre class="code-static">service Zoo {
+  entity Foo { //...
+    code : Association to SomeCodeList;
+  }
+}
+@cds.autoexpose entity SomeCodeList {...}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Auto-Exposed Entities</a></p>
+      </section>
+
+      <section id="use-case-oriented-services">
+        <h2>Use case-oriented services</h2>
+        <p>capire strongly recommends designing your services for single use cases, rather than a single service exposing all entities 1:1:</p>
+<pre class="code-static">/** Serves end users browsing books and place orders */
+service CatalogService {
+  @readonly entity Books as select from my.Books {
+    ID, title, author.name as author
+  };
+  @requires: 'authenticated-user'
+  @insertonly entity Orders as projection on my.Orders;
+}</pre>
+        <ul>
+          <li><code>@readonly</code> makes an entity read-only for end users.</li>
+          <li><code>@insertonly</code> lets end users create entries, but not otherwise change them.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Use Case-oriented Services</a></p>
+      </section>
+
+      <section id="serving">
+        <h2>Where a service is served</h2>
+        <ul>
+          <li>Without annotations, the path comes from the service's lowercase name, excluding trailing <code>Service</code>: <code>CatalogService</code> is served at <code>/catalog</code> under each protocol's prefix.</li>
+          <li>By default, protocols are served at <code>/odata/v4</code> for OData V4, <code>/rest</code> for REST and <code>/graphql</code> for GraphQL.</li>
+          <li><code>@path: 'browse'</code> serves it at <code>/odata/v4/browse</code>; with a leading slash, <code>@path: '/browse'</code> serves it at <code>/browse</code>. capire warns that an absolute path disallows serving the service at multiple protocols.</li>
+          <li><code>@protocol: ['odata', 'rest', 'graphql']</code> serves <code>CatalogService</code> at <code>/odata/v4/catalog</code>, <code>/rest/catalog</code> and <code>/graphql</code>. <code>@protocol: 'none'</code> treats the service as internal.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve" rel="noopener">cds.serve()</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>Adding custom logic to a service</span></a>
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>Where createdBy and modifiedBy come from</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#services-as-facades">Services as facades</a></li>
+        <li><a href="#denormalized-views">Denormalized views</a></li>
+        <li><a href="#auto-exposed-entities">Auto-exposed entities</a></li>
+        <li><a href="#use-case-oriented-services">Use case-oriented services</a></li>
+        <li><a href="#serving">Where a service is served</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
