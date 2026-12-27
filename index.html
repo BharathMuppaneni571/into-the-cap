@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-root="./">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Into the CAP: SAP Cloud Application Programming Model, step by step</title>
+<meta name="description" content="An unofficial, interactive visual guide to the SAP Cloud Application Programming Model, following capire. Search any aspect, annotation or API and watch it run.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="module" src="assets/js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./">Into the CAP</a>
+    <div class="header-actions">
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <h1>See CAP run, one line at a time.</h1>
+      <p class="lead">Search any aspect, annotation or API from the SAP Cloud Application Programming Model and watch it work. The <mark>yellow</mark> is what's running right now, in the code and in the picture.</p>
+
+      <div class="search" data-search-inline role="search">
+        <label for="q">Search the CAP library</label>
+        <div class="search-field">
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before, SELECT.from" aria-describedby="q-hint">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <p class="search-hint" id="q-hint">Topics, aspects, annotations, types and APIs. Each result also links to its page on capire.</p>
+        <p role="status" class="visually-hidden"></p>
+        <ul class="results"></ul>
+      </div>
+
+      <p class="release-line">Content follows <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">capire, CAP release October 2026</a>: CAP Node.js (<code class="inline-code">@sap/cds</code>) 10.2 and CAP Java 5.2.</p>
+    </div>
+  </section>
+
+  <section class="band live-band" aria-labelledby="live-h">
+    <div class="wrap">
+      <h2 id="live-h">Ready to explore</h2>
+      <p class="band-lead">Each of these runs step by step, with the matching capire code beside it.</p>
+      <div class="live-grid">
+        <a class="tile tile-common" href="topics/common-types/">
+          <h3>Common Types and Aspects</h3>
+          <span class="t-where">CDS, <code class="inline-code">@sap/cds/common</code></span>
+          <p class="t-text">Name an entity, pick <code class="inline-code">cuid</code>, <code class="inline-code">managed</code> or <code class="inline-code">temporal</code>, and watch the elements land as columns. Then an INSERT and an UPDATE show which values the runtime fills in.</p>
+          <div class="t-art art-fields" aria-hidden="true">
+            <span>key ID : UUID</span><span class="on">createdAt : Timestamp</span><span>createdBy : User</span><span>modifiedAt : Timestamp</span><span>modifiedBy : User</span>
+          </div>
+        </a>
+        <a class="tile tile-handlers" href="topics/event-handlers/">
+          <h3>Event handlers</h3>
+          <span class="t-where">Node.js, <code class="inline-code">cds.Service</code></span>
+          <p class="t-text">Follow a request through the before, on and after phases, and see where <code class="inline-code">req.error</code> stops it.</p>
+          <div class="t-art art-phases" aria-hidden="true"><span>before</span><span class="on">on</span><span>after</span></div>
+        </a>
+        <a class="tile tile-ql" href="topics/cds-ql/">
+          <h3>Querying with cds.ql</h3>
+          <span class="t-where">Node.js, <code class="inline-code">cds.ql</code></span>
+          <p class="t-text">Build a query and watch it turn into a CQN object, then into SQL with binding parameters.</p>
+          <div class="t-art art-cqn" aria-hidden="true">{ SELECT: {
+  from: { ref: [ 'Books' ] },
+  where: [ <b>{ ref: [ 'stock' ] }, '&lt;', { val: 1 }</b> ]
+} }</div>
+        </a>
+        <a class="tile tile-services" href="topics/providing-services/">
+          <h3>Define Provided Services</h3>
+          <span class="t-where">Guides, Services &amp; APIs</span>
+          <p class="t-text">Project domain entities into a service, exclude what end users shouldn't see, and find where it's served.</p>
+          <div class="t-art art-proj" aria-hidden="true"><span>title</span><span>stock</span><span><s>createdBy</s></span></div>
+        </a>
+        <a class="tile tile-spawn" href="topics/cds-spawn/">
+          <h3>cds.spawn and background jobs</h3>
+          <span class="t-where">Node.js, Transactions</span>
+          <p class="t-text">In progress.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="library" aria-labelledby="lib-h">
+    <div class="wrap">
+      <h2 id="lib-h">The library</h2>
+      <p class="lib-lead">Grouped the way capire groups them. Names without a link are coming; their capire page is one search away.</p>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/get-started/" rel="noopener">Get Started</a></h3></div>
+        <ul class="lib-list">
+          <li>In a Nutshell <span class="soon">coming</span></li>
+          <li>Bookshop Sample <span class="soon">coming</span></li>
+          <li>Core Concepts <span class="soon">coming</span></li>
+          <li>Key Features <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/guides/" rel="noopener">Guides</a></h3><p class="lib-note">capire's cookbook of task guides.</p></div>
+        <ul class="lib-list">
+          <li class="group">Domain Modeling</li>
+          <li>Domain Entities <span class="soon">coming</span></li>
+          <li>Associations <span class="soon">coming</span></li>
+          <li>Aspects <span class="soon">coming</span></li>
+          <li><a href="topics/common-types/#managed-data">Managed Data</a> <span class="live">live</span></li>
+          <li>Temporal Data <span class="soon">coming</span></li>
+          <li class="group">Services &amp; APIs</li>
+          <li><a href="topics/providing-services/">Define Provided Services</a> <span class="live">live</span></li>
+          <li>Served Out-of-the-Box <span class="soon">coming</span></li>
+          <li><a href="topics/event-handlers/">Event Handlers</a> <span class="live">live</span></li>
+          <li>Actions &amp; Functions <span class="soon">coming</span></li>
+          <li>Constraints <span class="soon">coming</span></li>
+          <li class="group">More guides</li>
+          <li>Databases <span class="soon">coming</span></li>
+          <li>Protocols <span class="soon">coming</span></li>
+          <li>Events &amp; Messaging <span class="soon">coming</span></li>
+          <li>Security &amp; Data Privacy <span class="soon">coming</span></li>
+          <li>Multi-tenant SaaS Apps <span class="soon">coming</span></li>
+          <li>Deployment <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/cds/" rel="noopener">CDS</a></h3></div>
+        <ul class="lib-list">
+          <li>Definition Language (CDL) <span class="soon">coming</span></li>
+          <li>Schema Notation (CSN) <span class="soon">coming</span></li>
+          <li>Query Language (CQL) <span class="soon">coming</span></li>
+          <li><a href="topics/cds-ql/#cqn">Query Notation (CQN)</a> <span class="live">in cds.ql</span></li>
+          <li>Expression Language (CXL) <span class="soon">coming</span></li>
+          <li>Core / Built-in Types <span class="soon">coming</span></li>
+          <li><a href="topics/common-types/">Common Reuse Types</a> <span class="live">live</span></li>
+          <li>Common Annotations <span class="soon">coming</span></li>
+          <li>Aspect-oriented Modelling <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/node.js/" rel="noopener">Node.js</a></h3></div>
+        <ul class="lib-list">
+          <li><a href="topics/event-handlers/">Class cds.Service</a> <span class="live">live</span></li>
+          <li><a href="topics/event-handlers/#req">cds.Events</a> <span class="live">in event handlers</span></li>
+          <li><a href="topics/cds-ql/">cds.Queries</a> <span class="live">live</span></li>
+          <li><a href="topics/cds-spawn/">Transactions: cds.tx, cds.spawn</a> <span class="soon">in progress</span></li>
+          <li>Event Queues: cds.queued <span class="soon">coming</span></li>
+          <li>cds.serve() <span class="soon">coming</span></li>
+          <li>cds.connect() <span class="soon">coming</span></li>
+          <li>Class cds.ApplicationService <span class="soon">coming</span></li>
+          <li>Class cds.DatabaseService <span class="soon">coming</span></li>
+          <li>cds.log() <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/java/" rel="noopener">Java</a></h3></div>
+        <ul class="lib-list">
+          <li>Event Handlers <span class="soon">coming</span></li>
+          <li>Working with CDS CQL <span class="soon">coming</span></li>
+          <li>CQN Services <span class="soon">coming</span></li>
+          <li>Working with CDS Data <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/plugins/" rel="noopener">Plugins</a></h3></div>
+        <ul class="lib-list">
+          <li>Attachments <span class="soon">coming</span></li>
+          <li>Audit Logging <span class="soon">coming</span></li>
+          <li>Change Tracking <span class="soon">coming</span></li>
+          <li>Notifications <span class="soon">coming</span></li>
+          <li>Telemetry <span class="soon">coming</span></li>
+          <li>OData v2 Adapter <span class="soon">coming</span></li>
+        </ul>
+      </div>
+
+      <div class="lib-section">
+        <div><h3><a href="https://cap.cloud.sap/docs/tools/" rel="noopener">Tools</a></h3></div>
+        <ul class="lib-list">
+          <li>Command Line Interface <span class="soon">coming</span></li>
+          <li>Hybrid Testing w/ cds bind <span class="soon">coming</span></li>
+          <li>Editors &amp; IDEs <span class="soon">coming</span></li>
+          <li>CDS 2 TypeScript <span class="soon">coming</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

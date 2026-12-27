@@ -1,0 +1,138 @@
+// Step player: play / pause / step / restart, arrow keys, reduced motion.
+// A scene provides steps [{ caption }] and render(index, { animate, direction }) -> Promise.
+
+import { reducedMotion, settle } from './motion.js';
+
+const ICON = {
+  restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
+};
+
+export class Player {
+  constructor(root, { steps, render, hold = 1500, name = 'animation' }) {
+    this.root = root;
+    this.render = render;
+    this.hold = hold;
+    this.index = 0;
+    this.playing = false;
+    this.token = 0;
+    this.build(name);
+    this.setSteps(steps);
+    this.bindKeys();
+  }
+
+  build(name) {
+    const host = this.root.querySelector('[data-player]') || this.root;
+    host.classList.add('player');
+    host.innerHTML = `
+      <div class="player-buttons" role="group" aria-label="${name} controls">
+        <button type="button" class="pbtn" data-act="restart" aria-label="Restart">${ICON.restart}</button>
+        <button type="button" class="pbtn" data-act="prev" aria-label="Previous step">${ICON.prev}</button>
+        <button type="button" class="pbtn play" data-act="play" aria-label="Play">${ICON.play}</button>
+        <button type="button" class="pbtn" data-act="next" aria-label="Next step">${ICON.next}</button>
+      </div>
+      <div class="player-caption" aria-live="polite">
+        <span class="player-count"></span>
+        <span class="player-text"></span>
+      </div>
+      <div class="player-dots" role="group" aria-label="Jump to step"></div>
+      <p class="kbd-hint">Arrow keys step through while the stage has focus. Space plays and pauses.</p>`;
+    this.el = {
+      count: host.querySelector('.player-count'),
+      text: host.querySelector('.player-text'),
+      dots: host.querySelector('.player-dots'),
+      play: host.querySelector('[data-act="play"]'),
+      prev: host.querySelector('[data-act="prev"]'),
+      next: host.querySelector('[data-act="next"]'),
+    };
+    host.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'play') this.toggle();
+      if (act === 'prev') { this.pause(); this.go(this.index - 1); }
+      if (act === 'next') { this.pause(); this.go(this.index + 1, true); }
+      if (act === 'restart') { this.pause(); this.go(0); }
+    });
+  }
+
+  bindKeys() {
+    this.root.tabIndex = this.root.tabIndex >= 0 ? this.root.tabIndex : -1;
+    this.root.addEventListener('keydown', (e) => {
+      const t = e.target;
+      if (t.matches('input[type="text"], textarea, select, [role="tab"]')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.pause(); this.go(this.index + 1, true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.pause(); this.go(this.index - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); this.pause(); this.go(0); }
+      else if (e.key === 'End') { e.preventDefault(); this.pause(); this.go(this.steps.length - 1); }
+      else if ((e.key === ' ' || e.key === 'Spacebar') && !t.matches('button, a, input, label')) { e.preventDefault(); this.toggle(); }
+    });
+  }
+
+  setSteps(steps) {
+    this.pause();
+    this.steps = steps;
+    this.el.dots.innerHTML = '';
+    steps.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Step ${i + 1}: ${s.caption.replace(/<[^>]+>/g, '')}`);
+      b.addEventListener('click', () => { this.pause(); this.go(i, i === this.index + 1); });
+      this.el.dots.appendChild(b);
+    });
+    this.go(0);
+  }
+
+  async go(i, animate = false) {
+    if (i < 0 || i >= this.steps.length) return;
+    const token = ++this.token;
+    settle(this.root);
+    const direction = i > this.index ? 1 : i < this.index ? -1 : 0;
+    this.index = i;
+    this.updateUi();
+    await this.render(i, { animate: animate && !reducedMotion(), direction, isCurrent: () => token === this.token });
+    return token === this.token;
+  }
+
+  updateUi() {
+    const s = this.steps[this.index];
+    this.el.count.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
+    this.el.text.innerHTML = s.caption;
+    this.el.prev.disabled = this.index === 0;
+    this.el.next.disabled = this.index === this.steps.length - 1;
+    [...this.el.dots.children].forEach((d, j) => {
+      d.classList.toggle('done', j < this.index);
+      if (j === this.index) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+    });
+  }
+
+  toggle() { this.playing ? this.pause() : this.play(); }
+
+  async play() {
+    if (this.playing) return;
+    this.playing = true;
+    this.el.play.innerHTML = ICON.pause;
+    this.el.play.setAttribute('aria-label', 'Pause');
+    if (this.index >= this.steps.length - 1) await this.go(0);
+    const run = async () => {
+      while (this.playing && this.index < this.steps.length - 1) {
+        await new Promise((r) => setTimeout(r, reducedMotion() ? this.hold + 600 : this.hold));
+        if (!this.playing) return;
+        const ok = await this.go(this.index + 1, true);
+        if (!ok) return;
+      }
+      this.pause();
+    };
+    run();
+  }
+
+  pause() {
+    if (!this.playing && this.el.play.getAttribute('aria-label') === 'Play') return;
+    this.playing = false;
+    this.el.play.innerHTML = ICON.play;
+    this.el.play.setAttribute('aria-label', 'Play');
+  }
+}
