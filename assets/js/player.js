@@ -37,12 +37,13 @@ export class Player {
     const host = this.root.querySelector('[data-player]') || this.root;
     host.classList.add('player');
     host.innerHTML = `
-      <div class="player-buttons" role="group" aria-label="${name} controls">
+      <div class="player-dock-hold"><div class="player-buttons" role="group" aria-label="${name} controls">
         <button type="button" class="pbtn" data-act="restart" aria-label="Restart">${ICON.restart}</button>
         <button type="button" class="pbtn" data-act="prev" aria-label="Previous step">${ICON.prev}</button>
         <button type="button" class="pbtn play" data-act="play" aria-label="Play">${ICON.play}</button>
         <button type="button" class="pbtn" data-act="next" aria-label="Next step">${ICON.next}</button>
-      </div>
+        <span class="player-dock-count" aria-hidden="true"></span>
+      </div></div>
       <div class="player-caption" aria-live="polite">
         <span class="player-count"></span>
         <span class="player-text"></span>
@@ -54,7 +55,10 @@ export class Player {
         ${[0.5, 1, 2].map((x) => `<button type="button" data-speed="${x}" aria-pressed="${x === speed()}">${x === 0.5 ? '½' : x}×</button>`).join('')}
       </div>
       <p class="kbd-hint">Keyboard: arrow keys step, Space plays and pauses.</p>`;
+    this.host = host;
+    this.dock();
     this.el = {
+      dockCount: host.querySelector('.player-dock-count'),
       count: host.querySelector('.player-count'),
       text: host.querySelector('.player-text'),
       dots: host.querySelector('.player-dots'),
@@ -86,6 +90,17 @@ export class Player {
       if (act === 'next') { this.pause(); this.go(this.index + 1, true); }
       if (act === 'restart') { this.pause(); this.go(0); }
     });
+  }
+
+  // phones: while the flow is on screen and the controls are not, pin the controls to the bottom
+  dock() {
+    if (!('IntersectionObserver' in window)) return;
+    const stage = this.host.closest('.flow-stage') || this.host.closest('.stage') || this.root;
+    const hold = this.host.querySelector('.player-dock-hold');
+    let stageOn = false, holdOn = true;
+    const apply = () => this.host.classList.toggle('is-docked', stageOn && !holdOn);
+    new IntersectionObserver((en) => { stageOn = en[0].isIntersecting; apply(); }, { threshold: 0, rootMargin: '0px 0px -30% 0px' }).observe(stage);
+    new IntersectionObserver((en) => { holdOn = en[0].isIntersecting; apply(); }, { threshold: 0.9 }).observe(hold);
   }
 
   bindKeys() {
@@ -133,6 +148,7 @@ export class Player {
   updateUi() {
     const s = this.steps[this.index];
     this.el.count.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
+    this.el.dockCount.textContent = `${this.index + 1} / ${this.steps.length}`;
     this.el.text.innerHTML = isSimple() && s.simple ? s.simple : s.caption;
     this.el.prev.disabled = this.index === 0;
     this.el.next.disabled = this.index === this.steps.length - 1;

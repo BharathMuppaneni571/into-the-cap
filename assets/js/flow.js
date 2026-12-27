@@ -133,7 +133,7 @@ export class Flow {
           const tag = s.info ? 'button' : 'div';
           const attrs = s.info ? ` type="button" class="fl-st-head fl-tap" data-info="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.title)} ${esc(s.code || '')}: what it does"` : ' class="fl-st-head"';
           return `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
-            <${tag}${attrs}><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
+            <${tag}${attrs}><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.does ? `<span class="fl-st-does">${esc(s.does)}</span>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
             <div class="fl-slot" data-node="${s.id}"></div>
           </div>`;
         };
@@ -485,11 +485,21 @@ export class Flow {
     });
     // stations
     const active = state.active ?? (this.nodes[state.at]?.station ? [state.at] : []);
+    // remember skipped handlers for the rest of the run, so they stay faded after the card passes
+    if (!this.skipMemo || state.at === this.chain[0] || state.route === 'reset') { this.skipMemo = {}; this.noteMemo = {}; }
+    Object.assign(this.noteMemo, state.notes || {});
+    Object.entries(state.notes || {}).forEach(([id, n]) => { if (/\b(skipped|not for |not registered|shadowed|not run)/i.test(n)) this.skipMemo[id] = n; });
+    (state.skip || []).forEach((id) => { this.skipMemo[id] ??= ''; });
     h.querySelectorAll('.fl-station').forEach((s) => {
       const id = s.dataset.station;
       s.classList.toggle('is-active', active.includes(id));
       s.classList.toggle('is-dim', (state.dim || []).includes(id));
-      const note = state.notes?.[id] || '';
+      const skipped = !active.includes(id) && id in this.skipMemo;
+      // a station keeps what happened there for the rest of the run
+      const note = state.notes?.[id] || (skipped ? this.skipMemo[id] : this.noteMemo[id] || '');
+      s.classList.toggle('is-done', !active.includes(id) && !skipped && !state.notes?.[id] && !!this.noteMemo[id]);
+      // a handler that doesn't apply to this event fades out instead of looking like it runs
+      s.classList.toggle('is-skipped', skipped);
       const el = s.querySelector('.fl-st-note');
       el.textContent = note;
       el.hidden = !note;
@@ -557,6 +567,12 @@ export class Flow {
         : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }],
       { duration: same ? 260 : 320, easing: EASE_OUT });
     }
+    // rows and cells that were read, added or changed glow as the data lands
+    const hiBg = getComputedStyle(this.host).getPropertyValue('--hi').trim() || '#FFD23F';
+    this.host.querySelectorAll('.fl-table tr.is-hi td, .fl-table tr.is-fresh td, .fl-table tr.is-struck td, .fl-table td.is-hi').forEach((td) => {
+      td.animate([{ backgroundColor: 'transparent', boxShadow: `inset 0 0 0 2px ${hiBg}` }, { backgroundColor: hiBg, boxShadow: 'inset 0 0 0 0 transparent' }],
+        { duration: 650 / speed(), easing: EASE_OUT });
+    });
     this.host.querySelectorAll('.fl-table tr.is-fresh').forEach((tr, i) => {
       tr.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }],
         { duration: 420, delay: i * 90, easing: EASE_OUT, fill: 'backwards' });

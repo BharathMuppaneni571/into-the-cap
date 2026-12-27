@@ -575,3 +575,38 @@ p code, li code, td code, .inline-code {
 .quiz-score:empty { display: none; }
 .quiz { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 .player-text { overflow-wrap: anywhere; } .player-text code { overflow-wrap: anywhere; word-break: break-word; }
+
+/* ---------- calm stage: light neutral ground, blue only for what is active ---------- */
+:root { --stage-bg: #F3F5FA; --card: #FFFFFF; --wire: #5B6787; --on-active: #FFFFFF; }
+:root[data-theme="dark"] { --stage-bg: #090E25; --card: #131B42; --wire: #9AA4CC; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stage-bg: #090E25; --card: #131B42; --wire: #9AA4CC; } }
+.stage {
+  background: var(--stage-bg); color: var(--ink);
+  border-block: 1px solid var(--rule);
+  --on-cobalt: var(--ink); --on-cobalt-muted: var(--muted); --on-cobalt-rule: var(--rule);
+}
+.stage + .stage { border-top-color: var(--rule); }
+.stage :focus-visible, .toggle:has(input:focus-visible) { outline-color: var(--focus); }
+.stage p code, .stage li code, .stage td code, .stage .doc p code, .player-text code { background: var(--panel); color: var(--ink); }
+.stage .card { border: 1px solid var(--rule); }
+.stage .card p code, .stage .card li code, .stage .card td code { background: var(--panel); }
+.toggle:has(input:checked), .seg button[aria-pressed="true"], .player .pbtn.play, .player-speed button[aria-pressed="true"] {
+  background: var(--cobalt); color: var(--on-active); border-color: var(--cobalt);
+}
+.player .pbtn { background: var(--card); }
+@media (hover: hover) and (pointer: fine) { .player .pbtn:hover { background: var(--panel); } .player .pbtn.play:hover { background: var(--cobalt); filter: brightness(1.08); } }
+.ghost-card { background: var(--card); }
+
+/* sticky step controls on phones while the stage is on screen */
+.player-dock { display: contents; }
+.player-dock-count { display: none; }
+@media (max-width: 820px) {
+  .player.is-docked .player-buttons {
+    position: fixed; z-index: 40; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 6px; align-items: center;
+    box-shadow: 0 14px 34px -14px rgba(8, 14, 48, .45);
+  }
+  .player.is-docked .player-dock-count { display: inline-block; padding: 0 10px 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .player.is-docked .player-dock-hold { min-height: 44px; }
+}
+.player-dock-hold { min-height: 44px; }
