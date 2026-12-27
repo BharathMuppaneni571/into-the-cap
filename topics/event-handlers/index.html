@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Event handlers: srv.on, before, after (Into the CAP)</title>
-<meta name="description" content="Follow a request through the before, on and after phases of a CAP Node.js service, following capire.">
+<meta name="description" content="Watch a request travel from the browser through the before, on and after handlers of a CAP service to the database table and back, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
   import { mountEventHandlers } from '../../assets/js/scenes/event-handlers.js';
@@ -53,32 +54,35 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="eh-h">One request, three phases</h2>
-          <p>Pick a request and watch where it goes. Both code panels follow along.</p>
+          <h2 id="eh-h">Follow one request to the table and back</h2>
+          <p>Pick a request. The yellow card is the data on the move. The yellow line in the code is what runs.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
-          <span class="legend" id="eh-sc-l">Request</span>
-          <div class="seg" id="eh-scenario" role="group" aria-labelledby="eh-sc-l">
-            <button type="button" data-sc="read" aria-pressed="true">READ Books</button>
-            <button type="button" data-sc="invalid" aria-pressed="false">UPDATE, stock -1</button>
-            <button type="button" data-sc="anonymous" aria-pressed="false">Not authenticated</button>
+          <span class="legend" id="eh-ch-l">Request</span>
+          <div class="flow-choices" id="eh-choices" role="group" aria-labelledby="eh-ch-l">
+            <button type="button" data-sc="read" aria-pressed="true">GET all books</button>
+            <button type="button" data-sc="create" aria-pressed="false">POST a new book</button>
+            <button type="button" data-sc="update" aria-pressed="false">PATCH stock to 5</button>
+            <button type="button" data-sc="invalid" aria-pressed="false">PATCH stock to -1, rejected</button>
+            <button type="button" data-sc="anonymous" aria-pressed="false">GET, not logged in</button>
           </div>
         </div>
       </div>
-      <div class="stage-grid eh-grid">
-        <div class="stage-visual">
-          <div class="eh-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
-        </div>
-        <div class="eh-codes">
-          <div id="eh-impl"></div>
-          <div id="eh-handle"></div>
+      <div class="flow-stage">
+        <div id="eh-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="eh-code"></div>
         </div>
       </div>
-      <div data-player></div>
-      <p class="simplified">one handler per phase and three sample books. Requests use capire's short notation instead of full OData URLs, and "generic handler" stands for the default handlers that serve CRUD requests.</p>
+      <p class="simplified">one handler per phase, three sample books and a logged-in user called alice. The SQL is illustrative: the database service builds the real statement, and real table names include the model's namespace. Responses are shortened, and the exact error text isn't shown.</p>
     </div>
   </section>
 
@@ -155,7 +159,7 @@ this.after ('each', Books, book => {
 
       <section id="srv-handle-event">
         <h2>srv.handle (event)</h2>
-        <p>capire describes how a service handles an event with this pseudocode, which the stage above follows line by line:</p>
+        <p>capire describes how a service handles an event with this pseudocode. The stage above follows the same three phases:</p>
 <pre class="code-static">// before phase
 await Promise.all (matching .before handlers)
 if (req.errors) throw req.reject()
