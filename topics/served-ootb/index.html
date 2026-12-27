@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/served-ootb.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,14 +55,14 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="oo-h">One request, no code</h2>
-          <p>Pick a request, type a title for POST or PATCH, then play or step with the arrow keys.</p>
+          <h2 id="oo-h">One request, no code: follow it to the table and back</h2>
+          <p>Pick a request, and type a title for POST or PATCH. The yellow card is the data on the move; no custom handler is in its way.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
           <span class="legend" id="oo-req-l">Request</span>
-          <div class="seg" id="oo-req" role="group" aria-labelledby="oo-req-l">
+          <div class="flow-choices" id="oo-req" role="group" aria-labelledby="oo-req-l">
             <button type="button" data-req="one" aria-pressed="false">GET /Books/201</button>
             <button type="button" data-req="list" aria-pressed="true">GET /Books?$orderby=title</button>
             <button type="button" data-req="create" aria-pressed="false">POST /Books</button>
@@ -75,15 +76,19 @@
           <div class="hint" id="oo-title-hint" aria-live="polite"></div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="oo-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="oo-flow" class="oo-reqflow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="oo-code"></div>
         </div>
-        <div id="oo-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">four sample books with IDs and titles from capire's bookshop sample, and no Authors table drawn. Requests use capire's short notation instead of full OData URLs, and the SQL for single reads and writes is illustrative; capire prints SQL only for implicit sorting.</p>
+      <p class="simplified">four sample books with IDs and titles from capire's bookshop sample, and no Authors table drawn. Requests use capire's short notation instead of full OData URLs, responses are shortened, and the SQL for single reads and writes is illustrative; capire prints SQL only for implicit sorting.</p>
     </div>
   </section>
 

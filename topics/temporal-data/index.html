@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/temporal-data.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,17 +55,17 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="td-h">From time slices to a query result</h2>
-          <p>Pick a query and drag the date. Rows switch between valid and not valid as you go.</p>
+          <h2 id="td-h">Follow a temporal query to the time slices</h2>
+          <p>Pick a query and drag the date. The yellow card is the request on the move; the time slices valid for it light up in the table.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
           <span class="legend" id="td-query-l">Query</span>
-          <div class="seg" id="td-query" role="group" aria-labelledby="td-query-l">
-            <button type="button" data-q="now" aria-pressed="false">as of now</button>
-            <button type="button" data-q="at" aria-pressed="true">time travel</button>
-            <button type="button" data-q="from" aria-pressed="false">time period</button>
+          <div class="flow-choices" id="td-query" role="group" aria-labelledby="td-query-l">
+            <button type="button" data-q="now" aria-pressed="false">As of now</button>
+            <button type="button" data-q="at" aria-pressed="true">Time travel</button>
+            <button type="button" data-q="from" aria-pressed="false">Time period</button>
           </div>
         </div>
         <div class="field" id="td-date-f">
@@ -75,15 +76,19 @@
           </div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="td-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="td-flow" class="td-reqflow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="td-code"></div>
         </div>
-        <div id="td-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">only Alice's work assignments, with slice dates taken from capire's samples. capire names WA1; WA2 is this page's label for her consultant assignment, and each validTo is the next slice's validFrom. The time axis ends in 2020, so open-ended slices and "now" sit at its right edge. The date picker moves in whole months.</p>
+      <p class="simplified">only Alice's work assignments, with slice dates taken from capire's samples and shown as dates. capire names WA1; WA2 is this page's label for her consultant assignment, each validTo is the next slice's validFrom, and "open" marks a slice without an end. capire doesn't print the SQL that filters by the session variables, so the picture applies its closed-open rule. The response is shortened to the roles (with validFrom for time periods), and the date picker moves in whole months.</p>
     </div>
   </section>
 

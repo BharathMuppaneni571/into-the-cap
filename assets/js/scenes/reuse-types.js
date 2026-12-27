@@ -1,9 +1,13 @@
-// Scene: a reuse type (Country, Currency, Language, Timezone) becomes a managed association and a foreign key column.
-// Based on capire cds/common: "The code lists define a key element code, which results in a foreign key column country_code".
+// Scene: a reuse type (Country, Currency, Language, Timezone) passes through the compiler: the type resolves to a
+// managed association to a code list, the code list's key element code becomes a foreign key column, and the
+// deployed tables show both columns. Based on capire cds/common: "type Country : Association to
+// sap.common.Countries", "The code lists define a key element code, which results in a foreign key column
+// country_code in your SQL table for Addresses", and "It's the same as for Country" for the others.
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
 const TYPES = {
   Country: { el: 'country', list: 'Countries', key: 'String(3)', sql: 'NVARCHAR(3)', extra: [] },
@@ -11,123 +15,130 @@ const TYPES = {
   Language: { el: 'language', list: 'Languages', key: 'Locale', sql: 'NVARCHAR(14)', extra: [] },
   Timezone: { el: 'timezone', list: 'Timezones', key: 'String(100)', sql: 'NVARCHAR(100)', extra: [] },
 };
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const brk = (s) => s.replace(/([_.])/g, '$1\u200b'); // let long names wrap at _ and .
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function files(T) {
+  const t = TYPES[T];
+  const schema = `using { ${T} } from '@sap/cds/common';\nentity Addresses {\n  street  : String;\n  town    : String;\n  ${t.el.padEnd(7)} : ${T}; //> using reuse type\n}`;
+  const extra = t.extra.map(([n, ty]) => `    ${n.padEnd(9)} : ${ty};`).join('\n');
+  const common = `type ${T} : Association to sap.common.${t.list};\n\ncontext sap.common {\n  entity ${t.list} : CodeList {\n    key code${t.extra.length ? '      ' : ''} : ${t.key};${extra ? '\n' + extra : ''}\n  }\n${T === 'Language' ? '  type Locale : String(14);\n' : ''}  aspect CodeList {\n    name  : localized String(255);\n    descr : localized String(1000);\n  }\n}`;
+  const extraSql = t.extra.map(([n, , s]) => `  ${n} ${s},`).join('\n');
+  const sql = `CREATE TABLE Addresses (\n  street NVARCHAR(5000),\n  town NVARCHAR(5000),\n  ${t.el}_code ${t.sql} -- foreign key\n);\n\n-- the basic code list table\nCREATE TABLE sap_common_${t.list} (\n  name NVARCHAR(255),\n  descr NVARCHAR(1000),\n  code ${t.sql},\n${extraSql ? extraSql + '\n' : ''}  PRIMARY KEY(code)\n);`;
+  return [
+    { id: 'schema', label: 'db/schema.cds', lang: 'cds', code: schema },
+    { id: 'common', label: '@sap/cds/common', lang: 'cds', code: common, caption: 'Excerpt of the model shipped with @sap/cds 10.2; @title annotations and other code lists omitted.' },
+    { id: 'sql', label: 'schema.sql', lang: 'sql', code: sql, caption: 'As in capire\'s Addresses example, which shows String without a length as NVARCHAR(5000), the SAP HANA default.' },
+  ];
+}
+
+function steps(T) {
+  const t = TYPES[T];
+  const fk = `${t.el}_code`;
+  const g0 = { title: 'Compiled', meta: 'db/schema.cds', lines: [`${t.el} : ${T}`] };
+  const notYet = { db: { rows: [], empty: 'Not deployed yet' }, list: { empty: 'Not deployed yet' } };
+  const created = { db: { rows: [], empty: 'Created, no rows yet' }, list: { empty: 'Created, no rows yet' } };
+  const same = T === 'Country' ? '' : ' It\'s the same as for <code>Country</code>.';
+  return [
+    { at: 'app', token: { title: 'db/schema.cds', meta: 'CDL', pill: 'model', lines: ['entity Addresses {', '  street : String;', '  town   : String;', `  ${t.el} : ${T};`, '}'], em: [3] }, tables: notYet, code: ['schema', [`: ${T};`]],
+      cap: `<code>Addresses</code> uses the reuse type <code>${T}</code> from <code>@sap/cds/common</code> for its element <code>${t.el}</code>.` },
+    { at: 'resolve', token: { title: t.el, meta: 'element', pill: T, lines: [`${t.el} : ${T}`, '= Association to', `  sap.common.${t.list}`], em: [1, 2] }, ghosts: { app: g0 }, notes: { resolve: 'A managed association' }, tables: notYet, code: ['common', [`type ${T}`]],
+      cap: `The reuse type <code>${T}</code> is defined as a simple managed association to the code list <code>sap.common.${t.list}</code>.${same}` },
+    { at: 'fk', token: { title: t.el, meta: 'managed association', pill: fk, lines: [`target key: code : ${t.key}`, `adds ${fk}`], em: [1] }, ghosts: { app: g0 }, notes: { fk: `Adds ${fk}` }, tables: notYet, code: ['common', ['key code']],
+      cap: `The code lists define a key element <code>code</code>, which results in a foreign key column <code>${fk}</code> in the SQL table for <code>Addresses</code>.` },
+    { at: 'db', token: { title: 'SQL DDL', meta: 'CREATE TABLE', pill: 'DDL', lines: ['CREATE TABLE Addresses (', '  street NVARCHAR(5000),', '  town NVARCHAR(5000),', `  ${fk} ${t.sql}`, ')'], em: [3] }, ghosts: { app: g0 }, active: ['fk'], tables: created, thHi: { db: [fk], list: ['code'] }, code: ['sql', [`${fk} `]],
+      cap: `Deployed, <code>Addresses</code> has the foreign key column <code>${fk} ${t.sql}</code>, and the code list table <code>sap_common_${t.list}</code> has the primary key <code>code</code> it refers to.` },
+    { at: 'app:back', token: { title: 'Result', meta: 'two tables', pill: fk, lines: [brk(`Addresses.${fk}`), 'refers to the key code of', brk(`sap_common_${t.list}`)], em: [0] }, ghosts: { app: g0, db: { title: 'Deployed', meta: 'SQL DDL', lines: ['CREATE TABLE Addresses', brk(`CREATE TABLE sap_common_${t.list}`)] } }, tables: created, thHi: { db: [fk], list: ['code'] }, code: ['sql', [`${fk} `, '  code ']],
+      cap: `One element in your model, one foreign key column in the database. An address stores the ${t.el} as its <code>code</code>${T === 'Country' ? ', for example <code>\'GB\'</code>' : ''}.` },
+  ];
+}
+
+// let a table wider than its card scroll sideways inside the card, while the table name stays put
+function wrapTables(host) {
+  host.querySelectorAll('.fl-table > table').forEach((t) => {
+    const w = document.createElement('div');
+    w.className = 'fl-scroll';
+    w.tabIndex = 0;
+    w.setAttribute('role', 'region');
+    w.setAttribute('aria-label', `Table ${t.closest('.fl-table').querySelector('.fl-table-name code')?.textContent || ''}, scrolls sideways`);
+    t.before(w);
+    w.appendChild(t);
+  });
+}
 
 export function mountReuseTypes(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
+  const host = stage.querySelector('#rt-flow');
   const seg = stage.querySelector('#rt-type');
-  let T = 'Country', code, player, steps, els;
+  let T = 'Country', flow, code, player, list;
 
-  function files() {
+  function makeFlow() {
+    if (flow) { flow.ro.disconnect(); flow.settle(); }
     const t = TYPES[T];
-    const schema = `using { ${T} } from '@sap/cds/common';\nentity Addresses {\n  street  : String;\n  town    : String;\n  ${t.el.padEnd(7)} : ${T}; //> using reuse type\n}`;
-    const extra = t.extra.map(([n, ty]) => `        ${n.padEnd(9)} : ${ty};`).join('\n');
-    const common = `type ${T} : Association to sap.common.${t.list};\n\ncontext sap.common {\n  entity ${t.list} : CodeList {\n    key code${t.extra.length ? '      ' : ''} : ${t.key};${extra ? '\n' + extra : ''}\n  }\n${T === 'Language' ? '  type Locale : String(14);\n' : ''}  aspect CodeList {\n    name  : localized String(255);\n    descr : localized String(1000);\n  }\n}`;
-    const extraSql = t.extra.map(([n, , s]) => `  ${n} ${s},`).join('\n');
-    const sql = `CREATE TABLE Addresses (\n  street NVARCHAR(5000),\n  town NVARCHAR(5000),\n  ${t.el}_code ${t.sql} -- foreign key\n);\n\n-- the basic code list table\nCREATE TABLE sap_common_${t.list} (\n  name NVARCHAR(255),\n  descr NVARCHAR(1000),\n  code ${t.sql},\n${extraSql ? extraSql + '\n' : ''}  PRIMARY KEY(code)\n);`;
-    return [
-      { id: 'schema', label: 'db/schema.cds', lang: 'cds', code: schema },
-      { id: 'common', label: '@sap/cds/common', lang: 'cds', code: common, caption: 'Excerpt of the model shipped with @sap/cds 10.2; @title annotations and other code lists omitted.' },
-      { id: 'sql', label: 'schema.sql', lang: 'sql', code: sql, caption: 'As in capire\'s Addresses example, which shows String without a length as NVARCHAR(5000), the SAP HANA default.' },
-    ];
-  }
-
-  function build() {
-    const t = TYPES[T];
-    const listCols = ['name', 'descr', 'code', ...t.extra.map((e) => e[0])];
-    visual.querySelector('.rt-body').innerHTML = `
-      <div class="rt-row">
-        <div class="card rt-entity">
-          <div class="card-title"><code>entity Addresses</code></div>
-          <span class="chip">street  : String;</span>
-          <span class="chip">town    : String;</span>
-          <span class="chip" data-r="el">${t.el} : ${T};</span>
-        </div>
-        <div class="rt-type">
-          <span class="chip" data-r="type">type ${T} : Association to sap.common.${t.list};</span>
-        </div>
-        <div class="card rt-list">
-          <div class="card-title"><code>sap.common.${t.list}</code><span>: CodeList</span></div>
-          <span class="chip">name  : localized String(255);</span>
-          <span class="chip">descr : localized String(1000);</span>
-          <span class="chip" data-r="key">key code : ${t.key};</span>
-          ${t.extra.map(([n, ty]) => `<span class="chip">${n} : ${ty};</span>`).join('')}
-        </div>
-      </div>
-      <div class="rt-tables">
-        ${table('Addresses', [['street', 'NVARCHAR(5000)'], ['town', 'NVARCHAR(5000)'], [`${t.el}_code`, t.sql]], `${t.el}_code`)}
-        ${table(`sap_common_${t.list}`, listCols.map((n) => [n, n === 'code' ? t.sql : n === 'name' ? 'NVARCHAR(255)' : n === 'descr' ? 'NVARCHAR(1000)' : (t.extra.find((e) => e[0] === n) || [])[2]]), 'code')}
-      </div>`;
-    els = {
-      el: visual.querySelector('[data-r="el"]'),
-      type: visual.querySelector('[data-r="type"]'),
-      key: visual.querySelector('[data-r="key"]'),
-      fk: visual.querySelector(`.rt-table[data-t="Addresses"] [data-c="${t.el}_code"]`),
-      pk: visual.querySelector(`.rt-table[data-t="sap_common_${t.list}"] [data-c="code"]`),
-      tables: visual.querySelector('.rt-tables'),
-      list: visual.querySelector('.rt-list'),
+    flow = new Flow(host, {
+      label: `The reuse type ${T} compiled to tables`,
+      actors: [
+        { id: 'app', kind: 'app', title: 'Your model', sub: 'db/schema.cds', outCaption: 'Model in', inCaption: 'Compiled result', grow: 1.2, min: 200 },
+        { id: 'cmp', kind: 'service', title: 'cds compiler', sub: 'cds compile, cds deploy', grow: 2, stations: [
+          { id: 'resolve', title: 'resolve type', code: `${T}` },
+          { id: 'fk', title: 'foreign key', code: 'managed association' },
+        ] },
+        { id: 'db', kind: 'db', title: 'Database', sub: 'deployed tables', grow: 1.9, min: 270, inCaption: 'DDL in', outCaption: 'Tables out',
+          table: { name: 'Addresses', key: 'street', columns: ['street', 'town', `${t.el}_code`], rows: [] } },
+      ],
+    });
+    // a second table in the same database: the code list the foreign key refers to
+    const listCols = ['code', 'name', 'descr', ...t.extra.map((e) => e[0])];
+    const dbEl = host.querySelector('.fl-db');
+    list = document.createElement('div');
+    list.className = 'fl-table ct-codelist';
+    list.innerHTML = `<div class="fl-table-name"><code>sap_common_${t.list}</code><span class="fl-table-count">0 rows</span></div>
+      <table><thead><tr>${listCols.map((c) => `<th scope="col" data-col="${c}">${c}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+    dbEl.appendChild(list);
+    wrapTables(host);
+    const set = flow.set.bind(flow);
+    flow.set = (st) => {
+      set(st);
+      list.querySelector('tbody').innerHTML = `<tr class="fl-empty"><td colspan="${listCols.length}">${esc(st.tables?.list?.empty ?? 'No rows yet')}</td></tr>`;
+      host.querySelectorAll('.fl-table th').forEach((th) => th.classList.remove('is-hi'));
+      (st.thHi?.db || []).forEach((c) => [...host.querySelector('[data-table="db"]').querySelectorAll('th')].find((th) => th.textContent === c)?.classList.add('is-hi'));
+      (st.thHi?.list || []).forEach((c) => list.querySelector(`th[data-col="${c}"]`)?.classList.add('is-hi'));
     };
   }
 
-  function table(name, cols, mark) {
-    return `<div class="rt-table" data-t="${name}">
-      <div class="db-label"><span>Table <code>${name}</code></span></div>
-      <ul>${cols.map(([c, ty]) => `<li data-c="${c}"${c === mark ? ' class="mark"' : ''}><span>${c}</span><span>${ty || ''}</span></li>`).join('')}</ul>
-    </div>`;
-  }
-
-  function buildSteps() {
-    const t = TYPES[T];
-    return [
-      { caption: `<code>Addresses</code> uses the reuse type <code>${T}</code> for its element <code>${t.el}</code>.`, code: ['schema', [`: ${T};`]], on: ['el'] },
-      { caption: `<code>${T}</code> is defined as a simple managed association to the code list <code>sap.common.${t.list}</code>.`, code: ['common', [`type ${T}`]], on: ['type'], anim: () => travel(layer, els.el, els.type, `${t.el} : ${T};`) },
-      { caption: `The code list defines a key element <code>code</code> of type <code>${t.key}</code>.`, code: ['common', ['key code']], on: ['key'], anim: () => travel(layer, els.type, els.key, `sap.common.${t.list}`) },
-      { caption: `That key results in a foreign key column <code>${t.el}_code</code> in the SQL table for <code>Addresses</code>.`, code: ['sql', [`${t.el}_code`]], on: ['fk'], tables: true, anim: () => travel(layer, els.key, els.fk, `${t.el}_code ${t.sql}`) },
-      { caption: `<code>${t.el}_code</code> holds a <code>code</code> of <code>sap_common_${t.list}</code>, the code list's primary key.`, code: ['sql', ['code ' + t.sql, 'PRIMARY KEY(code)']], on: ['fk', 'pk'], tables: true },
-    ];
-  }
-
-  function draw(i) {
-    const st = steps[i];
-    ['el', 'type', 'key', 'fk', 'pk'].forEach((k) => els[k]?.classList.toggle('is-active', st.on.includes(k)));
-    els.tables.classList.toggle('is-shown', !!st.tables);
-    els.type.parentElement.classList.toggle('is-shown', i >= 1);
-    els.list.classList.toggle('is-shown', i >= 1);
-  }
-
+  let S;
   async function render(i, { animate, direction, isCurrent }) {
-    const st = steps[i];
-    if (animate && direction === 1 && st.anim) {
-      draw(i - 1);
-      if (i >= 1) { els.type.parentElement.classList.add('is-shown'); els.list.classList.add('is-shown'); }
-      if (st.tables) els.tables.classList.add('is-shown');
-      code.show(st.code[0], st.code[1]);
-      await st.anim();
-      if (!isCurrent()) return;
-    }
-    const wasTables = els.tables.classList.contains('is-shown');
-    draw(i);
+    const st = S[i];
+    flow.settle();
     code.show(st.code[0], st.code[1]);
-    if (animate && st.tables && !wasTables) appear(els.tables);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
 
-  function setup() {
-    build();
-    steps = buildSteps();
-    const f = files();
+  function setup(play) {
+    makeFlow();
+    S = steps(T);
+    flow.reserve(S);
+    const f = files(T);
     if (!code) code = codePanel(stage.querySelector('#rt-code'), f, { label: 'Model and SQL' });
     else f.forEach((x) => code.setCode(x.id, x.code));
-    if (!player) player = new Player(stage, { steps, render, name: 'Reuse type to foreign key' });
-    else player.setSteps(steps);
+    const caps = S.map((s) => ({ caption: s.cap }));
+    if (!player) player = new Player(stage, { steps: caps, render, hold: 2600, name: 'Reuse type to tables' });
+    else player.setSteps(caps);
+    if (play && !reducedMotion()) player.play();
   }
 
   seg.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-type]');
     if (!b) return;
-    T = b.dataset.type;
     seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    setup();
+    T = b.dataset.type;
+    setup(true);
   });
-  setup();
+  setup(false);
+
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
+    }, { threshold: 0.3 });
+    io.observe(host);
+  }
 }

@@ -1,47 +1,7 @@
-/* ---------- Scene: Associations and Compositions (flat HTML tables, SVG links) */
-.as-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
-.as-model { display: grid; gap: 6px; align-content: start; padding: 12px; }
-.as-model .chip { font-size: 12px; }
-.as-client { display: grid; gap: 6px; align-content: start; padding: 12px; }
-.as-label { font-size: 13px; color: var(--on-cobalt-muted); }
-.as-req { font-size: 12px; justify-self: stretch; white-space: pre-wrap; }
-
-.as-tables { position: relative; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 44px; margin-top: 14px; align-items: start; }
-.as-t-label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--on-cobalt-muted); margin-bottom: 6px; }
-.as-t-label code { color: var(--on-cobalt); font-size: 12.5px; }
-.as-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--ground); color: var(--ink); border-radius: 10px; overflow: hidden; font: 400 12px/1.35 var(--mono); }
-.as-table th, .as-table td { text-align: left; padding: 8px 9px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
-.as-table th:last-child, .as-table td:last-child { border-right: 0; }
-.as-table tbody tr:last-child td { border-bottom: 0; }
-.as-table th { background: var(--panel); font-weight: 700; }
-.as-table th small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 2px; }
-.as-table th.is-pending { color: transparent; background: transparent; outline: 1px dashed var(--rule); outline-offset: -4px; }
-.as-table th.is-pending small { color: transparent; }
-.as-table td.is-pending { color: transparent; }
-.as-table tr.is-pending td { background: var(--panel); }
-.as-table tr.is-dim td { opacity: .45; }
-.as-table th.is-active, .as-table td.is-active, .as-table tr.is-dim td.is-active { background: var(--hi); color: var(--hi-ink); opacity: 1; }
-.as-table th.is-active small { color: var(--hi-ink); }
-.as-empty td { color: var(--muted); font-family: var(--font); font-size: 13px; }
-.as-t-note { margin: 6px 0 0; font-size: 13px; color: var(--on-cobalt-muted); padding: 4px 8px; border: 1px dashed var(--on-cobalt-rule); border-radius: 6px; display: inline-block; }
-.as-t-note.is-active { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
-
-.as-links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.as-link { fill: none; stroke: var(--on-cobalt-muted); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
-.as-link.is-hot { stroke: var(--hi); stroke-dasharray: none; stroke-width: 2.5; }
-.as-dot { fill: var(--on-cobalt-muted); }
-.as-dot.is-hot { fill: var(--hi); stroke: var(--hi-ink); stroke-width: 1.2; }
-
-.as-result { margin-top: 12px; padding: 12px; }
-.as-result[hidden] { display: none; }
-.as-list { list-style: none; margin: 0; padding: 4px 6px; display: grid; gap: 4px; border-radius: 6px; }
-.as-list code { font-size: 12px; background: none; padding: 0; }
-.as-list.is-active { background: var(--hi); color: var(--hi-ink); }
-.as-idle { font-size: 13px; color: var(--muted); }
-
-.stage-form .field[hidden] { display: none; }
-
-@media (max-width: 760px) {
-  .as-top { grid-template-columns: minmax(0, 1fr); }
-  .as-tables { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-left: 22px; }
-}
+/* Associations and Compositions: actor-flow stage (assets/js/flow.js) with a second table in the database card */
+.as-reqflow .fl-db .as-extra { order: 2; }
+.as-reqflow .fl-table th { white-space: nowrap; }
+.flow .fl-table th.is-hi { background: var(--hi); color: var(--hi-ink); }
+.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.flow-choices button:active { transform: scale(.97); }

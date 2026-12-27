@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Define Provided Services (Into the CAP)</title>
-<meta name="description" content="Project a domain entity into a CAP service, exclude elements and see where it's served, following capire.">
+<meta name="description" content="Follow a request through a CAP service: the served path, @readonly, the projection with excluded elements, and the domain table underneath, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/providing-services.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
   import { mountProvidingServices } from '../../assets/js/scenes/providing-services.js';
@@ -53,8 +55,8 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="ps-h">From a domain entity to a served projection</h2>
-          <p>Choose what the service adds, then step through.</p>
+          <h2 id="ps-h">Follow a request through the service to the domain table</h2>
+          <p>Shape the service, then pick a request. The yellow card is the data on the move; the yellow line in the code is what decides.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -66,16 +68,27 @@
             <label class="toggle"><input type="checkbox" name="ps-opt" value="path"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>@(path:'/browse')</label>
           </div>
         </fieldset>
-      </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="ps-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+        <div class="field">
+          <span class="legend" id="ps-ch-l">Request</span>
+          <div class="flow-choices" id="ps-choices" role="group" aria-labelledby="ps-ch-l">
+            <button type="button" data-sc="read" aria-pressed="true">GET the books</button>
+            <button type="button" data-sc="create" aria-pressed="false">POST a new book</button>
+          </div>
         </div>
-        <div id="ps-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">one entity and one protocol. The path shown is for OData V4, which capire's cds.serve() page lists at /odata/v4 by default.</p>
+      <div class="flow-stage">
+        <div id="ps-flow" class="ps-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ps-code"></div>
+        </div>
+      </div>
+      <p class="simplified">one entity, one protocol and three sample books; the table shows 5 of the 12 columns of Books. The path shown is for OData V4, which capire's cds.serve() page lists at /odata/v4 by default. The SQL is illustrative, and capire doesn't print the error a write to a @readonly entity gets, so the error response is shortened.</p>
     </div>
   </section>
 

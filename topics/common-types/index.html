@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Common Types and Aspects (@sap/cds/common): Into the CAP</title>
-<meta name="description" content="cuid, managed, temporal, Country, Currency, Language and CodeList from @sap/cds/common, shown step by step, following capire.">
+<meta name="description" content="Watch a request pass the generic service provider, which fills in cuid and managed fields from @sap/cds/common, and land as a row in the table, following capire.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/common-types.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
   import { mountCommonTypes } from '../../assets/js/scenes/common-types.js';
@@ -55,8 +57,8 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="ct-h">From aspects to a table row</h2>
-          <p>Name an entity and pick aspects. Then play, or step with the arrow keys.</p>
+          <h2 id="ct-h">Follow a request into the table</h2>
+          <p>Pick aspects and a request. The yellow card is the data on the move: watch the runtime fill in the fields the aspects added.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -72,17 +74,33 @@
             <label class="toggle"><input type="checkbox" name="ct-aspect" value="managed" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>managed</label>
             <label class="toggle"><input type="checkbox" name="ct-aspect" value="temporal"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>temporal</label>
           </div>
+          <div class="hint" aria-hidden="true"></div>
         </fieldset>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="ct-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ct-ch-l">Request</span>
+          <div class="flow-choices" id="ct-choices" role="group" aria-labelledby="ct-ch-l">
+            <button type="button" data-sc="create" aria-pressed="true">alice: POST a new entry</button>
+            <button type="button" data-sc="mallory" aria-pressed="false">alice: POST with createdBy set</button>
+            <button type="button" data-sc="update" aria-pressed="false">bob: PATCH the title</button>
+          </div>
+          <div class="hint" id="ct-choice-note" aria-live="polite"></div>
         </div>
-        <div id="ct-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">the table is drawn as a picture of one row, and the requests use capire's short notation instead of full OData URLs. Users alice and bob stand in for whoever the authentication middleware reports.</p>
+      <div class="flow-stage">
+        <div id="ct-flow" class="ct-reqflow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ct-code"></div>
+        </div>
+      </div>
+      <p class="simplified">UUIDs are cut to their first 8 characters and timestamps to the time of day, so the row fits. Requests use capire's short notation instead of full OData URLs, the SQL is illustrative, and users alice, bob and carol stand in for whoever the authentication middleware reports. capire says the generic service providers fill in these fields; the picture doesn't show which internal layer does it.</p>
     </div>
   </section>
 
@@ -139,7 +157,7 @@ aspect temporal {
   validFrom : Timestamp @cds.valid.from;
   validTo   : Timestamp @cds.valid.to;
 }</pre>
-        <p>READ requests without a temporal query parameter return data valid as of now. Writing temporal data must be done in custom handlers, which is why the stage above leaves both columns empty.</p>
+        <p>READ requests without a temporal query parameter return data valid as of now. Writing temporal data must be done in custom handlers, which is why the stage above leaves both columns null.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-temporal" rel="noopener">Aspect temporal</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data" rel="noopener">Temporal Data</a></p>
       </section>
 
@@ -190,14 +208,14 @@ aspect temporal {
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="rt-h">From a reuse type to a foreign key</h2>
-          <p>Pick a reuse type and follow it from the model to the SQL tables.</p>
+          <h2 id="rt-h">Follow a reuse type to a foreign key column</h2>
+          <p>Pick a reuse type. The yellow card is your element on its way through the compiler to the deployed tables.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
           <span class="legend" id="rt-type-l">Reuse type</span>
-          <div class="seg" id="rt-type" role="group" aria-labelledby="rt-type-l">
+          <div class="flow-choices" id="rt-type" role="group" aria-labelledby="rt-type-l">
             <button type="button" data-type="Country" aria-pressed="true">Country</button>
             <button type="button" data-type="Currency" aria-pressed="false">Currency</button>
             <button type="button" data-type="Language" aria-pressed="false">Language</button>
@@ -205,15 +223,19 @@ aspect temporal {
           </div>
         </div>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="rt-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="rt-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Compile wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="rt-code"></div>
         </div>
-        <div id="rt-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">capire shows the Addresses example with Country. Currency, Language and Timezone apply the same rule ("It's the same as for Country") with their own key types.</p>
+      <p class="simplified">compiling and deploying are drawn as one pass, and the code list table shows only its own columns (the generated texts table isn't drawn). capire shows the Addresses example with Country; Currency, Language and Timezone apply the same rule ("It's the same as for Country") with their own key types.</p>
     </div>
   </section>
 

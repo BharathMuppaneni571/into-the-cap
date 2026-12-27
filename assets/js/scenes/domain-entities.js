@@ -1,221 +1,145 @@
-// Scene: an entity definition with a key, typed elements and a default value becomes a table; a CREATE fills the row.
-// Model lines from capire guides/domain (Domain Entities, Primary Keys, Prefer Canonic Keys), cds/cdl (Default Values),
-// SQL types from cds/types, key filling from guides/services/served-ootb (Auto-Generated Keys).
+// Scene: a CREATE request from the browser travels through the generic service provider to the entity's table.
+// The key is filled in (UUID keys automatically) or taken from the payload, and the default value of stock applies
+// when the payload leaves it out. Model lines from capire guides/domain (Domain Entities, Primary Keys, Prefer
+// Canonic Keys), cds/cdl (Default Values), SQL types from cds/types, key filling from guides/services/served-ootb
+// (Auto-Generated Keys), defaults compared with managed data from guides/domain (Managed Data).
 
 import { Player } from '../player.js';
 import { codePanel } from '../code.js';
-import { travel, appear, pulse } from '../motion.js';
+import { Flow } from '../flow.js';
+import { reducedMotion } from '../motion.js';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const TABLE = 'sap_capire_bookshop_Books';
+const NEW_UUID = '5b0e2c7d…';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function files(o) {
+  const schema = o.key === 'cuid'
+    ? `using { cuid } from '@sap/cds/common';\nnamespace sap.capire.bookshop;\n\nentity Books : cuid {\n  title : String(111);\n  stock : Integer default 0;\n}`
+    : `namespace sap.capire.bookshop;\n\nentity Books {\n  key ID : Integer;\n  title  : String(111);\n  stock  : Integer default 0;\n}`;
+  const sql = [`CREATE TABLE ${TABLE} (`, `  ID ${o.key === 'cuid' ? 'NVARCHAR(36)' : 'INTEGER'},`, '  title NVARCHAR(111),', '  stock INTEGER DEFAULT 0,', '  PRIMARY KEY(ID)', ');'].join('\n');
+  const body = [];
+  if (o.key !== 'cuid') body.push('"ID": 207');
+  body.push(`"title": ${JSON.stringify(o.title)}`);
+  if (o.stock) body.push('"stock": 12');
+  const req = `POST /Books\n{ ${body.join(', ')} }`;
+  return [
+    { id: 'schema', label: 'db/schema.cds', lang: 'cds', code: schema },
+    { id: 'common', label: '@sap/cds/common', lang: 'cds', code: '// @sap/cds/common\naspect cuid { key ID : UUID }', caption: 'As capire shows it under Prefer Canonic Keys.' },
+    { id: 'sql', label: 'schema.sql', lang: 'sql', code: sql, caption: 'Generic SQL types from capire\'s built-in types table. Concrete mappings differ per database.' },
+    { id: 'req', label: 'request', lang: 'http', code: req, caption: 'Request notation as in capire\'s Served Out-of-the-Box guide.' },
+  ];
+}
+
+function rowsFor(o) {
+  return o.key === 'cuid'
+    ? [{ ID: '7a3e91c0…', title: 'Wuthering Heights', stock: 12 }, { ID: 'c41f0d58…', title: 'The Raven', stock: 333 }]
+    : [{ ID: 201, title: 'Wuthering Heights', stock: 12 }, { ID: 251, title: 'The Raven', stock: 333 }];
+}
+
+function steps(o) {
+  const cuid = o.key === 'cuid';
+  const base = rowsFor(o);
+  const T = () => ({ db: { rows: base } });
+  const title = JSON.stringify(o.title);
+  const body = [...(cuid ? [] : ['"ID": 207,']), `"title": ${title}${o.stock ? ',' : ''}`, ...(o.stock ? ['"stock": 12'] : [])];
+  const http = { title: 'HTTP request', meta: 'POST', pill: 'POST /Books', lines: ['/Books', '{', ...body.map((l) => `  ${l}`), '}'] };
+  const g = { user: { ...http, title: 'Sent' } };
+  const data = [...(cuid ? [] : [['ID', '207']]), ['title', title], ...(o.stock ? [['stock', '12']] : [])];
+  const withKey = cuid ? [['ID', NEW_UUID], ...data] : data;
+  const id = cuid ? NEW_UUID : 207;
+  const stock = o.stock ? 12 : 0;
+  const rows = [...base, { ID: id, title: o.title, stock }];
+  const cols = ['ID', 'title', ...(o.stock ? ['stock'] : [])];
+  const sql = { title: 'SQL', meta: 'to the database', pill: 'INSERT', lines: [`INSERT INTO ${TABLE.replace(/_/g, '_\u200b')}`, `(${cols.join(', ')})`, `VALUES (${cols.map(() => '?').join(', ')})`] };
+  return [
+    { at: 'user', token: http, tables: T(), code: ['schema', ['entity Books']],
+      cap: 'Entities represent a domain\'s data; in a relational database, <code>Books</code> becomes a table. A client creates an entry with <code>POST /Books</code>.' },
+    cuid
+      ? { at: 'key', token: { title: 'req.data', meta: 'CREATE', pill: 'req', lines: withKey, em: [0] }, ghosts: g, notes: { key: 'New UUID' }, tables: T(), code: ['common', ['aspect cuid']],
+        cap: '<code>Books : cuid</code> has the canonical key <code>key ID : UUID</code>. On CREATE operations, key elements of type UUID are filled in automatically.' }
+      : { at: 'key', token: { title: 'req.data', meta: 'CREATE', pill: 'req', lines: withKey, em: [0] }, ghosts: g, notes: { key: 'ID from the payload' }, tables: T(), code: ['schema', ['key ID']],
+        cap: 'Only key elements of type UUID are filled in automatically. This <code>Integer</code> key comes from the payload: <code>ID: 207</code>.' },
+    { at: 'insert', token: { title: 'req.data', meta: 'CREATE', pill: 'req', lines: withKey, em: o.stock ? [withKey.length - 1] : [] }, ghosts: g, notes: { insert: o.stock ? 'stock: 12 sent' : 'No stock sent' }, tables: T(), code: ['schema', ['stock']],
+      cap: o.stock
+        ? 'The payload provides <code>stock: 12</code>. For a <code>default</code> element, provided values in a CREATE request are written to the database.'
+        : 'The payload has no value for <code>stock</code>. Its declaration says <code>default 0</code>.' },
+    { at: 'db', token: sql, ghosts: g, active: ['insert'], tables: { db: { rows, fresh: [id], cells: { [id]: o.stock ? [] : ['stock'] } } }, code: ['sql', o.stock ? ['PRIMARY KEY'] : ['DEFAULT 0']],
+      cap: o.stock
+        ? 'The row is stored with <code>stock</code> 12, identified by its primary key <code>ID</code>.'
+        : 'As in SQL, the default value is filled in upon INSERTs if no value is specified: the new row gets <code>stock</code> 0.' },
+    { at: 'user:back', token: { title: 'HTTP response', meta: '201 Created', pill: '201 Created', lines: [['ID', cuid ? NEW_UUID : '207'], ['title', title], ['stock', String(stock)]], em: cuid ? [0] : [] }, ghosts: { ...g, db: { ...sql, title: 'Ran' } }, tables: { db: { rows } }, code: ['req', ['POST /Books']],
+      cap: `The client gets <code>${esc(o.title)}</code> back${cuid ? ', with the <code>ID</code> the runtime generated' : ''}. ${o.stock ? 'Pick "POST without stock" to see the default apply.' : 'Pick "POST with stock" to see that provided values for defaults are kept, unlike managed data.'}` },
+  ];
+}
+
+// let a table wider than its card scroll sideways inside the card, while the table name stays put
+function wrapTables(host) {
+  host.querySelectorAll('.fl-table > table').forEach((t) => {
+    const w = document.createElement('div');
+    w.className = 'fl-scroll';
+    w.tabIndex = 0;
+    w.setAttribute('role', 'region');
+    w.setAttribute('aria-label', `Table ${t.closest('.fl-table').querySelector('.fl-table-name code')?.textContent || ''}, scrolls sideways`);
+    t.before(w);
+    w.appendChild(t);
+  });
+}
 
 export function mountDomainEntities(stage) {
-  const visual = stage.querySelector('.stage-visual');
-  const layer = stage.querySelector('.travel-layer');
+  const host = stage.querySelector('#de-flow');
   const keyBtns = [...stage.querySelectorAll('#de-key button')];
+  const stockBtns = [...stage.querySelectorAll('#de-stock button')];
   const titleIn = stage.querySelector('#de-title');
   const titleHint = stage.querySelector('#de-title-hint');
-  const stockBox = stage.querySelector('#de-stock');
-  let o, steps, code, player;
+  let o, S, flow, code, player;
 
-  const read = () => ({
-    key: keyBtns.find((b) => b.getAttribute('aria-pressed') === 'true').dataset.key,
-    title: (titleIn.value.trim() || 'Jane Eyre').slice(0, 40),
-    stock: stockBox.checked,
-  });
+  const pressed = (list) => list.find((b) => b.getAttribute('aria-pressed') === 'true');
+  const read = () => ({ key: pressed(keyBtns).dataset.key, stock: pressed(stockBtns).dataset.stock === 'yes', title: (titleIn.value.trim() || 'Jane Eyre').slice(0, 40) });
 
-  // element model: name, CDS declaration, SQL column
-  function elements() {
-    const id = o.key === 'cuid'
-      ? { n: 'ID', decl: 'key ID : UUID', sql: 'NVARCHAR(36)', from: 'cuid', key: true }
-      : { n: 'ID', decl: 'key ID : Integer', sql: 'INTEGER', from: '', key: true };
-    return [
-      id,
-      { n: 'title', decl: 'title : String(111)', sql: 'NVARCHAR(111)' },
-      { n: 'stock', decl: 'stock : Integer default 0', sql: 'INTEGER DEFAULT 0', def: true },
-    ];
-  }
-
-  function files() {
-    const schema = o.key === 'cuid'
-      ? `using { cuid } from '@sap/cds/common';\nnamespace sap.capire.bookshop;\n\nentity Books : cuid {\n  title : String(111);\n  stock : Integer default 0;\n}`
-      : `namespace sap.capire.bookshop;\n\nentity Books {\n  key ID : Integer;\n  title  : String(111);\n  stock  : Integer default 0;\n}`;
-    const sql = [`CREATE TABLE ${TABLE} (`, ...elements().map((e) => `  ${e.n} ${e.sql},`), '  PRIMARY KEY(ID)', ');'].join('\n');
-    const body = {};
-    if (o.key !== 'cuid') body.ID = 201;
-    body.title = o.title;
-    if (o.stock) body.stock = 12;
-    const req = `POST /Books\n${JSON.stringify(body).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{/, '{ ').replace(/\}$/, ' }')}`;
-    return [
-      { id: 'schema', label: 'db/schema.cds', lang: 'cds', code: schema },
-      { id: 'common', label: '@sap/cds/common', lang: 'cds', code: '// @sap/cds/common\naspect cuid { key ID : UUID }', caption: 'As capire shows it under Prefer Canonic Keys.' },
-      { id: 'sql', label: 'schema.sql', lang: 'sql', code: sql, caption: 'Generic SQL types from capire\'s built-in types table. Concrete mappings differ per database.' },
-      { id: 'req', label: 'requests', lang: 'http', code: req, caption: 'Request notation as in capire\'s Served Out-of-the-Box guide.' },
-    ];
-  }
-
-  function payloadPairs() {
-    const p = [];
-    if (o.key !== 'cuid') p.push(['ID', '201']);
-    p.push(['title', `"${o.title}"`]);
-    if (o.stock) p.push(['stock', '12']);
-    return p;
-  }
-
-  // ---------- DOM
-  function build() {
-    const els = elements();
-    visual.querySelector('.de-body').innerHTML = `
-      <div class="de-top">
-        <div class="card de-aspect${o.key === 'cuid' ? '' : ' is-off'}">
-          <div class="card-title"><code>aspect cuid</code><span>${o.key === 'cuid' ? 'included' : 'not used'}</span></div>
-          <span class="chip" data-h="asp">key ID : UUID</span>
-          <p class="de-note">${o.key === 'cuid' ? 'From <code>@sap/cds/common</code>' : 'The key is declared in the entity'}</p>
-        </div>
-        <div class="card de-entity">
-          <div class="card-title"><code>entity Books${o.key === 'cuid' ? ' : cuid' : ''}</code><span>elements</span></div>
-          ${els.map((e) => `
-            <div class="de-erow" data-el="${e.n}">
-              <span class="de-badge${e.key ? '' : ' is-empty'}">${e.key ? 'key' : ''}</span>
-              <span class="chip" data-h="el:${e.n}"><b>${e.n}</b> <span class="de-type">${esc(e.decl.replace(/^key \w+ : |^\w+ : /, ''))}</span></span>
-            </div>`).join('')}
-        </div>
-      </div>
-      <div class="de-flow">
-        <div class="ghost-card de-client">
-          <div class="de-label">Client</div>
-          <span class="chip de-req" data-h="req">POST /Books</span>
-        </div>
-        <div class="card de-runtime" data-anchor="runtime">
-          <div class="card-title"><code>Generic service provider</code><span>CREATE</span></div>
-          <div class="de-payload"></div>
-          <ol class="de-log"></ol>
-        </div>
-      </div>
-      <div class="de-db">
-        <div class="de-db-label"><span>Table <code>${TABLE}</code></span><span class="de-count"></span></div>
-        <div class="de-scroll" tabindex="0" aria-label="Database table, scrollable">
-          <table class="de-table">
-            <thead><tr>${els.map((e) => `<th data-h="th:${e.n}" data-col="${e.n}"><span>${e.n}</span><small>${e.sql}</small></th>`).join('')}</tr></thead>
-            <tbody><tr>${els.map((e) => `<td data-h="td:${e.n}" data-col="${e.n}"></td>`).join('')}</tr></tbody>
-          </table>
-        </div>
-      </div>`;
-  }
-
-  // ---------- Steps (each step carries a full state snapshot)
-  function buildSteps() {
-    const uuid = (crypto.randomUUID && crypto.randomUUID()) || '3f1c6e9a-2b7d-4c55-9e0a-8d1f4b6a2c71';
-    const S = [];
-    let cur = { landed: ['title', 'stock'], cols: false, row: null, vals: {}, payload: false, log: [], hi: [] };
-    const add = (caption, file, lines, patch, anim) => { cur = { ...cur, hi: [], ...patch }; S.push({ caption, file, lines, st: cur, anim }); };
+  function makeFlow() {
+    if (flow) { flow.ro.disconnect(); flow.settle(); }
     const cuid = o.key === 'cuid';
-
-    add('Entity definitions declare structured types with named and typed elements, plus the primary key elements used to identify entries.',
-      'schema', ['entity Books'], { hi: ['el:title', 'el:stock'] });
-    if (cuid) {
-      add('<code>Books : cuid</code> includes the canonical primary key from <code>@sap/cds/common</code>: <code>key ID : UUID</code>.',
-        'common', ['aspect cuid'], { landed: ['ID', 'title', 'stock'], hi: ['asp', 'el:ID'] },
-        () => travel(layer, q('[data-h="asp"]'), q('[data-h="el:ID"]'), 'key ID : UUID'));
-    } else {
-      add('The keyword <code>key</code> signifies the element that forms the primary key: <code>key ID : Integer</code>.',
-        'schema', ['key ID'], { landed: ['ID', 'title', 'stock'], hi: ['el:ID'] });
-    }
-    add('<code>stock : Integer default 0</code>: as in SQL, the default value is filled in upon INSERTs if no value is specified.',
-      'schema', ['stock'], { hi: ['el:stock'] });
-    add(`Translated to a relational persistence model, the entity becomes a table and each element a column${cuid ? '. The aspect\'s <code>ID</code> comes first' : ''}.`,
-      'sql', ['  ID ', '  title ', '  stock ', 'PRIMARY KEY'], { cols: true, hi: ['th:ID', 'th:title', 'th:stock'] },
-      () => Promise.all(elements().map((e, k) => travel(layer, q(`[data-h="el:${e.n}"]`), q(`[data-h="th:${e.n}"]`), `${e.n} ${e.sql}`, { delay: k * 90, duration: 680 }))));
-    add('A client creates an entry with <code>POST /Books</code>. The payload reaches the generic service provider.',
-      'req', ['POST /Books', '{ '], { payload: true, row: 'pending', vals: { title: o.title }, hi: ['req', 'td:title'] },
-      () => travel(layer, q('[data-h="req"]'), q('.de-payload'), esc(payloadPairs().map(([k, v]) => `"${k}": ${v}`).join(', '))));
-    if (cuid) {
-      add('On CREATE operations, key elements of type UUID are filled in automatically.',
-        'common', ['aspect cuid'], { vals: { ...cur.vals, ID: uuid }, log: ['ID: new UUID'], hi: ['td:ID', 'log:0', 'el:ID'] },
-        () => travel(layer, q('[data-anchor="runtime"]'), q('[data-h="td:ID"]'), esc(uuid)));
-    } else {
-      add('Only key elements of type UUID are filled in automatically. This <code>Integer</code> key comes from the payload: <code>ID: 201</code>.',
-        'req', ['{ '], { vals: { ...cur.vals, ID: '201' }, log: ['ID: 201 from payload'], hi: ['td:ID', 'log:0', 'el:ID'] },
-        () => travel(layer, q('.de-payload'), q('[data-h="td:ID"]'), 'ID: 201'));
-    }
-    if (o.stock) {
-      add('The payload provides <code>stock: 12</code>. Provided values for <code>default</code> elements are written to the database.',
-        'req', ['{ '], { vals: { ...cur.vals, stock: '12' }, log: [...cur.log, 'stock: 12 from payload'], hi: ['td:stock', `log:${cur.log.length}`, 'el:stock'] },
-        () => travel(layer, q('.de-payload'), q('[data-h="td:stock"]'), 'stock: 12'));
-    } else {
-      add('No value for <code>stock</code> in the payload, so the default <code>0</code> is filled in.',
-        'schema', ['stock'], { vals: { ...cur.vals, stock: '0' }, log: [...cur.log, 'stock: default 0'], hi: ['td:stock', `log:${cur.log.length}`, 'el:stock'] },
-        () => travel(layer, q('[data-h="el:stock"]'), q('[data-h="td:stock"]'), 'default 0'));
-    }
-    add(`The row is written to table <code>${TABLE}</code>, identified by its primary key <code>ID</code>.`,
-      'sql', ['PRIMARY KEY'], { row: 'stored', hi: ['td:ID', 'th:ID'], done: true });
-    return S;
-  }
-
-  const q = (sel) => visual.querySelector(sel);
-
-  // ---------- Draw
-  function draw(st) {
-    elements().forEach((e) => {
-      const row = q(`.de-erow[data-el="${e.n}"]`);
-      row.classList.toggle('is-pending', !st.landed.includes(e.n));
-      const td = q(`[data-h="td:${e.n}"]`);
-      td.textContent = st.vals[e.n] ?? '';
+    flow = new Flow(host, {
+      label: 'A CREATE request travelling to the Books table',
+      actors: [
+        { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 1, min: 180 },
+        { id: 'srv', kind: 'service', title: 'Service provider', sub: 'generic handlers', grow: 2.2, stations: [
+          { id: 'key', title: 'primary key', code: cuid ? 'key ID : UUID' : 'key ID : Integer' },
+          { id: 'insert', title: 'on CREATE', code: 'stock default 0' },
+        ] },
+        { id: 'db', kind: 'db', title: 'Database', sub: 'cds.db', grow: 2, min: 270, inCaption: 'SQL in', outCaption: 'Row stored',
+          table: { name: TABLE, key: 'ID', columns: ['ID', 'title', 'stock'], rows: rowsFor(o) } },
+      ],
     });
-    q('.de-db').classList.toggle('has-columns', !!st.cols);
-    const tr = q('.de-table tbody tr');
-    tr.classList.toggle('is-hidden', !st.row);
-    tr.classList.toggle('is-pending', st.row === 'pending');
-    q('.de-count').textContent = st.cols ? (st.row === 'stored' ? '1 row' : '0 rows') : '';
-    q('.de-payload').innerHTML = st.payload
-      ? `<span class="chip">{ ${payloadPairs().map(([k, v]) => `"${k}": ${esc(v)}`).join(', ')} }</span>`
-      : '<span class="de-idle">Waiting for a request</span>';
-    q('.de-log').innerHTML = st.log.map((l, i) => `<li data-h="log:${i}">${esc(l)}</li>`).join('');
-    visual.querySelectorAll('[data-h]').forEach((el) => el.classList.toggle('is-active', st.hi.includes(el.dataset.h)));
-  }
-
-  function keepVisible(st) {
-    const td = st.hi.map((h) => h.startsWith('td:') && q(`[data-h="${h}"]`)).find(Boolean);
-    if (!td) return;
-    const sc = q('.de-scroll'), r = td.getBoundingClientRect(), b = sc.getBoundingClientRect();
-    if (r.left < b.left || r.right > b.right) sc.scrollLeft += r.left - b.left - 24;
+    wrapTables(host);
   }
 
   async function render(i, { animate, direction, isCurrent }) {
-    const step = steps[i];
-    if (animate && direction === 1 && i > 0 && step.anim) {
-      draw({ ...steps[i - 1].st, hi: step.st.hi.filter((h) => !h.startsWith('td:') && !h.startsWith('log:')) });
-      code.show(step.file, step.lines);
-      keepVisible(step.st);
-      await step.anim();
-      if (!isCurrent()) return;
-    }
-    const prev = i > 0 ? steps[i - 1].st : null;
-    draw(step.st);
-    code.show(step.file, step.lines);
-    keepVisible(step.st);
-    if (animate) {
-      if (step.st.cols && !(prev && prev.cols)) visual.querySelectorAll('.de-table th').forEach((th, k) => appear(th, { delay: k * 40 }));
-      if (step.st.row === 'stored' && prev && prev.row !== 'stored') appear(q('.de-table tbody tr'), { from: 'translateY(-14px)', duration: 460 });
-      step.st.hi.filter((h) => h.startsWith('td:')).forEach((h) => pulse(q(`[data-h="${h}"]`)));
-    }
+    const st = S[i];
+    flow.settle();
+    code.show(st.code[0], st.code[1]);
+    await flow.go(st, { animate: animate && direction === 1, isCurrent });
   }
 
-  function setup() {
+  function setup(play) {
     o = read();
-    build();
-    steps = buildSteps();
-    const f = files();
+    makeFlow();
+    S = steps(o);
+    flow.reserve(S);
+    const f = files(o);
     if (!code) code = codePanel(stage.querySelector('#de-code'), f, { label: 'Model, SQL and request' });
     else f.forEach((x) => code.setCode(x.id, x.code));
-    if (!player) player = new Player(stage, { steps, render, name: 'Entity to table' });
-    else player.setSteps(steps);
+    const caps = S.map((s) => ({ caption: s.cap }));
+    if (!player) player = new Player(stage, { steps: caps, render, hold: 2600, name: 'Entity to table' });
+    else player.setSteps(caps);
+    if (play && !reducedMotion()) player.play();
   }
 
-  keyBtns.forEach((b) => b.addEventListener('click', () => {
-    keyBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    setup();
-  }));
+  [keyBtns, stockBtns].forEach((list) => list.forEach((b) => b.addEventListener('click', () => {
+    list.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    setup(true);
+  })));
   let timer;
   titleIn.addEventListener('input', () => {
     const v = titleIn.value;
@@ -223,8 +147,14 @@ export function mountDomainEntities(stage) {
     titleIn.setAttribute('aria-invalid', String(!ok));
     titleHint.textContent = ok ? '' : (v.length > 40 ? 'Up to 40 characters here.' : 'Type a title.');
     clearTimeout(timer);
-    if (ok) timer = setTimeout(setup, 350);
+    if (ok) timer = setTimeout(() => setup(false), 350);
   });
-  stockBox.addEventListener('change', setup);
-  setup();
+  setup(false);
+
+  if (!reducedMotion() && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => {
+      if (en.some((x) => x.isIntersecting)) { io.disconnect(); player.play(); }
+    }, { threshold: 0.3 });
+    io.observe(host);
+  }
 }

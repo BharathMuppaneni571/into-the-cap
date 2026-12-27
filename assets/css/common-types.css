@@ -1,0 +1,18 @@
+/* Common Types and Aspects: two actor-flow stages (assets/js/flow.js). */
+
+/* the entity table can be wider than the database card: it scrolls sideways, lit cells are kept in view */
+.ct-reqflow .fl-table td s { display: block; }
+.ct-reqflow .fl-table td, .ct-reqflow .fl-table th { white-space: nowrap; }
+
+/* a disabled request choice: the aspect it needs isn't ticked */
+.flow-choices button:disabled { opacity: .45; cursor: not-allowed; }
+.flow-choices button:disabled:active { transform: none; }
+
+/* reuse types: the code list table under the entity table, and lit header cells */
+
+.flow .fl-db .ct-codelist { order: 2; }
+.flow .fl-table th.is-hi { background: var(--hi); color: var(--hi-ink); }
+.ct-reqflow .fl-table th, .ct-reqflow .fl-table td { padding-left: 6px; padding-right: 6px; }
+.flow.fl-row.ct-reqflow .fl-grid { column-gap: 30px; }
+.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Domain Entities: Into the CAP</title>
-<meta name="description" content="Entity definitions, primary keys, typed elements and default values from capire's Domain Modeling guide, shown from model to table row.">
+<meta name="description" content="Follow a new entry from the browser into the entity's table: primary keys, typed elements and default values from capire's Domain Modeling guide.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
 <link rel="stylesheet" href="../../assets/css/domain-entities.css">
 <script type="module" src="../../assets/js/site.js"></script>
 <script type="module">
@@ -54,16 +55,23 @@
     <div class="wrap">
       <div class="stage-head">
         <div>
-          <h2 id="de-h">From an entity definition to a table row</h2>
-          <p>Pick a key, type a title, choose whether the client sends a stock value. Then play, or step with the arrow keys.</p>
+          <h2 id="de-h">Follow a new entry into the entity's table</h2>
+          <p>Pick a key and a request, and type a title. The yellow card is the data on the move; watch the key and the default value fill in.</p>
         </div>
       </div>
       <div class="stage-form">
         <div class="field">
           <span class="legend" id="de-key-l">Primary key</span>
-          <div class="seg" id="de-key" role="group" aria-labelledby="de-key-l">
-            <button type="button" data-key="cuid" aria-pressed="true">: cuid</button>
-            <button type="button" data-key="int" aria-pressed="false">key ID : Integer</button>
+          <div class="flow-choices" id="de-key" role="group" aria-labelledby="de-key-l">
+            <button type="button" data-key="cuid" aria-pressed="true"><code>Books : cuid</code></button>
+            <button type="button" data-key="int" aria-pressed="false"><code>key ID : Integer</code></button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="de-stock-l">Request</span>
+          <div class="flow-choices" id="de-stock" role="group" aria-labelledby="de-stock-l">
+            <button type="button" data-stock="no" aria-pressed="true">POST without stock</button>
+            <button type="button" data-stock="yes" aria-pressed="false">POST with stock: 12</button>
           </div>
         </div>
         <div class="field">
@@ -71,22 +79,20 @@
           <input id="de-title" type="text" value="Jane Eyre" spellcheck="false" autocomplete="off" aria-describedby="de-title-hint">
           <div class="hint" id="de-title-hint" aria-live="polite"></div>
         </div>
-        <fieldset class="field" style="border:0;padding:0;margin:0">
-          <legend class="legend">Payload</legend>
-          <div class="toggles">
-            <label class="toggle"><input type="checkbox" id="de-stock"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>send "stock": 12</label>
-          </div>
-        </fieldset>
       </div>
-      <div class="stage-grid">
-        <div class="stage-visual">
-          <div class="de-body"></div>
-          <div class="travel-layer" aria-hidden="true"></div>
+      <div class="flow-stage">
+        <div id="de-flow" class="de-reqflow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="de-code"></div>
         </div>
-        <div id="de-code"></div>
       </div>
-      <div data-player></div>
-      <p class="simplified">one entity, one request and one row. The table is drawn as a picture, with generic SQL types from capire's built-in types table; the DDL a real database gets differs in detail.</p>
+      <p class="simplified">one entity, one request and two sample books. UUIDs are cut to their first 8 characters so the row fits, and the SQL is illustrative, with generic SQL types from capire's built-in types table. The picture lets the column's DEFAULT apply in the database; capire only says the default value is filled in upon INSERTs.</p>
     </div>
   </section>
 
@@ -193,7 +199,7 @@ entity Order {
   managed   : Timestamp @cds.on.insert: $now;
   defaulted : Timestamp default $now;
 }</pre>
-        <p>Both behave identically for database-level INSERTs, but differ for CREATE requests on higher-level service providers: values for <code>managed</code> in the request payload are ignored, while provided values for <code>default</code> are written to the database. That's the difference the stage shows with <code>"stock": 12</code>.</p>
+        <p>Both behave identically for database-level INSERTs, but differ for CREATE requests on higher-level service providers: values for <code>managed</code> in the request payload are ignored, while provided values for <code>default</code> are written to the database. That's the difference the stage shows with <code>POST with stock: 12</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Managed Data</a></p>
       </section>
 
