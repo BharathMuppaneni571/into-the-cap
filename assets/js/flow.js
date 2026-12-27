@@ -202,6 +202,20 @@ export class Flow {
     if (Object.keys(this.info).length) this.setupInfo();
   }
 
+  // the width a single-row layout needs before blocks get squeezed
+  rowNeed() {
+    const ST = 165, GAP = 44;
+    const widths = this.actors.map((a) => {
+      if (a.kind === 'service') {
+        const ins = (a.stations || []).filter((x) => x.lane !== 'out').length;
+        const outs = (a.stations || []).filter((x) => x.lane === 'out').length;
+        return Math.max(210, Math.max(ins, outs, 1) * ST + 16 * (Math.max(ins, outs, 1) - 1) + 26);
+      }
+      return Math.max(a.min ?? 0, a.kind === 'db' ? 250 : 200);
+    });
+    return widths.reduce((x, y) => x + y, 0) + GAP * (widths.length - 1);
+  }
+
   /* ----- tap a block: what it is, in plain words and in capire's words ----- */
 
   setupInfo() {
@@ -271,7 +285,8 @@ export class Flow {
   layout() {
     const w = this.host.clientWidth;
     if (!w) return;
-    const row = w >= this.rowMin;
+    // one row only when every block gets enough room; otherwise the flow continues downwards
+    const row = w >= Math.max(this.rowMin, this.rowNeed());
     this.mode = row ? 'row' : 'col';
     this.host.classList.toggle('fl-row', row);
     this.host.classList.toggle('fl-col', !row);

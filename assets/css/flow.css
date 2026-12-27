@@ -366,3 +366,5 @@ button.fl-st-head { background: none; padding: 0; }
 .lab-cmp tbody th { color: var(--muted); font-weight: 600; width: 1.8em; }
 .lab-cmp tr.is-diff td { background: color-mix(in srgb, var(--hi) 22%, var(--ground)); }
 .lab-cmp-note { margin: 0; font-size: 13px; color: var(--muted); }
+/* on wide screens a flow that doesn't fit one row is stacked in a readable column */
+@media (min-width: 821px) { .flow.fl-col { max-width: 760px; margin-inline: auto; } }

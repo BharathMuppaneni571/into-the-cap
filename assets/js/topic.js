@@ -4,6 +4,7 @@
 import { record, topicState, getProgress } from './progress.js';
 import { neighbours, currentSlug } from './path.js';
 import { GLOSSARY } from './glossary-data.js';
+import { PROJECT } from './project-data.js';
 import { setSimple, isSimple } from './player.js';
 
 const ROOT = new URL('../../', import.meta.url).href;
@@ -75,6 +76,29 @@ if (slug) {
       <a class="path-all" href="${ROOT}learn/">Learning path</a>
       ${next ? `<a class="path-next" href="${ROOT}topics/${next.slug}/" rel="next"><span>Next</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}`;
     doc.appendChild(nav);
+  }
+
+  /* ---------- your bookshop: the piece this topic adds, in the project you build along the path ---------- */
+  const piece = PROJECT.filter((x) => x.slug === slug);
+  const body = document.querySelector('article.doc');
+  if (piece.length && body) {
+    const p = getProgress();
+    const unlocked = PROJECT.filter((x) => p.topics[x.slug]?.visited || x.slug === slug);
+    const files = [...new Set(PROJECT.map((x) => x.file))];
+    const box = document.createElement('section');
+    box.className = 'project';
+    box.setAttribute('aria-labelledby', 'project-h');
+    box.innerHTML = `<h2 id="project-h">Your bookshop</h2>
+      <p class="project-intro">Along the learning path you build capire's bookshop. This topic adds ${piece.length === 1 ? 'this piece' : 'these pieces'}; the tree shows the files you have so far.</p>
+      <div class="project-grid">
+        <ul class="project-tree" aria-label="Project files">${files.map((f) => {
+          const have = unlocked.some((x) => x.file === f), here = piece.some((x) => x.file === f);
+          return `<li class="${here ? 'is-here' : have ? 'is-have' : 'is-todo'}"><code>${esc(f)}</code><span>${here ? 'this topic' : have ? 'added' : 'later'}</span></li>`;
+        }).join('')}</ul>
+        <div class="project-pieces">${piece.map((x) => `<figure><figcaption><code>${esc(x.file)}</code> ${esc(x.title)}</figcaption><pre>${esc(x.code)}</pre>${x.note ? `<p>${x.note}</p>` : ''}</figure>`).join('')}</div>
+      </div>`;
+    const quiz = body.querySelector('.quiz');
+    body.insertBefore(box, quiz || null);
   }
 
   /* ---------- glossary: CAP terms in the text open a short definition ---------- */
@@ -181,7 +205,8 @@ function startTour() {
   card.setAttribute('aria-label', 'Guided tour');
   document.body.appendChild(card);
   let lit = null;
-  const end = () => { lit?.classList.remove('tour-lit'); card.remove(); try { localStorage.setItem('itc-tour', '1'); } catch { /* not stored */ } document.removeEventListener('keydown', onKey); };
+  document.documentElement.classList.add('is-touring');
+  const end = () => { document.documentElement.classList.remove('is-touring'); lit?.classList.remove('tour-lit'); card.remove(); try { localStorage.setItem('itc-tour', '1'); } catch { /* not stored */ } document.removeEventListener('keydown', onKey); };
   const onKey = (e) => { if (e.key === 'Escape') end(); };
   document.addEventListener('keydown', onKey);
   const show = () => {

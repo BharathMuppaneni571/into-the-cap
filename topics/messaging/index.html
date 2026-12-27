@@ -82,7 +82,7 @@
           <div id="ms-code"></div>
         </div>
       </div>
-      <p class="simplified">the code is capire's low-level example, which emits to the messaging service on a custom topic, without the variants with custom headers; the same ID identifies the review and the book, as in that example. Ratings are sample values, the queue entry and the SQL are illustrative. capire describes redelivery after a failed handler for message brokers in general; the picture shows it on the development broker. The lab is a simulation in your browser: it emits the payload you type instead of the computed average, and where capire doesn't say what happens, for example to a message no one is subscribed to, the picture stops.</p>
+      <p class="simplified">the code is capire's low-level example, which emits to the messaging service on a custom topic, without the variants with custom headers; as in that example, a review's <code>subject</code> is the ID of the book it reviews. The flow posts one review; capire's handler runs for create, update and delete alike. Ratings are sample values, the queue entry and the SQL are illustrative. capire describes redelivery after a failed handler for message brokers in general; the picture shows it on the development broker. The lab is a simulation in your browser: it emits the payload you type instead of the computed average, and where capire doesn't say what happens, for example to a message no one is subscribed to, the picture stops.</p>
     </div>
   </section>
 
