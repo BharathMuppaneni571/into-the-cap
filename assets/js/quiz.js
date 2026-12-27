@@ -5,6 +5,9 @@
 //     { q: 'Which handlers run first?', options: ['before', 'on', 'after'], answer: 0, why: '...' },
 //   ], { href: 'https://cap.cloud.sap/docs/...' });
 
+import { record } from './progress.js';
+import { currentSlug } from './path.js';
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let uid = 0;
 
@@ -45,6 +48,7 @@ export function mountQuiz(host, questions, { title = 'Check what you learned', h
     if (done.size === questions.length) {
       const n = [...done.values()].filter(Boolean).length;
       sec.querySelector('.quiz-score').textContent = `First tries: ${n} of ${questions.length} right.`;
+      record('quiz', currentSlug(), { score: n, total: questions.length });
     }
   });
   return sec;

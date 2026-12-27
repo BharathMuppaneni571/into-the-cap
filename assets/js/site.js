@@ -65,3 +65,4 @@ if (toc && 'IntersectionObserver' in window) {
   }, { rootMargin: '-20% 0px -70% 0px' });
   links.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 }
+import './topic.js';

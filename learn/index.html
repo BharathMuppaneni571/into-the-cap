@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning path (Into the CAP)</title>
+<meta name="description" content="A suggested order through every Node.js topic of the CAP docs, with your progress, streak and badges saved in this browser.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/flow.css">
+<link rel="stylesheet" href="../assets/css/learn.css">
+<script type="module" src="../assets/js/site.js"></script>
+<script type="module" src="../assets/js/learn.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap learn">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span>Learning path</span></nav>
+    <header class="topic-head">
+      <h1>Learning path</h1>
+      <p class="lead">Every Node.js topic of the CAP docs in a suggested order, from the first concepts to deployment. A topic is complete when you have opened it, run its lab and answered its quiz.</p>
+    </header>
+    <section class="learn-stats" aria-label="Your progress" id="learn-stats"></section>
+    <section class="learn-next" id="learn-next" aria-live="polite"></section>
+    <section aria-labelledby="map-h">
+      <h2 id="map-h">Completion map</h2>
+      <ul class="learn-key" aria-label="Key"><li><span class="k k-new"></span>Not started</li><li><span class="k k-started"></span>In progress</li><li><span class="k k-done"></span>Completed</li></ul>
+      <ol class="learn-map" id="learn-map"></ol>
+    </section>
+    <section aria-labelledby="badges-h">
+      <h2 id="badges-h">Badges</h2>
+      <ul class="learn-badges" id="learn-badges"></ul>
+    </section>
+    <section class="learn-reset">
+      <p>Your progress is saved only in this browser. Nothing is sent anywhere, and another browser or device starts fresh.</p>
+      <button type="button" class="tool-btn" id="learn-reset">Reset my progress</button>
+      <p class="learn-reset-msg" id="learn-reset-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
