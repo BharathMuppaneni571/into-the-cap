@@ -91,7 +91,7 @@
         <p class="gs-map-note">capire's value propositions, in order. Each card jumps to where it's covered below. Sections capire marks as under construction are listed without content.</p>
         <ol class="gs-map">
           <li><a href="#what-is-cap"><strong>What is CAP?</strong><span>Languages, libraries and tools</span></a></li>
-          <li><a href="#jump-start"><strong>Jump Start &amp; Grow As You Go</strong><span>cds init, cds watch, cds add</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#jump-start"><strong>Jumpstart &amp; Grow As You Go</strong><span>cds init, cds watch, cds add</span><em class="gs-shown">Shown above</em></a></li>
           <li><a href="#fast-inner-loops"><strong>Fast Inner Loops</strong><span>Mocks in development, real services in production</span><em class="gs-shown">Shown above</em></a></li>
           <li><a href="#microservices"><strong>Agnostic and Late-cut Microservices</strong><span>One process locally, cut later if needed</span></a></li>
           <li><a href="#parallelized"><strong>Parallelized Workflows</strong><span>Frontend and backend in parallel</span></a></li>
@@ -109,12 +109,12 @@
 
       <section id="what-is-cap">
         <h2>What is CAP?</h2>
-        <p>The SAP Cloud Application Programming Model is "a framework of languages, libraries, and tools for building enterprise-grade cloud applications".</p>
+        <p>The Cloud Application Programming Model (CAP) is "a framework of languages, libraries, and tools for building <em>enterprise-grade</em> cloud applications". It guides developers along a golden path of proven best practices, served out of the box by generic providers cloud-natively, which relieves them from tedious recurring tasks. In effect, CAP-based projects benefit from a primary focus on domain, rapid development at minimized costs, and avoiding technical debts.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#what-is-cap" rel="noopener">What is CAP?</a></p>
       </section>
 
       <section id="jump-start">
-        <h2>Jump Start &amp; Grow As You Go...</h2>
+        <h2>Jumpstart &amp; Grow As You Go...</h2>
         <h3 id="jumpstarting">Jumpstarting Projects</h3>
         <p>"Starting a project is a matter of seconds." Start new projects in seconds, have functional apps with servers in minutes, and work without prior cloud onboarding or connection.</p>
 <pre class="code-static">cds init
@@ -132,7 +132,7 @@ cds watch</pre>
           <li>Cut out microservices only if necessary, months later at the earliest.</li>
         </ul>
 <pre class="code-static">cds add hana,redis,mta,helm,mtx,multitenancy,extensibility...</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#grow-as-you-go" rel="noopener">Jump Start &amp; Grow As You Go...</a>; see it in <a href="../in-a-nutshell/">Getting Started in a Nutshell</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#grow-as-you-go" rel="noopener">Jumpstart &amp; Grow As You Go...</a>; see it in <a href="../in-a-nutshell/">Getting Started</a></p>
       </section>
 
       <section id="fast-inner-loops">
@@ -144,7 +144,7 @@ cds watch</pre>
             <tr><td>Database</td><td>SQLite, H2 in-memory</td><td>SAP HANA, PostgreSQL</td></tr>
             <tr><td>Authentication</td><td>Mocked Auth</td><td>SAP Identity Services</td></tr>
             <tr><td>App Gateway</td><td>None</td><td>SAP App Router</td></tr>
-            <tr><td>Messaging</td><td>File-based Queues</td><td>SAP Cloud Application Event Hub, Kafka, Redis, ...</td></tr>
+            <tr><td>Messaging</td><td>File-based Queues</td><td>SAP Cloud Appl. Event Hub, Kafka, Redis, ...</td></tr>
           </tbody>
         </table>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#fast-inner-loops" rel="noopener">Fast Inner Loops</a></p>
@@ -157,14 +157,14 @@ cds watch</pre>
         <p>"Avoid premature cuts into microservices". Start with a modulith, using CAP services for modularization, and cut into microservices later, only when really needed.</p>
         <ul>
           <li>Valid reasons: scaling needs, different runtimes, loosely coupled subsystems with separate lifecycles.</li>
-          <li>Not valid reasons: distributed development, modularization, isolation; better alternatives exist.</li>
+          <li>False reasons: distributed development, modularization, isolation; "there are well established and proven better ways to address these things".</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#agnostic-microservices" rel="noopener">Agnostic Microservices</a>, <a href="https://cap.cloud.sap/docs/get-started/features#late-cut-microservices" rel="noopener">Late-cut Microservices</a></p>
       </section>
 
       <section id="parallelized">
         <h2>Parallelized Workflows</h2>
-        <p>Since "a simple service definition in CDS is all we need to run a full-fledged REST" or OData service, a frontend team can work against the automatically served backend while the backend team adds the logic.</p>
+        <p>As the bookshop walkthrough shows, "a simple service definition in CDS is all we need to run a full-fledged REST, or OData, or GraphQL server". So projects could spawn two teams in parallel: one working on the frontend using automatically served backends, while the other one works on the backend implementations.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#parallelized-workflows" rel="noopener">Parallelized Workflows</a></p>
       </section>
 
@@ -186,19 +186,19 @@ cds watch</pre>
 
       <section id="calesi">
         <h2>The 'Calesi' Effect</h2>
-        <p>'Calesi' stands for CAP-level Service Integrations, built as plugins by SAP BTP technology units and service teams, SAP application teams, partners and customers, and the CAP community. Among the SAP-maintained ones: GraphQL, OData V2 and WebSockets adapters, the UI5 dev server, Open Telemetry, Attachments, Messaging, Change Tracking, Notifications, Audit Logging, Personal Data Management and Open Resource Discovery (ORD).</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#the-calesi-effect" rel="noopener">The 'Calesi' Effect</a>; the pattern behind it is in <a href="../core-concepts/#extensibility">Core Concepts</a></p>
+        <p>'Calesi' stands for CAP-level Service Integrations, built as plugins by SAP BTP technology units and service teams, SAP application teams, partners and customers, and the CAP community. capire started the initiative late 2023 with the CAP Plugins technique. Highlights maintained by SAP teams: GraphQL, OData V2 and WebSockets adapters, the UI5 dev server, Open Telemetry, Attachments (SAP Object Store / S3, and SAP Document Management Service), Messaging (SAP Cloud Application Event Hub), Change Tracking, Notifications, Audit Logging, Personal Data Management and Open Resource Discovery (ORD). capire calls this "just a subset and a snapshot of the growing number of plugins".</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#the-calesi-effect" rel="noopener">The 'Calesi' Effect</a>; the pattern behind it is in <a href="../core-concepts/#calesi">Core Concepts</a></p>
       </section>
 
       <section id="extensibility">
         <h2>Intrinsic Extensibility</h2>
-        <p>Customers, partners or other teams can add or override annotations, translations and initial data; add extension fields, entities and relationships; add custom logic, in-app or side-by-side; bundle and share extension packages; and feature-toggle them per tenant. "All of these tasks are done in the same way as you do in your own projects".</p>
+        <p>Customers, partners or other teams can add or override annotations, translations and initial data; add extension fields, entities and relationships; add custom logic, in-app or side-by-side; bundle and share extension packages; and feature-toggle them per tenant. "All of these tasks are done in the same way as you do in your own projects": with CDS aspects and event handlers, without you having to create extension points. capire marks this section as under construction.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#intrinsic-extensibility" rel="noopener">Intrinsic Extensibility</a></p>
       </section>
 
       <section id="cloud-native">
         <h2>Cloud-Native by Design</h2>
-        <p>CAP was "designed from the ground up for cloud-scale enterprise applications", with built-in multitenancy, extensibility, security, scalability, resilience and observability.</p>
+        <p>CAP's service-centric paradigm "is designed from the ground up for cloud-scale enterprise applications": flyweight, stateless services processing passive, immutable data, with an intrinsic events-based processing model. Built-in facilities cover multitenancy, extensibility, security, scalability, resilience and observability.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#cloud-native-by-design" rel="noopener">Cloud-Native by Design</a></p>
       </section>
 
@@ -209,8 +209,8 @@ cds watch</pre>
           <thead><tr><th>Opinionated in</th><th>Open as</th></tr></thead>
           <tbody>
             <tr><td>Platform-agnostic APIs</td><td>Glass-box abstractions with low-level access</td></tr>
-            <tr><td>Served best practices</td><td>Free to write custom handlers and plugins</td></tr>
-            <tr><td>Fiori and HANA support</td><td>Other UI technologies and databases supported</td></tr>
+            <tr><td>Best practices, served out of the box by generic providers</td><td>Free to do things your way in custom handlers</td></tr>
+            <tr><td>Out-of-the-box support for SAP Fiori and SAP HANA</td><td>Other UI technologies, like Vue.js, and other databases are supported as well</td></tr>
             <tr><td>VS Code tool support</td><td>Works with the <code>@sap/cds-dk</code> CLI and any editor</td></tr>
           </tbody>
         </table>
@@ -236,11 +236,11 @@ cds watch</pre>
 
       <section id="ai">
         <h2>What about AI?</h2>
-        <p>"AI provides tremendous boosts to productivity", in coding assists, code analysis, code generation, project scaffolding, and search and learning assists. capire is clear that it doesn't replace human intelligence. The section is marked under construction.</p>
+        <p>"AI provides tremendous boosts to productivity", in coding assists, code analysis, code generation, project scaffolding, and search and learning assists. capire is clear that it doesn't replace human intelligence. By embracing standard tooling like VS Code and GitHub Actions, CAP projects are day-one beneficiaries of new AI features there, and CAP's simple, clear concepts "make it easier for AIs and humans alike to reason about the system". The section is marked under construction.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#what-about-ai" rel="noopener">What about AI?</a></p>
         <div class="next-topics">
           <a href="../core-concepts/"><strong>Core Concepts of CAP</strong><span>The ideas behind these features</span></a>
-          <a href="../in-a-nutshell/"><strong>Getting Started in a Nutshell</strong><span>Jump-start a project yourself</span></a>
+          <a href="../in-a-nutshell/"><strong>Getting Started</strong><span>Jumpstart a project yourself</span></a>
         </div>
       </section>
     </article>
@@ -249,7 +249,7 @@ cds watch</pre>
       <ul>
         <li><a href="#map">The page at a glance</a></li>
         <li><a href="#what-is-cap">What is CAP?</a></li>
-        <li><a href="#jump-start">Jump Start &amp; Grow As You Go</a></li>
+        <li><a href="#jump-start">Jumpstart &amp; Grow As You Go</a></li>
         <li><a href="#fast-inner-loops">Fast Inner Loops</a></li>
         <li><a href="#microservices">Agnostic Microservices</a></li>
         <li><a href="#parallelized">Parallelized Workflows</a></li>

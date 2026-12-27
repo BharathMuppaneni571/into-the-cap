@@ -106,6 +106,9 @@
 <pre class="code-static">cds init bookshop --nodejs --add sample && cd bookshop
 cds repl --run .</pre>
 <pre class="code-static">> await cds.ql`SELECT from Books { title }`</pre>
+        <p>Since <code>@sap/cds-dk</code> 9.8.0 there's also a CQL mode in the repl:</p>
+<pre class="code-static">> .ql
+cql> select from Books { title }</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#preliminaries" rel="noopener">Preliminaries</a>, <a href="https://cap.cloud.sap/docs/cds/cxl#trying-it-with-cds-repl" rel="noopener">Trying it with cds repl</a></p>
       </section>
 
@@ -160,22 +163,28 @@ assoc[filter].struct.assoc.element</pre>
         <h2>Infix filters</h2>
         <p>An infix filter condition is an expression that is applied to a path segment of a path expression. This allows you to filter the target of an association based on certain criteria:</p>
 <pre class="code-static">SELECT from Authors { name }
-  where exists books[stock > 100]
-
-SELECT from Books[price > 19.99]:author { name }
-
-SELECT from Books { title, author[age &lt; 40].name as author }</pre>
+  where exists books[stock &gt; 100]</pre>
+        <p>Exists predicates with infix filters can also be nested, here for all authors with at least one book in the <code>Fantasy</code> genre:</p>
+<pre class="code-static">SELECT from Authors { name }
+  where exists books[exists genre[name = 'Fantasy']]</pre>
+        <p>Infix filters can also be applied to path expressions in the <code>from</code> clause, and you can navigate on from the filtered set. The generated SQL is equivalent to querying authors with an exists predicate:</p>
+<pre class="code-static">SELECT from Books[price &gt; 19.99] { author.name as name }
+SELECT from Books[price &gt; 19.99]:author { name }
+SELECT from Authors { name } where exists books[price &gt; 19.99]</pre>
+        <p>Between path segments, <code>author[ age &lt; 40 ].name</code> navigates along the <code>author</code> association only if the author's age is below 40 (with a calculated element <code>age</code> on <code>Authors</code>):</p>
+<pre class="code-static">SELECT from Books { title, author[age &lt; 40].name as author }</pre>
         <p>You can also use the infix filter notation to derive another more specific association from an existing one:</p>
 <pre class="code-static">entity Authors {
   books        : Association to many Books on books.author = $self;
   cheapBooks   = books[price &lt; 19.99]; // based on `books` association
 }</pre>
+        <p>Now you can use <code>cheapBooks</code> just like any other association, for example <code>SELECT from Authors { name } where not exists cheapBooks</code>, or in nested expands: <code>SELECT from Authors { name, cheapBooks { title, price } }</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#infix-filters" rel="noopener">Infix Filters</a></p>
       </section>
 
       <section id="xpr">
         <h2>Operators (xpr)</h2>
-        <p>CXL supports all the standard SQL operators as well as a few additional ones. The guaranteed supported operators in CXL:</p>
+        <p>CXL supports all the standard SQL operators as well as a few additional ones, such as the <code>?</code> operator to check for the existence of a path. The guaranteed supported operators in CXL:</p>
         <table>
           <thead><tr><th>Operator</th><th>Description</th><th>Example</th></tr></thead>
           <tbody>
@@ -192,7 +201,7 @@ SELECT from Books { title, author[age &lt; 40].name as author }</pre>
             <tr><td><code>and</code>, <code>or</code></td><td>Logical operators.</td><td><code>x&gt;1 or y&lt;2</code></td></tr>
           </tbody>
         </table>
-        <p>In addition to standard SQL's <code>=</code> and <code>&lt;&gt;</code> operators, CXL also supports <code>==</code> and <code>!=</code> as bivalent variants, as opposed to the trivalent semantics of <code>=</code> and <code>&lt;&gt;</code> when it comes to null handling. In addition to the standard SQL <code>case when then</code> expression, CXL also supports the ternary <code>?:</code> operator as a more concise syntax for simple case expressions.</p>
+        <p>In addition to standard SQL's <code>=</code> and <code>&lt;&gt;</code> operators, CXL also supports <code>==</code> and <code>!=</code> as bivalent variants, as opposed to the trivalent semantics of <code>=</code> and <code>&lt;&gt;</code> when it comes to null handling: <code>x == null</code> is true if <code>x</code> is null, otherwise false, while SQL's <code>x = null</code> is null for all <code>x</code>. In addition to the standard SQL <code>case when then</code> expression, CXL also supports the ternary <code>?:</code> operator as a more concise syntax for simple case expressions.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#xpr" rel="noopener">Operators (xpr)</a></p>
       </section>
 

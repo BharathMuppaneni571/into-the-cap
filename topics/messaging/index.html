@@ -82,7 +82,7 @@
           <div id="ms-code"></div>
         </div>
       </div>
-      <p class="simplified">the code is capire's low-level example, which emits to the messaging service on a custom topic, without the variants with custom headers; as in that example, a review's <code>subject</code> is the ID of the book it reviews. The flow posts one review; capire's handler runs for create, update and delete alike. Ratings are sample values, the queue entry and the SQL are illustrative. capire describes redelivery after a failed handler for message brokers in general; the picture shows it on the development broker. The lab is a simulation in your browser: it emits the payload you type instead of the computed average, and where capire doesn't say what happens, for example to a message no one is subscribed to, the picture stops.</p>
+      <p class="simplified">the code follows capire's low-level Emitting and Receiving Events example, which emits to the messaging service on a custom topic, without the variants with custom headers. capire's example uses <code>my/custom/topic</code> and <code>ID</code>; the picture uses the topic <code>cap/msg/system/review/reviewed</code> from capire's composite-messaging example and the reviews sample's <code>subject</code>, the ID of the book a review is about. The flow posts one review; capire's handler runs for create, update and delete alike. Ratings are sample values, the queue entry and the SQL are illustrative. capire describes redelivery after a failed handler for message brokers in general; the picture shows it on the development broker. The lab is a simulation in your browser: it emits the payload you type instead of the computed average, and where capire doesn't say what happens, for example to a message no one is subscribed to, the picture stops.</p>
     </div>
   </section>
 
@@ -181,9 +181,27 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
         </table>
         <p>capire recommends to always prefer conceptual-level API over low-level API variants: it keeps service-local event names, event declarations, generated typed API classes, and lets you run in-process without any messaging service.</p>
         <h3 id="emitting-and-receiving">Emitting and receiving</h3>
-        <p>The messages are sent once the transaction is successful. By default, a persistent queue is used, see <a href="../cds-queued/">Queueing with cds.queued</a>. On the receiving side, the necessary topic subscriptions are automatically created. Once all handlers are executed successfully, the message is acknowledged. If one handler throws an error, the message broker is informed that the message couldn't be consumed properly and sends it again; to avoid endless cycles, consider catching all errors.</p>
+        <p>The messages are sent once the transaction is successful. By default, a persistent queue is used, see <a href="../cds-queued/">Event Queues with cds.queued</a>. On the receiving side, the necessary topic subscriptions are automatically created. Once all handlers are executed successfully, the message is acknowledged. If one handler throws an error, the message broker is informed that the message couldn't be consumed properly and sends it again; to avoid endless cycles, consider catching all errors.</p>
+        <p>If you want to receive all messages without creating topic subscriptions, you can register on <code>'*'</code>. This feature is useful when consuming messages from a dead letter queue: <code>messaging.on('*', async msg =&gt; { /*...*/ })</code>. To send custom headers, pass them as a third argument, or use the object parameter <code>{ event, data, headers }</code>.</p>
         <p>Messages in general don't contain user information: the user of the message processing context (<code>cds.context.user</code>) is set to <code>cds.User.privileged</code>, so any necessary authorization checks must be done in custom handlers.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#low-level-messaging" rel="noopener">Low-Level Messaging</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#emitting-events" rel="noopener">Emitting Events</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#receiving-events" rel="noopener">Receiving Events</a></p>
+      </section>
+
+      <section id="inbox">
+        <h2>Inbox (beta)</h2>
+        <p>You can store received messages in an inbox before they're processed. Internally, it uses the task queue for reliable asynchronous processing. When a message arrives from a broker, the messaging service immediately persists it to the database, acknowledges it to the broker, and schedules its processing. Enable it with the <code>inboxed</code> option:</p>
+<pre class="code-static">{
+  cds: {
+    requires: {
+      messaging: {
+        kind: 'enterprise-messaging',
+        inboxed: true
+      }
+    }
+  }
+}</pre>
+        <p>With inboxing enabled, the broker considers the message delivered as soon as your app stores it. If later processing fails, recovery no longer happens in the broker; it happens in your application's retry and dead letter queue flow.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#inbox" rel="noopener">Inbox</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#inbox" rel="noopener">Transactional Event Queues: Inbox</a></p>
       </section>
 
       <section id="message-brokers">
@@ -203,9 +221,10 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
           </tbody>
         </table>
         <p>For CloudEvents-compliant event data, set <code>"format": "cloudevents"</code> on the messaging service.</p>
+        <p>New in June 2026 (beta): Event Mesh in SAP Integration Suite is supported via two <code>kind</code> entries, <code>event-mesh</code> (HTTP + webhooks, equivalent to <code>enterprise-messaging</code>) and <code>event-mesh-shared</code> (AMQP, equivalent to <code>enterprise-messaging-shared</code>). Use <code>cds add event-mesh</code> or <code>cds add event-mesh-shared</code> to configure them; both support a <code>--cloudevents</code> flag.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#message-brokers" rel="noopener">Message Brokers</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-multiple-channels" rel="noopener">Using Multiple Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#cloudevents" rel="noopener">CloudEvents Standard</a></p>
         <div class="next-topics">
-          <a href="../cds-queued/"><strong>Queueing with cds.queued</strong><span>The persistent queue behind outgoing messages</span></a>
+          <a href="../cds-queued/"><strong>Event Queues with cds.queued</strong><span>The persistent queue behind outgoing messages</span></a>
           <a href="../transactions/"><strong>Transaction Management</strong><span>Why a rolled-back emit never leaves</span></a>
         </div>
       </section>
@@ -217,6 +236,7 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
         <li><a href="#books-reviews-sample">Books reviews sample</a></li>
         <li><a href="#message-channels">Using message channels</a></li>
         <li><a href="#low-level-messaging">Low-level messaging</a></li>
+        <li><a href="#inbox">Inbox (beta)</a></li>
         <li><a href="#message-brokers">Message brokers</a></li>
       </ul>
     </nav>

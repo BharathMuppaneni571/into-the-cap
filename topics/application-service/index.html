@@ -137,7 +137,7 @@ module.exports = class AdminService extends cds.ApplicationService {
           <tbody>
             <tr><td><code>handle_authorization()</code></td><td>initial authorization checks</td><td>Authorization guide</td></tr>
             <tr><td><code>handle_etags()</code></td><td>out-of-the-box concurrency control using ETags</td><td>Providing Services guide</td></tr>
-            <tr><td><code>handle_validations()</code></td><td>input validation based on <code>@assert</code> annotations, and other</td><td>Providing Services guide</td></tr>
+            <tr><td><code>handle_validations()</code></td><td>input validation based in <code>@assert</code> annotations, and other</td><td>Providing Services guide</td></tr>
             <tr><td><code>handle_temporal_data()</code></td><td>handling temporal data</td><td>Temporal Data guide</td></tr>
             <tr><td><code>handle_localized_data()</code></td><td>handling localized data</td><td>Localized Data guide</td></tr>
             <tr><td><code>handle_managed_data()</code></td><td>handling managed data</td><td>Providing Services guide</td></tr>
@@ -170,6 +170,31 @@ cds.ApplicationService.handle_log_events = cds.service.impl (function(){
   this.on('*', req => console.log(req.event))
 })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#adding-generic-handlers" rel="noopener">Adding Generic Handlers</a></p>
+      </section>
+
+      <section id="results-of-generic-crud-handlers">
+        <h2>Results of generic CRUD handlers</h2>
+        <p>When CAP's generic handlers run a CRUD operation, the result follows a consistent shape (custom <code>.on</code> handlers may return any value):</p>
+        <table>
+          <thead><tr><th>Operation</th><th>Return value</th></tr></thead>
+          <tbody>
+            <tr><td><code>READ</code></td><td>Array of matching records, or a single record / <code>null</code> when read by key</td></tr>
+            <tr><td><code>CREATE</code></td><td>Array with <code>.affected</code> (rows created); iterate to access the created rows' generated keys</td></tr>
+            <tr><td><code>UPDATE</code></td><td>Array with <code>.affected</code> (rows changed); reserved for rows from a <code>RETURNING</code> clause</td></tr>
+            <tr><td><code>UPSERT</code></td><td>Array with <code>.affected</code> (rows written); reserved for rows from a <code>RETURNING</code> clause</td></tr>
+            <tr><td><code>DELETE</code></td><td>Array with <code>.affected</code> (rows deleted); reserved for rows from a <code>RETURNING</code> clause</td></tr>
+          </tbody>
+        </table>
+        <p>For <code>CREATE</code>, the result is a lazy array that computes the created rows' generated primary keys on demand. Direct index access (<code>result[0]</code>) returns <code>undefined</code> until the array has been iterated at least once, so spread or loop over it first:</p>
+<pre class="code-static">const created = await srv.create(Books).entries({title:'Catweazle'})
+created.affected            // 1
+const [row] = [...created]  // iterate first — row holds the generated key</pre>
+        <p>For <code>UPDATE</code>, <code>UPSERT</code> and <code>DELETE</code>, the array is currently always empty, with <code>RETURNING</code> not yet supported:</p>
+<pre class="code-static">const updated = await srv.update(Books).set({discount:'10%'}).where({stock:{'>':111}})
+updated.affected             // number of rows updated</pre>
+        <p>When a write targets a single row by key (for example, <code>srv.update(Books, 201)</code>) and no row matches, the handler throws a 404 error. A <code>where</code> clause that matches zero rows returns an array with <code>affected: 0</code> without throwing.</p>
+        <p><strong>New in cds 10.</strong> This shape was introduced in cds 10 so that local services, HCQL-proxied remote services and database services return the same thing. To restore the previous behavior, set <code>cds.features.legacy_srv_results: true</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#results-of-generic-crud-handlers" rel="noopener">Results of Generic CRUD Handlers</a></p>
         <div class="next-topics">
           <a href="../event-handlers/"><strong>srv.on, before, after()</strong><span>How your handlers meet the generic ones</span></a>
           <a href="../cds-serve/"><strong>cds.serve()</strong><span>Where application services get constructed</span></a>
@@ -183,6 +208,7 @@ cds.ApplicationService.handle_log_events = cds.service.impl (function(){
         <li><a href="#generic-handlers">Generic handlers in srv.init()</a></li>
         <li><a href="#overriding-generic-handlers">Overriding generic handlers</a></li>
         <li><a href="#adding-generic-handlers">Adding generic handlers</a></li>
+        <li><a href="#results-of-generic-crud-handlers">Results of generic CRUD handlers</a></li>
       </ul>
     </nav>
   </div>

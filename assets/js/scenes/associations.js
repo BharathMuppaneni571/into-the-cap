@@ -142,7 +142,7 @@ function steps(o) {
       cap: managed ? `Use Associations to capture relationships between entities. A client creates a book that refers to an author: <code>${esc(o.name)}: {ID:${A}}</code>.` : `With an unmanaged association, the client fills the foreign key element directly: <code>${esc(o.fk)}: ${A}</code>.`,
       simple: `The browser sends a new book and says which author it belongs to: number ${A}.` });
     S.push({ at: 'assoc', token: { title: 'req.data', meta: 'CREATE', pill: 'req', lines: [...data, managed ? [o.name, `{ID: ${A}}`] : [o.fk, String(A)]], em: [2] }, ghosts: g, notes: { assoc: managed ? `Adds ${fkCol}` : `You declared ${o.fk}` }, tables: books(), thHi: { db: [fkCol] }, code: ['cds', [managed ? `${o.name} :` : `${o.fk} :`]],
-      cap: managed ? `For to-one associations, CDS adds the foreign key element from the target's primary key: <code>${esc(fkCol)}</code>. Its name can't be changed: it is always the association's name plus <code>_ID</code>.` : `Here you declare the foreign key element yourself, <code>${esc(o.fk)} : type of Authors:ID</code>, and the join condition <code>on ${esc(o.onText)}</code>.`,
+      cap: managed ? `For to-one associations, CDS adds the foreign key element from the target's primary key: <code>${esc(fkCol)}</code>. The names of the automatically added foreign key elements cannot be changed: here it is the association's name, an underscore and the target's key <code>ID</code>.` : `Here you declare the foreign key element yourself, <code>${esc(o.fk)} : type of Authors:ID</code>, and the join condition <code>on ${esc(o.onText)}</code>.`,
       simple: managed ? `CAP adds a hidden column, <code>${esc(fkCol)}</code>, to remember the author's number.` : `You wrote the column <code>${esc(o.fk)}</code> yourself, and the rule that links it to the author.` });
     if (managed && o.target) {
       if (!who) {
@@ -192,7 +192,7 @@ function steps(o) {
         cap: 'To-many associations are unmanaged by nature: <code>books</code> adds no column to <code>Authors</code>. The backlink <code>Books:author</code> owns the foreign key <code>author_ID</code>.',
         simple: 'The list of books isn\'t stored with the author. Each book stores its author\'s number instead.' },
       { at: 'gen', token: { title: 'req', meta: 'READ', pill: 'req', lines: [['where', `ID = ${A}`], ...(o.expand ? [['books', `author_ID = ${A}`]] : [])], em: o.expand ? [1] : [0] }, ghosts: g, notes: { gen: 'Serves READ' }, tables: books(), code: ['cds', ['books  :']],
-        cap: o.expand ? `<code>${esc(o.onText)}</code> ${o.onText.includes('$self') ? 'compares the backlink\'s foreign key with the own primary key, as in <code>books.author.ID = ID</code>' : 'compares the backlink foreign key with the own primary key'}.` : 'Without <code>$expand</code>, the association isn\'t followed: only the author is read.',
+        cap: o.expand ? `<code>${esc(o.onText)}</code> ${o.onText.includes('$self') ? 'compares the backlink association <code>author</code> to <code>$self</code>' : 'compares the backlink foreign key to the own primary key'}. Either way, CAP looks for books whose <code>author_ID</code> is ${A}.` : 'Without <code>$expand</code>, the association isn\'t followed: only the author is read.',
         simple: o.expand ? 'To find the books, CAP looks for books whose author number matches.' : 'The books aren\'t asked for, so they aren\'t looked up.' },
       { at: 'db', token: sql, ghosts: g, active: ['gen'], tables: books({ db: { hi: o.expand ? mine.map((b) => b.ID) : [] }, extra: { hi: [A] } }), code: ['sql', ['author_ID INTEGER']],
         cap: o.expand ? `Author ${A} and the books with <code>author_ID = ${A}</code> light up: ${mine.map((b) => esc(b.title)).join(', ')}.` : `Only author ${A} lights up.`,
@@ -418,10 +418,10 @@ export function mountAssociations(stage) {
     const comp = o.mode === 'composition';
     const fkCol = o.mode === 'unmanaged' ? o.fk : o.mode === 'tomany' ? 'author_ID' : `${o.name}_ID`;
     const stations = {
-      managed: [{ id: 'assoc', title: o.name, code: `Association to Authors${o.target ? ' @assert.target' : ''}`, info: STATIONS_INFO.assoc }, { id: 'gen', title: 'on CREATE', code: 'generic handler', info: STATIONS_INFO.gen }],
-      unmanaged: [{ id: 'assoc', title: o.name, code: `on ${o.onText}`, info: STATIONS_INFO.assoc }, { id: 'gen', title: 'on CREATE', code: 'generic handler', info: STATIONS_INFO.gen }],
-      tomany: [{ id: 'assoc', title: 'books', code: `on ${o.onText}`, info: STATIONS_INFO.assocMany }, { id: 'gen', title: 'on READ', code: 'generic handler', info: STATIONS_INFO.genRead }],
-      composition: [{ id: 'keys', title: 'keys', code: 'key ID : UUID', info: STATIONS_INFO.keys }, { id: 'deep', title: 'deep insert', code: 'Composition of many', info: STATIONS_INFO.deep }],
+      managed: [{ id: 'assoc', title: o.name, code: `Association to Authors${o.target ? ' @assert.target' : ''}`, does: `Adds the foreign key ${fkCol}`, info: STATIONS_INFO.assoc }, { id: 'gen', title: 'on CREATE', code: 'generic handler', does: o.target ? 'Checks the author exists, fills the key' : 'Fills in the foreign key from the request', info: STATIONS_INFO.gen }],
+      unmanaged: [{ id: 'assoc', title: o.name, code: `on ${o.onText}`, does: 'Joins on the foreign key you declared', info: STATIONS_INFO.assoc }, { id: 'gen', title: 'on CREATE', code: 'generic handler', does: 'Writes the foreign key as sent', info: STATIONS_INFO.gen }],
+      tomany: [{ id: 'assoc', title: 'books', code: `on ${o.onText}`, does: 'Follows the backlink, adds no column', info: STATIONS_INFO.assocMany }, { id: 'gen', title: 'on READ', code: 'generic handler', does: o.expand ? 'Reads the author and nests the books' : 'Reads only the author', info: STATIONS_INFO.genRead }],
+      composition: [{ id: 'keys', title: 'keys', code: 'key ID : UUID', does: 'Fills in a new UUID for the order', info: STATIONS_INFO.keys }, { id: 'deep', title: 'deep insert', code: 'Composition of many', does: 'Creates the items, fills in order_ID', info: STATIONS_INFO.deep }],
     }[o.mode];
     flow = new Flow(host, {
       label: comp ? 'A deep insert travelling into the Orders and OrderItems tables' : 'A request travelling into the Books and Authors tables',
@@ -494,6 +494,26 @@ export function mountAssociations(stage) {
     ],
     defaults: LAB_DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'as-writer', title: 'Get a writer_ID column', task: 'Change the model and the request so the new book is stored with a foreign key column called <code>writer_ID</code>.',
+        start: {}, outcome: '201 Created',
+        check: (v) => (v.mode === 'managed' && String(v.name).trim() === 'writer') || (v.mode === 'unmanaged' && /writer_ID\s*$/.test(String(v.on))) || 'The foreign key column isn\'t called writer_ID yet.',
+        hint: 'You can\'t name a managed association\'s foreign key directly. What is it named after?',
+        solution: { name: 'writer', body: J({ "ID": 121, "title": "Jane Eyre", "writer": { "ID": 12 } }) },
+        done: 'The names of the automatically added foreign key elements cannot be changed: rename the association, and the foreign key follows.' },
+      { id: 'as-target', title: 'Turn away author 99', task: 'The book refers to author 99, who doesn\'t exist. Make CAP reject it with an error meant for the user, without changing the body.',
+        start: { body: J({ "ID": 121, "title": "Jane Eyre", "author": { "ID": 99 } }) }, outcome: '400 Bad Request: Value doesn\'t exist',
+        check: (v) => v.body.includes('99') || 'Keep author 99 in the body.',
+        hint: 'One switch checks user input on the service layer; the other is for programming errors and fails at commit.',
+        solution: { target: true },
+        done: '<code>@assert.target</code> checks whether the target entity referenced by the association exists, before the custom handlers are called. Database foreign key constraints are meant to protect against programming errors, not for end user input.' },
+      { id: 'as-expand', title: 'Read author 13 with books', task: 'Read author 13 so the response carries their books nested inside.',
+        start: { mode: 'tomany', name: 'books', on: 'books.author = $self', body: '', read: '12', expand: false }, outcome: '200 OK: 1 book expanded',
+        check: (v) => v.read === '13' || 'Read author 13.',
+        hint: 'A to-many association isn\'t followed unless you ask for it.',
+        solution: { read: '13', expand: true },
+        done: 'You can read deeply nested documents by expanding along associations or compositions. The books are found by their backlink, <code>author_ID = 13</code>.' },
+    ],
     run: (v) => steps(check(v)),
     onRun(r, v) {
       const cfg = check(v);

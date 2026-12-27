@@ -134,7 +134,17 @@ curl http://alice:@localhost:4004/odata/v4/admin/Books</pre>
     }
   }
 }</pre>
+        <p>This default configuration is merged with your custom configuration. To restrict the additional logins, overwrite the defaults, for example with <code>"*": false</code> to not allow other users than the ones specified. The pre-defined mock users can be deactivated by using kind <code>basic</code> instead of <code>mocked</code>; in that case, configure users yourself.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-authentication" rel="noopener">Mock User Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a></p>
+      </section>
+
+      <section id="production">
+        <h2>Authentication in production</h2>
+        <p><code>jwt</code> is the default strategy used in production: user identity, assigned roles and user attributes are provided at runtime by a bound UAA instance, in form of a JWT token in the <code>Authorization</code> header. Kind <code>xsuaa</code> is a logical extension of <code>jwt</code> that additionally offers access to SAML attributes through <code>cds.context.user.attr</code>. Kind <code>ias</code> uses the Identity Authentication Service. All three need <code>@sap/xssec</code> in your project:</p>
+<pre class="code-static">npm add @sap/xssec</pre>
+        <p>With an authentication strategy configured in production, all CAP service endpoints are authenticated by default, regardless of the authorization model: all services without <code>@restrict</code> or <code>@requires</code> implicitly get <code>@requires: 'authenticated-user'</code>. This can be disabled via feature flag <code>cds.requires.auth.restrict_all_services: false</code>, or by using mocked authentication explicitly in production.</p>
+        <p>To ease a migration from XSUAA to IAS, the <code>ias</code> strategy automatically supports tokens issued by XSUAA when you provide the credentials at <code>cds.env.requires.xsuaa.credentials</code>, for standard bindings by adding <code>"xsuaa": true</code> to the required services.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#jwt" rel="noopener">JWT-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#ias" rel="noopener">IAS-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#authentication-in-production" rel="noopener">Authentication in Production</a></p>
       </section>
 
       <section id="cds-user">
@@ -153,6 +163,22 @@ curl http://alice:@localhost:4004/odata/v4/admin/Books</pre>
         <h3 id="pseudo-roles">Pseudo roles</h3>
         <p>Pseudo roles aren't assigned by user administrators, but added by the runtime automatically on successful authentication: <code>authenticated-user</code> (successful authentication), <code>any</code> (all users, including anonymous), <code>system-user</code> (technical clients, grant type client credential) and <code>internal-user</code> (technical intra-application communication).</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#claims" rel="noopener">CAP User Abstraction</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#pseudo-roles" rel="noopener">Pseudo Roles</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#cds-user" rel="noopener">cds.User</a></p>
+      </section>
+
+      <section id="static-access-control">
+        <h2>Static access control</h2>
+        <p>Static access control limits access to CDS services on a general level, independently of the request user. Services only meant for internal usage shouldn't be exposed via protocol adapters: annotate them with <code>@protocol: 'none'</code>, and they can only receive events sent by in-process handlers.</p>
+<pre class="code-static">@protocol: 'none'
+service InternalService {
+  ...
+}</pre>
+        <p>Annotate entities with <code>@readonly</code> or <code>@insertonly</code> to statically restrict allowed operations for <strong>all</strong> users:</p>
+<pre class="code-static">service BookshopService {
+  @readonly entity Books {...}
+  @insertonly entity Orders {...}
+}</pre>
+        <p>The annotation <code>@Capabilities</code> from the standard OData vocabulary is enforced by the runtimes analogously.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#static-access-control" rel="noopener">Static Access Control</a></p>
       </section>
 
       <section id="requires">
@@ -194,6 +220,17 @@ annotate ShopService.ReplicationAction with @(requires: 'system-user');</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#instance-based-auth" rel="noopener">Instance-Based Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#reject-403" rel="noopener">Rejected Entity Selection</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#limitations-in-node-js" rel="noopener">Limitations in Node.js</a></p>
       </section>
 
+      <section id="simple-static-checks">
+        <h2>Simple static checks in Node.js</h2>
+        <p>Most <code>@restrict.where</code> conditions reference business data and can only be enforced against persisted data: pushed into the query for <code>READ</code>, or verified with a <code>COUNT</code> for <code>UPDATE</code>/<code>DELETE</code>. Some conditions reduce to a plain comparison of literals once user attributes are resolved:</p>
+<pre class="code-static">entity Reviews @(restrict: [
+    { grant: 'CREATE', where: '$user.level >= 2' }
+  ]) {/*...*/}</pre>
+        <p>For a user with <code>level = 3</code>, this becomes <code>3 &gt;= 2</code>, which the runtime evaluates in memory, granting or rejecting with <code>403</code> without any database access. Such simple static checks apply to <code>CREATE</code> (and its draft variant <code>NEW</code>), to unbound actions and functions, and to actions and functions bound to a collection of instances. They're only recognized for a single binary comparison (<code>=</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>) with no reference to entity elements.</p>
+        <p>The 2026 changelog notes for <code>@sap/cds</code> 10.1 (September 2026) that a static <code>@restrict.where</code> on a collection-bound action is now enforced, and for 10.2 (October 2026) that the <code>internal-user</code> role is granted to IAS and XSUAA technical users only for the provider tenant.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#simple-static-checks" rel="noopener">Simple Static Checks in Node.js</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
+      </section>
+
       <section id="enforcement">
         <h2>Programmatic enforcement</h2>
         <p>Applications can also use the <code>cds.context.user</code> APIs. capire shows how this model</p>
@@ -230,10 +267,13 @@ cds.serve ('CustomerService') .with (function(){
       <ul>
         <li><a href="#authentication">Authentication</a></li>
         <li><a href="#mock-users">Mock user authentication</a></li>
+        <li><a href="#production">Authentication in production</a></li>
         <li><a href="#cds-user">cds.User</a></li>
+        <li><a href="#static-access-control">Static access control</a></li>
         <li><a href="#requires">@requires</a></li>
         <li><a href="#restrict-annotation">@restrict</a></li>
         <li><a href="#instance-based-auth">Instance-based access control</a></li>
+        <li><a href="#simple-static-checks">Simple static checks</a></li>
         <li><a href="#enforcement">Programmatic enforcement</a></li>
       </ul>
     </nav>

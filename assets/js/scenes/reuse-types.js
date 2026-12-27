@@ -84,9 +84,9 @@ export function mountReuseTypes(stage) {
         { id: 'cmp', kind: 'service', title: 'cds compiler', sub: 'cds compile, cds deploy', grow: 2,
           info: { what: 'The CDS compiler turns the model into tables when it is deployed.', like: 'A builder who reads the plan and builds the shelves.', href: `${CT}#code-types` },
           stations: [
-            { id: 'resolve', title: 'resolve type', code: `${T}`, info: { what: `<code>${T}</code> is looked up in <code>@sap/cds/common</code>: it is an association to the code list <code>sap.common.${t.list}</code>.`, like: 'Looking up a word in the dictionary and finding "see list of countries".',
+            { id: 'resolve', title: 'resolve type', code: `${T}`, does: 'Finds the association to the code list', info: { what: `<code>${T}</code> is looked up in <code>@sap/cds/common</code>: it is an association to the code list <code>sap.common.${t.list}</code>.`, like: 'Looking up a word in the dictionary and finding "see list of countries".',
               capire: 'The reuse type <code>Country</code> is defined in <em>@sap/cds/common</em> as a simple managed Association to the code list for countries as follows:', code: `type ${T} : Association to sap.common.${t.list};`, href: `${CT}#code-types` } },
-            { id: 'fk', title: 'foreign key', code: 'managed association', info: { what: `A managed association stores the target's key. The code list's key is <code>code</code>, so <code>Addresses</code> gets the column <code>${t.el}_code</code>.`, like: 'Writing only the short code, like GB, instead of the whole country name.',
+            { id: 'fk', title: 'foreign key', code: 'managed association', does: 'Adds a column for the code', info: { what: `A managed association stores the target's key. The code list's key is <code>code</code>, so <code>Addresses</code> gets the column <code>${t.el}_code</code>.`, like: 'Writing only the short code, like GB, instead of the whole country name.',
               capire: 'The code lists define a key element <code>code</code>, which results in a foreign key column <code>country_code</code> in your SQL table for Addresses.', href: `${CT}#code-types` } },
           ] },
         { id: 'db', kind: 'db', title: 'Database', sub: 'deployed tables', grow: 1.9, min: 270, inCaption: 'DDL in', outCaption: 'Tables out',

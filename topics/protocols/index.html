@@ -92,13 +92,20 @@
     <article class="doc">
       <section id="available-protocols">
         <h2>Available protocols</h2>
-        <p>Among the protocols capire's overview lists:</p>
+        <p>capire's overview lists these service protocols:</p>
         <ul>
-          <li><strong>OData</strong>: a widely used protocol for building and consuming RESTful APIs. CAP defaults to OData V4; OData V2 can be served in Node.js through the CDS OData V2 adapter, <code>@cap-js-community/odata-v2-adapter</code>.</li>
+          <li><strong>Core Data APIs</strong>: core data APIs to interact with your data models programmatically, regardless of the underlying protocol.</li>
+          <li><strong>OData</strong>: a widely used protocol for building and consuming RESTful APIs. CAP provides built-in support for OData v2 and v4. The default protocol is OData V4; in Node.js, OData V2 is served through the CDS OData V2 adapter, <code>@cap-js-community/odata-v2-adapter</code>.</li>
           <li><strong>OpenAPI</strong>: a specification for API endpoints, request and response formats. CAP can generate OpenAPI specifications for your services.</li>
           <li><strong>AsyncAPI</strong>: a specification for asynchronous APIs, such as those using messaging protocols, for event-driven applications.</li>
+          <li><strong>MCP</strong>: the Model Context Protocol, an open protocol that enables seamless integration between LLM applications and external data sources and tools.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/" rel="noopener">Service Protocols in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata" rel="noopener">OData APIs</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#odata-v2-adapter-node" rel="noopener">OData V2 adapter</a></p>
+        <h3 id="mcp">MCP adapter</h3>
+        <p>The <code>@cap-js/mcp</code> plugin exposes CAP services via MCP: add it with <code>npm add @cap-js/mcp</code>, then annotate a service with <code>@mcp</code>. The default path is <code>/mcp/&lt;service&gt;</code>; as usual with CAP protocol annotations, you can choose a custom one:</p>
+<pre class="code-static">annotate CatalogService with @mcp;
+annotate CatalogService with @mcp:'books'</pre>
+        <p>capire calls <code>@mcp</code> just another protocol for your services, similar to <code>@odata</code>, <code>@graphql</code>, <code>@rest</code> or <code>@hcql</code>, with standard CAP features such as <code>@cds.query.limit</code> working out of the box. It is intended only for exposing custom CAP application services, not as a pathway to SAP Application APIs (the SAP API Policy applies).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/" rel="noopener">Service Protocols in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata" rel="noopener">OData APIs</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#odata-v2-adapter-node" rel="noopener">OData V2 adapter</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp" rel="noopener">MCP Adapter</a></p>
       </section>
 
       <section id="cds-protocols">

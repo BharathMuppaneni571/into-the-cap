@@ -128,7 +128,7 @@ section.blk{padding-block:56px 8px}
 .alt{margin-top:22px;display:grid;gap:0}
 .alt .r{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
 @media(max-width:700px){.alt .r{grid-template-columns:minmax(0,1fr)}}
-.alt pre{margin:8px 0 0;background:var(--panel);border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace}
+.alt pre{margin:8px 0 0;background:var(--panel);border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto;max-width:100%}
 footer{margin-top:64px;border-top:1px solid var(--line);padding-block:22px 40px;font-size:14px;color:var(--soft)}
 footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
@@ -329,7 +329,7 @@ pre,code,.ln,.hl{font-variant-ligatures:no-common-ligatures no-contextual!import
   <li><h3>Await everything inside the job</h3><p>“All asynchronous operations inside the callback function must be awaited. Otherwise, transaction handling does not work properly.”</p><span class="tag">From the docs</span></li>
   <li><h3>One run, one transaction</h3><p>If the function throws, that run’s transaction is rolled back and <code>failed</code> fires. The next run starts clean with its own transaction. Try the “throws” box above.</p><span class="tag">From the docs</span></li>
   <li><h3>Listen to the result</h3><p>cds.spawn returns an event emitter. Register handlers for <code>succeeded</code>, <code>failed</code> and <code>done</code>.</p><span class="tag">From the docs</span></li>
-  <li><h3>It lives in your app process</h3><p>The timer is a plain Node.js timer, so every running instance of the app starts its own copy, and a restart forgets it until your code calls cds.spawn again.</p><span class="tag">Follows from Node.js timers, not stated in capire</span></li>
+  <li><h3>It lives in your app process</h3><p>“It does not persist anything: a crash before the job completes loses it, and concurrent app instances each run their own copy.”</p><span class="tag">From the docs (Event Queues)</span></li>
  </ul>
 </section>
 
@@ -337,10 +337,16 @@ pre,code,.ln,.hl{font-variant-ligatures:no-common-ligatures no-contextual!import
 
 <section class="blk in" id="more">
  <h2>When cds.spawn isn’t enough</h2>
+ <p class="prose">capire’s rule of thumb: “Use <code>cds.spawn</code> when the work is in-process, idempotent, and tolerates being dropped, for example, a periodic cache refresh. Use an event queue when you need <b>transactional integration with the calling request</b> (the message is committed or discarded with the surrounding transaction) or <b>persistence and retries across restarts and instances</b>.”</p>
  <div class="alt">
-  <div class="r"><h3>srv.schedule() (alpha)</h3><div><p>A shortcut for <code>cds.queued(srv).send()</code> with optional <code>after</code> and <code>every</code>. Messages go through the persistent queue, a database table, so they are retried on failure. With <code>every</code> it repeats one hour after each processing.</p><pre>await srv.schedule('someEvent', { some: 'message' }).after('1h')
-await srv.schedule('someEvent', { some: 'message' }).every('1h')</pre><p class="src"><a href="https://cap.cloud.sap/docs/node.js/queue">capire, Queueing with cds.queued</a></p></div></div>
-  <div class="r"><h3>cds.queued(srv)</h3><div><p>Defers <code>emit</code> and <code>send</code> until the current transaction commits, then retries failed messages with growing delays up to <code>maxAttempts</code> (default 20).</p><p class="src"><a href="https://cap.cloud.sap/docs/node.js/queue">capire, Queueing with cds.queued</a></p></div></div>
+  <div class="r"><h3>srv.schedule()</h3><div><p>Queues like <code>cds.queued(srv).send()</code>, within the current transaction and dispatched after commit, but it <b>upserts</b> a singleton task keyed by event name (or by <code>.as(name)</code>). <code>.after()</code> takes milliseconds or a time string like <code>'1h'</code>; <code>.every()</code> takes the same plus a five-field cron expression. The interval defined by <code>.every()</code> is applied after a successful execution completes; it is not a fixed-rate interval.</p><pre tabindex="0">await srv.schedule('someEvent', { some: 'msg' })
+  .after('1h')
+await srv.schedule('someEvent', { some: 'msg' })
+  .every('10m')
+await srv.schedule('someEvent', { some: 'msg' })
+  .every('*/10 * * * *')
+await srv.unschedule('someEvent')</pre><p class="src"><a href="https://cap.cloud.sap/docs/node.js/event-queues#scheduling">capire, Event Queues in Node.js: Scheduling</a></p></div></div>
+  <div class="r"><h3>cds.queued(srv)</h3><div><p>All <code>emit</code> / <code>send</code> / <code>run</code> calls on the queued proxy are persisted in the current transaction and dispatched after commit. Failed work is retried with exponential backoff, up to <code>maxAttempts</code> (default 10); then it becomes a dead letter.</p><p class="src"><a href="https://cap.cloud.sap/docs/node.js/event-queues">capire, Event Queues in Node.js</a></p></div></div>
   <div class="r"><h3>SAP BTP Job Scheduling Service</h3><div><p>A separate BTP service, not part of CAP. It calls an endpoint of your deployed app on a schedule, including cron expressions, from outside the app.</p></div></div>
  </div>
 </section>
@@ -811,6 +817,26 @@ const lab = new Lab(document.getElementById('spLab'), {
     { id: 'awaited', label: 'All async calls inside the job are <code>await</code>ed', type: 'toggle' },
   ],
   defaults: DEFAULTS, presets: PRESETS, run: simulate,
+  challenges: [
+    { id: 'sp-once-later', title: 'Once, five seconds from now',
+      task: 'Run the job a single time, 5000 ms from now, in the caller\'s own tenant and as the caller.',
+      start: {}, outcome: 'OK: setTimeout(fn, 5000), runs once; user alice, tenant t1',
+      hint: 'One timing option defers a single run. Leave user and tenant unset so they are copied.',
+      solution: { mode: 'after', ms: 5000, user: '', tenant: '' },
+      done: 'capire: <code>after: &lt;n&gt;</code> is the number of milliseconds to use in <code>setTimeout(fn,n)</code>, and the nested context inherits all values except <code>timestamp</code> from <code>cds.context</code>.' },
+    { id: 'sp-priv', title: 'Every 2 s, privileged, tenant t2',
+      task: 'Repeat the job every 2000 ms as <code>cds.User.privileged</code> in tenant <code>t2</code>.',
+      start: {}, outcome: 'OK: setInterval(fn, 2000), repeats; user cds.User.privileged, tenant t2',
+      hint: 'Options are the same as the <code>ctx</code> argument for <code>cds.tx()</code>, plus <code>every</code> or <code>after</code>.',
+      solution: { mode: 'every', ms: 2000, user: 'cds.User.privileged', tenant: "'t2'" },
+      done: 'capire: <code>options</code> is the same as the <code>ctx</code> argument for <code>cds.tx()</code>, plus <code>every</code> and <code>after</code>. Use it to run the background thread with a different user or tenant.' },
+    { id: 'sp-await', title: 'Fix the broken job',
+      task: 'This job\'s transaction handling doesn\'t work. Fix it so every run commits normally, keeping capire\'s options.',
+      start: { awaited: false }, outcome: 'OK: setInterval(fn, 1000), repeats; user alice, tenant t0',
+      hint: 'Look at how the async calls inside the callback are written.',
+      solution: { awaited: true },
+      done: 'capire: even though the callback function is executed as a background job, all asynchronous operations inside the callback function must be awaited. Otherwise, transaction handling does not work properly.' },
+  ],
   simulated: 'This is a simulation in your browser that follows capire. It does not run CAP. The caller is alice in tenant t1, sample values.',
   onRun(r) {
     lastSteps = r.steps; drawPlan();

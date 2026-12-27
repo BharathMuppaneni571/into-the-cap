@@ -78,18 +78,18 @@ const ACTORS = (prod) => [
       like: 'A post office that already knows how to accept, check and hand out parcels.',
       capire: 'The Attachments plugin enables efficient management of file attachments within your applications.', href: PLUG },
     stations: [
-      { id: 'odata', title: 'Incidents.\u200battachments', code: 'composition',
+      { id: 'odata', title: 'Incidents.\u200battachments', code: 'composition', does: 'Creates the attachment as the incident\'s child',
         info: { what: 'The <code>attachments</code> element: a composition of the predefined aspect <code>Attachments</code>. Each attachment is a child of its incident.',
           like: 'A folder inside each incident\'s file, where its papers go.',
           capire: 'To use the Attachments plugin, simply add a composition of the predefined aspect <code>Attachments</code> like so:',
           code: "using { Attachments } from '@cap-js/attachments';\nentity Incidents { ...\n  attachments: Composition of many Attachments\n}", href: PLUG } },
-      { id: 'att', title: 'attachments', code: prod ? 'object store' : 'kind: db',
+      { id: 'att', title: 'attachments', code: prod ? 'object store' : 'kind: db', does: prod ? 'Stores the file in the object store' : 'Stores the file, checks type and status',
         info: { what: prod ? 'The plugin\'s attachment service. With an object store bound, it saves the file there and keeps only a reference and the metadata in the database.'
           : 'The plugin\'s attachment service. Locally, without a storage target, it stores the content in the database. It also checks the file type and that only clean files are downloaded.',
           like: 'The counter clerk who checks the parcel\'s label and decides where it is stored.',
           capire: 'Streaming and piping to avoid memory overloads', href: PLUG } },
-      { id: 'scan', title: 'malwareScanner', code: prod ? 'SAP Malware Scanning' : 'mocked', lane: 'out',
-        info: { what: prod ? 'SAP Malware Scanning Service checks each upload and sets the status: Clean, Infected or Failed.' : 'In development the scanner is mocked and always reports the file as Clean.',
+      { id: 'scan', title: 'malwareScanner', code: prod ? 'SAP Malware Scanning' : 'mocked', lane: 'out', does: prod ? 'Scans the file and sets its status' : 'Mock scanner: always sets Clean',
+        info: { what: prod ? 'SAP Malware Scanning Service checks each upload and sets the status: Clean, Infected or Failed.' : 'In the development profile, the plugin\'s own default configuration uses a mocked scanner, which always sets the status to Clean.',
           like: 'The security scanner at the post office that X-rays every parcel.',
           capire: 'Automatic malware scanning for uploaded files', href: PLUG } },
     ] },
@@ -126,7 +126,8 @@ function simulate(v) {
   if (accept.some((a) => !/^(\*|[\w.+-]+)\/(\*|[\w.+-]+)$/.test(a))) throw new LabError("Write MIME types like image/jpeg, image/* or */*, separated by commas.");
   if (v.size > max) throw new LabError(`${v.size}MB is over the maximum of ${maxTxt || '400MB'}. The README says the scanner removes such a file and sets its status to Failed, but not what the upload itself returns, so this case isn't modelled. Use a smaller file or a higher maximum.`);
   if (!['clean', 'infected', 'failed', 'none'].includes(v.scanner)) throw new LabError('Pick one of the scanner results offered.');
-  if (!prod && v.scanner !== 'clean') throw new LabError('In development the scanner is mocked and always reports Clean. Pick the object store to try other scanner results.');
+  if (!prod && v.scanner !== 'clean') throw new LabError('In the development profile, the plugin\'s default configuration uses a mocked scanner that always reports Clean. Pick the object store to try other scanner results.');
+  if (prod && v.size > 400) throw new LabError('With SAP Malware Scanning Service, the capire release notes say files over 400 MB stay in a failed scan because of service limits; that case isn\'t modelled. Use a file of 400MB or less with the object store.');
   if (!['up', 'updown', 'down'].includes(v.what)) throw new LabError('Pick what alice does.');
 
   const status = v.scanner === 'infected' ? 'Infected' : v.scanner === 'failed' ? 'Failed' : 'Clean';
@@ -185,7 +186,7 @@ function simulate(v) {
       : { title: 'scan', meta: 'mocked', pill: 'Clean', lines: ['Setting scan status', 'to Clean', '(development mode)!'], em: [1] },
     tables: T([row(content, status)], { cells: { [ID]: ['status'] }, old: { [ID]: { status: 'Scanning' } } }), file: 'aspect', code: ['status    :'],
     cap: prod ? { Clean: 'The scanner finds no malware, and the status becomes <code>Clean</code>.', Infected: 'The scanner reports malware, and the status becomes <code>Infected</code>.', Failed: 'Scanning fails, and the status becomes <code>Failed</code>.' }[status]
-      : 'Malware scanning is on by default. In development, the scanner is mocked and always reports the file as clean, so the status becomes <code>Clean</code>.',
+      : 'In the development profile, the plugin\'s default configuration uses a mocked malware scanner, which always reports the file as clean, so the status becomes <code>Clean</code>.',
     simple: { Clean: 'The scanner finds nothing bad: the file is marked "clean".', Infected: 'The scanner finds a virus: the file is marked "infected".', Failed: 'The scanner couldn\'t check it: the file is marked "failed".' }[status] });
     S.push({ at: 'user:back', token: { title: 'uploaded', meta: status, pill: status, lines: [`${file} uploaded`, ['status', status]] }, tables: T([row(content, status)]), file: 'http', code: ['PUT /odata'],
       cap: status === 'Clean' ? 'The attachment is stored and clean. Only attachments with the status <code>Clean</code> are accessible.' : 'The attachments table on the incident shows the scan status.',
@@ -216,7 +217,7 @@ function simulate(v) {
   S.push({ at: 'db:back', ghosts: g, dim: ['scan'], token: { title: 'stream', meta: v.mime, pill: 'bytes', lines: [`<bytes of ${file}>`] }, tables: T([row(content, status)], { hi: [ID] }), file: 'aspect', code: ['content   : LargeBinary'],
     cap: 'The plugin streams and pipes the content rather than loading it into memory at once.', simple: 'The file comes out a bit at a time.' });
   S.push({ at: 'user:back', ghosts: g, dim: ['scan'], notes: { scan: 'Scanned before' }, token: { title: 'download', meta: v.mime, pill: 'file', lines: [file] }, tables: base, file: 'http', code: ['GET /odata'],
-    cap: 'alice gets the file, with the filename from the <code>filename</code> element as its content disposition.', simple: `alice gets ${file}.` });
+    cap: 'alice gets the file. By default, attachments are served with <code>Content-Disposition: attachment</code>, which forces a file download rather than showing it inline in the browser.', simple: `alice gets ${file} as a download.` });
   return out('Done: downloaded');
 }
 
@@ -325,6 +326,37 @@ export function mountAttachments(stage) {
     defaults: DEFAULTS,
     presets: PRESETS,
     run: (v) => simulate(v),
+    challenges: [
+      { id: 'at-images', title: 'Images and PDFs only',
+        task: 'alice\'s <code>photo.png</code> is rejected. Change <code>@Core.AcceptableMediaTypes</code> so the PNG gets through, while HTML files would still be refused. Don\'t change the file.',
+        start: { filename: 'photo.png', mime: 'image/png', accept: 'application/pdf' },
+        outcome: 'Done: uploaded, status Clean',
+        check: (v) => {
+          const list = String(v.accept).split(',').map((x) => x.trim()).filter(Boolean);
+          if (v.mime !== 'image/png' || v.filename !== 'photo.png') return 'Keep the file as photo.png, image/png.';
+          if (!list.length || accepts(list, 'text/html')) return 'With this list, text/html would be allowed too. Keep HTML out.';
+          return true;
+        },
+        hint: 'Wildcard patterns like <code>image/*</code> are supported.',
+        solution: { accept: 'image/*, application/pdf' },
+        done: 'The type check runs during file upload. <code>image/*</code> matches <code>image/png</code>, and a disallowed type, like <code>text/html</code>, is rejected with a <code>400</code> error.' },
+      { id: 'at-reject', title: 'Get a download refused',
+        task: 'Make alice\'s download be refused, so that the attachment service emits <code>AttachmentDownloadRejected</code>. Keep her uploading and then downloading the file.',
+        start: { what: 'updown' },
+        outcome: 'Rejected: download not permitted',
+        check: (v) => (v.what === 'updown' ? true : 'alice should upload the file and then download it.'),
+        hint: 'In development the scanner always says Clean. What can a real scanner report?',
+        solution: { storage: 'store', scanner: 'infected' },
+        done: 'Downloading an attachment is not permitted unless its status is <code>Clean</code>. <code>Infected</code> and <code>Failed</code> are both refused, and with <code>@cap-js/audit-logging</code> the rejection is logged as a security event.' },
+      { id: 'at-big', title: 'Fit a 600MB file',
+        task: 'alice needs to upload a 600MB file in development, but the default maximum is 400MB. Change the annotation so the upload goes through.',
+        start: { filename: 'scan.pdf', mime: 'application/pdf', size: 600 },
+        outcome: 'Done: uploaded, status Clean',
+        check: (v) => (Number(v.size) >= 600 ? (v.storage === 'db' ? true : 'Stay in development, on the database.') : 'Keep the file at 600MB.'),
+        hint: '<code>@Validation.Maximum</code> takes a size like <code>\'20MB\'</code>; the lab also reads GB.',
+        solution: { max: '1GB' },
+        done: 'The maximum file size is set with <code>@Validation.Maximum</code> on the content; without it, the default is 400MB.' },
+    ],
     onRun(r) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
       extra = [r];
@@ -342,6 +374,8 @@ export function mountAttachments(stage) {
       why: 'With a dedicated storage target, the file is saved there and only a reference to it, including metadata, stays in the database (plugin README).' },
     { q: 'Allowed types are <code>[\'image/*\', \'application/pdf\']</code>. alice uploads <code>text/html</code>. What happens?', options: ['It is stored, but not scanned', 'It is rejected with a 400 error'], answer: 1,
       why: 'The MIME type check is performed during file upload, and a disallowed type is rejected with a <code>400</code> error (plugin README).' },
+    { q: 'alice uploads <code>report.pdf</code> twice to the same incident. What does the second one get called, by default?', options: ['report.pdf, replacing the first', 'report-1.pdf', 'The upload is rejected'], answer: 1,
+      why: 'File names are deduplicated by default: duplicates get a numerical suffix, like <code>report-1.pdf</code>. Set <code>deduplicateFileNames</code> to <code>false</code> to turn it off (plugin README).' },
   ], { href: PLUG });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

@@ -46,7 +46,7 @@
     <header class="topic-head">
       <code class="pkg">CQL</code>
       <h1>Query Language (CQL)</h1>
-      <p class="lead">CDS Query Language (CQL) is based on standard SQL, which it enhances by postfix projections, nested expands and inlines, a smart <code>*</code> selector, path expressions with infix filters, CDL-style casts, enums and query-local associations.</p>
+      <p class="lead">CDS Query Language (CQL) is based on standard SQL, which it enhances by...</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cql" rel="noopener">capire, CDS, Query Language (CQL)</a>.</p>
     </header>
   </div>
@@ -94,6 +94,7 @@
 
   <div class="wrap topic-body">
     <article class="doc">
+      <p>The sections below show what CQL adds to SQL: postfix projections with nested expands and inlines, a smart <code>*</code> selector, path expressions with infix filters, CDL-style casts, enum symbols and association definitions in queries.</p>
       <section id="postfix-projections">
         <h2>Postfix projections</h2>
         <p>CQL allows to put projections, that means, the <code>SELECT</code> clause, behind the <code>FROM</code> clause enclosed in curly braces. For example, the following are equivalent:</p>
@@ -118,6 +119,7 @@
     name: 'Emily Brontë', …
   }, …
 ]</pre>
+        <p>This is rather a feature tailored to NoSQL databases and has no equivalent in standard SQL as it requires structured result sets.</p>
         <blockquote><p>Nested Expands following <em>to-many</em> associations are not supported.</p></blockquote>
         <p>An alias can be provided for the struct element or association preceding the postfix projection, as in <code>address as residence { street, town as city { name, country }}</code>. Nested expands can contain expressions, and can define new structures that aren't present in the data source; then an alias is mandatory and is placed behind the <code>{…}</code>:</p>
 <pre class="code-static">SELECT from Books {
@@ -137,6 +139,14 @@
   address.town.name,
   address.town.country
 };</pre>
+        <p>Nested Inlines can contain expressions:</p>
+<pre class="code-static">SELECT from Books {
+   title,
+   author.{
+     name, dateOfDeath - dateOfBirth as author_age,
+     address.town.{ concat(name, '/', country) as author_town }
+   }
+};</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#postfix-projections" rel="noopener">Postfix Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-expands" rel="noopener">Nested Expands</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-inlines" rel="noopener">Nested Inlines</a></p>
       </section>
 
@@ -148,7 +158,11 @@
 <pre class="code-static">entity Foo { foo : String; bar : String; car : String; }
 entity Bar as select from Foo excluding { bar };
 entity Boo as select from Foo { foo, car };</pre>
-        <p>After a consumer adds <code>extend Foo with { boo : String; }</code>, <code>SELECT * from Bar</code> returns <code>{ foo, car, boo }</code> while <code>SELECT * from Boo</code> still returns <code>{ foo, car }</code>. In nested expands and inlines, <code>*</code> following an association selects all elements of the association target.</p>
+        <p>After a consumer adds <code>extend Foo with { boo : String; }</code>, <code>SELECT * from Bar</code> returns <code>{ foo, car, boo }</code> while <code>SELECT * from Boo</code> still returns <code>{ foo, car }</code>. </p>
+        <h3 id="smart-selector-nested">In nested expands and inlines (beta)</h3>
+        <p>If the <code>*</code> selector is used following an association, it selects all elements of the association target, so <code>SELECT from Books { title, author { * } }</code> equals listing all of the author's elements. A <code>*</code> following a struct element selects all elements of the structure, and thus is equivalent to selecting the struct element itself. The <code>excluding</code> clause can also be used here:</p>
+<pre class="code-static">SELECT from Books { title, author { * } excluding { dateOfDeath, placeOfDeath } }
+SELECT from Books { title, author.{ * } excluding { dateOfDeath, placeOfDeath } }</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#smart-selector" rel="noopener">Smart * Selector</a></p>
       </section>
 
@@ -170,9 +184,12 @@ LEFT JOIN Towns author_address_town ON author_address_town.ID = author_address.t
         <h3 id="with-infix-filters">With infix filters</h3>
         <p>Append infix filters to associations in path expressions to narrow the resulting joins. If an infix filter effectively reduces the cardinality of a to-many association to one, make this explicit with <code>books[1: favorite=true].title</code>. The <code>:1</code> syntax in the filter has no effect on the result; it is only an information by the developer.</p>
         <h3 id="exists-predicate">Exists predicate</h3>
-        <p>Use a filtered path expression to test if any element of the associated collection matches the given filter, as in <code>SELECT FROM Authors {name} WHERE EXISTS books[stock = 11]</code>. Exists predicates can be nested, and a path with several associations is rewritten as nested exists predicates:</p>
+        <p>Use a filtered path expression to test if any element of the associated collection matches the given filter, as in <code>SELECT FROM Authors {name} WHERE EXISTS books[stock = 11]</code>. Exists predicates can be nested:</p>
 <pre class="code-static">SELECT FROM Authors { name }
-    WHERE EXISTS books[year = 2000].pages[wordcount > 1000]</pre>
+    WHERE EXISTS books[year = 2000 and EXISTS pages[wordcount &gt; 1000]]</pre>
+        <p>A path with several associations is rewritten as nested exists predicates. The previous query is equivalent to the following query:</p>
+<pre class="code-static">SELECT FROM Authors { name }
+    WHERE EXISTS books[year = 2000].pages[wordcount &gt; 1000]</pre>
         <blockquote><p>Paths <em>inside</em> the filter are not yet supported.</p></blockquote>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#path-expressions" rel="noopener">Path Expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cql#with-infix-filters" rel="noopener">With Infix Filters</a>, <a href="https://cap.cloud.sap/docs/cds/cql#exists-predicate" rel="noopener">Exists Predicate</a></p>
       </section>
@@ -184,19 +201,41 @@ LEFT JOIN Towns author_address_town ON author_address_town.ID = author_address.t
 SELECT price, cast (price+1 as Integer) as pr from Books;
 // CDL-style
 SELECT from Books { price, price+1 as pr : Integer };</pre>
-        <p>Use SQL casts when you actually want a cast in SQL. CDL casts are useful for expressions such as <code>price+1</code> as the compiler does not deduce types. You don't need a CDL cast if you already use a SQL cast.</p>
+        <p>Use SQL casts when you actually want a cast in SQL. CDL casts are useful for expressions such as <code>price+1</code> as the compiler does not deduce types. For the OData backend, by specifying a type, the compiler will also assign the correct EDM type in the generated EDM(X) files. You don't need a CDL cast if you already use a SQL cast: the compiler will extract the type from the SQL cast.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#casts-in-cdl" rel="noopener">Casts in CDL</a></p>
       </section>
 
       <section id="use-enums">
-        <h2>Enums and query-local associations</h2>
-        <p>In queries, you can use enum symbols, such as <code>#open</code>, instead of the respective literals in places where the corresponding type can be deduced. Use the <code>mixin...into</code> clause to logically add unmanaged associations to the source of the query; this is only supported in postfix notation:</p>
+        <h2>Enums and association definitions</h2>
+        <p>In queries, you can use enum symbols instead of the respective literals in places where the corresponding type can be deduced:</p>
+<pre class="code-static">type Status : String enum { open; closed; in_progress; };
+
+entity OpenOrder as projection on Order {
+
+  case status when #open        then 0
+              when #in_progress then 1 end
+    as status_int : Integer,
+
+  (status = #in_progress ? 'is in progress' : 'is open')
+    as status_txt : String,
+
+} where status = #open or status = #in_progress;</pre>
+        <h3 id="query-local-mixins">Query-local mixins</h3>
+        <p>Use the <code>mixin...into</code> clause to logically add unmanaged associations to the source of the query, which you can use and propagate in the query's projection. This is only supported in postfix notation:</p>
 <pre class="code-static">SELECT from Books mixin {
   localized : Association to LocalizedBooks on localized.ID = ID;
 } into {
   ID, localized.title
 };</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#use-enums" rel="noopener">Use enums</a>, <a href="https://cap.cloud.sap/docs/cds/cql#association-definitions" rel="noopener">Association Definitions</a></p>
+        <h3 id="select-list-associations">In the select list</h3>
+        <p>Define an unmanaged association directly in the select list of the query to add the association to the view's signature. This association cannot be used in the query itself. In contrast to mixins, these association definitions are also possible in projections:</p>
+<pre class="code-static">entity BookReviews as select from Reviews {
+  ...,
+  subject as bookID,
+  book : Association to Books on book.ID = bookID
+};</pre>
+        <p>In the ON condition you can, besides target elements, only reference elements of the select list. The same syntax adds new unmanaged associations to a projection or view via <code>extend BookReviews with columns { … }</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#use-enums" rel="noopener">Use enums</a>, <a href="https://cap.cloud.sap/docs/cds/cql#association-definitions" rel="noopener">Association Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cql#select-list-associations" rel="noopener">In the select list</a></p>
         <div class="next-topics">
           <a href="../cxl/"><strong>CDS Expression Language (CXL)</strong><span>An expression parsed into CXN</span></a>
           <a href="../cds-ql/"><strong>Querying in JavaScript</strong><span>cds.ql builds the same queries in code</span></a>

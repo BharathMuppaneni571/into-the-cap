@@ -128,7 +128,32 @@
           <li><strong>Unbound</strong> actions/functions are like plain unbound functions in JavaScript.</li>
           <li><strong>Bound</strong> actions/functions always receive the bound entity's primary key as implicit first argument, similar to <code>this</code> pointers in Java or JavaScript. The exception are bound actions to collections, which are bound against the collection and not a specific instance of the entity. An example use case are custom create actions for the SAP Fiori elements UI.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#kinds-of-actions" rel="noopener">Kinds of Actions</a></p>
+        <h3 id="binding-parameter">Explicit binding parameters</h3>
+        <p>Bound actions and functions have a binding parameter that is usually implicit. It can also be modeled explicitly: the first parameter of a bound action or function is treated as binding parameter if it's typed with <code>$self</code> or <code>many $self</code>. Use the keyword <code>many</code> to indicate that it is bound to a collection of instances rather than to a single one. Explicitly modelled binding parameters are ignored for OData V2.</p>
+<pre class="code-static">service CatalogService {
+  entity Products as projection on data.Products { ... }
+    actions {
+      // bound actions/functions with explicit binding parameter
+      action A1 (prod: $self, stars: Integer);
+      action A2 (in: many $self);  // bound to collection of Products
+    }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#kinds-of-actions" rel="noopener">Kinds of Actions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#bound-actions" rel="noopener">Bound Actions and Functions</a></p>
+      </section>
+
+      <section id="returning-media">
+        <h2>Returning media data streams</h2>
+        <p>Actions and functions can also be modeled to return streamed media data such as images and CSV files. The return type must refer to a predefined type, annotated with media data annotations, that is defined in the same service. The minimum set of annotations required is <code>@Core.MediaType</code>.</p>
+<pre class="code-static">service CatalogService {
+  @Core.MediaType: 'image/png'  @Core.ContentDisposition.Filename: 'image.png'  @Core.ContentDisposition.Type: 'attachment'
+  type png : LargeBinary;
+
+  entity Products as projection on data.Products { ... }
+    actions {
+      function image() returns png;
+    }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#actions-returning-media" rel="noopener">Returning Media Data Streams</a></p>
       </section>
 
       <section id="implementing-actions">
@@ -200,6 +225,7 @@ srv.order('Foo',2,3)</pre>
       <ul>
         <li><a href="#defining-custom-actions">Defining custom actions</a></li>
         <li><a href="#kinds-of-actions">Kinds of actions</a></li>
+        <li><a href="#returning-media">Returning media data streams</a></li>
         <li><a href="#implementing-actions">Implementing actions</a></li>
         <li><a href="#calling-actions-functions">Calling actions and functions</a></li>
       </ul>

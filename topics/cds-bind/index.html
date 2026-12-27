@@ -135,6 +135,37 @@
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#cds-bind-usage" rel="noopener">cds bind Usage</a></p>
       </section>
 
+      <section id="app-services">
+        <h2>Bindings from a cloud application</h2>
+        <p>Instead of binding to specific cloud services, you can bind to all supported service bindings of an application running on SAP BTP Cloud Foundry, if you don't need to provide a <code>kind</code>:</p>
+<pre class="code-static">cds bind -a bookshop-srv # ...or the spelled out way:
+cds bind --to-app-services bookshop-srv</pre>
+        <p>If the application has multiple service bindings of the same kind, <code>cds bind</code> logs warnings, since they can't be resolved automatically. Resolve the ambiguities by adding the service instance name to the service configuration with <code>vcap.name</code>:</p>
+<pre class="code-static">"requires": {
+  "auth": {
+    "kind": "xsuaa",
+    "vcap": {
+      "name": "bookshop-auth1"
+    }
+  },
+  "auth2": {
+    "kind": "xsuaa",
+    "vcap": {
+      "name": "bookshop-auth2"
+    }
+  }
+}</pre>
+        <p>With <code>cds bind --exec</code>, the <code>--profile</code> parameter must follow <code>exec</code> directly: <code>cds bind --exec --profile &lt;profile&gt; [--] &lt;command&gt;</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#bindings-from-a-cloud-application" rel="noopener">Bindings from a Cloud Application</a>, <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#cds-bind-exec" rel="noopener">Execute Commands with Bindings</a></p>
+      </section>
+
+      <section id="recent-changes">
+        <h2>Recent changes</h2>
+        <p>Since the April 2026 release, CLI commands in <code>@sap/cds-dk</code> that perform HTTP calls, such as <code>cds bind</code>, use Node's native Fetch API; this change is transparent to you. For remote service calls, CAP supports two HTTP clients: SAP Cloud SDK, used by default if <code>@sap-cloud-sdk/http-client</code> is installed, and CAP's built-in native fetch client (beta), used when it isn't. You don't need SAP Cloud SDK for local development. For production, it is only required if you use authentication types or proxy configurations not yet supported by the native client, which supports proxy type <code>Internet</code> and authentication types <code>NoAuthentication</code>, <code>BasicAuthentication</code> and <code>OAuth2ClientCredentials</code>.</p>
+        <p>The 2026 changelog adds, with <code>@sap/cds-dk</code> 10.2 (October 2026): a new <code>cds bindings</code> command for viewing the effective merged service bindings, and <code>cds bind</code> now offers to renew service keys with expired X.509 client credentials before resolving hybrid bindings.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
+      </section>
+
       <section id="integration-tests">
         <h2>Integration tests</h2>
         <p>For local hybrid testing, wrap your test command with <code>cds bind --exec</code>; no credentials are written to disk:</p>
@@ -156,6 +187,8 @@ npm run integration-test</pre>
         <li><a href="#bind">Bind to cloud services</a></li>
         <li><a href="#run">Run with bindings</a></li>
         <li><a href="#usage">cds bind usage</a></li>
+        <li><a href="#app-services">Bindings from an app</a></li>
+        <li><a href="#recent-changes">Recent changes</a></li>
         <li><a href="#integration-tests">Integration tests</a></li>
       </ul>
     </nav>

@@ -83,7 +83,7 @@
           <div id="tx-code"></div>
         </div>
       </div>
-      <p class="simplified">tenant <code>t1</code> with user <code>alice</code> stands in for whatever <code>cds.context</code> holds, and the <code>ctx</code> button uses tenant <code>t0</code> and user <code>u2</code>. The SQL is illustrative: the database service builds the real statements, and how a database locks rows for <code>forUpdate()</code> isn't shown. The function returns from the database step without drawing each way back to your code. The lab is a simulation in your browser that follows capire; it refuses cases capire doesn't describe.</p>
+      <p class="simplified">tenant <code>t1</code> with user <code>u1</code>, as in capire's context propagation example, stands in for whatever <code>cds.context</code> holds, and the <code>ctx</code> button uses tenant <code>t0</code> and user <code>u2</code>. The SQL is illustrative: the database service builds the real statements, and how a database locks rows for <code>forUpdate()</code> isn't shown. The function returns from the database step without drawing each way back to your code. The lab is a simulation in your browser that follows capire; it refuses cases capire doesn't describe.</p>
     </div>
   </section>
 
@@ -129,7 +129,7 @@ BankingService.on ('transfer', req => {
   await db.insert (Books, { title: 'Wuthering Heights', author: Emily })
 })</pre>
         <p>This usage variant creates a new root transaction, executes all nested operations in this transaction, and automatically finalizes the transaction with commit or rollback. You only need it in non-managed environments: when implementing an event handler, the core service runtime already created a transaction for you.</p>
-        <blockquote><p>With SQLite, two transactions waiting for each other lead to deadlocks. Parallel transactions are not allowed and a new transaction is not started before the previous one is finished.</p></blockquote>
+        <blockquote><p>If you're using the database SQLite, it leads to deadlocks when two transactions wait for each other. Parallel transactions are not allowed and a new transaction is not started before the previous one is finished.</p></blockquote>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions" rel="noopener">Manual Transactions</a></p>
       </section>
 
@@ -155,7 +155,16 @@ try {
 } catch(e) {
   await tx.rollback(e) // will rethrow e
 }</pre>
-        <p>With this usage, no new async context was started: nested calls to other services, like <code>db</code>, will not happen within the confines of the constructed <code>tx</code>. The caller of <code>srv.tx()</code> is responsible to <code>commit</code> or <code>rollback</code> the transaction, otherwise the physical driver connections are never released to pools.</p>
+        <p>With this usage, no new async context was started: nested calls to other services, like <code>db</code>, will not happen within the confines of the constructed <code>tx</code>. <strong>Important:</strong> The caller of <code>srv.tx()</code> is responsible to <code>commit</code> or <code>rollback</code> the transaction, otherwise the transaction would never be finalized and respective physical driver connections never be released / returned to pools.</p>
+        <p>The optional <code>ctx</code> object has these properties: <code>user</code>, a unique user ID string or an instance of <code>cds.User</code>; <code>tenant</code>, a unique string identifying the tenant; <code>locale</code>, a locale string in format <code>&lt;language&gt;_&lt;region&gt;</code>. The implementation constructs a new instance of <code>cds.EventContext</code> from them, which is assigned to <code>tx.context</code>.</p>
+        <h3 id="srv-tx-context">srv.tx (ctx): root or nested</h3>
+        <p>If the argument is an instance of <code>cds.EventContext</code> the constructed transaction will use this context as its <code>tx.context</code>. If the specified context was constructed for a transaction started with <code>cds.tx()</code>, the new transaction will be constructed as a nested transaction. If not, the new transaction will be constructed as a root transaction.</p>
+<pre class="code-static">cds.context = { tenant:'t1', user:'u2' }
+const tx = cds.tx (cds.context)
+//> tx is a new root transaction</pre>
+<pre class="code-static">const tx = cds.context = cds.tx ({ tenant:'t1', user:'u2' })
+const tx1 = cds.tx (cds.context)
+//> tx1 is a new nested transaction to tx</pre>
         <h3 id="commit-rollback">tx.commit and tx.rollback</h3>
         <p>For database services, <code>tx.commit()</code> sends a <code>COMMIT</code> (and <code>tx.rollback()</code> a <code>ROLLBACK</code>) command to the database and releases the physical connection. Both are propagated to all nested transactions; if an <code>err</code> object is passed to <code>rollback</code>, it is rethrown. Both are bound to the <code>tx</code> instance, so you can write:</p>
 <pre class="code-static">let tx = cds.tx()
@@ -170,7 +179,16 @@ tx.run(...) .then (tx.commit, tx.rollback)</pre>
 <pre class="code-static">// Accessing current user
 const { user } = cds.context
 if (user.is('admin')) ...</pre>
-        <p>Setting <code>cds.context</code> usually happens in inbound authentication middlewares or protocol adapters. It is implemented as a <em>continuation-local</em> variable, the equivalent of thread-local variables in the asynchronous continuations-based execution model of Node.js.</p>
+<pre class="code-static">// Accessing HTTP req, res objects
+const { req, res } = cds.context.http
+if (!req.is('application/json')) res.send(415)</pre>
+        <p>Setting <code>cds.context</code> usually happens in inbound authentication middlewares or protocol adapters. You can also set it in your code, for example in a simplistic custom authentication middleware:</p>
+<pre class="code-static">app.use ((req, res, next) => {
+  const { 'x-tenant':tenant, 'x-user-id':user } = req.headers
+  cds.context = { tenant, user } // Setting cds.context
+  next()
+})</pre>
+        <p><code>cds.context</code> is implemented as a so-called <em>continuation-local</em> variable, the equivalent of thread-local variables in the asynchronous continuations-based execution model of Node.js.</p>
         <h3 id="context-propagation">Context propagation</h3>
         <p>A new root transaction from <code>cds.tx()</code> demarcates a new ACID boundary, while it inherits the event context properties unless overridden in the <code>context</code> argument:</p>
 <pre class="code-static">cds.context = { tenant:'t1', user:'u1' }
@@ -194,6 +212,8 @@ cds.spawn ({ user: cds.User.privileged, every: 1000 /* ms */ }, async ()=>{
   await MailServer.send(mails)
   await DELETE.from('Outbox').where (`ID in ${mails.map(m => m.ID)}`)
 })</pre>
+        <h3 id="deprecated">Deprecated: cds.tx (req)</h3>
+        <p>Prior to release 5, you always had to write <code>const tx = cds.tx(req)</code> in event handlers to ensure context propagation and correctly managed transactions. This still works but is not required <strong>nor recommended</strong> anymore.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#background-jobs" rel="noopener">Background Jobs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#cds-spawn" rel="noopener">cds.spawn()</a></p>
         <div class="next-topics">
           <a href="../cds-spawn/"><strong>cds.spawn and background jobs</strong><span>Each run in its own transaction and context</span></a>

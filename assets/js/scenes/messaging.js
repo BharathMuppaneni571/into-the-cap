@@ -284,6 +284,36 @@ export function mountMessaging(stage) {
     ],
     defaults: DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'ms-typo', title: 'Fix the subscription',
+        task: 'The bookstore never gets the message. Make it receive it and update the book, without changing what the reviews app emits.',
+        start: { onTopic: 'cap/msg/system/reviews/reviewed' },
+        outcome: 'Done: Books updated, message acknowledged',
+        check: (v) => (String(v.emitTopic).trim() === DEFAULTS.emitTopic ? true : 'Leave the emit topic as it is; fix the receiving side.'),
+        hint: 'Compare the two topics letter by letter.',
+        solution: { onTopic: 'cap/msg/system/review/reviewed' },
+        done: 'capire: when you use the <code>on</code> method on the connected service, the necessary topic subscriptions are automatically created, for exactly that topic.' },
+      { id: 'ms-raven', title: 'Rate The Raven while the store is down',
+        task: 'Send rating 4.8 for book 251 while the bookstore server is down, and still have <code>Books</code> updated in the end.',
+        start: {},
+        outcome: 'Done: Books updated, message acknowledged',
+        check: (v) => {
+          let p; try { p = JSON.parse(v.payload); } catch { return 'Fix the JSON in the payload.'; }
+          if (String(p.subject) !== '251' || p.rating !== 4.8) return 'The payload must carry subject "251" and rating 4.8.';
+          return v.receiver === 'down' ? true : 'Set the bookstore server to down, then restarted.';
+        },
+        hint: 'Change the payload, and pick "down, then restarted" for the bookstore.',
+        solution: { payload: '{ "subject": "251", "rating": 4.8 }', receiver: 'down' },
+        done: 'capire: if a receiving service goes offline for a while, event messages are safely stored, and guaranteed to be delivered to the receiver as soon as it goes online again.' },
+      { id: 'ms-retry', title: 'Survive one failure',
+        task: 'The receiving handler throws every time, so the message keeps coming back. Make the update land with the handler failing only once.',
+        start: { handler: 'always' },
+        outcome: 'Done: Books updated, message acknowledged',
+        check: (v) => (v.handler === 'once' ? true : 'Keep one failure: pick "throws once, then succeeds".'),
+        hint: 'What does the broker do after a failed handler?',
+        solution: { handler: 'once' },
+        done: 'capire: if one handler throws an error, the broker sends the message again. Once all handlers are executed successfully, the message is acknowledged.' },
+    ],
     run: (v) => simulate(v),
     onRun(r) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));

@@ -44,22 +44,22 @@ const ACTORS = [
       like: 'A library with its rules written on the wall. The staff follow the rules, so nobody invents them anew for each visitor.',
       capire: 'This guide explains how to restrict access to data by adding respective declarations to CDS models, that are then enforced by CAP\'s generic service providers.', href: AUTHZ },
     stations: [
-      { id: 'auth', title: 'auth', code: 'mocked',
+      { id: 'auth', title: 'auth', code: 'mocked', does: 'Finds out who sent the request',
         info: { what: 'Finds out who is asking. The <code>mocked</code> strategy checks the login against the mock users and fills <code>req.user</code> with the user\'s ID, tenant and roles.',
           like: 'The desk that checks your library card and writes your name and member type on a slip.',
           capire: 'In essence, authentication verifies the user\'s identity and validates the presented claims, such as granted roles and tenant membership.',
           code: '"cds": { "requires": { "auth": "mocked" } }', href: 'https://cap.cloud.sap/docs/node.js/authentication#mocked' } },
-      { id: 'requires', title: '@requires', code: 'service',
+      { id: 'requires', title: '@requires', code: 'service', does: 'Checks the role the service requires',
         info: { what: 'The check on the whole service: the user needs one of the listed (pseudo) roles. With <code>authenticated-user</code>, anyone who logged in passes.',
           like: 'A sign on the front door: "members only". It doesn\'t care which shelf you want.',
           capire: 'You can use the <code>@requires</code> annotation to control which (pseudo-)role a user requires to access a resource:',
           code: "service CustomerService @(requires: 'authenticated-user') {…}", href: `${AUTHZ}#requires` } },
-      { id: 'restrict', title: '@restrict', code: 'Orders',
+      { id: 'restrict', title: '@restrict', code: 'Orders', does: 'Checks the privileges on Orders',
         info: { what: 'The check on the entity. It holds a list of privileges, each with <code>grant</code> (which events), <code>to</code> (which roles) and an optional <code>where</code> filter. The request passes if at least one privilege is met.',
           like: 'A list of rules at one shelf: "staff may read and change everything", "members may read their own loans".',
           capire: 'A request passes such a restriction if at least one of the privileges is met.',
           code: '{ grant:<events>, to:<roles>, where:<filter-condition> }', href: `${AUTHZ}#restrict-annotation` } },
-      { id: 'generic', title: 'on', code: 'generic handler',
+      { id: 'generic', title: 'on', code: 'generic handler', does: 'Runs the query, with any filter attached',
         info: { what: 'CAP\'s built-in handler that runs the query. When a met privilege has a <code>where</code>, the filter is attached to the query here, so the database only returns the allowed rows.',
           like: 'A librarian who fetches only the books on your own loan list, even if you asked for "all books".',
           capire: 'At runtime you\'ll find filter predicates attached to the appropriate CQN queries matching the instance-based condition.', href: `${AUTHZ}#instance-based-auth` } },
@@ -159,7 +159,7 @@ function simulate(v) {
   const T = (x = {}, rows = ORDERS) => ({ db: { rows, ...x } });
   const path = key === null ? '/Orders' : `/Orders(${key})`;
   const http = { title: 'HTTP request', meta: method, pill: `${method} ${path}`,
-    lines: ['/odata/v4/', 'customer/', path.slice(1), ...(ev === 'UPDATE' || ev === 'CREATE' ? ['{"item":"Eleonora"}'] : []), anon ? 'no credentials' : `auth: ${who}:`] };
+    lines: ['/odata/v4/', 'customer/', path.slice(1), ...(ev === 'UPDATE' ? ['{"item":"Eleonora"}'] : ev === 'CREATE' ? ['{"item":"Eleonora",', ` "buyer":"${anon ? 'anonymous' : who}"}`] : []), anon ? 'no credentials' : `auth: ${who}:`] };
   http.em = [http.lines.length - 1];
   const g = { user: { ...http, title: 'Sent', em: [] } };
   const userTok = anon
@@ -254,10 +254,10 @@ function simulate(v) {
 
   if (ev === 'CREATE') {
     const rows = [...ORDERS, { ID: 4, item: 'Eleonora', buyer: uid }];
-    S.push({ at: 'generic', token: { title: 'req.query', meta: 'CQN', pill: 'INSERT', lines: ['INSERT into Orders', "{ item: 'Eleonora' }"] }, ghosts: g, notes: { generic: 'Serves CREATE' }, tables: T(), file: 'model', code: ['entity Orders'],
+    S.push({ at: 'generic', token: { title: 'req.query', meta: 'CQN', pill: 'INSERT', lines: ['INSERT into Orders', "{ item: 'Eleonora',", `  buyer: '${uid}' }`] }, ghosts: g, notes: { generic: 'Serves CREATE' }, tables: T(), file: 'model', code: ['entity Orders'],
       cap: 'The generic handler serves the create.', simple: 'CAP\'s built-in handler adds the new order.' });
     S.push({ at: 'db', token: { title: 'SQL', meta: 'to cds.db', pill: 'INSERT', lines: ['INSERT INTO Orders', `[4, 'Eleonora', '${uid}']`] }, ghosts: g, active: ['generic'], tables: T({ fresh: [4] }, rows), file: 'model', code: [],
-      cap: 'A new row is stored. In this sample, the new order\'s buyer is the user who sent it.', simple: 'A fourth order appears in the table.' });
+      cap: 'A new row is stored with the item and buyer from the request body.', simple: 'A fourth order appears in the table.' });
     S.push({ at: 'user:back', token: { title: 'HTTP response', meta: '201 Created', pill: '201', lines: ['201 Created'] }, ghosts: g, tables: T({}, rows), file: 'model', code: [],
       cap: 'The browser learns the order was created.', simple: 'The answer is "created" (201).' });
     return done('201 Created');
@@ -412,6 +412,30 @@ export function mountSecurity(stage) {
       load(r);
     },
     onReset() { choices.querySelector('[data-sc="bob"]').click(); },
+    challenges: [
+      { id: 'sec-own-update', title: 'Let bob change his own order',
+        task: 'bob gets <code>403</code> for <code>PATCH Orders(2)</code>, his own order. Make it pass without giving him a role and without touching privilege 1, so that he still can\'t change anyone else\'s order.',
+        start: { method: 'PATCH', target: 'Orders(2)' }, outcome: '200 OK',
+        check: (v) => (v.user !== 'bob' ? 'Keep bob as the user.' : String(v.p1to).trim() !== 'admin' || list(v.p1grant).join() !== 'READ,WRITE' ? 'Leave privilege 1 as it was.'
+          : simulate({ ...v, target: 'Orders(1)' }).outcome !== '403 Forbidden' ? 'Now bob could also change alice\'s order 1. Keep a where condition on the privilege that grants UPDATE.' : true),
+        hint: 'Privilege 2 already filters on <code>buyer = $user</code>. Which event does it grant?',
+        solution: { p2grant: 'READ, UPDATE' },
+        done: 'A privilege is met if all its properties are fulfilled. Privilege 2 now grants <code>UPDATE</code> to any user, and its <code>where</code> acts as a reject condition for <code>UPDATE</code>: order 2 passes, alice\'s order 1 would get <code>403</code>.' },
+      { id: 'sec-vendor-all', title: 'Vendors read every order',
+        task: 'dan is your own mock user with the role <code>Vendor</code>. He sees no orders. Let Vendors read all orders, while bob still sees only his own.',
+        start: { user: 'dan', roles: 'Vendor' }, outcome: '200 OK, 3 rows',
+        check: (v) => (v.user !== 'dan' || !list(v.roles).includes('Vendor') ? 'Keep dan, with the role Vendor.' : (() => { try { return simulate({ ...v, user: 'bob' }).outcome === '200 OK, 1 row' ? true : 'Now bob sees more than his own order.'; } catch (e) { return 'With these rules, bob\'s request can\'t run.'; } })()),
+        hint: 'A request passes if at least one privilege is met, and a met privilege without <code>where</code> means no filter.',
+        solution: { p1to: 'admin, Vendor' },
+        done: 'Privilege 1 now grants <code>READ</code> and <code>WRITE</code> to <code>admin</code> or <code>Vendor</code>. Filter conditions of matched privileges are combined with OR, so for dan no filter applies; bob only meets privilege 2 and keeps its filter.' },
+      { id: 'sec-admins-only', title: 'Close the service to non-admins',
+        task: 'Make bob\'s <code>GET Orders</code> fail at the service level, before the entity check is reached, while alice, an admin, still reads all three orders.',
+        start: {}, outcome: '403 Forbidden',
+        check: (v, r) => (v.user !== 'bob' ? 'Keep bob as the user.' : !/@requires/.test(r.summary || '') ? 'It failed, but not at the service level. Use the service check.' : simulate({ ...v, user: 'alice' }).outcome !== '200 OK, 3 rows' ? 'alice should still read all three orders.' : true),
+        hint: 'The service-level check is <code>@requires</code>.',
+        solution: { requires: 'admin' },
+        done: 'All authorization checks of the hierarchy need to be passed (logical AND). bob lacks <code>admin</code>, so <code>@requires</code> rejects him and <code>@restrict</code> is never reached.' },
+    ],
   });
 
   mountQuiz(document.querySelector('article.doc'), [

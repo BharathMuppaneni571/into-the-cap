@@ -104,6 +104,7 @@
   creditCardNo @PersonalData.IsPotentiallySensitive;
 };</pre>
         <p>Entity-level annotations mark data subjects, data subject details or other related objects; key-level annotations mark primary keys and references to data subjects; field-level annotations mark elements containing personal data.</p>
+        <p><code>@PersonalData.IsPotentiallyPersonal</code> tags which fields are personal and, for example, require audit logs if modified. <code>@PersonalData.IsPotentiallySensitive</code> tags which fields are sensitive and, for example, require audit logs in case of access.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#annotate-personal-data" rel="noopener">Annotate Personal Data</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-annotations" rel="noopener">Annotating Personal Data</a></p>
       </section>
 
@@ -248,6 +249,21 @@ module.exports = MyAuditLogService</pre>
         </ul>
         <p>You can opt out with <code>cds.audit-log.[development].outbox = false</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#transactional-outbox" rel="noopener">Transactional Outbox</a></p>
+      </section>
+
+      <section id="related">
+        <h2>Security events and data privacy</h2>
+        <p>Besides the generic logging of personal data, you can send <code>SecurityEvent</code> messages yourself. In the SAP Audit Log Service REST API, <code>data</code> is a String; the default implementation stringifies <code>data</code> if it is provided as an object.</p>
+<pre class="code-static">await audit.log ('SecurityEvent', {
+  data: {
+    user: 'alice',
+    action: 'Attempt to access restricted service "PDMService" with insufficient authority'
+  },
+  ip: '127.0.0.1'
+})</pre>
+        <p>Other plugins use this too: since the April 2026 release, when <code>@cap-js/audit-logging</code> is a dependency of your app, the Attachments plugin's events <code>AttachmentDownloadRejected</code>, <code>AttachmentSizeExceeded</code> and <code>AttachmentUploadRejected</code> are automatically logged as security events.</p>
+        <p>New in the June 2026 release (Beta): the Node.js plugin <code>@cap-js/data-privacy</code> integrates with the SAP Data Privacy Integration (DPI) service. Based on the same <code>@PersonalData</code> annotations, plus <code>@ILM</code> annotations, it exposes <code>/dpp/information</code>, which returns personal data for the <em>Manage Personal Data</em> app, and <code>/dpp/retention</code>, which handles data blocking and deletion based on retention rules defined in SAP DPI.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#security-events" rel="noopener">Security Events</a>, <a href="https://cap.cloud.sap/docs/plugins/#data-privacy" rel="noopener">Plugins, Data Privacy</a>, <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release</a></p>
         <div class="next-topics">
           <a href="../cds-queued/"><strong>Queueing with cds.queued</strong><span>The queue behind the outbox</span></a>
           <a href="../attachments/"><strong>Attachments</strong><span>Logs rejected downloads as security events</span></a>
@@ -264,6 +280,7 @@ module.exports = MyAuditLogService</pre>
         <li><a href="#generic-audit-logging">Generic audit logging</a></li>
         <li><a href="#custom-audit-logging">Custom audit logging</a></li>
         <li><a href="#transactional-outbox">Transactional outbox</a></li>
+        <li><a href="#related">Security events, data privacy</a></li>
       </ul>
     </nav>
   </div>

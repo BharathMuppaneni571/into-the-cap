@@ -52,16 +52,16 @@ const ACTORS = [
       like: 'A shopping trolley: you fill it, and at the till you either pay for all of it or put it all back.',
       capire: 'Use this method to run the given function <code>fn</code> and all nested operations in a new root transaction.', href: `${TX}#srv-tx` },
     stations: [
-      { id: 'begin', title: 'begin', code: 'new root tx',
+      { id: 'begin', title: 'begin', code: 'new root tx', does: 'Starts a root tx with its own context',
         info: { what: 'The transaction starts and gets its own context: tenant and user. What you don\'t pass in is taken over from <code>cds.context</code>.',
           like: 'Opening a tab at a café: it\'s in your name unless you say whose name to put on it.',
           capire: 'When creating new root transactions in calls to <code>cds.tx()</code>, all properties not specified in the <code>context</code> argument are inherited from <code>cds.context</code>, if set in the current continuation.',
           code: "cds.context = { tenant:'t1', user:'u1' }\nlet tx = cds.tx({ user:'u2' })\ntx.context.tenant === 't1'            //> true\ntx.context.user.id === 'u2'           //> true", href: `${TX}#context-propagation` } },
-      { id: 'run', title: 'nested', code: 'operations join it',
+      { id: 'run', title: 'nested', code: 'operations join it', does: 'Runs your queries inside that transaction',
         info: { what: 'The queries your function runs. With <code>cds.tx(fn)</code> they join the transaction by themselves; with a manual <code>srv.tx()</code> only calls made through <code>tx</code> do.',
           like: 'Every item you put in the trolley is part of the same purchase.',
           capire: 'The new root transaction is also active for all nested operations run from fn, including other services, most important database services.', href: `${TX}#srv-tx` } },
-      { id: 'end', title: 'finalize', code: 'commit or rollback', lane: 'out',
+      { id: 'end', title: 'finalize', code: 'commit or rollback', lane: 'out', does: 'Commits or rolls back, frees the connection',
         info: { what: 'The end of the transaction. <code>COMMIT</code> keeps every change, <code>ROLLBACK</code> undoes every change. Either way the database connection goes back to the pool.',
           like: 'The till: pay for everything, or put everything back on the shelves. Then the trolley goes back to the stand.',
           capire: '<code>commit</code> and <code>rollback</code> both release the physical connection. This means subsequent attempts to send queries via this <code>tx</code> will fail.', href: `${TX}#commit` } },
@@ -128,7 +128,7 @@ function simulate(v) {
   const call = manual ? { title: 'srv.tx()', meta: 'no fn', pill: 'srv.tx()', lines: [`const tx = srv.tx(${hasCtx ? '{…}' : ''})`, `data = ${dataTxt}`] }
     : { title: 'cds.tx (fn)', meta: hasCtx ? 'with ctx' : 'fn only', pill: 'cds.tx', lines: [hasCtx ? `cds.tx (${lit(ctx)},` : 'cds.tx (fn)', ...(hasCtx ? ['  fn)'] : []), `data = ${dataTxt}`] };
   const g = { code: { ...call, title: 'Called' } };
-  const context = [['tenant', tenant ? `'${tenant}'` : "'t1'  inherited"], ['user', user ? `'${user}'` : "'alice' inherited"]];
+  const context = [['tenant', tenant ? `'${tenant}'` : "'t1'  inherited"], ['user', user ? `'${user}'` : "'u1' inherited"]];
   const S = [];
   const out = (outcome, summary) => ({ steps: S, outcome, summary, code, file: manual ? 'manual' : hasCtx ? 'ctx' : 'fn' });
   const L = (s) => [s];
@@ -141,7 +141,7 @@ function simulate(v) {
   S.push({ at: 'begin', token: { title: 'tx', meta: 'tx.context', pill: 'tx', lines: context, em: [tenant ? 0 : -1, user ? 1 : -1].filter((x) => x >= 0) }, ghosts: g,
     notes: { begin: hasCtx ? (tenant && user ? 'Context overridden' : 'Partly overridden') : 'Context inherited' }, tables: T(), code: [manual ? 'srv.tx(' : 'await cds.tx ('],
     cap: hasCtx ? `A new root transaction begins. The <code>ctx</code> argument overrides ${tenant && user ? 'tenant and user' : tenant ? 'the tenant' : 'the user'} for nested contexts; ${tenant && user ? 'nothing is' : `the ${tenant ? 'user' : 'tenant'} is`} inherited from <code>cds.context</code>.`
-      : 'A new root transaction begins. All properties not specified in a <code>context</code> argument are inherited from <code>cds.context</code>, here tenant <code>t1</code> and user <code>alice</code>.',
+      : 'A new root transaction begins. All properties not specified in a <code>context</code> argument are inherited from <code>cds.context</code>, here tenant <code>t1</code> and user <code>u1</code>.',
     simple: hasCtx ? `The package starts with the name tag you gave it${tenant && user ? '' : ', and the rest is copied from the current request'}.` : 'The package starts and copies who and which tenant from the current request.' });
   S.push({ at: 'run', token: { title: 'query', meta: 'in tx', pill: 'SELECT', lines: ['SELECT(1)', `.from(Books,${id})`, '.forUpdate()'] }, ghosts: g,
     notes: { run: manual ? 'Sent via tx.run' : 'Joins the root tx' }, tables: T(), code: [`SELECT(1).from(Books,${id}).forUpdate()`],
@@ -286,13 +286,42 @@ export function mountTransactions(stage) {
       { id: 'id', label: 'Book ID', type: 'number', hint: '201, 207 and 251 exist; any other ID is inserted' },
       { id: 'data', label: '<code>data</code> (JSON)', type: 'json', rows: 2, wide: true, hint: 'Books has title and stock' },
       { id: 'tenant', label: 'ctx: tenant', type: 'text', hint: 'Empty: inherit t1 from cds.context' },
-      { id: 'user', label: 'ctx: user', type: 'text', hint: 'Empty: inherit alice from cds.context' },
+      { id: 'user', label: 'ctx: user', type: 'text', hint: 'Empty: inherit u1 from cds.context' },
       { id: 'throws', label: 'Something throws after the write', type: 'toggle' },
       { id: 'commit', label: 'Call <code>tx.commit()</code> (srv.tx() only)', type: 'toggle' },
       { id: 'again', label: 'Run another <code>tx.run()</code> after the commit (srv.tx() only)', type: 'toggle' },
     ],
     defaults: DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'tx-insert', title: 'Add a missing book, all or nothing',
+        task: 'Book 300 doesn\'t exist yet. Make the transaction insert it as <code>{ "title": "Shirley", "stock": 7 }</code> and commit.',
+        start: { id: 201, throws: true },
+        outcome: 'Done: committed',
+        check: (v) => {
+          let d; try { d = JSON.parse(v.data); } catch { return 'Fix the JSON in data.'; }
+          return v.id === 300 && d.title === 'Shirley' && d.stock === 7 ? true : 'Use book ID 300 with title "Shirley" and stock 7.';
+        },
+        hint: 'Book ID 300, data <code>{ "title": "Shirley", "stock": 7 }</code>, and nothing may throw.',
+        solution: { id: 300, data: '{ "title": "Shirley", "stock": 7 }', throws: false },
+        done: 'The SELECT finds nothing, so the INSERT runs in the same root transaction. capire: <code>cds.tx(fn)</code> automatically finalizes the transaction with commit or rollback.' },
+      { id: 'tx-tenant', title: 'Another tenant, same user',
+        task: 'Run the update for tenant <code>t0</code>, while the user stays the one in <code>cds.context</code>.',
+        start: { user: 'u2' },
+        outcome: 'Done: committed',
+        check: (v) => (String(v.tenant).trim() !== 't0' ? 'Set ctx: tenant to t0.' : String(v.user).trim() ? 'Leave ctx: user empty, so it is inherited.' : true),
+        hint: 'Only put into <code>ctx</code> what you want to override.',
+        solution: { tenant: 't0', user: '' },
+        done: 'capire: all properties not specified in the <code>context</code> argument are inherited from <code>cds.context</code>, if set in the current continuation. Here the user <code>u1</code> is inherited.' },
+      { id: 'tx-finalize', title: 'Finish what you started',
+        task: 'The manual <code>srv.tx()</code> code writes book 201 but never finishes the transaction. Make the change stick.',
+        start: { style: 'manual', commit: false },
+        outcome: 'Done: committed',
+        check: (v) => (v.style === 'manual' ? true : 'Keep srv.tx(): the point is to finalize it yourself.'),
+        hint: 'With <code>srv.tx()</code>, your code has to call one method at the end of <code>try</code>.',
+        solution: { commit: true },
+        done: 'capire: the caller of <code>srv.tx()</code> is responsible to <code>commit</code> or <code>rollback</code> the transaction, otherwise the transaction would never be finalized.' },
+    ],
     run: (v) => simulate(v),
     onRun(r) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));

@@ -82,7 +82,7 @@
           <div id="db-code"></div>
         </div>
       </div>
-      <p class="simplified">the statements for <code>tx.create</code> and <code>tx.read</code> are shortened and the rows are samples; in "an error, rollback", <code>tx.read</code> is made to throw to show the <code>catch</code> path. The pool picture follows the generic-pool options capire lists; those defaults don't apply to <code>@cap-js</code> database implementations. The lab is a simulation in your browser: a statement "throws" because you pick it, and duplicate keys or pool timeouts aren't modelled.</p>
+      <p class="simplified">the statements for <code>tx.create</code> and <code>tx.read</code> are shortened and the rows are samples; in "an error, rollback", <code>tx.read</code> is made to throw to show the <code>catch</code> path. The pool picture models only the <code>fifo</code> option capire lists; since cds 10, a built-in connection pool replaces <code>generic-pool</code>. The lab is a simulation in your browser: a statement "throws" because you pick it, and duplicate keys or pool timeouts aren't modelled.</p>
     </div>
   </section>
 
@@ -95,7 +95,7 @@
         <h3 id="srv-begin">srv.begin () → this</h3>
         <p>In case of database services, this actually starts the transaction by acquiring a physical connection from the connection pool, and optionally sends a command to the database like <code>BEGIN TRANSACTION</code>.</p>
         <p>This method is called automatically by the framework on the first query, so you never have to call it in application coding. There are only very rare cases where you'd want to do so, for example to reuse a <code>tx</code> object to start subsequent physical transactions after a former commit or rollback. But this is not considered good practice.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-databaseservice" rel="noopener">cds.DatabaseService class</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-db-service" rel="noopener">cds.DatabaseService class</a></p>
       </section>
 
       <section id="automatic-transactions">
@@ -138,7 +138,7 @@ try {
             <tr><td><code>tx.rollback (err?) ⇢ err</code></td><td>Sends <code>ROLLBACK</code> command to the database and releases the physical connection. The rollback is propagated to all nested transactions, and if an <code>err</code> object is passed, it is rethrown.</td></tr>
           </tbody>
         </table>
-        <p><code>srv.run (fn)</code> ensures the operations in the given function run in a proper transaction, either a new root transaction or a nested one. Without the enclosing <code>db.run(...)</code>, the two INSERTs below would run in separate transactions:</p>
+        <p>Use <code>srv.run (fn)</code> to ensure operations in the given functions are executed in a proper transaction, either a new root transaction or a nested one to an already existing root transaction:</p>
 <pre class="code-static">const db = await cds.connect.to('db')
 await db.run (tx => {
   let [ Emily, Charlotte ] = await db.create (Authors, [
@@ -150,7 +150,9 @@ await db.run (tx => {
     { title: 'Jane Eyre', author: Charlotte },
   ])
 })</pre>
-        <blockquote><p>If you're using SQLite, two transactions waiting for each other lead to deadlocks. Parallel transactions are not allowed, and a new transaction is not started before the previous one is finished.</p></blockquote>
+        <p>Without the enclosing <code>db.run(...)</code> the two INSERTs would be executed in two separate transactions, if that code would have run without an outer tx in place already.</p>
+        <blockquote><p><strong>Note:</strong> <code>commit</code> and <code>rollback</code> both release the physical connection. This means subsequent attempts to send queries via this <code>tx</code> will fail.</p></blockquote>
+        <blockquote><p>If you're using the database SQLite, it leads to deadlocks when two transactions wait for each other. Parallel transactions are not allowed and a new transaction is not started before the previous one is finished.</p></blockquote>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions" rel="noopener">Manual Transactions</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-run-fn" rel="noopener">srv.run (fn)</a></p>
       </section>
 
@@ -162,35 +164,27 @@ await db.run (tx => {
           <li><code>affectedRows</code>: the number of inserted (root) entries, or the number of affected rows in case of <code>INSERT</code> into <code>SELECT</code>.</li>
           <li><code>valueOf()</code> returns <code>affectedRows</code>, so that comparisons like <code>result &gt; 0</code> can be used.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#insertresult-beta" rel="noopener">InsertResult (Beta)</a></p>
+        <p>Since cds 10, the generic CRUD handlers return a uniform shape for all write operations: an array with an <code>.affected</code> property. For <code>CREATE</code>, iterate the array to access the created rows' generated keys; direct index access (<code>result[0]</code>) returns <code>undefined</code> until the array has been iterated at least once.</p>
+<pre class="code-static">const created = await srv.create(Books).entries({title:'Catweazle'})
+created.affected            // 1
+const [row] = [...created]  // iterate first — row holds the generated key</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#insertresult-beta" rel="noopener">InsertResult (Beta)</a>, <a href="https://cap.cloud.sap/docs/node.js/app-services#results-of-generic-crud-handlers" rel="noopener">Results of Generic CRUD Handlers</a></p>
       </section>
 
       <section id="pool">
         <h2>Pool</h2>
-        <p>Instead of opening and closing a database connection for every request, a pool reuses connections. By default, this pool configuration is used:</p>
-<pre class="code-static">{
-  "acquireTimeoutMillis": &lt;if (NODE_ENV='production') 1000 else 10000&gt;,
-  "evictionRunIntervalMillis": &lt;2 * (idleTimeoutMillis || softIdleTimeoutMillis || 30000)&gt;,
-  "min": 0,
-  "max": 100,
-  "numTestsPerEvictionRun": &lt;(max - min) / 3&gt;,
-  "softIdleTimeoutMillis": 30000,
-  "idleTimeoutMillis": 30000,
-  "testOnBorrow": true,
-  "fifo": false
-}</pre>
-        <blockquote><p>This default pool configuration does not apply to <code>@cap-js</code> database implementations. The lab is a simulation in your browser: a statement "throws" because you pick it, and duplicate keys or pool timeouts aren't modelled.</p></blockquote>
+        <p>Instead of opening and closing a database connection for every request, we use a pool to reuse connections. Since cds 10, a built-in connection pool replaces <code>generic-pool</code>. These parameters are provided in the pool configuration:</p>
         <table>
           <thead><tr><th>Option</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>acquireTimeoutMillis</code></td><td>How much time it is allowed to wait until an existing connection is fetched from the pool or a new connection is established.</td></tr>
+            <tr><td><code>acquireTimeoutMillis</code></td><td>Specifies how long to wait for an existing connection to be fetched from the pool or for a new connection to be established.</td></tr>
             <tr><td><code>evictionRunIntervalMillis</code></td><td>How often to run eviction checks. In case of 0 the check is not run.</td></tr>
-            <tr><td><code>min</code></td><td>Minimum number of database connections to keep in pool at any given time. This should be kept at the default 0.</td></tr>
+            <tr><td><code>min</code></td><td>Minimum number of database connections to keep in pool at any given time. This should be kept at the default 0. Otherwise every eviction run destroys all unused connections older than <code>idleTimeoutMillis</code> and afterwards creates new connections until <code>min</code> is reached.</td></tr>
             <tr><td><code>max</code></td><td>Maximum number of database connections to keep in pool at any given time.</td></tr>
             <tr><td><code>numTestsPerEvictionRun</code></td><td>Number of database connections to be checked with one eviction run.</td></tr>
-            <tr><td><code>softIdleTimeoutMillis</code></td><td>Amount of time a connection may sit idle in the pool before it is eligible for eviction. At least <code>min</code> connections should stay in the pool. In case of -1 no connection can get evicted.</td></tr>
-            <tr><td><code>idleTimeoutMillis</code></td><td>The minimum amount of time that a connection may stay idle in the pool before it is eligible for eviction due to idle time. Supersedes <code>softIdleTimeoutMillis</code>.</td></tr>
-            <tr><td><code>testOnBorrow</code></td><td>Should the pool validate the connections before giving them to the clients?</td></tr>
+            <tr><td><code>softIdleTimeoutMillis</code></td><td>Amount of time database connection may sit idle in the pool before it is eligible for eviction. At least <code>min</code> connections should stay in the pool. In case of -1 no connection can get evicted.</td></tr>
+            <tr><td><code>idleTimeoutMillis</code></td><td>The minimum amount of time that a database connection may stay idle in the pool before it is eligible for eviction due to idle time. This parameter supercedes <code>softIdleTimeoutMillis</code>.</td></tr>
+            <tr><td><code>testOnBorrow</code></td><td>Should the pool validate the database connections before giving them to the clients?</td></tr>
             <tr><td><code>fifo</code></td><td>If false, the most recently released resources will be the first to be allocated (stack). If true, the oldest resources will be first to be allocated (queue). Default value: false.</td></tr>
           </tbody>
         </table>
@@ -210,7 +204,7 @@ await db.run (tx => {
     }
   }
 }</pre>
-        <p>capire adds that the parameters are very specific to the technical setup, such as the application environment and database location, and expects each application to provide its own configuration based on its needs.</p>
+        <blockquote><p>The parameters are very specific to the current technical setup, such as the application environment and database location. Even though we provide a default pool configuration, we expect that each application provides its own configuration based on its specific needs.</p></blockquote>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#pool" rel="noopener">Pool</a></p>
       </section>
 
@@ -219,14 +213,20 @@ await db.run (tx => {
         <p>The main use case of upsert is data replication. Upsert updates existing entity records from the given data or inserts new ones if they don't exist in the database.</p>
 <pre class="code-static">UPSERT.into('db.Books')
   .entries({ ID: 4711, title: 'Wuthering Heights', stock: 100 })</pre>
-        <p>UPSERT queries unfold to an <code>UPSERT</code> SQL statement on SAP HANA and to an <code>INSERT ON CONFLICT</code> SQL statement on SQLite. The upsert data must contain all key elements of the entity, and it has "PATCH semantics". Even if an entity doesn't exist in the database, upsert is not equivalent to insert. These are not performed on upsert:</p>
+        <p><code>UPSERT</code> queries are translated into DB native upsert statements, more specifically they unfold to an <code>UPSERT</code> SQL statement on SAP HANA and to an <code>INSERT ON CONFLICT</code> SQL statement on SQLite. Even if an entity doesn't exist in the database, upsert is <strong>not</strong> equivalent to insert.</p>
         <ul>
-          <li>UUID key values are not generated.</li>
-          <li>The <code>@cds.on.insert</code> annotation is not handled.</li>
-          <li>Elements are not initialized with default values if the element's value is not given.</li>
+          <li>The rows to be upserted need to have the same structure, that is, all rows needs to specify the same named values.</li>
+          <li>The upsert data must contain all key elements of the entity.</li>
+          <li>If upsert data is incomplete only the given values are updated or inserted, which means the <code>UPSERT</code> statement has "PATCH semantics".</li>
+          <li><code>UPSERT</code> statements don't have a where clause. The key values of the entity that is upserted are extracted from the data.</li>
+        </ul>
+        <p>The following actions are <em>not</em> performed on upsert:</p>
+        <ul>
+          <li>UUID key values are <em>not generated</em>.</li>
           <li>Generic CAP handlers, such as audit logging, are not invoked.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-databaseservice-upsert" rel="noopener">UPSERT</a></p>
+        <p>In contrast to the Java runtime, deep upserts and delta payloads are not yet supported.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#databaseservice-upsert" rel="noopener">UPSERT</a></p>
         <div class="next-topics">
           <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>Build the queries a database service runs</span></a>
           <a href="../cds-spawn/"><strong>cds.spawn()</strong><span>Background jobs with their own transactions</span></a>

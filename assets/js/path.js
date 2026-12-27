@@ -5,7 +5,7 @@ export const PATH = [
   { id: 'start', title: 'Start here', topics: [
     ['key-features', 'Introduction to CAP'],
     ['core-concepts', 'Core concepts'],
-    ['in-a-nutshell', 'Getting started in a nutshell'],
+    ['in-a-nutshell', 'Getting Started'],
     ['bookshop', 'The bookshop sample'],
   ] },
   { id: 'model', title: 'Model your domain', topics: [

@@ -214,6 +214,38 @@ cds watch --profile hybrid</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#deploy-to-cloud" rel="noopener">Deploy to Cloud</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#update-database-schema" rel="noopener">Update Database Schema</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#test-drive-in-hybrid-setup" rel="noopener">Test-Drive in Hybrid Setup</a></p>
       </section>
 
+      <section id="hana-tms-v2">
+        <h2>SAP HANA TMS v2</h2>
+        <p>The SAP HANA Tenant Management Service (TMS) v2 provides direct support for managing SAP HANA tenants. To use it, configure the database in your <code>mta.yaml</code> with the <code>hana-multitenancy</code> plan:</p>
+<pre class="code-static">- name: bookshop-db
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: hana-cloud
+    service-plan: hana-multitenancy</pre>
+        <p>Only use the <code>hana-multitenancy</code> plan: tenant containers are filtered by the SAP HANA Cloud service instance, so with a different plan applications will potentially access data of other applications. You also specify the default database ID for tenant containers, at <code>cds.requires['cds.xt.DeploymentService'].hdi.create.database_id</code>, for example through <code>CDS_CONFIG</code> on the MTX module.</p>
+        <p>By default, MTXS creates a separate SAP HANA tenant for each subscriber tenant. A <code>hana_tenant_prefix</code>, unique for each deployed application instance, is mandatory, so that the internal tenant <code>t0</code> is created with its own SAP HANA tenant:</p>
+<pre class="code-static">"cds.xt.DeploymentService": {
+  "hdi": {
+    "create": {
+      ...
+      "hana_tenant_prefix": "&lt;prefix&gt;"
+    }
+  }
+}</pre>
+        <p>The SAP HANA tenant name is <code>prefix</code> + <code>subscriber tenant</code>, each limited to 63 characters; the SAP HANA tenant ID is a hashed UUID generated from that name.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#sap-hana-tms-v2" rel="noopener">SAP HANA TMS v2</a></p>
+      </section>
+
+      <section id="recent-changes">
+        <h2>Recent changes</h2>
+        <ul>
+          <li><strong>cds 10 (June 2026):</strong> <code>@sap/cds</code> 10 goes with <code>@sap/cds-mtxs</code> 4; don't mix it with <code>@sap/cds-mtxs</code> 3.x. The migration support from <code>@sap/cds-mtx</code> to <code>@sap/cds-mtxs</code> (<code>cds migrate</code>) was removed. For extensions, the field annotation <code>@Common.FieldControl</code> is now also blocked by default.</li>
+          <li><strong>October 2026, beta:</strong> the MTX sidecar can shorten tenant upgrades by deploying artifacts directly through the HDI SQL APIs, with <code>cds.features.native_hdi_deploy: true</code>; the <code>@sap/hdi-deploy</code>-based implementation remains the default. Applications with many tenants can use version 2 of the SAP BTP Service Manager API with <code>cds.features.service_manager_v2: true</code>; v1 remains the default.</li>
+          <li><strong>October 2026:</strong> you can prevent Service Manager or HANA TMS v2 from being used even if a binding exists, with <code>cds.multiTenancy.serviceManager.enabled: false</code> and <code>cds.multiTenancy.hanaMtService.enabled: false</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a></p>
+      </section>
+
       <section id="saas-dependencies">
         <h2>SaaS dependencies</h2>
         <p>Some of the xsuaa-based services your application consumes need to be registered as reuse services to work in multitenant environments, for example Audit Log, Event Mesh, Destination, HTML5 Application Repository and Cloud Portal. In CAP Node.js, activate them in <code>cds.requires</code>:</p>
@@ -287,6 +319,8 @@ cds watch --profile hybrid</pre>
         <li><a href="#enable-multitenancy">Enable multitenancy</a></li>
         <li><a href="#test-drive-locally">Test-drive locally</a></li>
         <li><a href="#deploy-to-cloud">Deploy to cloud</a></li>
+        <li><a href="#hana-tms-v2">SAP HANA TMS v2</a></li>
+        <li><a href="#recent-changes">Recent changes</a></li>
         <li><a href="#saas-dependencies">SaaS dependencies</a></li>
         <li><a href="#custom-handlers">Custom handlers</a></li>
         <li><a href="#about-saas-applications">SaaS and sidecars</a></li>

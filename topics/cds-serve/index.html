@@ -100,10 +100,14 @@
   .at ( path : string )
   .in ( app : express.Application )  // default: cds.app
   .with ( impl : string | function | cds.Service | typeof cds.Service )</pre>
-        <p>Use it to construct service providers from the service definitions in corresponding CDS models. The first argument is a single service name or <code>'all'</code>:</p>
+        <p>Use it to construct service providers from the service definitions in corresponding CDS models. The first argument specifies which service to construct a provider for; use <code>all</code> to construct providers for all definitions found in the models:</p>
 <pre class="code-static">cds.serve('CatalogService') //> serve a single service
 cds.serve('all') //> serve all services found</pre>
-        <p>The call returns the constructed providers, so you can pick them up by name:</p>
+        <p>You may alternatively specify a string starting with <code>'./'</code>, or a file name with a non-identifier character in it, like <code>'-'</code>, as a convenient shortcut to serve all services from that model:</p>
+<pre class="code-static">cds.serve('./reviews-service')  //> is not an identifier through './'
+cds.serve('reviews-service')    //> same as '-', hence both act as:
+cds.serve('all').from('./reviews-service')</pre>
+        <p>The method returns a fluent API object, which is also a Promise resolving to either an object with all constructed service providers, or to the single one created in case you specified a single service:</p>
 <pre class="code-static">const { CatalogService, AdminService } = await cds.serve('all')
 const ReviewsService = await cds.serve('ReviewsService')</pre>
         <h3 id="caching">Caching</h3>
@@ -123,11 +127,27 @@ app.listen()</pre>
             <tr><td><code>.from (model)</code></td><td><code>'./srv'</code> is used as default.</td></tr>
             <tr><td><code>.to (protocol)</code></td><td><code>'fiori'</code> is used as default.</td></tr>
             <tr><td><code>.at (path)</code></td><td>The mount point is determined from annotation <code>@path</code>, if present, or from the service's lowercase name, excluding trailing <code>Service</code>.</td></tr>
-            <tr><td><code>.in (express app)</code></td><td><code>cds.app</code>. Adds all service providers as routers to the given express app.</td></tr>
+            <tr><td><code>.in (express app)</code></td><td>Adds all service providers as routers to the given express app. capire's defaults table lists no default here, while the declaration above comments <code>// default: cds.app</code>.</td></tr>
             <tr><td><code>.with (impl)</code></td><td>An implementation is resolved from annotation <code>@impl</code>, if present, or from a <code>.js</code> file with the same basename as the CDS model.</td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#common-usages-and-defaults" rel="noopener">Common Usages and Defaults</a></p>
+        <p>If you just want to add some additional middleware, capire recommends bootstrapping from a custom <code>server.js</code>. The express app itself is <code>cds.app</code>; starting from version 9.7.0, CAP Node.js supports version 5 of <code>express</code> in addition to version 4, and <code>express</code> became a standard dependency with the range <code>^4 || ^5</code>. Check the installed version with <code>npm ls express</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#common-usages-and-defaults" rel="noopener">Common Usages and Defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-app" rel="noopener">cds.app</a></p>
+      </section>
+
+      <section id="from-to">
+        <h2>.from (model) and .to (protocol)</h2>
+        <p><code>.from</code> determines the CDS models to fetch service definitions from: a filename of a single model, a name of a folder containing several models (both loaded with <code>cds.load</code>), the string <code>'all'</code> as a shortcut for all models in the <code>'./srv'</code> folder, or an already parsed model in CSN format:</p>
+<pre class="code-static">const csn = await cds.load('my-services.cds')
+cds.serve('all').from(csn)...</pre>
+        <p><code>.to</code> specifies the protocol through which to expose the service. Currently supported values are:</p>
+        <ul>
+          <li><code>'rest'</code>: plain HTTP rest protocol without any OData-specific extensions</li>
+          <li><code>'odata'</code>: standard OData rest protocol without any Fiori-specific extensions</li>
+          <li><code>'fiori'</code>: OData protocol with all Fiori-specific extensions like Draft enabled</li>
+        </ul>
+        <p>If omitted, <code>'fiori'</code> is used as default.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#from" rel="noopener">.from (model)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#to" rel="noopener">.to (protocol)</a></p>
       </section>
 
       <section id="at-path">
@@ -181,7 +201,7 @@ service CatalogService {}
 @protocol: [{ kind: 'odata', path: 'some/path' }]
 service CatalogService {}
 //> serves CatalogService at: /odata/v4/some/path</pre>
-        <p><code>@protocol</code> has precedence over the shortcuts, and the shortcuts <code>@rest</code>, <code>@odata</code> and <code>@graphql</code> are only supported for services served at only one protocol.</p>
+        <p>Note that the shortcuts <code>@rest</code>, <code>@odata</code> and <code>@graphql</code> are only supported for services served at only one protocol, <code>@protocol</code> has precedence over the shortcuts, <code>@protocol.path</code> has precedence over <code>@path</code>, <code>odata</code> is a shortcut for <code>odata-v4</code>, and <code>@protocol: 'none'</code> will treat the service as internal.</p>
         <h3 id="path">@path</h3>
         <p>Configures the path at which a service is served:</p>
 <pre class="code-static">@path: 'browse'
@@ -206,7 +226,12 @@ cds.middlewares.before = [
   auth(),      // provides cds.context.user &amp; .tenant
   ctx_model(), // fills in cds.context.model, in case of extensibility
 ]</pre>
-        <p>The configuration of middlewares must be done programmatically before bootstrapping the CDS services, for example with <code>cds.middlewares.add (mw, {before:'auth'})</code>.</p>
+        <p>The configuration of middlewares must be done programmatically before bootstrapping the CDS services, for example, in a custom <code>server.js</code>. <code>cds.middlewares.add (mw, pos?)</code> registers additional middlewares at the specified position, or at the end if none is given:</p>
+<pre class="code-static">cds.middlewares.add (mw, {at:0}) // to the front
+cds.middlewares.add (mw, {at:2})
+cds.middlewares.add (mw, {before:'auth'})
+cds.middlewares.add (mw, {after:'auth'})
+cds.middlewares.add (mw) // to the end</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-middlewares" rel="noopener">cds.middlewares</a></p>
         <div class="next-topics">
           <a href="../cds-connect/"><strong>cds.connect()</strong><span>Consume the services you serve or require</span></a>
@@ -219,6 +244,7 @@ cds.middlewares.before = [
       <ul>
         <li><a href="#cds-serve">cds.serve (...)</a></li>
         <li><a href="#common-usages">Common usages and defaults</a></li>
+        <li><a href="#from-to">.from (model) and .to (protocol)</a></li>
         <li><a href="#at-path">.at (path)</a></li>
         <li><a href="#with-impl">.with (impl)</a></li>
         <li><a href="#protocols">cds.protocols</a></li>

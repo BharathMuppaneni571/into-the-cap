@@ -241,10 +241,10 @@ const ACTORS = [
       like: 'A translator from a language people write easily into a form machines read easily.',
       capire: 'CSN (pronounced as "<em>Season</em>") is a notation for compact representations of CDS models …', href: CSN },
     stations: [
-      { id: 'parse', title: 'parse', code: 'CDL to CSN',
+      { id: 'parse', title: 'parse', code: 'CDL to CSN', does: 'Turns the CDL into CSN definitions',
         info: { what: 'The CDL source is parsed. Each named thing becomes an entry in <code>definitions</code>; unapplied <code>extend</code> and <code>annotate</code> go into <code>extensions</code>.',
           like: 'Sorting a pile of notes into labelled folders.', capire: 'Each entry in the <code>definitions</code> dictionary is essentially a type definition.', href: `${CSN}#definitions` } },
-      { id: 'print', title: 'print', code: '--to json | yaml', lane: 'out',
+      { id: 'print', title: 'print', code: '--to json | yaml', lane: 'out', does: 'Writes the CSN out as JSON or YAML',
         info: { what: 'The CSN object is written out as JSON or as YAML. Both hold exactly the same model.',
           like: 'The same story printed in two different fonts.', capire: 'Standard literals are represented as in JSON:', href: `${CSN}#literals` } },
     ] },
@@ -393,7 +393,7 @@ function checkCsn(csn) {
     if (typeof e[mode] !== 'string') throw new LabError(`Extension ${i + 1}: ${mode} holds the target's name as a string.`);
     const extra = Object.keys(e).filter((p) => !p.startsWith('@') && ![mode, 'elements'].includes(p));
     if (extra.length) throw new LabError(`Extension ${i + 1}: ${extra.join(', ')} isn't modelled here.`);
-    if (mode === 'annotate' && 'elements' in e) throw new LabError('Adding elements is done with extend in this lab; annotate adds annotations.');
+    if (mode === 'annotate' && 'elements' in e) throw new LabError('In capire\'s CSN, annotate with elements annotates existing elements. This lab only models annotate with annotations on the target itself; use extend to add elements.');
     if (e.elements) Object.entries(e.elements).forEach(([n, x]) => { if (!isObj(x)) throw new LabError(`Extension ${i + 1}: element ${n} must be an object.`); checkType(x, `${e[mode]}.${n}`, true); });
     rows.push(['extensions', e[mode], mode, Object.keys(e).filter((p) => p !== mode).join(', ') || '(nothing)']);
   });
@@ -486,6 +486,31 @@ export function mountCsn(stage) {
         { id: 'fmt', label: 'Print as', type: 'select', options: [['json', 'JSON'], ['yaml', 'YAML']] },
       ],
       defaults: LAB_DEFAULTS, presets: LAB_PRESETS,
+      challenges: [
+        { id: 'csn-case', title: 'Fix a broken reference', task: 'This CSN doesn\'t pass. Make it valid without renaming the type <code>Amount</code>.',
+          start: { csn: J(EX.entity.csn).replace('"type": "Amount"', '"type": "amount"') }, outcome: 'OK: 3 definitions',
+          check: (v) => /"Amount"\s*:/.test(v.csn) || 'Keep the type definition named Amount.',
+          hint: 'Compare how the type is named with how <code>Products</code> refers to it, letter by letter.',
+          solution: { csn: J(EX.entity.csn) },
+          done: 'All references in properties like <code>type</code> or <code>target</code> use exactly the same notation regarding casing as their targets\' names.' },
+        { id: 'csn-builtin', title: 'A built-in type in CSN', task: 'Make this one-line type definition valid CSN, still based on the built-in Integer.',
+          start: { csn: J({ definitions: { Foo: { type: 'Integer' } } }) }, outcome: 'OK: 1 definition',
+          check: (v) => /cds\.Integer/.test(v.csn) || 'Foo should still be an Integer.',
+          hint: 'CDL lets you write <code>Integer</code>. CSN is stricter.',
+          solution: { csn: J({ definitions: { Foo: { type: 'cds.Integer' } } }) },
+          done: 'While in CDS sources you can refer to built-in types without prefix, they always have to be specified with their fully qualified names in CSN.' },
+        { id: 'csn-enum', title: 'An enum with values', task: 'Write a definition <code>Rating</code> as an enumeration type with three members, each with its own number value.',
+          start: { csn: J({ definitions: { Rating: { type: 'cds.Decimal' } } }) },
+          check: (v, r) => {
+            if (!/^OK/.test(r.outcome)) return 'The CSN isn\'t valid yet.';
+            let d; try { d = JSON.parse(v.csn).definitions?.Rating; } catch { return 'Write valid JSON.'; }
+            const m = d && d.enum && typeof d.enum === 'object' ? Object.values(d.enum) : [];
+            return (m.length === 3 && m.every((x) => x && typeof x.val === 'number')) || 'Rating needs an enum with three members, each with a number val.';
+          },
+          hint: 'The <code>enum</code> property is a dictionary of members; a member can give a constant <code>val</code>.',
+          solution: { csn: J({ definitions: { Rating: { type: 'cds.Decimal', enum: { low: { val: 0 }, medium: { val: 50 }, high: { val: 100 } } } } }) },
+          done: 'The <code>enum</code> property is a dictionary of enum member elements with the name being the enum symbol; the literal expression optionally specifies a constant <code>val</code>.' },
+      ],
       run: (v) => labSteps(v.csn, v.fmt),
       onLab: (r, v, code) => {
         code.setCode('cdl', '// no CDL source: you wrote the CSN directly');

@@ -59,12 +59,12 @@ const ACTORS = [
       capire: 'The loggers constructed by <code>cds.log()</code> are cached internally, and the same instances are returned on subsequent invocations of <code>cds.log()</code> with the same <code>id</code>.',
       code: "const LOG1 = cds.log('foo')\nconst LOG2 = cds.log('foo')\nconsole.log (LOG1 === LOG2) //> true", href: `${CAPIRE}#logger-id` },
     stations: [
-      { id: 'level', title: 'level', code: 'which calls log',
+      { id: 'level', title: 'level', code: 'which calls log', does: 'Lets calls at or below its level through',
         info: { what: 'The logger\'s level decides which calls are logged: those at or below it. The <code>LOG._debug</code>-style flags tell your code which levels are on.',
           like: 'A volume knob: at "warn" you only hear warnings and errors; at "debug" you hear almost everything.',
           capire: 'In addition, there is a boolean indicator to check which levels are active through corresponding underscored property, for example, <code>LOG._debug</code> is true if debug is enabled.',
           code: "cds.log.levels = {\n  SILENT: 0, ERROR: 1, WARN: 2,\n  INFO: 3, DEBUG: 4, TRACE: 5\n}", href: `${CAPIRE}#log-levels` } },
-      { id: 'format', title: 'format', code: 'plain formatter',
+      { id: 'format', title: 'format', code: 'plain formatter', does: 'Puts [id] - in front of each line',
         info: { what: 'The formatter turns each logged call into the line that is printed. The default plain formatter puts <code>[id] -</code> in front, or the label if you gave one.',
           like: 'A stamp that puts the sender\'s name on every message.',
           capire: 'By default, each log output is prefixed with <code>[&lt;id&gt;] -</code>, for example, as in <code>[cds] - server listening</code>.',
@@ -254,6 +254,36 @@ export function mountLog(stage) {
     ],
     defaults: DEF,
     presets: PRESETS,
+    challenges: [
+      { id: 'log-errors', title: 'Errors only, from package.json',
+        task: 'Configure <code>cds.log</code> in <code>package.json</code> so that the <code>foo</code> logger prints errors and nothing else.',
+        start: { how: 'pkg' },
+        outcome: 'Done: 1 of 6 calls printed',
+        check: (v) => (v.how === 'pkg' ? true : 'Set the level in package.json this time.'),
+        hint: 'Change the value for <code>foo</code> under <code>levels</code>. Values are lower-case level names.',
+        solution: { config: '{\n  "levels": {\n    "foo": "error"\n  }\n}' },
+        done: 'capire: <code>ERROR: 1</code> logs errors only. In <code>levels</code>, the keys refer to the loggers\' <code>id</code>, the values are lower-case names of log levels.' },
+      { id: 'log-alt', title: 'Debug by the alternate id',
+        task: 'The module uses <code>cds.log(\'db|sql\')</code>. Switch on all its output with <code>DEBUG</code>, naming neither <code>db</code> nor <code>all</code>.',
+        start: { how: 'debug', id: 'db|sql', debug: 'app' },
+        outcome: 'Done: 6 of 6 calls printed',
+        check: (v) => {
+          if (v.how !== 'debug' || String(v.id).trim() !== 'db|sql') return 'Keep the DEBUG variable and the id db|sql.';
+          const l = String(v.debug).split(',').map((x) => x.trim());
+          return l.includes('db') || l.includes('all') ? 'Don\'t use db or all: use the alternate id.' : true;
+        },
+        hint: 'Ids after <code>|</code> are matched against <code>DEBUG</code> too.',
+        solution: { debug: 'sql' },
+        done: 'capire: the logger will be debug-enabled by both <code>DEBUG=db</code> and <code>DEBUG=sql</code>, but its id stays <code>\'db\'</code>, so the lines start with <code>[db] -</code>.' },
+      { id: 'log-label', title: 'A different prefix',
+        task: 'Keep the logger id <code>foo</code>, but make every line start with <code>[bar] -</code>, and switch the logger to <code>warn</code> from code.',
+        start: { how: 'prog', level: 'info' },
+        outcome: 'Done: 2 of 6 calls printed',
+        check: (v) => (String(v.id).trim() !== 'foo' ? 'Keep the id foo.' : String(v.label).trim() !== 'bar' ? 'Give it the label bar.' : v.how !== 'prog' ? 'Set the level with cds.log(id, level).' : true),
+        hint: 'Option <code>label</code> changes the prefix; <code>cds.log(\'foo\',\'warn\')</code> changes the level.',
+        solution: { label: 'bar', level: 'warn' },
+        done: 'capire: by default each log output is prefixed with <code>[&lt;id&gt;] -</code>; use option <code>label</code> to change it. At <code>warn</code>, errors and warnings are logged.' },
+    ],
     run: (v) => { const R = resolve(v); const b = buildSteps(R); return { ...b, R, summary: `Level '${R.lv}'.` }; },
     onRun(r) {
       stage.querySelectorAll('.seg[data-lg] button').forEach((b) => b.setAttribute('aria-pressed', 'false'));

@@ -21,6 +21,8 @@ const MODEL = `annotate my.Customers with @PersonalData : {
   firstName    @PersonalData.IsPotentiallyPersonal;
   lastName     @PersonalData.IsPotentiallyPersonal;
   email        @PersonalData.IsPotentiallyPersonal;
+  phone        @PersonalData.IsPotentiallyPersonal;
+  dateOfBirth  @PersonalData.IsPotentiallyPersonal;
   creditCardNo @PersonalData.IsPotentiallySensitive;
 };`;
 
@@ -81,15 +83,15 @@ const ACTORS = (prod) => [
     info: { what: 'The service that exposes <code>Customers</code>, with the audit logging plugin added. You write no logging code: the plugin reads your <code>@PersonalData</code> annotations and logs automatically.', like: 'An office with a security guard who keeps a logbook of who touched which file.',
       capire: 'The new Audit Log plugin provides out-of-the-box support for logging personal data-related operations with the SAP Audit Log Service.', href: 'https://cap.cloud.sap/docs/plugins/#audit-logging' },
     stations: [
-      { id: 'audit', title: 'audit logging', code: 'intercepts',
+      { id: 'audit', title: 'audit logging', code: 'intercepts', does: 'Finds the personal fields this request touches',
         info: { what: 'The plugin\'s generic audit logging. It intercepts writes that may involve personal data and reads that may involve sensitive data, and works out which annotated fields are affected.', like: 'The guard checking which pages of the file you are about to touch.',
           capire: 'Intercept all write operations potentially involving personal data.', href: `${AL_HREF}#generic-audit-logging` } },
-      { id: 'on', title: 'generic handlers', code: 'reads, writes',
+      { id: 'on', title: 'generic handlers', code: 'reads, writes', does: 'Reads or writes the customer as usual',
         info: { what: 'CAP\'s built-in handlers read or update the customer as usual.', like: 'The clerk doing the actual work on the file.', href: `${AL_HREF}#generic-audit-logging` } },
-      { id: 'outbox', title: 'outbox', code: 'after commit', lane: 'out',
+      { id: 'outbox', title: 'outbox', code: 'after commit', lane: 'out', does: 'Forwards the message after a successful commit',
         info: { what: 'The transactional outbox. Log messages wait in a local table and are forwarded only after the request has fully succeeded, with retries if the audit log service is down.', like: 'Outgoing mail that only leaves once the day\'s work is really saved.',
           capire: 'Only when requests are fully and successfully processed, these messages are forwarded to the audit log service.', href: `${AL_HREF}#transactional-outbox` } },
-      { id: 'log', title: 'audit-log', code: prod ? 'audit-log-to-restv2' : 'audit-log-to-console', lane: 'out',
+      { id: 'log', title: 'audit-log', code: prod ? 'audit-log-to-restv2' : 'audit-log-to-console', lane: 'out', does: prod ? 'Sends it to SAP Audit Log Service' : 'Prints the message in the console',
         info: prod ? { what: 'In production, the kind <code>audit-log-to-restv2</code> sends messages to SAP Audit Log Service, bound with the label <code>auditlog</code>. Auditors read them with the Audit Log Viewer or the retrieval API.', like: 'The official logbook kept in a locked archive.', capire: 'Logging to SAP Audit Log Service in production', href: 'https://cap.cloud.sap/docs/plugins/#audit-logging' }
           : { what: 'In development, the kind <code>audit-log-to-console</code> just prints each message in the server\'s console.', like: 'A practice logbook on the desk.', capire: 'Logging to console in development → fast turnarounds, minimized costs', href: 'https://cap.cloud.sap/docs/plugins/#audit-logging' } },
     ] },
@@ -435,6 +437,32 @@ export function mountAuditLogging(stage) {
     defaults: AL_DEFAULTS,
     presets: AL_PRESETS,
     run: simulateAL,
+    challenges: [
+      { id: 'al-read', title: 'Log a sensitive read',
+        task: 'alice\'s GET reads <code>firstName,lastName</code>, and nothing is logged. Change only the <code>$select</code> fields so that a <code>SensitiveDataRead</code> message is logged.',
+        start: { op: 'GET', body: '', select: 'firstName,lastName' },
+        outcome: 'Done: SensitiveDataRead logged',
+        check: (v) => (v.op === 'GET' && v.handle === 'READ,WRITE' && v.sensitive && v.personal ? true : 'Keep the GET and the annotations and handle as they were; change only $select.'),
+        hint: 'Reads are intercepted only when they potentially involve <em>sensitive</em> data. Which field is <code>IsPotentiallySensitive</code>?',
+        solution: { select: 'firstName,creditCardNo' },
+        done: 'The generic audit logging intercepts all read operations potentially involving sensitive data. <code>creditCardNo</code> is annotated <code>@PersonalData.IsPotentiallySensitive</code>; personal fields alone aren\'t logged on read.' },
+      { id: 'al-handle', title: 'Changes without logs',
+        task: 'alice changes <code>email</code>. Keep every <code>@PersonalData</code> annotation on and let the change succeed, yet make the plugin write no audit log for it.',
+        start: { body: '{ "email": "sunny@example.com" }' },
+        outcome: 'Done: nothing logged',
+        check: (v) => (v.op !== 'PATCH' ? 'Keep the PATCH.' : !v.personal || !v.sensitive ? 'Keep both annotation switches on.' : v.fails ? 'Let the change succeed.' : true),
+        hint: 'One configuration option says which events (<code>READ</code> and/or <code>WRITE</code>) to intercept.',
+        solution: { handle: 'READ' },
+        done: '<code>handle</code> decides which events, <code>READ</code> and/or <code>WRITE</code>, are intercepted and turned into log messages. Without <code>WRITE</code>, changes to personal data aren\'t logged.' },
+      { id: 'al-rollback', title: 'No false log messages',
+        task: 'The request changes the names and then fails. Make it so that nothing reaches the audit log service, while a successful change would still be logged.',
+        start: { fails: true, outbox: false },
+        outcome: 'Rolled back: nothing logged',
+        check: (v) => (!v.personal || !v.handle.includes('WRITE') ? 'A successful change must still be logged: keep the personal annotations and WRITE in handle.' : v.op !== 'PATCH' ? 'Keep the PATCH.' : true),
+        hint: 'Which mechanism forwards messages only for successfully committed requests?',
+        solution: { outbox: true },
+        done: 'With the transactional outbox, messages are first stored in a local outbox table and forwarded only on successfully committed requests; in case of rollbacks they are skipped, so false log messages are avoided.' },
+    ],
     onRun(r, v) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
       code.setCode('http', httpFor(v));

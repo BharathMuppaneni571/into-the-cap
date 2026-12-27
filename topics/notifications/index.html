@@ -169,7 +169,28 @@ await alert.notify({
           <li>Transactional outbox, for scalability and resilience</li>
           <li>Automatic registration and lifecycle management of notification types on startup</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a>. Version 1 of the Node.js plugin, with annotations, email templates, batches, i18n and dynamic priority, came with the <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release</a>.</p>
+      </section>
+
+      <section id="email-priority">
+        <h2>Channels, email and priority</h2>
+        <p>Use <code>@notification.channels</code> to choose the delivery channels of a notification type: <code>email</code> (SAP Mail) and <code>workzone</code> (SAP Build Work Zone). Without it, the channel defaults to <code>cds.env.requires.notifications.channels</code>, or <code>workzone</code> if nothing is set.</p>
+<pre class="code-static">@notification: {
+  title        : 'Book {{title}} Ordered',
+  publicTitle  : 'Book Ordered',
+  subtitle     : '{{buyer}} ordered {{title}}',
+  groupedTitle : 'Bookshop Updates',
+  email: {
+    subject: 'Your order: {{title}}',
+    html   : './book-ordered-email.html'
+  },
+  channels: ['email']
+}
+event BookOrdered { ... }</pre>
+        <p>Email delivery requires the SAP Alert Notification Service with the <code>business-notifications</code> plan and a configured SMTP mail destination. That plan validates all your notification types at registration, so every type needs <code>publicTitle</code> and <code>groupedTitle</code>.</p>
+        <p>Priorities are <code>LOW</code>, <code>NEUTRAL</code> (default), <code>MEDIUM</code> and <code>HIGH</code>. Set them statically, like <code>@notification.priority: #HIGH</code>, or dynamically with a CDS expression, like <code>@notification.priority: (quantity &gt; 5 ? #HIGH : #LOW)</code>; dynamic priority requires the event to be emitted with <code>this.emit(...)</code>.</p>
+        <p>Recipients can be email addresses or SAP BTP Global User IDs (UUIDs). With <code>authenticationIdentifier</code> set to <code>auto</code>, the default, the plugin picks the recipient key per recipient. Property values must not exceed 255 characters; longer values cause the notification to be rejected.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/notifications#delivery-channels-option-a-only" rel="noopener">Delivery channels</a>, <a href="https://github.com/cap-js/notifications#email-delivery" rel="noopener">Email delivery</a>, <a href="https://github.com/cap-js/notifications#priority-option-a-only" rel="noopener">Priority</a>, <a href="https://github.com/cap-js/notifications#authentication-identifier" rel="noopener">Authentication Identifier</a>, <a href="https://github.com/cap-js/notifications#validation" rel="noopener">Validation</a></p>
       </section>
 
       <section id="production">
@@ -200,6 +221,7 @@ await alert.notify({
         <li><a href="#send">Send notifications</a></li>
         <li><a href="#entity-notifications">On entities</a></li>
         <li><a href="#features">Features</a></li>
+        <li><a href="#email-priority">Channels, email, priority</a></li>
         <li><a href="#production">Local and production</a></li>
       </ul>
     </nav>

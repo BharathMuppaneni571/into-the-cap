@@ -83,7 +83,7 @@
           <div id="ed-code"></div>
         </div>
       </div>
-      <p class="simplified">capire lists what the language server provides, not how it works inside: the stations name the steps each feature needs. The model and its doc comment are an example, the cards describe what the editor shows rather than copying its look, and <code>|</code> marks the cursor. In the lab, completion keeps the names that start with what you typed, and a formatted line is shown with single spaces: the real spacing depends on your formatting options.</p>
+      <p class="simplified">capire lists what the language server provides, not how it works inside: the stations name the steps each feature needs. The model and its doc comment are an example, the cards describe what the editor shows rather than copying its look, and <code>|</code> marks the cursor. In the lab, completion keeps the names that start with what you typed, and a formatted line is shown with single spaces: the real spacing depends on your formatting options. Formatting on the fly in VS Code needs the editor's Format on Type setting, which this example has on, and the text of a proposed <code>using</code> statement and of error messages isn't copied, since capire doesn't show them.</p>
     </div>
   </section>
 
@@ -148,6 +148,25 @@ format-cds</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#cds-formatter" rel="noopener">CDS Source Formatter</a></p>
       </section>
 
+      <section id="github">
+        <h2>GitHub integration</h2>
+        <p>CAP is registered with GitHub's <code>linguist</code> repository, so you can use Markdown rendering on GitHub in <code>cds</code> code fences:</p>
+<pre class="code-static">```cds
+entity Books {};
+```</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#github-integration" rel="noopener">GitHub Integration</a></p>
+      </section>
+
+      <section id="recent-changes">
+        <h2>Recent changes</h2>
+        <ul>
+          <li><strong>June 2026:</strong> CAP Project Explorer (beta) arrives as a new sidebar view in VS Code, to navigate to definitions, implementations and references.</li>
+          <li><strong>September 2026:</strong> version 3 of the CDS IntelliJ plugin adds CDS 10 language support and the formatting options <code>annotationInNewLine</code>, <code>asProjectionInNewLine</code>, <code>conditionInNewLine</code> and <code>maxAlignmentWhitespace</code>, configurable in the IDE's CDS code style or in <code>.cdsprettier.json</code>. The VS Code extension (10.1) adds CQL template literal language features (beta) for <code>cds.ql</code> tagged template literals, behind opt-in settings, and the formatting option <code>maxAlignmentWhitespace</code>.</li>
+          <li><strong>October 2026:</strong> the CAP Project Explorer automatically refreshes when definitions change, and a new toggle links it with the editor. The <code>@cap-js/mcp-server</code> package (MCP for CAP development) gives coding assistants documentation results matched to your project's CAP runtime.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
+      </section>
+
       <section id="explorer">
         <h2>CAP Project Explorer and Docker</h2>
         <p>CAP Project Explorer is a sidebar view in VS Code for your project's structure and symbols, with search and context actions such as <em>Find References</em> and <em>Go to Definition</em>. It is controlled by <code>cds.explorer.enabled</code>, <code>true</code> by default.</p>
@@ -169,6 +188,8 @@ docker run --publish 4004:4004 -it cds sh</pre>
         <li><a href="#features">Features</a></li>
         <li><a href="#settings">Settings and commands</a></li>
         <li><a href="#formatter">Source formatter</a></li>
+        <li><a href="#github">GitHub integration</a></li>
+        <li><a href="#recent-changes">Recent changes</a></li>
         <li><a href="#explorer">Project Explorer, Docker</a></li>
       </ul>
     </nav>

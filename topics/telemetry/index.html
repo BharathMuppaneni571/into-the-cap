@@ -155,12 +155,34 @@
           <tbody>
             <tr><td><code>NO_TELEMETRY</code></td><td>Disables the plugin</td></tr>
             <tr><td><code>NO_LOCATE</code></td><td>Disables function location in tracing</td></tr>
+            <tr><td><code>SAP_PASSPORT</code></td><td>Enables propagating W3C trace context to SAP HANA (experimental)</td></tr>
             <tr><td><code>OTEL_LOG_LEVEL</code></td><td>If not specified, the log level of cds logger <code>telemetry</code> is used</td></tr>
             <tr><td><code>OTEL_SERVICE_NAME</code></td><td>If not specified, determined from <code>package.json</code>, defaulting to "CAP Application"</td></tr>
             <tr><td><code>OTEL_SERVICE_VERSION</code></td><td>If not specified, determined from <code>package.json</code>, defaulting to "1.0.0"</td></tr>
           </tbody>
         </table>
         <p class="on-capire">In the README: <a href="https://github.com/cap-js/telemetry#environment-variables" rel="noopener">Environment Variables</a></p>
+      </section>
+
+      <section id="v2">
+        <h2>Version 2 and defaults</h2>
+        <p>With the June 2026 release, <code>@cap-js/telemetry</code> moved to version 2, which supports OpenTelemetry SDK 2.0: the <code>@opentelemetry/*</code> dependencies are on 2.x, <code>@opentelemetry/instrumentation-undici</code> was added, so outbound HTTP calls through CAP's native Fetch API are traced, and <code>@opentelemetry/host-metrics</code> was replaced by <code>@opentelemetry/instrumentation-host-metrics</code>.</p>
+        <table>
+          <thead><tr><th>Setting</th><th>Default, from the README</th></tr></thead>
+          <tbody>
+            <tr><td><code>instrumentations</code></td><td><code>http</code> (<code>@opentelemetry/instrumentation-http</code>) and <code>undici</code> (<code>@opentelemetry/instrumentation-undici</code>)</td></tr>
+            <tr><td><code>tracing.sampler</code></td><td><code>ParentBasedSampler</code> with root <code>AlwaysOnSampler</code>, ignoring incoming <code>/health</code> requests</td></tr>
+            <tr><td><code>tracing.propagators</code></td><td><code>W3CTraceContextPropagator</code>, <code>W3CBaggagePropagator</code></td></tr>
+            <tr><td><code>tracing.processor</code></td><td><code>BatchSpanProcessor</code>, except in the <code>[development]</code> profile, which uses <code>SimpleSpanProcessor</code> so spans are exported immediately</td></tr>
+            <tr><td><code>tracing.hrtime</code></td><td>Nanosecond start and end times (beta); on by default in development but not in production</td></tr>
+          </tbody>
+        </table>
+        <p>Queue metrics observe CAP's persistent queue, the table <code>cds.outbox.Messages</code>; they need <code>@sap/cds</code> 9 or later, and <code>metrics._queue: false</code> switches them off:</p>
+<pre class="code-static">[telemetry] - queue:
+     cold | remaining | min storage time | med storage time | max storage time | incoming | outgoing
+        2 |        32 |                2 |               16 |              128 |      256 |      512</pre>
+        <p>If Dynatrace OneAgent is present and the OTLP trace exporter isn't installed, the plugin doesn't export traces itself and lets OneAgent capture the CDS spans in-process. With the SAP Cloud ALM agent (beta), the plugin contributes its spans to the agent's tracing pipeline instead of setting up its own.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/telemetry#detailed-configuration-options" rel="noopener">Detailed Configuration Options</a>, <a href="https://github.com/cap-js/telemetry#queue" rel="noopener">Queue</a>, <a href="https://github.com/cap-js/telemetry#dynatrace-oneagent" rel="noopener">Dynatrace OneAgent</a>, <a href="https://github.com/cap-js/telemetry#running-with-sap-cloud-alm-beta" rel="noopener">SAP Cloud ALM</a>. capire: <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a></p>
         <div class="next-topics">
           <a href="../cds-log/"><strong>cds.log()</strong><span>The logger the telemetry output uses</span></a>
           <a href="../change-tracking/"><strong>Change Tracking</strong><span>Change records from @changelog</span></a>
@@ -174,6 +196,7 @@
         <li><a href="#signals">Telemetry signals</a></li>
         <li><a href="#kinds">Predefined kinds</a></li>
         <li><a href="#env">Environment variables</a></li>
+        <li><a href="#v2">Version 2 and defaults</a></li>
       </ul>
     </nav>
   </div>

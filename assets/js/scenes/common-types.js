@@ -318,8 +318,8 @@ export function mountCommonTypes(stage) {
       actors: [
         { id: 'user', kind: 'user', title: 'User', sub: 'browser', outCaption: 'Sends a request', inCaption: 'Gets the response', grow: 0.75, min: 150, info: CT_INFO.user },
         { id: 'srv', kind: 'service', title: 'Service provider', sub: 'generic handlers', grow: 2, info: CT_INFO.srv, stations: [
-          { id: 'clean', title: 'cleanse', code: 'managed fields', info: CT_INFO.clean },
-          { id: 'fill', title: 'fill in', code: '@cds.on.insert / update', info: CT_INFO.fill },
+          { id: 'clean', title: 'cleanse', code: 'managed fields', does: 'Drops managed fields sent by the client', info: CT_INFO.clean },
+          { id: 'fill', title: 'fill in', code: '@cds.on.insert / update', does: 'Fills in the key, time and user', info: CT_INFO.fill },
         ] },
         { id: 'db', kind: 'db', title: 'Database', sub: 'cds.db', grow: cols.length > 5 ? 3.2 : 2.2, min: 280, inCaption: 'SQL in', outCaption: 'Row stored', info: CT_INFO.db,
           table: { name: c.name, key: c.cuid ? 'ID' : 'title', columns: cols, rows: [], info: { ...CT_INFO.table, what: `The table for <code>${esc(c.name)}</code>: <code>title</code>, plus one column for each element the ticked aspects add.` } } },
@@ -420,6 +420,26 @@ export function mountCommonTypes(stage) {
       { id: 'temporal', label: 'Include <code>temporal</code>', type: 'toggle' },
     ],
     defaults: LAB_DEFAULTS, presets: LAB_PRESETS,
+    challenges: [
+      { id: 'ct-bob-creates', title: 'Who really created it?',
+        task: 'The payload claims <code>mallory</code> created the entry. Keep that claim in the payload, and make <code>bob</code> end up as <code>createdBy</code>.',
+        start: {}, outcome: '201 Created; ignored createdBy; createdBy = bob',
+        hint: 'createdBy is filled with $user, the current user.',
+        solution: { user: 'bob' },
+        done: 'Payloads are cleansed: data in managed fields "cannot be filled in from external clients". <code>@cds.on.insert: $user</code> fills <code>createdBy</code> with the current user\'s ID.' },
+      { id: 'ct-patch-fake', title: 'Fake modifiedBy on an update',
+        task: 'As <code>bob</code>, change the title of the existing entry and claim in the payload that <code>mallory</code> modified it. See what the table records.',
+        start: { method: 'PATCH', body: '{ "title": "Sanditon" }' }, outcome: '200 OK; ignored modifiedBy; modifiedBy = bob',
+        hint: 'Add "modifiedBy": "mallory" to the PATCH body and pick bob.',
+        solution: { method: 'PATCH', user: 'bob', body: '{ "title": "Sanditon", "modifiedBy": "mallory" }' },
+        done: 'Managed data fields are write-protected for external clients, on updates too: <code>@cds.on.update: $user</code> sets <code>modifiedBy</code> to the current user.' },
+      { id: 'ct-no-managed', title: 'An entry nobody signs',
+        task: 'Create a new entry for which nothing records who made it, or when.',
+        start: {}, outcome: '201 Created',
+        hint: 'Which aspect adds createdBy and createdAt? Remember to take those fields out of the payload too.',
+        solution: { body: '{ "title": "Emma" }', managed: false },
+        done: '<code>managed</code> is what adds <code>createdAt</code>, <code>createdBy</code>, <code>modifiedAt</code> and <code>modifiedBy</code>. With only <code>cuid</code>, the runtime fills in just the UUID key.' },
+    ],
     run: (v) => labSimulate({ ...readCfg(), cuid: v.cuid, managed: v.managed, temporal: v.temporal }, v),
     onRun(r, v) {
       boxes.forEach((b) => { b.checked = !!v[b.value]; });

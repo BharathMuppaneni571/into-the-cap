@@ -82,7 +82,7 @@
           <div id="dp-code"></div>
         </div>
       </div>
-      <p class="simplified">the space table shows three of the modules and resources from <code>mta.yaml</code>; the HDI deployer and any UI modules aren't shown, and the HDI container's kind is abbreviated. File lists are cut short, and project files are drawn as if they were in the project root. capire says only that <code>cds up</code> passes the extension descriptor on; the picture doesn't show which tool applies it. The lab is a simulation in your browser; steps capire doesn't describe, such as deploying without <code>cf login</code>, are refused.</p>
+      <p class="simplified">the space table shows three of the modules and resources from <code>mta.yaml</code>, with the base deployment drawn as one instance of <code>bookshop-srv</code>; the HDI deployer and any UI modules aren't shown, and the HDI container's kind is abbreviated. File lists are cut short, and project files are drawn as if they were in the project root. capire says only that <code>cds up</code> passes the extension descriptor on; the picture doesn't show which tool applies it. The lab is a simulation in your browser; steps capire doesn't describe, such as deploying without <code>cf login</code>, are refused.</p>
     </div>
   </section>
 
@@ -202,6 +202,22 @@ modules:
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#build-and-deploy" rel="noopener">Build and Deploy</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#use-mta-extensions-with-cds-up" rel="noopener">Use MTA Extensions with cds up</a></p>
       </section>
 
+      <section id="deploy-to-kyma">
+        <h2>Deploy to Kyma</h2>
+        <p>For Kyma, prepare the project the same way with <code>cds add hana,xsuaa</code>, then add CAP's configurable Helm chart. You will be asked to provide a Kyma cluster domain and your container registry name:</p>
+<pre class="code-static">cds add kyma</pre>
+        <p>Running <code>cds build</code> then creates a <code>gen/chart</code> folder. With the Docker daemon running, deploy with:</p>
+<pre class="code-static">cds up -2 k8s [ -n &lt;your-namespace&gt; ]</pre>
+        <p>This builds container images with buildpacks and installs the chart with <code>helm upgrade --install</code>. It uses checksums to detect changes in your code and triggers a rebuild when it finds any; the checksums are reflected in the Docker image tags.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#deploy-to-kyma" rel="noopener">Deploy to Kyma</a></p>
+      </section>
+
+      <section id="health-checks">
+        <h2>Health checks</h2>
+        <p>On both Cloud Foundry and Kubernetes, you can provide endpoints for liveness checks ("are you alive?") and readiness checks ("are you ready for more requests?"). For CAP Node.js, the runtime provides an out-of-the-box endpoint for liveness and readiness checks at <code>/health</code>. Requests that reach this public endpoint are answered with the status code 200 and the body <code>{ status: 'UP' }</code>. For Kyma, <code>@sap/cds-dk</code> adds the necessary configurations to Helm charts; with a fully custom <code>server.js</code>, adjust the values created by <code>cds add</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a></p>
+      </section>
+
       <section id="freeze-dependencies">
         <h2>Staying up-to-date</h2>
         <p>Deployed applications should freeze all their dependencies, including transient ones. On first execution, <code>cds up</code> creates a <code>package-lock.json</code> file for all application modules. Update dependencies regularly to consume bug fixes and avoid security vulnerabilities; capire recommends Dependabot, Renovate or similar tools to update them one by one.</p>
@@ -258,6 +274,8 @@ cds.build?.register?.('my-plugin',
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#prepare-for-production">Prepare for production</a></li>
         <li><a href="#build-and-deploy">Build and deploy</a></li>
+        <li><a href="#deploy-to-kyma">Deploy to Kyma</a></li>
+        <li><a href="#health-checks">Health checks</a></li>
         <li><a href="#freeze-dependencies">Staying up-to-date</a></li>
         <li><a href="#customizing-cds-build">Customizing cds build</a></li>
       </ul>

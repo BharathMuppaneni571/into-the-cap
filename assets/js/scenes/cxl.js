@@ -399,11 +399,14 @@ function evalSeq(items, row) {
       const right = expr(p);
       if (op === 'and') { left = left === false || right === false ? false : left === null || right === null ? null : true; continue; }
       if (op === 'or') { left = left === true || right === true ? true : left === null || right === null ? null : false; continue; }
+      // CXL's == and != are bivalent: null == null is true, 1 != null is true (capire, guides/databases/cap-level-dbs)
+      if (op === '==') { left = left === right; continue; }
+      if (op === '!=') { left = left !== right; continue; }
       if (left === null || right === null) { left = null; continue; }
       switch (op) {
         case 'like': { const r = like(left, right); left = neg ? !r : r; break; }
-        case '=': case '==': left = left === right; break;
-        case '!=': case '<>': left = left !== right; break;
+        case '=': left = left === right; break;
+        case '<>': left = left !== right; break;
         case '<': left = left < right; break;
         case '>': left = left > right; break;
         case '<=': left = left <= right; break;
@@ -478,11 +481,11 @@ const ACTORS = (rows = SHOWN) => [
       like: 'A librarian who takes your question card and looks it up in the catalogue for you.',
       capire: 'No matter where <code>CXL</code> is used, it always manifests in queries.', href: `${CAP}cds/cxl#preliminaries` },
     stations: [
-      { id: 'run', title: 'run', code: 'cds.db.run (q)',
+      { id: 'run', title: 'run', code: 'cds.db.run (q)', does: 'Hands the query to the database service',
         info: { what: 'Awaiting the query hands it to <code>cds.db.run()</code>. The expression travels inside the query as CXN.',
           like: 'Handing your card over the counter.',
           capire: 'Alternatively, you can just <code>await</code> a constructed query, which by default passes the query to <code>cds.db.run()</code>.', href: `${CAP}node.js/cds-ql` } },
-      { id: 'sql', title: 'render', code: 'CXN to SQL',
+      { id: 'sql', title: 'render', code: 'CXN to SQL', does: 'Renders the expression as SQL',
         info: { what: 'The CXN is written back as SQL text. Operators stay as written; functions are translated for the database where needed.',
           like: 'Translating your tiles back into a sentence in the library\'s own language.',
           capire: 'The CAP compiler, and the CAP runtimes, automatically translate these functions to database-specific native equivalents', href: `${CAP}cds/cxl` } },
@@ -691,6 +694,26 @@ export function mountCxl(stage) {
       { label: 'Ternary', values: { expr: "stock > 100 ? 'many' : 'few'", alias: 'supply', stock: 50 }, expect: 'OK: 5 values, 0 null', note: 'The ternary becomes a CASE expression. With stock 50, The Raven is \'few\' now.' },
       { label: 'count(*)', values: { expr: 'count(*)' }, expect: 'OK: count = 5', note: '<code>count(*)</code> aggregates all rows into one number.' },
       { label: "title like 'W%'", values: { expr: "title like 'W%'" }, expect: 'OK: 1 of 5 rows match', note: 'Only Wuthering Heights starts with W.' },
+    ],
+    challenges: [
+      { id: 'cxl-bivalent', title: 'Find the missing price with ==', task: 'Write a condition with an equality operator, not <code>is null</code>, that finds the one book without a price.',
+        start: {}, outcome: 'OK: 1 of 5 rows match',
+        check: (v) => (/==|!=/.test(v.expr) && !/is\s+(not\s+)?null/i.test(v.expr) && String(v.price).trim() === 'null') || 'Use == or != and keep Catweazle\'s price null.',
+        hint: 'With <code>=</code>, a comparison with null is null for every row. CXL has a second equality operator with two-valued logic.',
+        solution: { expr: 'price == null' },
+        done: 'CXL supports <code>==</code> and <code>!=</code> as bivalent variants of SQL\'s <code>=</code> and <code>&lt;&gt;</code>: <code>x == null</code> is true if <code>x</code> is null, otherwise false.' },
+      { id: 'cxl-total', title: 'A total that is never null', task: 'Compute a column <code>total</code> from price and stock that has a value for every book, also the one without a price.',
+        start: { expr: 'price * stock', alias: 'total' }, outcome: 'OK: 5 values, 0 null',
+        check: (v) => (String(v.alias).trim() === 'total' && /price/.test(v.expr) && /stock/.test(v.expr) && String(v.price).trim() === 'null') || 'Name it total, use price and stock, and keep Catweazle\'s price null.',
+        hint: 'Replace a missing price with 0 before multiplying.',
+        solution: { expr: 'coalesce(price, 0) * stock' },
+        done: '<code>CXL</code> is based on the SQL expression language: arithmetic with a null operand gives null. <code>coalesce</code> is one of the portable functions that CAP translates for each database.' },
+      { id: 'cxl-data', title: 'Let Catweazle match', task: 'Make Catweazle match <code>price &gt; 10</code> without changing the expression.',
+        start: {}, outcome: 'OK: 4 of 5 rows match',
+        check: (v) => String(v.expr).trim() === 'price > 10' || 'Keep the expression price > 10.',
+        hint: 'The expression is fine. Look at the data.',
+        solution: { price: '20' },
+        done: 'A comparison with null is null, not true, so a row with a missing price never matches <code>price &gt; 10</code>. With a price, the same expression is true.' },
     ],
     run: labRun,
     onRun(r) {

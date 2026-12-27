@@ -100,23 +100,37 @@
         <p>The method returns a promise resolving to a <code>Service</code> instance which acts as a client proxy to the service's API. Argument <code>name</code> is used to look up connect options from configured services, which are defined in the <code>cds.requires</code> section of your configuration.</p>
 <pre class="code-static">const ReviewsService = await cds.connect.to('ReviewsService')
 let reviews = await ReviewsService.read ('Reviews')</pre>
-        <p>Argument <code>options</code> also allows to pass additional options such as credentials programmatically:</p>
+        <p>Argument <code>options</code> also allows to pass additional options programmatically. The available and supported properties depend on the selected <code>kind</code>: each kind defines its own set of expected configuration properties, for example <code>credentials</code>, <code>model</code> or <code>service</code>. This allows creating services without configurations and service bindings, for example a local SQLite database in your tests:</p>
 <pre class="code-static">const db2 = await cds.connect.to ({
   kind: 'sqlite', credentials: { url: 'db2.sqlite' }
 })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-connect-to" rel="noopener">cds.connect.to()</a></p>
       </section>
 
+      <section id="connect-by-url">
+        <h2>Connecting by URL and entries without kind</h2>
+        <p><strong>New since August 2025.</strong> You can connect to a remote service with just an HTTP URL. The protocol is determined automatically based on occurrences of <code>hcql</code>, <code>rest</code> or <code>odata</code> in the URL:</p>
+<pre class="code-static">srv = await cds.connect.to ('http://localhost:4004/hcql/books')
+await srv.read `ID, title, author.name from Books`</pre>
+        <p>The remote client has no model information, so no type-specific transformations of the sent queries are applied. capire warns: this feature is not to be used in production; it is a convenience shortcut for design-time tasks. The CAP-level Service Integration guide opens with the same idea in <code>cds repl</code>: <code>cds.connect.to ('http://localhost:4004/hcql/admin')</code>.</p>
+        <p>You can also configure remote services in <code>cds.requires</code> without specifying <code>kind</code>. Automatic protocol selection applies if a required service is configured without kind and the remote service supports multiple protocols; for a service declared as <code>@hcql @rest @odata service SomeService {...}</code>, the best protocol is chosen automatically, <code>hcql</code> in this case:</p>
+<pre class="code-static">{ "cds": { "requires": {
+  "SomeService": true
+}}}</pre>
+        <p>For local services, <code>cds.connect.to()</code> returns the local service providers, that is, instances of <code>cds.ApplicationService</code> or your subclasses; for remote services, it returns a remote service proxy, an instance of <code>cds.RemoteService</code>. Both inherit from <code>cds.Service</code>, the uniform interface for consuming CAP services.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/aug25" rel="noopener">Release notes, August 2025</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi" rel="noopener">CAP-Level Service Integration</a></p>
+      </section>
+
       <section id="cds-services">
         <h2>cds.services</h2>
-        <p>The service instance is cached in <code>cds.services</code> under the service name. Subsequent calls to <code>cds.connect.to()</code> with the same service name will all return the same instance. If ad-hoc options are provided, the instance is not cached.</p>
+        <p>The service instance is cached in <code>cds.services</code> under the service name. Subsequent calls to <code>cds.connect.to()</code> with the same service name will all return the same instance. As services constructed by <code>cds.serve</code> are registered with <code>cds.services</code> as well, a connect finds and returns them as local service connections. If ad-hoc options are provided, the instance is not cached.</p>
 <pre class="code-static">const { ReviewsService } = cds.services</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-services" rel="noopener">cds.services</a></p>
       </section>
 
       <section id="configuring-required-services">
         <h2>Configuring required services</h2>
-        <p>Add entries to the <code>cds.requires</code> section in your <code>package.json</code>, or in <code>.cdsrc.json</code> or <code>.yaml</code>. Entries there tell the service loader to not serve that service as part of your application.</p>
+        <p>Add entries to the <code>cds.requires</code> section in your <code>package.json</code>, or in <code>.cdsrc.json</code> or <code>.yaml</code>. Entries there tell the service loader to not serve that service as part of your application, but expects a service binding at runtime in order to connect to the external service provider.</p>
 <pre class="code-static">{"cds":{
   "requires": {
     "db": { "kind": "sqlite", "credentials": { "url":"db.sqlite" }},
@@ -157,7 +171,7 @@ let reviews = await ReviewsService.read ('Reviews')</pre>
 <pre class="code-static">const { ReviewsService } = cds.env.requires
 ReviewsService.credentials = { url: "http://localhost:4005/reviews" }</pre>
         <ul>
-          <li>In Cloud Foundry, credentials come through the <code>VCAP_SERVICES</code> environment variable. The service's name is matched against the <code>name</code> property of its entries, and all the config properties found in the first matched entry are copied into <code>cds.requires.&lt;srv&gt;.credentials</code>.</li>
+          <li>In Cloud Foundry, credentials come through the <code>VCAP_SERVICES</code> environment variable. Its entries are matched to <code>cds.requires</code> in this order of precedence: the service's <code>name</code> against their <code>name</code>, <code>binding_name</code> and <code>tags</code>; then the service's <code>kind</code> against <code>tags</code>, <code>label</code> (for example, <code>'hana'</code>) and <code>type</code>; then the service's <code>vcap.name</code> against <code>name</code>. All the config properties found in the first matched entry are copied into <code>cds.requires.&lt;srv&gt;.credentials</code>.</li>
           <li>In Kubernetes and Kyma, CAP supports servicebinding.io service bindings and SAP BTP service bindings created by the SAP BTP Service Operator, through environment variables like <code>cds_requires_&lt;your service&gt;_credentials_</code> or through the file system with <code>CDS_CONFIG</code>.</li>
         </ul>
         <h3 id="local-testing">For hybrid and local testing</h3>
@@ -194,6 +208,7 @@ cds.requires.db.credentials.database = sqlite.db</pre>
       <p>On this page</p>
       <ul>
         <li><a href="#cds-connect-to">cds.connect.to()</a></li>
+        <li><a href="#connect-by-url">Connecting by URL</a></li>
         <li><a href="#cds-services">cds.services</a></li>
         <li><a href="#configuring-required-services">Configuring required services</a></li>
         <li><a href="#service-bindings">Service bindings</a></li>

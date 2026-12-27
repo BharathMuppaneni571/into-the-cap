@@ -131,7 +131,13 @@ entity Authors { ...
   address : Association to Addresses default 17;
 }</pre>
         <p>For the sake of conciseness and comprehensibility of your models, always prefer managed Associations for to-one associations.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#managed-1-associations" rel="noopener">Managed :1 Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#managed-to-one-associations" rel="noopener">Managed (To-One) Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#unmanaged-associations" rel="noopener">Unmanaged Associations</a></p>
+        <h3 id="database-foreign-keys">Foreign key constraints in the database</h3>
+        <p>For managed to-one associations, CAP can automatically generate foreign key constraints in the database. Switch this on globally with the config option <code>cds.features.assert_integrity = db</code>. Referential integrity is then enforced at the time of transaction commit. For managed backlink associations used in a composition's on condition, the constraints are generated with <code>ON DELETE CASCADE</code> by default, instead of <code>ON DELETE RESTRICT</code>. Skip the constraint for one association with <code>@assert.integrity:false</code>:</p>
+<pre class="code-static">entity Books {
+  author : Association to Authors @assert.integrity:false;
+}</pre>
+        <p>Database constraints are meant to protect against data corruption due to programming errors. For application-level input validation, capire recommends <code>@assert.target</code> instead, with error messages tailored for end users. Database constraints are not supported for H2.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#managed-1-associations" rel="noopener">Managed :1 Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#managed-to-one-associations" rel="noopener">Managed (To-One) Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#unmanaged-associations" rel="noopener">Unmanaged Associations</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#foreign-key-constraints" rel="noopener">Foreign Key Constraints</a></p>
       </section>
 
       <section id="to-many-associations">
@@ -154,6 +160,14 @@ entity Members: cuid { // link table
   project : Association to Projects;
   user : Association to Users;
 }</pre>
+        <p>Compositions of aspects reduce the noise a bit:</p>
+<pre class="code-static">entity Projects { ...
+  members : Composition of many { key user : Association to Users };
+}
+entity Users { ...
+  projects : Composition of many Projects.members on projects.user = $self;
+}</pre>
+        <p>Behind the scenes the equivalent of the model above is generated, with the link table called <code>Projects.members</code> and the backlink association to <code>Projects</code> in there called <code>up_</code>. For SAP Fiori elements, 'project' and 'user' shall not be keys, even if their combination is unique, because as keys those fields can't be edited on the UI. In this case a different key is required, for example a UUID, and the unique constraint for <code>project</code> and <code>user</code> can be expressed via <code>@assert.unique</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#to-many-associations" rel="noopener">To-Many Associations</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#many-to-many-associations" rel="noopener">Many-to-Many Associations</a></p>
       </section>
 
@@ -175,6 +189,7 @@ entity OrderItems { // to be accessed through Orders only
   key pos : Integer;
   quantity : Integer;
 }</pre>
+        <p>Essentially, Compositions are the same as associations, just with the additional information that this association represents a contained-in relationship, so the same syntax and rules apply in their base form. Using compositions of one for entities is discouraged: they have very limited draft support, and no extensive support for modifications over paths, where you must fill in foreign keys manually in a custom handler.</p>
         <h3 id="deep-insert">Deep insert</h3>
         <p>Associations and Compositions are handled differently in (deep) inserts and updates:</p>
         <ul>
@@ -195,7 +210,7 @@ entity OrderItems { // to be accessed through Orders only
         <h3 id="deep-update-and-delete">Deep update and delete</h3>
         <ul>
           <li>On deep UPDATE, entries existing on the database but not in the payload are deleted, entries in both are updated, and entries not on the database are created.</li>
-          <li>Omitted fields get reset to default values or null in case of PUT requests; they are left untouched for PATCH requests. Omitted compositions have no effect, whether during PATCH or during PUT.</li>
+          <li>Omitted fields get reset to default values or null in case of PUT requests; they are left untouched for PATCH requests. Omitted compositions have no effect, whether during PATCH or during PUT. That is, to delete all children, the payload must specify <code>null</code> or <code>[]</code>, respectively, for the to-one or to-many composition.</li>
           <li>Deleting a root of a composition hierarchy results in a cascaded delete of all nested children.</li>
         </ul>
         <p>Deep write operations are only supported out of the box if the composition's on condition only uses comparison predicates with an <code>=</code> operator, connected with <code>AND</code>, and the operands are references or <code>$self</code>.</p>
@@ -211,8 +226,25 @@ entity OrderItems { // to be accessed through Orders only
     quantity : Integer;
   };
 }</pre>
-        <p>Behind the scenes this adds an entity named <code>Orders.Items</code> with a backlink association named <code>up_</code>, so effectively generating the same model as above. The CDL reference adds that, if not otherwise specified, a managed composition of an aspect has the default target cardinality to-one.</p>
+        <p>Behind the scenes this adds an entity named <code>Orders.Items</code> with a backlink association named <code>up_</code>, so effectively generating the same model as above. The CDL reference adds that, if not otherwise specified, a managed composition of an aspect has the default target cardinality to-one for the backlink. You can annotate the inline composition target by its generated name:</p>
+<pre class="code-static">annotate Orders.Items with @(
+   UI.LineItem : [
+      {Value: pos},
+      {Value: quantity},
+   ],
+);</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#composition-of-aspects" rel="noopener">Composition of Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#managed-compositions-of-aspects" rel="noopener">Managed Compositions of Aspects</a></p>
+      </section>
+
+      <section id="publish-associations">
+        <h2>Publish associations in projections</h2>
+        <p>As associations are first class citizens, you can put them into the select list of a view or projection ("publish") like regular elements. A <code>select *</code> includes all associations. When publishing an unmanaged association, you can add a filter condition: the ON condition of the resulting association is the ON condition of the original association plus the filter condition, combined with <code>and</code>.</p>
+<pre class="code-static">entity P_Authors as projection on Authors {
+  *,
+  books[stock &gt; 0] as availableBooks
+};</pre>
+        <p>If the filter condition effectively reduces the cardinality to one, make this explicit with <code>1:</code> before the condition, as in <code>addresses[1: kind='home'] as homeAddress</code>. The <code>:1</code> syntax itself has no effect on the cardinality. Publishing a managed association with a filter turns it into an unmanaged one, and publishing a composition with a filter gives an element of type <code>cds.Association</code>: deep writes don't cascade along it.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#publish-associations" rel="noopener">Publish Associations in Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#publish-associations-with-filter" rel="noopener">Publish Associations with Infix Filter</a></p>
         <div class="next-topics">
           <a href="../aspects/"><strong>Aspects</strong><span>Separating concerns with extend and includes</span></a>
           <a href="../domain-entities/"><strong>Domain Entities</strong><span>Keys, elements, types and defaults</span></a>
@@ -227,6 +259,7 @@ entity OrderItems { // to be accessed through Orders only
         <li><a href="#to-many-associations">To-many associations</a></li>
         <li><a href="#compositions">Compositions</a></li>
         <li><a href="#composition-of-aspects">Composition of aspects</a></li>
+        <li><a href="#publish-associations">Publish associations</a></li>
       </ul>
     </nav>
   </div>

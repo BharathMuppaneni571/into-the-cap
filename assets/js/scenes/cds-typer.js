@@ -265,13 +265,13 @@ function actors(k) {
   const cli = base === 'cli' || base === 'facet';
   const facet = base === 'facet';
   const st = facet
-    ? [{ id: 'a', title: 'facet', code: 'typer', info: { what: '<code>cds add typer</code> adds type generation to your project as a facet.', like: 'Signing up for a delivery service: it sets up the mailbox, but nothing arrives yet.', capire: 'Type generation can be added to your project as facet via <code>cds add typer</code>.', href: `${TY_HREF}#typer-facet` } },
-      { id: 'b', title: 'adds', code: 'four things', info: { what: 'It adds <code>@cap-js/cds-typer</code> as a dev-dependency, creates or modifies <code>jsconfig.json</code>, sets up the <code>#cds-models/</code> subpath import in <code>package.json</code>, and adds <code>@cds-models</code> to <code>.gitignore</code>.', like: 'Four boxes ticked on the sign-up form.', href: `${TY_HREF}#typer-facet` } },
-      { id: 'c', title: 'npm i', code: 'you still run it', lane: 'out', info: { what: 'The dev-dependency is only listed. You install it yourself with <code>npm i</code>.', like: 'The parcel is ordered, but you still have to pick it up.', href: `${TY_HREF}#typer-facet` } }]
-    : [{ id: 'a', title: 'compile', code: 'your model', info: { what: 'cds-typer compiles your CDS model. In VS Code, its output, warnings and errors show in the output window called <code>CDS</code>.', like: 'Reading the whole recipe book before writing the index.', href: `${TY_HREF}#cds-typer-vscode` } },
-      { id: 'b', title: 'emit', code: 'one file per namespace', info: { what: 'For each entity it writes two classes: a singular one for one entity and a plural one for a collection, like <code>Book</code> and <code>Books</code>. One <code>index.ts</code> (and <code>index.js</code>) per namespace.', like: 'Making two labels for each shelf: "a book" and "the books".',
+    ? [{ id: 'a', title: 'facet', code: 'typer', does: 'Sets up type generation for the project', info: { what: '<code>cds add typer</code> adds type generation to your project as a facet.', like: 'Signing up for a delivery service: it sets up the mailbox, but nothing arrives yet.', capire: 'Type generation can be added to your project as facet via <code>cds add typer</code>.', href: `${TY_HREF}#typer-facet` } },
+      { id: 'b', title: 'adds', code: 'four things', does: 'Adds dependency, jsconfig, imports, .gitignore', info: { what: 'It adds <code>@cap-js/cds-typer</code> as a dev-dependency, creates or modifies <code>jsconfig.json</code>, sets up the <code>#cds-models/</code> subpath import in <code>package.json</code>, and adds <code>@cds-models</code> to <code>.gitignore</code>.', like: 'Four boxes ticked on the sign-up form.', href: `${TY_HREF}#typer-facet` } },
+      { id: 'c', title: 'npm i', code: 'you still run it', lane: 'out', does: 'You install the dev-dependency', info: { what: 'The dev-dependency is only listed. You install it yourself with <code>npm i</code>.', like: 'The parcel is ordered, but you still have to pick it up.', href: `${TY_HREF}#typer-facet` } }]
+    : [{ id: 'a', title: 'compile', code: 'your model', does: 'Compiles your CDS model', info: { what: 'cds-typer compiles your CDS model. In VS Code, its output, warnings and errors show in the output window called <code>CDS</code>.', like: 'Reading the whole recipe book before writing the index.', href: `${TY_HREF}#cds-typer-vscode` } },
+      { id: 'b', title: 'emit', code: 'one file per namespace', does: 'Writes singular and plural classes', info: { what: 'For each entity it writes two classes: a singular one for one entity and a plural one for a collection, like <code>Book</code> and <code>Books</code>. One <code>index.ts</code> (and <code>index.js</code>) per namespace.', like: 'Making two labels for each shelf: "a book" and "the books".',
         capire: 'Each <em>index.ts</em> file will contain type information for one namespace.', href: `${TY_HREF}#emitted-type-files` } },
-      { id: 'c', title: 'import', code: '#cds-models/…', lane: 'out', info: { what: 'Your service code imports the generated classes through the subpath <code>#cds-models/</code>, which the facet maps to the output folder.', like: 'A shortcut on your desktop that opens the right folder.',
+      { id: 'c', title: 'import', code: '#cds-models/…', lane: 'out', does: 'Your code imports the classes', info: { what: 'Your service code imports the generated classes through the subpath <code>#cds-models/</code>, which the facet maps to the output folder.', like: 'A shortcut on your desktop that opens the right folder.',
         capire: 'Adding type support via <code>cds add typer</code> includes configuring subpath imports.', href: `${TY_HREF}#subpath-imports` } }];
   return [
     cli ? { id: 'user', kind: 'app', icon: 'terminal', title: base === 'cli' ? 'Build script' : 'Developer', sub: base === 'cli' ? 'your CI' : 'terminal', outCaption: 'Runs a command', inCaption: 'Ready', grow: 1, min: 200,
@@ -538,6 +538,29 @@ export function mountTyper(stage) {
       defaults: TY_DEFAULTS,
       presets: TY_PRESETS,
       run: simulateTy,
+      challenges: [
+        { id: 'ty-goose', title: 'Name a class Goose',
+          task: 'The model has <code>entity Geese {}</code>, and the lab can\'t tell its singular. Make cds-typer emit the classes <code>Goose</code> and <code>Geese</code>.',
+          start: { model: 'namespace farm;\n\nentity Geese {}' }, outcome: 'Done: 2 classes in @cds-models/farm',
+          check: (v, r) => (r.steps.find((st) => st.at === 'b')?.token.lines.includes('export class Goose') ? true : 'The singular class should be Goose.'),
+          hint: 'Annotate the entity: <code>@singular</code> or <code>@plural</code>, on the line right before it.',
+          solution: { model: "namespace farm;\n\n@singular: 'Goose'\nentity Geese {}" },
+          done: 'The derivation of singular and plural names uses a heuristic that assumes English plural nouns, and it can fail. You can specify custom identifiers with the <code>@singular</code> or <code>@plural</code> annotations.' },
+        { id: 'ty-enabled', title: 'Make saving generate types',
+          task: 'You save <code>db/schema.cds</code> in VS Code, but no types appear. Fix it so that saving generates the four bookshop classes.',
+          start: { enabled: false }, outcome: 'Done: 4 classes in @cds-models/sap/capire/bookshop',
+          check: (v) => (v.trigger === 'save' ? true : 'Keep generating on save in VS Code.'),
+          hint: 'Check the VS Code settings for the type generator.',
+          solution: { enabled: true },
+          done: 'See that cds-typer is enabled in your VS Code settings (CDS &gt; Type Generator &gt; Enabled). Then saving any <code>.cds</code> file of your model triggers the type generation process.' },
+        { id: 'ty-subpath', title: 'Make #cds-models/ resolve',
+          task: 'The types are emitted, but <code>require(\'#cds-models/sap/capire/bookshop\')</code> has nothing to point to. Make the short import work, keeping the default output folder.',
+          start: { facet: false }, outcome: 'Done: 4 classes in @cds-models/sap/capire/bookshop',
+          check: (v) => (String(v.outDir).trim() === '@cds-models' ? true : 'Keep the default output folder @cds-models.'),
+          hint: 'Which command configures the subpath import?',
+          solution: { facet: true },
+          done: 'Adding type support via <code>cds add typer</code> includes configuring subpath imports: the facet adds a mapping of <code>#cds-models/</code> to <code>&lt;project root&gt;/@cds-models/</code>.' },
+      ],
       labCode(code, r, v) {
         code.setCode('model', String(v.model));
         let ents = [];

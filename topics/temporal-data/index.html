@@ -163,10 +163,20 @@ service HRService {
   entity WorkAssignments as projection on hr.WorkAssignments;
   entity Departments as projection on hr.Departments;
 }</pre>
+        <p>You can omit composed entities like <code>WorkAssignments</code> from the service, as they would get auto-exposed automatically.</p>
         <h3 id="as-of-now-queries">As-of-now queries</h3>
         <p>READ requests without specifying any temporal query parameter will automatically return data valid as of now. For a query processed on March 2019, capire shows <code>$valid.from</code> as <code>2019-03-08T22:11:00Z</code> and <code>$valid.to</code> as <code>2019-03-08T22:11:00.001Z</code>, set as session variables <code>session_context('valid-from')</code> and <code>session_context('valid-to')</code>.</p>
 <pre class="code-static">GET Employees?
 $expand=jobs($select=role&amp;$expand=dept($select=name))</pre>
+<pre class="code-static">[
+  { "ID": "E1", "name": "Alice", "jobs": [
+    { "role": "Architect", "dept": {"name": "Core Development"}},
+    { "role": "Consultant", "dept": {"name": "App Development"}}
+  ]},
+  { "ID": "E2", "name": "Bob", "jobs": [
+    { "role": "Builder", "dept": {"name": "Construction"}}
+  ]}
+]</pre>
         <h3 id="time-travel-queries">Time-travel queries</h3>
         <p>Read a snapshot of data as valid on January 1, 2017 using the <code>sap-valid-at</code> query parameter:</p>
 <pre class="code-static">GET Employees?sap-valid-at=date'2017-01-01'

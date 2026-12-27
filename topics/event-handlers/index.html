@@ -106,10 +106,26 @@ this.before (['CREATE','UPDATE'],Books, req => {...})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after" rel="noopener">srv.on, before, after()</a>, <a href="https://cap.cloud.sap/docs/guides/services/custom-code" rel="noopener">Hooks: on, before, after</a></p>
       </section>
 
+      <section id="arguments">
+        <h2>Which events and entities</h2>
+        <p>Argument <code>event</code> can be one of:</p>
+        <ul>
+          <li>String <code>CREATE</code>, <code>READ</code>, <code>UPDATE</code>, <code>UPSERT</code>, <code>DELETE</code></li>
+          <li>String <code>SELECT</code>, <code>INSERT</code>: aliases for <code>READ</code> and <code>CREATE</code></li>
+          <li>String <code>GET</code>, <code>PUT</code>, <code>POST</code>, <code>PATCH</code>: aliases for <code>READ</code>, <code>CREATE</code>, <code>UPDATE</code></li>
+          <li>String <code>each</code>: shorthand for <code>.after</code> <code>READ</code> handler ran for each result entry</li>
+          <li>String <code>error</code> to register an error handler for all potential events</li>
+          <li>A name of a custom action or function, for example, <code>submitOrder</code></li>
+        </ul>
+        <p>Argument <code>entity</code> is a CSN definition of an entity served by this service (from <code>this.entities</code>), a string with the name of such an entity, or a path navigating from a served entity to associated ones, such as <code>Books/author</code>. For both arguments, an array registers a handler for multiple events or entities, and <code>'*'</code> for all of them.</p>
+        <p>capire recommends named functions as event handlers instead of anonymous ones: this improves code comprehensibility and debugging, and <code>this</code> in named functions is the transactional derivate of your service, while for arrow functions it is the base instance. Custom domain logic mostly goes into <code>.before</code> or <code>.after</code> handlers: <code>cds.ApplicationService</code> provides generic handlers for a broad range of CRUD requests, so the need for your own <code>.on</code> handlers reduces to custom actions and functions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after" rel="noopener">srv.on, before, after()</a></p>
+      </section>
+
       <section id="srv-before-request">
         <h2>srv.before (request)</h2>
 <pre class="code-static">function srv.before (event, entity?, handler: (req))</pre>
-        <p>Use this to register handlers that run before the <code>.on</code> handlers, frequently used for validating user input. The handler receives a single argument <code>req</code>, an instance of <code>cds.Request</code>.</p>
+        <p>Use this method to register handlers to run before <code>.on</code> handlers, frequently used for validating user input. The handlers receive a single argument <code>req</code>, an instance of <code>cds.Request</code>.</p>
 <pre class="code-static">this.before ('UPDATE',Books, req => {
   const { stock } = req.data
   if (stock &lt; 0) req.error `${{ stock }} must be >= ${0}`
@@ -133,7 +149,7 @@ this.on ('UPDATE',Books, req => {
   return Object.assign (Books.data[ID], req.data)
 })</pre>
         <h3 id="interceptor-stack">Interceptor stack with next()</h3>
-        <p><code>.on</code> handlers for requests are executed in sequence on a first-come-first-serve basis. Each can call <code>next()</code> to hand over to the next one, or stop the chain by not calling it:</p>
+        <p>When processing requests, <code>.on(request)</code> handlers are executed in sequence on a first-come-first-serve basis: starting with the first registered one, each in the chain can decide to call subsequent handlers via <code>next()</code> or not, hence breaking the chain:</p>
 <pre class="code-static">// Authorization check -> shadowing all other handlers registered below
 this.on ('*', function authorize (req,next) {
   if (!req.user.is('authenticated-user')) return req.reject('FORBIDDEN')
@@ -155,6 +171,16 @@ this.after ('each', Books, book => {
 })</pre>
         <p>Handlers registered for <code>'each'</code> run once per entry of <code>READ</code> results. They must be synchronous, because they run in a <code>.forEach()</code> loop. You can register async <code>.after</code> handlers, but all of them are executed in parallel, which can lead to race conditions.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-after-request" rel="noopener">srv.after (request)</a></p>
+      </section>
+
+      <section id="srv-on-error">
+        <h2>srv.on ('error')</h2>
+        <p>Use the special event name <code>'error'</code> to register a custom error handler. The handler receives the error object <code>err</code> and the respective request object <code>req</code>:</p>
+<pre class="code-static">this.on ('error', (err, req) => {
+  err.message = 'Oh no! ' + err.message
+})</pre>
+        <p>Error handlers are invoked whenever an error occurs during event processing of all potential events and requests, and are used to augment or modify error messages before they go out to clients. They are expected to be sync functions: not <code>async</code>, not returning Promises.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-error" rel="noopener">srv.on (error)</a></p>
       </section>
 
       <section id="srv-handle-event">
@@ -213,9 +239,11 @@ return req.results</pre>
       <p>On this page</p>
       <ul>
         <li><a href="#srv-on-before-after">srv.on, before, after()</a></li>
+        <li><a href="#arguments">Which events and entities</a></li>
         <li><a href="#srv-before-request">srv.before (request)</a></li>
         <li><a href="#srv-on-request">srv.on (request)</a></li>
         <li><a href="#srv-after-request">srv.after (request)</a></li>
+        <li><a href="#srv-on-error">srv.on ('error')</a></li>
         <li><a href="#srv-handle-event">srv.handle (event)</a></li>
         <li><a href="#req">The req object</a></li>
       </ul>

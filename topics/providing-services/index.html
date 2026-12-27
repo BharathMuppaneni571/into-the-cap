@@ -46,7 +46,7 @@
     <header class="topic-head">
       <code class="pkg">service ... { entity ... as projection on ... }</code>
       <h1>Define Provided Services</h1>
-      <p class="lead">Services usually expose views, aka projections, on underlying domain model entities. That makes a service a facade over encapsulated domain data.</p>
+      <p class="lead">Services are defined in CDS using the <code>service</code> construct. A service definition declares the data entities and operations it serves, typically exposing projections on underlying domain model entities: the service becomes a facade to encapsulated domain data.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">capire, Guides, Define Provided Services</a>, with serving paths from <a href="https://cap.cloud.sap/docs/node.js/cds-serve" rel="noopener">cds.serve()</a>.</p>
     </header>
   </div>
@@ -94,6 +94,26 @@
 
   <div class="wrap topic-body">
     <article class="doc">
+      <section id="services-as-apis">
+        <h2>Services as APIs</h2>
+        <p>Services are defined in CDS using the <code>service</code> construct. In its most basic form, a service definition simply declares the data entities and operations it serves:</p>
+<pre class="code-static">service BookshopService {
+  entity Books {
+    key ID : UUID;
+    title  : String;
+    author : Association to Authors;
+  }
+  entity Authors {
+    key ID : UUID;
+    name   : String;
+    books  : Association to many Books on books.author = $self;
+  }
+  action submitOrder (book : Books:ID, quantity : Integer);
+}</pre>
+        <p>This definition effectively defines the API served by <code>BookshopService</code>. Simple service definitions like that are all you need to run full-fledged servers out of the box, served by CAP's generic runtimes, without any implementation coding required.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#services-as-apis" rel="noopener">Services as APIs</a></p>
+      </section>
+
       <section id="services-as-facades">
         <h2>Services as facades</h2>
         <p>In contrast to an all-in-one definition, services usually expose views, aka projections, on underlying domain model entities:</p>
@@ -103,12 +123,13 @@ service BookshopService {
   entity Authors as projection on my.Authors;
   action submitOrder (book : Books:ID, quantity : Integer);
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Services as Facades</a></p>
+        <p>This way, services become facades to encapsulated domain data, exposing different aspects tailored to respective use cases.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#services-as-facades" rel="noopener">Services as Facades</a></p>
       </section>
 
       <section id="denormalized-views">
         <h2>Denormalized views</h2>
-        <p>Instead of exposing access to underlying data in a 1:1 fashion, services frequently expose denormalized views, tailored to specific use cases:</p>
+        <p>Instead of exposing access to underlying data in a 1:1 fashion, services frequently expose denormalized views, tailored to specific use cases. For example, the following service definition hides information about maintainers from end users and also marks the entities as <code>@readonly</code>:</p>
 <pre class="code-static">using { sap.capire.bookshop as my } from '../db/schema';
 /** For serving end users */
 service CatalogService @(path:'/browse') {
@@ -120,24 +141,36 @@ service CatalogService @(path:'/browse') {
     author.name as author
   } excluding { createdBy, modifiedBy };
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Denormalized Views</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#denormalized-views" rel="noopener">Denormalized Views</a></p>
       </section>
 
       <section id="auto-exposed-entities">
         <h2>Auto-exposed entities</h2>
-        <p>Annotate entities with <code>@cds.autoexpose</code> to automatically include them in services containing entities with associations referring to them. This is commonly used for code lists, such as the ones from <a href="../common-types/#common-code-lists">@sap/cds/common</a>, which are annotated with <code>@cds.autoexpose</code> in the shipped model.</p>
+        <p>Annotate entities with <code>@cds.autoexpose</code> to automatically include them in services containing entities with Association referencing to them. For example, this is commonly done for code list entities in order to serve Value Lists dropdowns on UIs:</p>
 <pre class="code-static">service Zoo {
   entity Foo { //...
     code : Association to SomeCodeList;
   }
 }
 @cds.autoexpose entity SomeCodeList {...}</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Auto-Exposed Entities</a></p>
+        <p>The Authorization guide adds that explicitly auto-exposed entities can be accessed directly, but only as <code>@readonly</code>, so that value lists are readable at the service level.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#auto-exposed-entities" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization" rel="noopener">Authorization</a></p>
+      </section>
+
+      <section id="redirected-associations">
+        <h2>Redirected associations</h2>
+        <p>When exposing related entities, associations are automatically redirected. This ensures that clients can navigate between projected entities as expected:</p>
+<pre class="code-static">service AdminService {
+  entity Books as projection on my.Books;
+  entity Authors as projection on my.Authors;
+  //> AdminService.Authors.books refers to AdminService.Books
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#redirected-associations" rel="noopener">Redirected Associations</a></p>
       </section>
 
       <section id="use-case-oriented-services">
         <h2>Use case-oriented services</h2>
-        <p>capire strongly recommends designing your services for single use cases, rather than a single service exposing all entities 1:1:</p>
+        <p>capire strongly recommends designing your services for single use cases: services in CAP are cheap, so there's no need to save on them. The anti-pattern is a single service exposing all underlying entities 1:1. It opens huge entry doors to your clients with only few restrictions, doesn't reflect individual use cases in your API design, and needs numerous checks on a per-request basis. Instead, define one service per use case, for example:</p>
 <pre class="code-static">/** Serves end users browsing books and place orders */
 service CatalogService {
   @readonly entity Books as select from my.Books {
@@ -146,18 +179,30 @@ service CatalogService {
   @requires: 'authenticated-user'
   @insertonly entity Orders as projection on my.Orders;
 }</pre>
-        <ul>
-          <li><code>@readonly</code> makes an entity read-only for end users.</li>
-          <li><code>@insertonly</code> lets end users create entries, but not otherwise change them.</li>
-        </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Use Case-oriented Services</a></p>
+<pre class="code-static">/** Serves registered users managing their account and their orders */
+@requires: 'authenticated-user'
+service UsersService {
+  @restrict: [{ grant: 'READ', where: 'buyer = $user' }] // limit to own ones
+  @readonly entity Orders as projection on my.Orders;
+  action cancelOrder ( ID:Orders.ID, reason:String );
+}
+
+/** Serves administrators managing everything */
+@requires: 'authenticated-user'
+service AdminService {
+  entity Books   as projection on my.Books;
+  entity Authors as projection on my.Authors;
+  entity Orders  as projection on my.Orders;
+}</pre>
+        <p>These services serve different use cases and are tailored for each: <code>Authors</code>, for example, is intentionally not exposed to end users. Annotating entities with <code>@readonly</code> or <code>@insertonly</code> statically restricts allowed operations for all users; both annotations introduce access control on an entity level.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#use-case-oriented-services" rel="noopener">Use Case-oriented Services</a></p>
       </section>
 
       <section id="serving">
         <h2>Where a service is served</h2>
         <ul>
           <li>Without annotations, the path comes from the service's lowercase name, excluding trailing <code>Service</code>: <code>CatalogService</code> is served at <code>/catalog</code> under each protocol's prefix.</li>
-          <li>By default, protocols are served at <code>/odata/v4</code> for OData V4, <code>/rest</code> for REST and <code>/graphql</code> for GraphQL.</li>
+          <li>By default, protocols are served at <code>/odata/v4</code> for OData V4, <code>/rest</code> for REST and <code>/graphql</code> for GraphQL (served by the open source package <code>@cap-js/graphql</code>).</li>
           <li><code>@path: 'browse'</code> serves it at <code>/odata/v4/browse</code>; with a leading slash, <code>@path: '/browse'</code> serves it at <code>/browse</code>. capire warns that an absolute path disallows serving the service at multiple protocols.</li>
           <li><code>@protocol: ['odata', 'rest', 'graphql']</code> serves <code>CatalogService</code> at <code>/odata/v4/catalog</code>, <code>/rest/catalog</code> and <code>/graphql</code>. <code>@protocol: 'none'</code> treats the service as internal.</li>
         </ul>
@@ -171,9 +216,11 @@ service CatalogService {
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
       <ul>
+        <li><a href="#services-as-apis">Services as APIs</a></li>
         <li><a href="#services-as-facades">Services as facades</a></li>
         <li><a href="#denormalized-views">Denormalized views</a></li>
         <li><a href="#auto-exposed-entities">Auto-exposed entities</a></li>
+        <li><a href="#redirected-associations">Redirected associations</a></li>
         <li><a href="#use-case-oriented-services">Use case-oriented services</a></li>
         <li><a href="#serving">Where a service is served</a></li>
       </ul>

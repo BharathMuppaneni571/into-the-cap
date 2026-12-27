@@ -46,7 +46,7 @@
     <header class="topic-head">
       <code class="pkg">@cap-js/attachments</code>
       <h1>Attachments</h1>
-      <p class="lead">The Attachments plugin enables efficient management of file attachments within your applications. Add a composition of the predefined aspect <code>Attachments</code> to an entity, and the plugin handles uploads and downloads, scans uploaded files for malware, and adds an interactive list of attachments to your Fiori UIs.</p>
+      <p class="lead">The Attachments plugin enables efficient management of file attachments within your applications. By default, attachments are stored in the SAP HANA database. Add a composition of the predefined aspect <code>Attachments</code> to an entity, and the plugin handles uploads and downloads, scans uploaded files for malware, and adds an interactive list of attachments to your Fiori UIs.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">capire, Plugins, Attachments</a>, with details from the <a href="https://github.com/cap-js/attachments#readme" rel="noopener">plugin README</a> that capire links to. Node.js only.</p>
     </header>
   </div>
@@ -81,7 +81,7 @@
           <div id="at-code"></div>
         </div>
       </div>
-      <p class="simplified">the uploads use the plugin's non-draft sequence of two requests; a Fiori UI uploads in edit mode and stores the file on save. The table shows four of the attachment's elements, and the content column stands for <code>content</code> in development and for <code>url</code> with an object store. Scanning is shown before the response for readability; the IDs, the SQL and the responses are illustrative. The lab is a simulation in your browser that follows capire and the plugin README; cases they don't describe, such as an oversized upload or scanning switched off, are refused.</p>
+      <p class="simplified">the uploads use the plugin's non-draft sequence of two requests; a Fiori UI uploads in edit mode and stores the file on save. The table shows four of the attachment's elements, and the content column stands for <code>content</code> in development and for <code>url</code> with an object store. The scan runs asynchronously; it is shown before the response for readability. The mocked scanner in development comes from the plugin's own default configuration. The IDs, the SQL and the responses are illustrative. The lab is a simulation in your browser that follows capire and the plugin README; cases they don't describe, such as an oversized upload or scanning switched off, are refused.</p>
     </div>
   </section>
 
@@ -96,7 +96,15 @@
 entity Incidents { ...
   attachments: Composition of many Attachments
 }</pre>
-        <p>That's all you need to automatically add an interactive list of attachments to your Fiori UIs. For a Fiori elements UI, the README notes that the entity needs to be draft-enabled with <code>@odata.draft.enabled</code>. You can also extend an existing entity in the <code>srv</code> module with <code>extend my.Incidents with { attachments: Composition of many Attachments; }</code>, or allow a single attachment with the type <code>Attachment</code>.</p>
+        <p>That's all you need to automatically add an interactive list of attachments to your Fiori UIs. For a Fiori elements UI, the README notes that the entity needs to be draft-enabled with <code>@odata.draft.enabled</code>; without Fiori elements, draft isn't required. You can also extend an existing entity in the <code>srv</code> module with <code>extend my.Incidents with { attachments: Composition of many Attachments; }</code>.</p>
+        <h3>Single attachments</h3>
+        <p>New in the September 2026 release, for Node.js and Java: to allow only one attachment, use the type <code>Attachment</code> instead of a composition. This displays a different UI that more clearly shows the single attachment rather than in a list.</p>
+<pre class="code-static">using { Attachment } from '@cap-js/attachments';
+entity Incidents {
+  ...
+  attachment: Attachment;
+}</pre>
+        <p>Hide the attachments section with <code>@UI.Hidden</code>, also with a dynamic expression such as <code>@UI.Hidden : (status = #canceled ? true : false)</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a></p>
       </section>
 
@@ -111,20 +119,24 @@ entity Incidents { ...
           <li>Support for different storage backends</li>
           <li>Support for Multitenancy</li>
         </ul>
-        <p>The attachment's metadata includes <code>filename</code>, <code>mimeType</code> (default <code>application/octet-stream</code>), <code>status</code> (default <code>Unscanned</code>) and <code>lastScan</code>, plus <code>note</code> and the <code>cuid</code> and <code>managed</code> elements. Because <code>Attachments</code> is a standard composition, you can query the metadata with cds.ql, for example <code>SELECT.from(Attachments).where({ up__ID: incidentID })</code>; the binary content is excluded by default.</p>
+        <p>In the plugin's model, an attachment has <code>url</code>, <code>content</code>, <code>mimeType</code> (default <code>application/octet-stream</code>), <code>filename</code>, <code>hash</code>, <code>status</code> (default <code>Unscanned</code>) and <code>lastScan</code>, plus <code>note</code> and the <code>cuid</code> and <code>managed</code> elements. Because <code>Attachments</code> is a standard composition, you can query the metadata with cds.ql, for example <code>SELECT.from(Attachments).where({ up__ID: incidentID })</code>; the binary content is excluded by default.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a>. Plugin README: <a href="https://github.com/cap-js/attachments#querying-attachments-programmatically" rel="noopener">Querying Attachments Programmatically</a></p>
       </section>
 
       <section id="storage">
         <h2>Storage targets</h2>
-        <p>By default, attachments are stored in the database: when testing locally, the plugin operates without a dedicated storage target. To integrate with cloud storage such as AWS S3, Azure Blob Storage or Google Cloud Storage through SAP BTP's Object Store service, use the <code>@cap-js/attachments</code> package with an object store binding. With a dedicated storage target, the attachment is saved there and only a reference to the file including metadata is kept in the database. For a hybrid setup, bind the object store with <code>cds bind</code> and run <code>cds watch --profile hybrid</code>.</p>
+        <p>capire: by default, attachments are stored in the SAP HANA database. When testing locally, the plugin operates without a dedicated storage target, storing attachments directly in the underlying database. To integrate with cloud storage such as AWS S3, Azure Blob Storage or Google Cloud Storage through SAP BTP's Object Store service, use the <code>@cap-js/attachments</code> package with an object store binding. With a dedicated storage target, the attachment is saved there and only a reference to the file including metadata is kept in the database. For a hybrid setup, bind the object store with <code>cds bind</code> and run <code>cds watch --profile hybrid</code>.</p>
+        <p>The storage kind <code>standard</code> uses AWS S3, Azure Blob Storage or GCP Cloud Storage depending on the bound object store credentials; you can also set <code>s3</code>, <code>azure</code> or <code>gcp</code>. Since version 4 of the plugin (September 2026 release), the cloud storage SDKs are optional peer dependencies, so add the one for your object store to your <code>package.json</code>:</p>
+<pre class="code-static">AWS S3:              @aws-sdk/client-s3@^3, @aws-sdk/lib-storage@^3
+Azure Blob Storage:  @azure/storage-blob@^12
+GCP Cloud Storage:   @google-cloud/storage@^7</pre>
         <p>For multitenant applications, add <code>@cap-js/attachments</code> to the dependencies of both the app and <code>mtx/sidecar/package.json</code>. By default, the plugin creates its own object store instance for each tenant during subscription and deletes it when the tenant unsubscribes; a shared instance can be configured with <code>"objectStore": { "kind": "shared" }</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a>. Plugin README: <a href="https://github.com/cap-js/attachments#storage-targets" rel="noopener">Storage Targets</a>, <a href="https://github.com/cap-js/attachments#multitenancy" rel="noopener">Multitenancy</a></p>
       </section>
 
       <section id="malware-scanning">
         <h2>Malware scanning</h2>
-        <p>The plugin uses SAP Malware Scanning Service to scan attachments. Malware scanning is enabled by default; configure it with:</p>
+        <p>The plugin uses SAP Malware Scanning Service to scan attachments. By default, malware scanning is enabled for all profiles if a storage provider has been specified. You can configure malware scanning by setting:</p>
 <pre class="code-static">{
   "cds": {
     "attachments": {
@@ -136,13 +148,13 @@ entity Incidents { ...
           <thead><tr><th>Status</th><th>From the README</th></tr></thead>
           <tbody>
             <tr><td><code>Unscanned</code></td><td>Attachment is still unscanned.</td></tr>
-            <tr><td><code>Scanning</code></td><td>Immediately after upload, the attachment is marked as Scanning.</td></tr>
+            <tr><td><code>Scanning</code></td><td>Immediately after upload, the attachment is marked as Scanning. Depending on processing speed, it may already appear as Clean when the page is reloaded.</td></tr>
             <tr><td><code>Clean</code></td><td>Only attachments with the status Clean are accessible.</td></tr>
             <tr><td><code>Infected</code></td><td>The attachment is infected.</td></tr>
             <tr><td><code>Failed</code></td><td>Scanning failed.</td></tr>
           </tbody>
         </table>
-        <p>If no malware scanner is available and scanning isn't disabled, the upload fails. Attachments are rescanned when the last scan is older than <code>scanExpiryMs</code>, 3 days by default. The attachment service emits <code>AttachmentDownloadRejected</code>, <code>AttachmentSizeExceeded</code> and <code>AttachmentUploadRejected</code>; with <code>@cap-js/audit-logging</code> as a dependency, they are logged as security events.</p>
+        <p>If no malware scanner is available and scanning isn't disabled, the upload fails. Attachments are rescanned when the last scan is older than <code>scanExpiryMs</code>, 3 days by default, and downloading an attachment is not permitted unless its status is <code>Clean</code>. The SAP Malware Scanning Service allows 30 concurrent requests per subaccount; the plugin retries <code>429</code> responses with exponential backoff (<code>malwareScanner.retry</code>, 5 attempts by default) and runs at most <code>maxConcurrentScans</code> scans per process (30 by default). The attachment service emits <code>AttachmentDownloadRejected</code>, <code>AttachmentSizeExceeded</code> and <code>AttachmentUploadRejected</code>; with <code>@cap-js/audit-logging</code> as a dependency, they are logged as security events.</p>
 <pre class="code-static">const attachments = await cds.connect.to("attachments")
 attachments.on("AttachmentDownloadRejected", (msg) => {})</pre>
         <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#malware-scanner" rel="noopener">Malware Scanner</a>, <a href="https://github.com/cap-js/attachments#audit-logging" rel="noopener">Audit logging</a></p>
@@ -155,7 +167,24 @@ attachments.on("AttachmentDownloadRejected", (msg) => {})</pre>
   content @Validation.Maximum : '20MB';
 }</pre>
         <p>Without a draft-enabled entity, upload in two requests: a POST creates the attachment metadata and returns its ID, then a PUT uploads the file content using the ID.</p>
-        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#specify-the-maximum-file-size" rel="noopener">Specify the maximum file size</a>, <a href="https://github.com/cap-js/attachments#non-draft-upload" rel="noopener">Non-Draft Upload</a></p>
+        <p>Limit the number of attachments with <code>@Validation.MaxItems</code> and <code>@Validation.MinItems</code> on the composition. By default, the content of an existing attachment can't be overwritten: a new upload to it is rejected with <code>409 Conflict</code>, unless you annotate the composition with <code>@Capabilities.UpdateRestrictions.NonUpdatableProperties: []</code>.</p>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#specify-the-maximum-file-size" rel="noopener">Specify the maximum file size</a>, <a href="https://github.com/cap-js/attachments#non-draft-upload" rel="noopener">Non-Draft Upload</a>, <a href="https://github.com/cap-js/attachments#minimum-and-maximum-number-of-attachments" rel="noopener">Minimum and Maximum Number of Attachments</a>, <a href="https://github.com/cap-js/attachments#allow-overwriting-attachment-content" rel="noopener">Allow Overwriting Attachment Content</a></p>
+      </section>
+
+      <section id="new">
+        <h2>Newer features</h2>
+        <p><strong>Downloads and inline preview.</strong> Since version 4, attachments are served with <code>Content-Disposition: attachment</code> by default, which forces a file download; this is the secure default against stored files that could run script in your app's origin. Turn on inline preview with <code>"inline": true</code> under <code>cds.requires.attachments</code>, and restrict <code>@Core.AcceptableMediaTypes</code> to a safe allowlist when you do.</p>
+        <p><strong>Deduplicated file names</strong> (April 2026 release). When several attachments with the same file name are uploaded to the same parent, the plugin renames the duplicates with a number, like <code>report.pdf</code>, <code>report-1.pdf</code>, <code>report-2.pdf</code>. It's on by default; set <code>deduplicateFileNames</code> to <code>false</code> to turn it off.</p>
+        <p><strong>Copying attachments</strong> (April 2026 release). The attachments service has a <code>copy()</code> method. On cloud storage it uses a server-side copy, so no binary data goes through your app. The scan status is inherited, and copying an attachment that isn't <code>Clean</code> is rejected with a <code>400</code> error.</p>
+<pre class="code-static">const AttachmentsSrv = await cds.connect.to("attachments")
+await AttachmentsSrv.copy(
+  Incidents.attachments,
+  { ID: sourceAttachmentID },
+  Incidents.attachments,
+  { up__ID: targetIncidentID },
+)</pre>
+        <p>Also in version 4: the configuration key <code>attachments.outbox</code> is renamed to <code>outboxed</code>.</p>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#inline-browser-preview" rel="noopener">Inline browser preview</a>, <a href="https://github.com/cap-js/attachments#deduplicate-file-names" rel="noopener">Deduplicate File Names</a>, <a href="https://github.com/cap-js/attachments#copying-attachments" rel="noopener">Copying Attachments</a>. capire: <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release</a></p>
         <div class="next-topics">
           <a href="../audit-logging/"><strong>Audit Logging</strong><span>Where rejected downloads end up</span></a>
           <a href="../odata-v2-adapter/"><strong>OData V2 Adapter</strong><span>Another plugin from capire's list</span></a>
@@ -170,6 +199,7 @@ attachments.on("AttachmentDownloadRejected", (msg) => {})</pre>
         <li><a href="#storage">Storage targets</a></li>
         <li><a href="#malware-scanning">Malware scanning</a></li>
         <li><a href="#restrictions">Size and type restrictions</a></li>
+        <li><a href="#new">Newer features</a></li>
       </ul>
     </nav>
   </div>

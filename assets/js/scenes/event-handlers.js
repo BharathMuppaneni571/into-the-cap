@@ -49,17 +49,17 @@ const ACTORS = [
     id: 'srv', kind: 'service', title: 'CatalogService', sub: 'srv/cat-service.js', grow: 2.75,
     info: { what: 'Your service. CAP serves it out of the box, and <code>srv/cat-service.js</code> adds your own handlers to it. Every request goes through three phases: before, on and after.',
       like: 'A shop with three desks in a row: a checker, a clerk who does the work, and a packer.',
-      capire: 'Methods <code>.on</code>, <code>.before</code> and <code>.after</code> refer to corresponding phases during request processing.', href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after' },
+      capire: 'Methods <code>.on</code>, <code>.before</code>, <code>.after</code> refer to corresponding phases during request processing.', href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after' },
     stations: [
       { id: 'before', title: 'before', code: "'UPDATE', Books", does: 'Checks the stock when a book is updated',
         info: { what: 'A handler that runs before the <code>on</code> handlers. This one only runs when a book is updated, and checks that <code>stock</code> isn\'t below 0.',
           like: 'A checker at the door. It can stop a bad order slip, but it never fills the order itself.',
-          capire: 'Use this to register handlers that run before the <code>.on</code> handlers, frequently used for validating user input.',
+          capire: 'Use this method to register handlers to run before <code>.on</code> handlers, frequently used for validating user input.',
           code: "this.before ('UPDATE',Books, req => {\n  const { stock } = req.data\n  if (stock < 0) req.error `${{ stock }} must be >= ${0}`\n})", href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after' } },
       { id: 'auth', title: 'on', code: "'*', authorize", does: 'Checks that the user is logged in',
         info: { what: 'An <code>on</code> handler for every event (<code>\'*\'</code>). It was registered first, so it runs first. It lets logged-in users through by calling <code>next()</code> and rejects everyone else.',
           like: 'The first clerk in a line. If they don\'t pass your slip along, nobody behind them ever sees it.',
-          capire: '<code>.on</code> handlers for requests are executed in sequence on a first-come-first-serve basis. Each can call <code>next()</code> to hand over to the next one, or stop the chain by not calling it.',
+          capire: 'When processing requests, <code>.on(request)</code> handlers are executed in sequence on a first-come-first-serve basis: Starting with the first registered one, each in the chain can decide to call subsequent handlers via <code>next()</code> or not, hence breaking the chain.',
           code: "this.on ('*', function authorize (req,next) {\n  if (!req.user.is('authenticated-user')) return req.reject('FORBIDDEN')\n  else return next()\n})", href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after' } },
       { id: 'generic', title: 'on', code: 'generic handler', does: 'Reads or writes Books in the database',
         info: { what: 'CAP\'s built-in handler. It serves create, read, update and delete for you by turning the request into a query on the database.',
@@ -458,6 +458,31 @@ export function mountEventHandlers(stage) {
     ],
     defaults: LAB_DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'eh-through', title: 'Let stock -1 through',
+        task: 'Make the <code>PATCH</code> with <code>{ "stock": -1 }</code> get a <code>200 OK</code>, without changing the request.',
+        start: { body: '{ "stock": -1 }' }, outcome: '200 OK',
+        check: (v) => (v.method === 'PATCH' && /"stock"\s*:\s*-1/.test(v.body) ? true : 'Keep the PATCH with stock -1: change the handlers, not the request.'),
+        hint: 'Which handler records the error? Only registered handlers run.', solution: { body: '{ "stock": -1 }', validate: false },
+        done: 'The stock check lives in the <code>before</code> handler. Unregistered, nothing in this example checks <code>stock</code>, so the generic handler writes -1.' },
+      { id: 'eh-forbidden', title: 'Make the stranger hit authorize',
+        task: 'Someone who isn\'t logged in sends a <code>PATCH</code> with <code>stock</code> -1 and gets the stock error. Make it end in <code>FORBIDDEN</code> instead, without changing the request or the user.',
+        start: { body: '{ "stock": -1 }', user: 'anonymous' }, outcome: 'FORBIDDEN',
+        check: (v) => (v.user === 'anonymous' && v.method === 'PATCH' && /"stock"\s*:\s*-1/.test(v.body) ? true : 'Keep the anonymous PATCH with stock -1.'),
+        hint: 'The before phase runs before the on phase. What is left once nothing runs before <code>authorize</code>?', solution: { body: '{ "stock": -1 }', user: 'anonymous', validate: false },
+        done: 'With errors after the before phase, the request is aborted before the on phase. Without the <code>before</code> handler, <code>authorize</code> is the first to see it and rejects it.' },
+      { id: 'eh-one-discount', title: 'Discount exactly one book',
+        task: 'Read all books with <code>GET /odata/v4/catalog/Books</code> so that exactly one book in the response gets <code>discount</code>.',
+        start: { method: 'GET', path: '/odata/v4/catalog/Books', body: '' }, outcome: '200 OK',
+        check: (v, r) => {
+          if (v.method !== 'GET' || !/Books$/.test(String(v.path).trim())) return 'Read all books: GET /odata/v4/catalog/Books.';
+          const out = r.steps.find((st) => st.at === 'after');
+          const n = (out?.token?.lines || []).filter((l) => String(l).includes('discount')).length;
+          return n === 1 ? true : `${n} books got the discount, not 1.`;
+        },
+        hint: 'The stocks are 12, 222 and 333. Pick a threshold only one of them is over.', solution: { method: 'GET', path: '/odata/v4/catalog/Books', body: '', threshold: 300 },
+        done: '<code>after</code> handlers get the result set as input. Only the book with stock 333 is over 300, and the table itself is unchanged.' },
+    ],
     run: (v) => {
       if (v.threshold === '' || !Number.isFinite(v.threshold)) throw new LabError('Give the discount a number, like 111.');
       return simulate(v);

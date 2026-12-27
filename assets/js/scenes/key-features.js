@@ -22,7 +22,7 @@ const PRESET = `{ cds: { requires: { 'audit-log': {
 
 const TABLE = {
   dev: { db: 'SQLite, H2 in-memory', auth: 'Mocked Auth', gw: 'None', msg: 'File-based Queues' },
-  prod: { db: 'SAP HANA, PostgreSQL', auth: 'SAP Identity Services', gw: 'SAP App Router', msg: 'SAP Cloud Application Event Hub, Kafka, Redis, ...' },
+  prod: { db: 'SAP HANA, PostgreSQL', auth: 'SAP Identity Services', gw: 'SAP App Router', msg: 'SAP Cloud Appl. Event Hub, Kafka, Redis, ...' },
 };
 const NAMES = { db: 'Database', auth: 'Authentication', gw: 'App Gateway', msg: 'Messaging' };
 const ORDER = ['db', 'auth', 'gw', 'msg'];
@@ -57,10 +57,10 @@ const withInfo = (st0) => (INFO[st0.id] ? { ...st0, info: INFO[st0.id] } : st0);
 const actors = (k) => [
   { id: 'app', kind: 'app', title: 'Your app', sub: k === 'dev' ? 'cds watch' : 'deployed', outCaption: 'Starts', inCaption: 'Runs with', grow: 0.95, min: 190, info: INFO.app },
   { id: 'cfg', kind: 'service', title: 'Configuration presets', sub: k === 'dev' ? 'development profile' : 'production profile', grow: 2.9, info: INFO.cfg, stations: [
-    { id: 'db', title: 'db' },
-    { id: 'auth', title: 'auth' },
-    { id: 'gw', title: 'gateway' },
-    { id: 'msg', title: 'messaging' },
+    { id: 'db', title: 'db', does: 'Picks the database for this profile' },
+    { id: 'auth', title: 'auth', does: 'Picks how users are authenticated' },
+    { id: 'gw', title: 'gateway', does: 'Picks the app gateway, if any' },
+    { id: 'msg', title: 'messaging', does: 'Picks the messaging service' },
   ].map(withInfo) },
   { id: 'plat', kind: 'db', title: k === 'dev' ? 'Your machine' : 'Cloud platform', sub: k === 'dev' ? 'mocked variants' : 'real services', grow: 1.6, min: 260, inCaption: 'Binds to', outCaption: 'Ready', info: INFO.plat,
     table: { name: 'Platform services', key: 'service', columns: ['service', 'used'], rows: [], info: INFO['plat:table'] } },
@@ -187,6 +187,29 @@ export function mountFeatures(stage) {
         { id: 'cdsenv', label: '<code>CDS_ENV</code>', type: 'text', hint: 'For example test' },
       ],
       defaults: DEFAULTS, presets: PRESETS, run: simulate,
+      challenges: [
+        { id: 'kf-node-env', title: 'Real services without --production',
+          task: 'Start the app so that it binds to the real platform services, but leave the <code>--production</code> switch off.',
+          start: {}, outcome: 'Profile production: real services',
+          check: (v) => (v.production ? 'The --production switch is still on. Use another of the four sources.' : true),
+          hint: 'capire lists four sources for the profile. Two of them are environment variables.',
+          solution: { node: 'production' },
+          done: 'capire determines the profile from <code>--production</code>, <code>--profile</code>, <code>NODE_ENV</code> or <code>CDS_ENV</code>. <code>NODE_ENV=production</code> sets the production profile, so the production presets apply.' },
+        { id: 'kf-custom', title: 'A custom profile that still gets mocks',
+          task: 'Start the app with your own profile name, set through <code>CDS_ENV</code>, and check which profiles end up active.',
+          start: {},
+          check: (v, r) => (!String(v.cdsenv).trim() ? 'Set the profile through CDS_ENV.' : String(v.cdsenv).trim() === 'production' ? 'That is the production profile. Pick a name of your own.' : /\+ development/.test(r.outcome) ? true : 'Not yet.'),
+          hint: 'Any name other than production works, for example my-custom-profile.',
+          solution: { cdsenv: 'my-custom-profile' },
+          done: 'capire: "If the profile is not set to production, the development profile is automatically enabled." So your own profile and <code>development</code> are both active, and the mocked variants are used.' },
+        { id: 'kf-profile-prod', title: 'Production through --profile',
+          task: 'Bind to the real services using only the <code>--profile</code> option.',
+          start: { cdsenv: 'test' }, outcome: 'Profile production: real services',
+          check: (v) => (String(v.profile).trim() === 'production' && !v.production && !String(v.node).trim() && !String(v.cdsenv).trim() ? true : 'Use only --profile, and clear the other sources.'),
+          hint: 'Clear CDS_ENV first: the lab takes one source at a time.',
+          solution: { cdsenv: '', profile: 'production' },
+          done: 'The profile named <code>production</code> works the same however it is set: the <code>"[production]"</code> presets apply.' },
+      ],
       labKey: (v) => (simulate(v).outcome.includes('production:') ? 'prod' : 'dev'),
       onLab: (r, v, code) => code.setCode('term', r.term),
       onReset: (code) => code.setCode('term', TERM),

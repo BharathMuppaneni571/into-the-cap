@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Getting Started in a Nutshell: Into the CAP</title>
-<meta name="description" content="capire's step-by-step bookshop walkthrough on Node.js, played as flows: cds watch, the in-memory database, OData services and custom logic.">
+<title>Getting Started: Into the CAP</title>
+<meta name="description" content="capire's Getting Started on Node.js, played as flows: cds init, cds watch reacting to the bookshop's model, data and services, and requests to the running app.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,12 +42,12 @@
 
 <main id="main">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Get Started</a><span aria-hidden="true">/</span><span>In a Nutshell</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Get Started</a><span aria-hidden="true">/</span><span>Getting Started</span></nav>
     <header class="topic-head">
       <code class="pkg">cds init, cds watch</code>
-      <h1>Getting Started in a Nutshell</h1>
-      <p class="lead">capire's step-by-step walkthrough of building a CAP application, here on the Node.js path with SQLite: jumpstart a project, capture a domain model, serve it as OData services, add initial data and custom logic.</p>
-      <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell" rel="noopener">capire, Get Started, Getting Started in a Nutshell</a>. The Java variants of that page are left out here.</p>
+      <h1>Getting Started</h1>
+      <p class="lead">"Jumpstart &amp; Grow as You Go...": a minimal setup, <code>cds init</code> to jumpstart a project, <code>cds watch</code> to run it with an in-memory database, and <code>cds add</code> to grow it. Here on the Node.js path, with the bookshop steps <code>cds watch</code> reacts to.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/" rel="noopener">capire, Getting Started</a>, with steps from <a href="https://cap.cloud.sap/docs/get-started/bookshop" rel="noopener">The Bookshop Sample</a>. capire's former "Getting Started in a Nutshell" page now redirects there. Java setups are left out.</p>
     </header>
   </div>
 
@@ -56,7 +56,7 @@
       <div class="stage-head">
         <div>
           <h2 id="ns-watch-h">Watch cds watch react to each file you add</h2>
-          <p>Pick the next step of the guide. The yellow card is what travels: your file, then the model, then the tables, then what the terminal prints. The yellow line in the code is the part being used.</p>
+          <p>Pick the next step of capire's bookshop walkthrough. The yellow card is what travels: your file, then the model, then the tables, then what the terminal prints. The yellow line in the code is the part being used.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -81,7 +81,7 @@
           <div id="ns-watch-code"></div>
         </div>
       </div>
-      <p class="simplified">the three stations are labels for what <code>cds watch</code> does, not API names. The table shows four columns of the Books table; Authors, Genres and the texts tables are created and filled the same way. Log lines are capire's, shortened with an ellipsis where a path is long.</p>
+      <p class="simplified">the three stations are labels for what <code>cds watch</code> does, not API names. The table shows four columns of the Books table (<code>genre_ID</code> and others are left out); Authors, Genres and the texts tables are created and filled the same way. Log lines are capire's, shortened with an ellipsis where they are long.</p>
     </div>
   </section>
 
@@ -90,7 +90,7 @@
       <div class="stage-head">
         <div>
           <h2 id="ns-req-h">Send a request to the running bookshop</h2>
-          <p>Pick a request. The yellow card is the data on the move, from the browser or <code>test.http</code> through <code>CatalogService</code> to the Books table and back.</p>
+          <p>Pick a request. The yellow card is the data on the move, from the browser or a REST client through <code>CatalogService</code> to the Books table and back.</p>
         </div>
       </div>
       <div class="stage-form">
@@ -98,7 +98,7 @@
           <span class="legend" id="ns-req-l">Request</span>
           <div class="flow-choices" id="ns-req-choices" role="group" aria-labelledby="ns-req-l">
             <button type="button" data-sc="read" aria-pressed="true">GET the books</button>
-            <button type="button" data-sc="order" aria-pressed="false">submitOrder, quantity 2</button>
+            <button type="button" data-sc="order" aria-pressed="false">submitOrder, quantity 3</button>
             <button type="button" data-sc="fail" aria-pressed="false">submitOrder, quantity 20</button>
           </div>
         </div>
@@ -115,7 +115,7 @@
           <div id="ns-req-code"></div>
         </div>
       </div>
-      <p class="simplified">the table shows three columns of Books with the guide's sample data. The SQL is illustrative: the database service builds the real statement. The GET request is added to <code>test.http</code> for the picture; capire's file has the Submit Order request. capire doesn't show the success response of <code>submitOrder</code>, so the picture only says it went through. The lab is a simulation that follows capire; the <code>401</code> for an order without login is from capire's authentication guide.</p>
+      <p class="simplified">the table shows three columns of Books with capire's sample data. The SQL is illustrative: the database service builds the real statement. capire shows no response bodies for <code>submitOrder</code>, so the picture shows only the status and message the handler sets. The class around capire's <code>submitOrder</code> handler is written like its <code>srv/admin-service.js</code>. The lab is a simulation that follows capire; the <code>401</code> for an order without login is from capire's authentication guide.</p>
     </div>
   </section>
 
@@ -123,224 +123,115 @@
     <article class="doc">
       <section id="map">
         <h2>The page at a glance</h2>
-        <p class="gs-map-note">capire's walkthrough, in its own order. Each card jumps to where it's covered below; the ones marked shown above are what the two stages play.</p>
+        <p class="gs-map-note">capire's Getting Started page, in its own order, then the bookshop steps the two stages play. capire's former "Getting Started in a Nutshell" page now redirects to <a href="../bookshop/">The Bookshop Sample</a>, which has the full walkthrough.</p>
         <ol class="gs-map">
-          <li><a href="#jumpstart"><strong>Jumpstart a CAP Project</strong><span>cds init, code, cds watch</span></a></li>
-          <li><a href="#domain-models"><strong>Capture Domain Models</strong><span>Books, Authors, Genres in db/schema.cds</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#domain-models"><strong>Deployed to Databases</strong><span>cds watch deploys to in-memory SQLite</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#compiling"><strong>Compiling Models</strong><span>CSN, JSON, YAML or SQL</span></a></li>
-          <li><a href="#services"><strong>Providing Services</strong><span>AdminService and CatalogService</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#services"><strong>Served via OData</strong><span>The endpoints in the log</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#services"><strong>Generating APIs</strong><span>Compile to EDMX</span></a></li>
-          <li><a href="#services"><strong>Generic index.html</strong><span>localhost:4004, mock users</span></a></li>
-          <li><a href="#databases"><strong>Using Databases</strong><span>SQLite in-memory</span></a></li>
-          <li><a href="#databases"><strong>Adding Initial Data</strong><span>CSV files in db/data</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#databases"><strong>Querying via OData</strong><span>$select, $search, $expand</span></a></li>
-          <li><a href="#databases"><strong>Persistent Databases</strong><span>db.sqlite, cds deploy, SAP HANA</span></a></li>
-          <li><a href="#uis"><strong>Serving UIs</strong><span>app/index.html, Fiori, Vue.js</span></a></li>
-          <li><a href="#custom-logic"><strong>Adding Custom Logic</strong><span>Implementations and event handlers</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#custom-logic"><strong>Consuming Other Services</strong><span>submitOrder reduces stock</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#custom-logic"><strong>Sample HTTP Request</strong><span>test.http</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#summary"><strong>Summary and Next Steps</strong><span>Where to read on</span></a></li>
+          <li><a href="#setup"><strong>Initial Setup</strong><span>Node.js and cds-dk, VS Code</span></a></li>
+          <li><a href="#cli"><strong>Command Line Interface</strong><span>cds, cds version</span></a></li>
+          <li><a href="#jumpstart"><strong>Jumpstart Projects</strong><span>cds init, cds watch, cds add tiny-sample</span></a></li>
+          <li><a href="#grow"><strong>Grow as You Go...</strong><span>cds add, cds up</span></a></li>
+          <li><a href="#feeding"><strong>Feeding cds watch</strong><span>Model, data, services</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#requests"><strong>Sending requests</strong><span>A read and the submitOrder action</span><em class="gs-shown">Shown above</em></a></li>
         </ol>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell" rel="noopener">Getting Started in a Nutshell</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/" rel="noopener">Getting Started</a></p>
+      </section>
+
+      <section id="setup">
+        <h2>Initial Setup</h2>
+        <p>"A most minimalistic setup needs CAP's <em>cds-dk</em> installed, which in turn requires Node.js." Java, GitHub and Visual Studio Code are optional additions. On macOS, Linux and WSL capire recommends Homebrew:</p>
+<pre class="code-static">brew install node     # Node.js LTS
+npm i -g @sap/cds-dk  # install CAP's cds-dk globally</pre>
+        <p>On Windows, capire installs Node.js and SQLite with <code>winget</code>, then <code>@sap/cds-dk</code> with npm. VS Code is proposed, with extensions such as <code>sapse.vscode-cds</code> for <code>.cds</code> models and <code>humao.rest-client</code> for REST requests; other editors work too, but capire strongly recommends VS Code for the best experience.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#initial-setup" rel="noopener">Initial Setup</a></p>
+      </section>
+
+      <section id="cli">
+        <h2>Command Line Interface</h2>
+        <p>Run <code>cds</code> to verify your installation and see the available commands, among them <code>init</code> to jumpstart projects, <code>add</code> to add facets as you grow, <code>watch</code> to run with auto-restarts on changes, <code>repl</code>, <code>compile</code>, <code>build</code>, <code>deploy</code> and <code>up</code>. Use <code>cds help</code> to get help on any command.</p>
+<pre class="code-static">cds
+cds help &lt;cmd&gt;
+cds version</pre>
+        <p><code>cds version</code> shows your installed versions of <em>cds-dk</em> and your project's local dependencies.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#command-line-interface" rel="noopener">Command Line Interface</a></p>
       </section>
 
       <section id="jumpstart">
-        <h2>Jumpstart a CAP Project</h2>
-        <p>With Node.js, the <code>@sap/cds-dk</code> command line tools and VS Code installed, create a new project and open it. capire notes that on macOS the <code>code</code> command has to be added to your PATH first.</p>
+        <h2>Jumpstart Projects</h2>
+        <h3 id="cds-init">cds init</h3>
+        <p>Use <code>cds init</code> to jumpstart CAP projects. It creates a project root folder with a default layout:</p>
 <pre class="code-static">cds init bookshop
-code bookshop</pre>
-        <p>Then run <code>cds watch</code> in VS Code's integrated terminal. It keeps running, waits for content and reacts to every change you make, as the first stage shows. You can also clone the finished sample from GitHub instead of building it step by step.</p>
-<pre class="code-static">cds watch</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#jumpstart-a-cap-project" rel="noopener">Jumpstart a CAP Project</a>, <a href="https://cap.cloud.sap/docs/get-started/" rel="noopener">Getting Started</a></p>
-      </section>
-
-      <section id="domain-models">
-        <h2>Capture Domain Models</h2>
-        <p>Add a file <code>db/schema.cds</code> with the domain model of the bookshop:</p>
-<pre class="code-static">using { Currency, managed, sap } from '@sap/cds/common';
-namespace sap.capire.bookshop;
-
-entity Books : managed {
-  key ID : Integer;
-  title  : localized String(111);
-  descr  : localized String(1111);
-  author : Association to Authors;
-  genre  : Association to Genres;
-  stock  : Integer;
-  price  : Decimal(9,2);
-  currency : Currency;
-}
-
-entity Authors : managed {
-  key ID : Integer;
-  name   : String(111);
-  books  : Association to many Books on books.author = $self;
-}
-
-/** Hierarchically organized Code List for Genres */
-entity Genres : sap.common.CodeList {
-  key ID   : Integer;
-  parent   : Association to Genres;
-  children : Composition of many Genres on children.parent = $self;
+cd bookshop</pre>
+<pre class="code-static">bookshop/           # the project's root folder
+├─ app/             # UI-related content
+├─ srv/             # Service-related content
+├─ db/              # Domain models and database-related content
+└─ readme.md        # Project readme file</pre>
+        <p>Convention over configuration: "CAP uses defaults for many things you'd have to configure in other frameworks." You <em>can</em> override them, but capire says you <em>should not</em>, for the sake of simplicity.</p>
+        <h3 id="cds-watch">cds watch</h3>
+        <p>Run <code>cds watch</code> to start a server. With nothing in the project yet, it waits:</p>
+<pre class="code-static">No models found in db/,srv/,app/,app/*.
+Waiting for some to arrive...</pre>
+        <p>Feed it with a simple service definition by running <code>cds add tiny-sample</code> in a secondary terminal, which adds:</p>
+<pre class="code-static">service CatalogService {
+  entity Books {
+    key ID:Integer; title:String; author:String;
+  }
 }</pre>
-        <h3 id="deployed">Deployed to Databases</h3>
-        <p>As soon as you save the file, <code>cds watch</code> reacts with output like this:</p>
-<pre class="code-static">[cds] - connect to db > sqlite { database: ':memory:' }
-/> successfully deployed to in-memory database.</pre>
-        <p>That is, the model was compiled and deployed to an in-memory SQLite database.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#capture-domain-models" rel="noopener">Capture Domain Models</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#deployed-to-databases" rel="noopener">Deployed to Databases</a></p>
-      </section>
-
-      <section id="compiling">
-        <h2>Compiling Models</h2>
-        <p>You can test-compile models with the <code>cds</code> CLI, individually or as a whole, to CSN, JSON, YAML or SQL:</p>
-<pre class="code-static">cds db/schema.cds
-cds db/schema.cds -2 json
-cds db/schema.cds -2 yml
-cds db/schema.cds -2 sql</pre>
-        <p>Run <code>cds help</code> for more. What the compiled CSN looks like is the subject of <a href="../csn/">Schema Notation (CSN)</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#compiling-models" rel="noopener">Compiling Models</a></p>
-      </section>
-
-      <section id="services">
-        <h2>Providing Services</h2>
-        <p>Add two service definitions to <code>./srv</code>: one for administrators to maintain books and authors, and one for end users to browse and order books.</p>
-<pre class="code-static">using { sap.capire.bookshop as my } from '../db/schema';
-service AdminService @(requires:'authenticated-user') {
-  entity Books as projection on my.Books;
-  entity Authors as projection on my.Authors;
-}</pre>
-<pre class="code-static">using { sap.capire.bookshop as my } from '../db/schema';
-service CatalogService @(path:'/browse') {
-
-  @readonly entity Books as select from my.Books {*,
-    author.name as author
-  } excluding { createdBy, modifiedBy };
-
-  @requires: 'authenticated-user'
-  action submitOrder (book: Books:ID, quantity: Integer);
-}</pre>
-        <h3 id="served-via-odata">Served via OData</h3>
-        <p>This time <code>cds watch</code> reacts with additional output:</p>
-<pre class="code-static">[cds] - serving AdminService { at: '/odata/v4/admin' }
-[cds] - serving CatalogService { at: '/browse' }
+        <p><code>cds watch</code> reacts automatically:</p>
+<pre class="code-static">[cds] - loaded model from 1 file(s):
+  srv/cat-service.cds
+[cds] - connect to db > sqlite { url: ':memory:' }
+[cds] - serving CatalogService { at: ['/odata/v4/catalog'] }
 [cds] - server listening on { url: 'http://localhost:4004' }</pre>
-        <p>The services are now served via OData, with query options such as <code>$select</code>, <code>$expand</code> and <code>$search</code>.</p>
-        <h3 id="generating-apis">Generating APIs</h3>
-        <p>You can optionally compile service definitions explicitly, for example to OData EDMX metadata documents:</p>
-<pre class="code-static">cds srv/cat-service.cds -2 edmx</pre>
-        <h3 id="generic-index-html">Generic index.html</h3>
-        <p>Open <code>http://localhost:4004</code> to see a generic <code>index.html</code> page that lists the endpoints. The mock users <code>alice</code>, an administrator, and <code>authenticated</code> need no password.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#providing-services" rel="noopener">Providing Services</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#served-via-odata" rel="noopener">Served via OData</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#generating-apis" rel="noopener">Generating APIs</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#generic-index-html" rel="noopener">Generic index.html</a></p>
+        <p>Served out of the box: your first CAP service is up and running, with an automatically bootstrapped in-memory database and a full-fledged OData service at <code>http://localhost:4004/odata/v4/catalog/Books</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#jumpstart-projects" rel="noopener">Jumpstart Projects</a></p>
       </section>
 
-      <section id="databases">
-        <h2>Using Databases</h2>
-        <h3 id="sqlite-in-memory">SQLite In-Memory</h3>
-        <p><code>cds watch</code> uses an in-memory SQLite database by default, which mocks your target database, for example SAP HANA, during development.</p>
-        <h3 id="initial-data">Adding Initial Data</h3>
-        <p>Add CSV files in <code>db/data</code>, named after the entities they fill. They're loaded into the database automatically:</p>
-<pre class="code-static">ID,title,author_ID,stock
-201,Wuthering Heights,101,12
-207,Jane Eyre,107,11
-251,The Raven,150,333
-252,Eleonora,150,555
-271,Catweazle,170,22</pre>
-<pre class="code-static">ID,name
-101,Emily Brontë
-107,Charlotte Brontë
-150,Edgar Allen Poe
-170,Richard Carpenter</pre>
-        <p><code>cds watch</code> then logs each file it fills a table from, for example:</p>
-<pre class="code-static">> filling sap.capire.bookshop.Authors from bookshop/db/data/sap.capire.bookshop-Authors.csv
-> filling sap.capire.bookshop.Books from bookshop/db/data/sap.capire.bookshop-Books.csv</pre>
-        <h3 id="querying-via-odata">Querying via OData</h3>
-        <p>With data in place, try OData queries such as these:</p>
-<pre class="code-static">…/Books?$select=ID,title
-…/Authors?$search=Bro
-…/Authors?$expand=books($select=ID,title)</pre>
-        <h3 id="persistent-databases">Persistent Databases</h3>
-        <p>Instead of in-memory, you can use a persistent SQLite database file, configured like this and also recorded in <code>package.json</code>:</p>
-<pre class="code-static">{ "cds": { "requires": {
-   "db": {
-      "kind": "sqlite",
-      "credentials": { "url": "db.sqlite" }
-   }
-}}}</pre>
-        <p>Then deploy, look at the result with <code>sqlite3</code>, or deploy to SAP HANA:</p>
-<pre class="code-static">cds deploy
-sqlite3 db.sqlite .dump
-sqlite3 db.sqlite .tables
-cds deploy --to hana</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#using-databases" rel="noopener">Using Databases</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#adding-initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#querying-via-odata" rel="noopener">Querying via OData</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#persistent-databases" rel="noopener">Persistent Databases</a></p>
+      <section id="grow">
+        <h2>Grow as You Go...</h2>
+        <p>When your project evolves, use <code>cds add</code> to add features and facets as needed, for example initial data, Node.js setups or deployment options. Then use <code>cds up</code> to build and deploy your project in one go.</p>
+<pre class="code-static">cds add data
+cds add nodejs
+
+cds add hana
+cds add xsuaa
+cds add ias
+cds add multitenancy
+cds add mta
+cds add kyma
+cds add github-actions</pre>
+<pre class="code-static">cds up
+cds up --to cf
+cds up --to k8s</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#grow-as-you-go" rel="noopener">Grow as You Go...</a>; <code>cds add java</code> sets up Java, which this site leaves out</p>
       </section>
 
-      <section id="uis">
-        <h2>Serving UIs</h2>
-        <p>Add your own <code>app/index.html</code> to replace the generic page. capire points to two kinds of UI:</p>
+      <section id="feeding">
+        <h2>Feeding cds watch</h2>
+        <p>The first stage plays what <code>cds watch</code> does as capire's bookshop walkthrough adds content to a project started with <code>cds init cap/bookshop</code>:</p>
         <ul>
-          <li><strong>SAP Fiori UIs</strong>: CAP has built-in support for Fiori annotations, search, value helps and draft.</li>
-          <li><strong>Vue.js UIs</strong>: a sample app in <code>cap/samples</code> consumes <code>CatalogService</code>.</li>
+          <li><strong>A domain model</strong> in <code>db/schema.cds</code>: an in-memory SQLite database is deployed automatically. "SQLite isn't meant for productive use, but rather for development only."</li>
+          <li><strong>Initial data</strong>: CSV files in <code>db/data</code>, named after their entities, such as <code>sap.capire.bookshop-Books.csv</code>, are filled into the database at each restart. <code>cds add data</code> can help create them.</li>
+          <li><strong>Services</strong> in <code>srv/</code>: <code>AdminService</code> at <code>/admin</code> and <code>CatalogService</code> at <code>/browse</code> are served by generic providers.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#serving-uis" rel="noopener">Serving UIs</a></p>
+<pre class="code-static">[cds] - connect to db > sqlite { url: ':memory:' }
+ > init from db/data/sap.capire.bookshop-Authors.csv
+ > init from db/data/sap.capire.bookshop-Books.csv
+ > init from db/data/sap.capire.bookshop-Genres.csv
+/> successfully deployed to in-memory database.</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#domain-models" rel="noopener">Domain Models</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#databases" rel="noopener">Databases</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#services" rel="noopener">Services</a></p>
       </section>
 
-      <section id="custom-logic">
-        <h2>Adding Custom Logic</h2>
-        <h3 id="service-implementations">Adding Service Implementations</h3>
-        <p>In Node.js, place a <code>.js</code> file with the same name next to the <code>.cds</code> file of the service, for example <code>srv/cat-service.js</code> next to <code>srv/cat-service.cds</code>.</p>
-        <h3 id="event-handlers">Adding Event Handlers</h3>
-<pre class="code-static">module.exports = function (){
-  // Register your event handlers in here, for example, ...
-  this.after ('each','Books', book => {
-    if (book.stock > 111) {
-      book.title += ` -- 11% discount!`
-    }
-  })
+      <section id="requests">
+        <h2>Sending requests</h2>
+        <p>The second stage sends requests to the running bookshop: a read from the browser, served by the generic provider, and the custom action <code>submitOrder</code>, which needs your own handler "as they cannot be handled by generic providers". Its handler first tries the update; only if no row was affected does it read the book to answer 404 or 409.</p>
+<pre class="code-static">extend service CatalogService with {
+  @requires: 'authenticated-user'
+  action submitOrder ( book: Books:ID, quantity : Integer );
 }</pre>
-        <h3 id="consuming-other-services">Consuming Other Services</h3>
-        <p>The <code>submitOrder</code> action connects to the database service and reduces the stock of the ordered book, if it suffices:</p>
-<pre class="code-static">const cds = require('@sap/cds')
-module.exports = async function (){
-
-  const db = await cds.connect.to('db') // connect to database service
-  const { Books } = db.entities         // get reflected definitions
-
-  // Reduce stock of ordered books if available stock suffices
-  this.on ('submitOrder', async req => {
-    const {book,quantity} = req.data
-    const n = await UPDATE (Books, book)
-      .with ({ stock: {'-=': quantity }})
-      .where ({ stock: {'>=': quantity }})
-    n > 0 || req.error (409,`${quantity} exceeds stock for book #${book}`)
-  })
-
-  // Add some discount for overstocked books
-  this.after ('each','Books', book => {
-    if (book.stock > 111) book.title += ` -- 11% discount!`
-  })
-}</pre>
-        <h3 id="sample-http-request">Sample HTTP Request</h3>
-<pre class="code-static">### Submit Order
-POST http://localhost:4004/browse/submitOrder
-Content-Type: application/json
-Authorization: Basic alice:
-
-{
-  "book": 201,
-  "quantity": 2
-}</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#adding-custom-logic" rel="noopener">Adding Custom Logic</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#consuming-other-services" rel="noopener">Consuming Other Services</a>, <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#sample-http-request" rel="noopener">Sample HTTP Request</a></p>
-      </section>
-
-      <section id="summary">
-        <h2>Summary and Next Steps</h2>
-        <p>In a few steps you jumpstarted a project, captured a domain model, deployed it to a database with initial data, served it as OData services, and added custom logic. capire points on to the Cookbook, the reference docs, and the guides on authentication and on deploying to SAP BTP.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/in-a-nutshell#summary-and-next-steps" rel="noopener">Summary and Next Steps</a></p>
+        <p>The full walkthrough, with <code>cds repl</code>, declarative constraints and the handler code, is in <a href="../bookshop/">The Bookshop Sample</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#custom-actions" rel="noopener">Custom Actions</a></p>
         <div class="next-topics">
-          <a href="../bookshop/"><strong>The Bookshop Sample</strong><span>The same app, explored with cds repl and constraints</span></a>
+          <a href="../bookshop/"><strong>The Bookshop Sample</strong><span>The full walkthrough, step by step</span></a>
           <a href="../event-handlers/"><strong>Event handlers</strong><span>before, on and after in depth</span></a>
         </div>
       </section>
@@ -349,14 +240,12 @@ Authorization: Basic alice:
       <p>On this page</p>
       <ul>
         <li><a href="#map">The page at a glance</a></li>
-        <li><a href="#jumpstart">Jumpstart a CAP Project</a></li>
-        <li><a href="#domain-models">Capture Domain Models</a></li>
-        <li><a href="#compiling">Compiling Models</a></li>
-        <li><a href="#services">Providing Services</a></li>
-        <li><a href="#databases">Using Databases</a></li>
-        <li><a href="#uis">Serving UIs</a></li>
-        <li><a href="#custom-logic">Adding Custom Logic</a></li>
-        <li><a href="#summary">Summary and Next Steps</a></li>
+        <li><a href="#setup">Initial Setup</a></li>
+        <li><a href="#cli">Command Line Interface</a></li>
+        <li><a href="#jumpstart">Jumpstart Projects</a></li>
+        <li><a href="#grow">Grow as You Go</a></li>
+        <li><a href="#feeding">Feeding cds watch</a></li>
+        <li><a href="#requests">Sending requests</a></li>
       </ul>
     </nav>
   </div>

@@ -219,8 +219,33 @@ define type Currency : Association to Currencies;</pre>
         <p>Elements can use named struct types, like <code>price : Amount</code>, or anonymous inline struct types, like <code>price : { value : Decimal(10,3); currency : Currency; }</code>. You can also declare structured types based on other definitions using the <code>projection on</code> syntax; only the effective signature of the projection is relevant.</p>
         <h3 id="arrayed-types">Arrayed types</h3>
         <p>Prefix a type specification with <code>array of</code> or <code>many</code> to signify array types, as in <code>entity Foo { emails: many String; }</code>. When deployed to SQL databases, such fields are mapped to LargeString columns and the data is stored denormalized as JSON array. With OData V4, arrayed types are rendered as <code>Collection</code> in the EDM(X). Filter expressions, instance-based authorization and search are not supported on arrayed elements.</p>
+        <p>For arrayed types, <code>null</code> and <code>not null</code> apply to the <em>members</em> of the collection. The default is <code>not null</code>, so collections can't hold <code>null</code> values. An empty collection is an empty JSON array; a <code>null</code> value is invalid for an element with arrayed type.</p>
+<pre class="code-static">entity Bar {
+    emails      : many {
+        kind    : String null;
+        address : String not null;
+    } null;  // -> collection emails may hold null values, overwriting default
+}</pre>
         <h3 id="virtual-elements">Virtual elements</h3>
         <p>An element definition can be prefixed with modifier keyword <code>virtual</code>. This keyword indicates that this element isn't added to persistent artifacts, that is, tables or views in SQL databases. Virtual elements are part of OData metadata. By default, virtual elements are annotated with <code>@Core.Computed: true</code>, are not writable for the client and will be silently ignored.</p>
+        <h3 id="calculated-elements">Calculated elements</h3>
+        <p>Elements of entities and aspects can be specified with a calculation expression that refers to other elements of the same entity or aspect. Calculated elements with a value expression are read-only. They come in two variants, "on-read" and "on-write", which differ in when the expression is evaluated.</p>
+<pre class="code-static">entity Employees {
+  firstName : String;
+  lastName : String;
+  name : String = firstName || ' ' || lastName;
+  name_upper = upper(name);
+  addresses : Association to many Addresses;
+  city = addresses[kind='home'].city;
+}</pre>
+        <p><strong>On-read</strong>: the expression is evaluated when reading. CAP replaces each occurrence of the calculated element in a query by its expression, so it's a pure convenience feature. Subqueries and nested projections aren't allowed in the definition, and a calculated element can't be key. For the Node.js runtime, only the new database services under the <code>@cap-js</code> scope support this feature.</p>
+        <p><strong>On-write</strong>: add the keyword <code>stored</code>, with a type. The value is computed when an entry is written and persisted like a regular field, using the database's generated columns, which can help sorting and filtering. The expression may only refer to fields of the same table row.</p>
+<pre class="code-static">entity Employees {
+  firstName : String;
+  lastName : String;
+  name : String = (firstName || ' ' || lastName) stored;
+}</pre>
+        <p>A calculated element can also define a filtered association, like <code>homeAddress = addresses [1: kind='home'];</code>, with no explicit type and a filter that must be given.</p>
         <h3 id="default-values">Default values, type references, constraints, enums</h3>
 <pre class="code-static">entity Foo {
   bar : String default 'bar';
@@ -234,8 +259,8 @@ entity Employees {
   name : String(111) not null;
 }
 type Gender : String enum { male; female; non_binary = 'non-binary'; }</pre>
-        <p>To enforce your enum values during runtime, use the <code>@assert.range</code> annotation.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#entities" rel="noopener">Entity Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#types" rel="noopener">Type Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements" rel="noopener">Virtual Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#enums" rel="noopener">Enums</a></p>
+        <p>Default values can also be specified in custom type definitions, like <code>type CreatedAt : Timestamp default $now;</code>, and for an element with an enum type you can use the enum symbol, like <code>status : Status default #open;</code>. To reference elements of other artifacts, use <code>:</code>, as in <code>firstname: Author:firstname;</code>, which needs no <code>type of</code>. To enforce your enum values during runtime, use the <code>@assert.range</code> annotation; for localized enum values, model them as a code list.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#entities" rel="noopener">Entity Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#types" rel="noopener">Type Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements" rel="noopener">Virtual Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#calculated-elements" rel="noopener">Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#enums" rel="noopener">Enums</a></p>
       </section>
 
       <section id="views">
@@ -251,7 +276,7 @@ entity Foo as projection on Bar {...}</pre>
 
       <section id="more-on-capire">
         <h2>More on capire</h2>
-        <p>The CDL page also covers calculated elements, views with parameters, runtime views, associations and compositions, annotations, aspects with <code>extend</code> and <code>annotate</code>, and services with actions, functions and events. They aren't drawn on this page yet.</p>
+        <p>The CDL page also covers views with parameters, runtime views, associations and compositions, annotations, aspects with <code>extend</code> and <code>annotate</code>, and services with actions, functions and events. They aren't drawn on this page yet.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#aspects" rel="noopener">Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#services" rel="noopener">Services</a></p>
         <div class="next-topics">
           <a href="../cql/"><strong>Query Language (CQL)</strong><span>Path expressions unfold into joins</span></a>

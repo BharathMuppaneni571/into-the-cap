@@ -180,7 +180,29 @@ annotate sap.changelog.ChangeView with @(
     }
   }
 }</pre>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#advanced-options" rel="noopener">Advanced Options</a></p>
+        <p>To keep tracking a composition's children but not link their changes into the parent's change history, annotate the composition element with <code>@changelog: false</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#advanced-options" rel="noopener">Advanced Options</a>, <a href="https://github.com/cap-js/change-tracking#disable-children-change-linking" rel="noopener">Disable Children Change Linking</a></p>
+      </section>
+
+      <section id="v2">
+        <h2>New in version 2</h2>
+        <p>Change Tracking v2 came with the April 2026 release. Besides tracking on the database layer:</p>
+        <ul>
+          <li><strong>Expressions in <code>@changelog</code>.</strong> The annotation supports CDS expressions for computing human-readable labels. Expressions must be wrapped in parentheses <code>()</code> to distinguish them from paths.</li>
+        </ul>
+<pre class="code-static">annotate Incidents {
+  status @changelog: (status.code || ': ' || status.descr);
+  price  @changelog: (price &lt; 100 ? 'Budget' : 'Premium');
+}</pre>
+        <ul>
+          <li><strong>Changes across compositions.</strong> When a child entity is modified, a composition changelog entry is created on the parent entity with <code>valueDataType = 'cds.Composition'</code>, so you can view changes hierarchically, to the depth set by <code>maxDisplayHierarchyDepth</code>.</li>
+          <li><strong>Localized values.</strong> A human-readable value annotated for the changelog is localized; by default in the language of the user who caused the change.</li>
+          <li><strong>Time zones.</strong> Datetime elements annotated with <code>@Common.Timezone</code> show the annotated time zone in their change values.</li>
+          <li><strong>Draft.</strong> The Change History facet is hidden while the entity is a draft.</li>
+          <li><strong>Upgrading.</strong> The table definition for changes was cleaned up, so any upgrade from version 1 involves a schema change; the plugin's repository has a migration guide.</li>
+        </ul>
+        <p>The triggers take the user for <code>createdBy</code> from the session context, which the CAP database drivers set. If you write to SQLite directly, bypassing <code>@cap-js/sqlite</code>, make sure its <code>session_context</code> function is defined.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#expression-based-labels" rel="noopener">Expression-based labels</a>, <a href="https://github.com/cap-js/change-tracking#human-readable-ids-for-composition-entries" rel="noopener">Composition entries</a>, <a href="https://github.com/cap-js/change-tracking#localized-values" rel="noopener">Localized values</a>, <a href="https://github.com/cap-js/change-tracking#troubleshooting" rel="noopener">Troubleshooting</a>. capire: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release</a></p>
       </section>
 
       <section id="good-to-know">
@@ -204,6 +226,7 @@ annotate sap.changelog.ChangeView with @(
         <li><a href="#human-readable">Human-readable records</a></li>
         <li><a href="#change-history">Change History view</a></li>
         <li><a href="#options">Options</a></li>
+        <li><a href="#v2">New in version 2</a></li>
         <li><a href="#good-to-know">Good to know</a></li>
       </ul>
     </nav>

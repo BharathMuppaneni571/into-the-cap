@@ -88,13 +88,13 @@ const ACTORS = {
     { id: 'mtx', kind: 'service', title: 'MTX sidecar', sub: 'mtx/sidecar, localhost:4005', grow: 2.2,
       info: { what: 'A small, separate CAP app next to your app. It runs the MTX services that set up and tear down tenants.',
         like: 'The building manager\'s office, apart from the flats themselves.',
-        capire: 'The main task for the MTX sidecar is to serve <code>subscribe</code> and <code>upgrade</code> requests.', href: `${MT}#about-saas-applications` },
+        capire: 'The main task for the MTX sidecar is to serve <code>subscribe</code> and <code>upgrade</code> requests.', href: `${MT}#about-sidecar-setups` },
       stations: [
-        { id: 'saas', title: 'SaasProvisioning\u200bService', code: '/-/cds/saas-provisioning',
+        { id: 'saas', title: 'SaasProvisioning\u200bService', code: '/-/cds/saas-provisioning', does: 'Takes the subscription and hands it on',
           info: { what: 'The entry for subscriptions, shaped like the API that SAP BTP\'s SaaS Provisioning service expects. It passes the work on to the DeploymentService.',
             like: 'The receptionist who takes the sign-up form and hands it to the caretaker.',
             capire: 'The SaasProvisioningService is a façade for the DeploymentService to adapt to the API expected by SAP BTP\'s SaaS Provisioning service, hence providing out-of-the-box integration.', href: `${MTXS}#saasprovisioningservice` } },
-        { id: 'deploy', title: 'DeploymentService', code: '/-/cds/deployment',
+        { id: 'deploy', title: 'DeploymentService', code: '/-/cds/deployment', does: 'Creates, upgrades or frees a tenant database',
           info: { what: 'Does the actual work for one tenant: creates its database on subscribe, re-deploys it on upgrade, and frees it on unsubscribe.',
             like: 'The caretaker who sets up, refits or clears out a locker.',
             capire: 'The DeploymentService handles <code>subscribe</code>, <code>unsubscribe</code>, and <code>upgrade</code> events for single tenants and single apps or micro services.', href: `${MTXS}#deploymentservice` } },
@@ -107,10 +107,10 @@ const ACTORS = {
     { id: 'app', kind: 'service', title: 'bookshop app', sub: 'cds watch --with-mtx, :4004', grow: 2.2,
       info: { what: 'Your app, started with <code>cds watch --with-mtx</code>. One app serves all tenants.', like: 'One building with one entrance for all families.' },
       stations: [
-        { id: 'auth', title: 'mocked auth', code: 'user and tenant',
+        { id: 'auth', title: 'mocked auth', code: 'user and tenant', does: 'Finds the user and their tenant',
           info: { what: 'Mocked authentication finds the user and the tenant the user belongs to.', like: 'The doorkeeper who checks which family you belong to.',
             capire: 'Apart from anonymous users, all users have a unique tenant.', href: 'https://cap.cloud.sap/docs/guides/security/cap-users' } },
-        { id: 'admin', title: 'AdminService', code: 'generic handlers',
+        { id: 'admin', title: 'AdminService', code: 'generic handlers', does: 'Serves the request from that tenant\'s database',
           info: { what: 'The service behind Manage Books. The same code serves every tenant; each request is served from its own tenant\'s database.', like: 'The same caretaker, opening only your family\'s locker.' } },
       ] },
     DB,
@@ -237,7 +237,7 @@ function simulate(v) {
     S.push({ at: 'src:back', ghosts: g, dim: ['saas'], token: { title: 'upgraded', meta: t, pill: 'upgraded', lines: [`tenant ${t} upgraded`] }, tables: tab(csv, start[other]), file: 'term', code: [`cds upgrade ${t}`],
       cap: v.csvAdded && sub[other] ? `The added entry is visible in <code>${t}</code>, but still missing in <code>${other}</code>, as it has not been upgraded yet.` : `Tenant <code>${t}</code> is upgraded; <code>${other}</code> is untouched.`,
       simple: v.csvAdded && sub[other] ? `${t} now has the new book; ${other} doesn't, until it is upgraded too.` : `${t} is refreshed; ${other} is left alone.` });
-    return out(`Done: ${t} upgraded, ${csv.length} rows${lost ? ', edit lost' : ''}`, '', { term: [...term, cmd].join('\n'), http: `POST ${HOST}/-/cds/deployment/upgrade HTTP/1.1\nContent-Type: application/json\nAuthorization: Basic yves:\n{ "tenant": "${t}" }`, log: LOG.replace(/t2/g, t) });
+    return out(`Done: ${t} upgraded, ${csv.length} rows${lost ? ', edit lost' : ''}`, '', { term: [...term, cmd].join('\n'), http: `POST ${HOST}/-/cds/deployment/upgrade HTTP/1.1\nContent-Type: application/json\nAuthorization: Basic yves:\n{ "tenant": "${t}" }`, log: '# capire shows the sidecar log only for cds subscribe.\n# Run a subscribe to see it here.' });
   }
 
   if (action === 'unsubscribe') {
@@ -255,7 +255,7 @@ function simulate(v) {
       cap: `The implementation frees required resources: the tenant-specific database for SQLite, or the tenant-specific HDI container for SAP HANA. <code>${other}</code> is untouched.`, simple: `${t}'s database is removed. ${other}'s stays as it is.` });
     S.push({ at: 'src:back', ghosts: g, token: { title: 'done', meta: t, pill: 'done', lines: [`tenant ${t} unsubscribed`] }, tables: tab([], start[other]), file: 'term', code: [`cds unsubscribe ${t}`],
       cap: `<code>${t}</code> no longer has a database. Subscribing it again would create a fresh one.`, simple: `${t} is gone. Signing up again would start from scratch.` });
-    return out(`Done: ${t} unsubscribed`, '', { term: [...term, cmd].join('\n') });
+    return out(`Done: ${t} unsubscribed`, '', { term: [...term, cmd].join('\n'), log: '# capire shows the sidecar log only for cds subscribe.\n# Run a subscribe to see it here.' });
   }
 
   // a request from a user
@@ -386,6 +386,26 @@ export function mountMultitenancy(stage) {
       load(r, true);
     },
     onReset() { choices.querySelector('[data-sc="subscribe"]').click(); },
+    challenges: [
+      { id: 'mt-isolation', title: 'Prove the tenants are isolated',
+        task: 'alice has edited the title of book 201 in t1, and t2 is subscribed. Send a request that shows the edit did not reach the other tenant.',
+        start: { action: 'read', user: 'alice', t2sub: true, edited: true }, outcome: 'Done: erin sees "Wuthering Heights"',
+        hint: 'Which pre-defined user belongs to tenant t2?',
+        solution: { user: 'erin' },
+        done: 'Upon a subscription request, the sidecar creates a new persistent tenant database per tenant, hence keeping tenant data isolated. erin\'s request is served from <code>db-t2.sqlite</code>, which alice\'s edit never touched.' },
+      { id: 'mt-upgrade-t2', title: 'Bring the new book to t2',
+        task: 'You added a book to the CSV file and upgraded t1 already. t2 is subscribed but still has 3 rows. Get the new book into t2 with one command.',
+        start: { action: 'subscribe', tenant: 't2', t2sub: true, csvAdded: true }, outcome: 'Done: t2 upgraded, 4 rows',
+        hint: 't2 already exists. Which command re-deploys the latest content to an existing tenant?',
+        solution: { action: 'upgrade' },
+        done: 'When deploying new versions of your app, you also need to upgrade your tenants\' databases. <code>upgrade</code> reads the latest models and content of the app and re-deploys them to that tenant\'s database.' },
+      { id: 'mt-new-tenant', title: 'A new tenant starts with the latest data',
+        task: 'The CSV file has a new book. Subscribe tenant t2 so that its database starts with all four books.',
+        start: { action: 'subscribe', tenant: 't2', t2sub: true, csvAdded: true }, outcome: 'Done: t2 subscribed, 4 rows',
+        hint: 'A tenant that is already subscribed can\'t be subscribed again here. What should the starting state be?',
+        solution: { t2sub: false },
+        done: 'Upon a subscription request, the sidecar creates a new tenant database and initializes it from the project\'s CSV files, so it gets the current content, the added book included.' },
+    ],
   });
 
   mountQuiz(document.querySelector('article.doc'), [

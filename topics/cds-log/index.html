@@ -137,7 +137,7 @@ const { format } = require('util')
 LOG.debug (`Expected ${arg} to be a string, but got: ${format(value)}`)
 // DO:
 LOG.debug ('Expected', arg, 'to be a string, but got', value)</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#logger-usage-much-like-console" rel="noopener">Logger usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#recommendations" rel="noopener">Recommendations</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#logger-api" rel="noopener">Logger usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#recommendations" rel="noopener">Recommendations</a></p>
       </section>
 
       <section id="cds-log-levels">
@@ -173,7 +173,7 @@ const LOG = cds.log('foo') // using default log level 'info'
 const LOG = cds.log('foo') // shares the same logger as above
 // some-controller-module.js
 cds.log('foo','debug') // switches the 'foo' logger to 'debug' level</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-levels" rel="noopener">cds.log.levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuring-log-levels" rel="noopener">Configuring Log Levels</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#log-levels" rel="noopener">cds.log.levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuring-log-levels" rel="noopener">Configuring Log Levels</a></p>
       </section>
 
       <section id="debug-env-variable">
@@ -183,6 +183,7 @@ cds.log('foo','debug') // switches the 'foo' logger to 'debug' level</pre>
 DEBUG=all cds watch</pre>
         <p>A logger can match multiple values of <code>DEBUG</code>:</p>
 <pre class="code-static">const LOG = cds.log('db|sql')</pre>
+        <p>This logger will be debug-enabled by both, <code>DEBUG=db</code>, as well as <code>DEBUG=sql</code>. The alternative ids specified after <code>|</code> have no impact on the unique logger ids: the logger above will have the id <code>'db'</code>, while <code>'sql'</code> will only be used for matching against the <code>DEBUG</code> env variable.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#debug-env-variable" rel="noopener">DEBUG env variable</a></p>
       </section>
 
@@ -191,7 +192,39 @@ DEBUG=all cds watch</pre>
         <p>The plain log formatter is the default formatter in non-production; the JSON log formatter is the default formatter in production. To opt out of the JSON formatter in production, set <code>cds.log.format: plain</code>. capire shows the default plain formatter like this:</p>
 <pre class="code-static">// the current default:
 cds.log.format = (id, level, ...args) => [ `[${id}]`, '-', ...args ]</pre>
+        <p>You can provide a custom log formatter function by setting <code>cds.log.format</code> programmatically, for example in your custom <code>server.js</code>. Formatter functions are expected to return an array of arguments, which are passed to the logger functions — same as the arguments for <code>console.log()</code>. To change the format of an existing logger, use <code>.setFormat()</code>:</p>
+<pre class="code-static">const LOG = cds.log('foo') .setFormat ((id, level, ...args) => [ ... ])</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-format" rel="noopener">cds.log.format</a></p>
+      </section>
+
+      <section id="logger-impl">
+        <h2>cds.log.Logger and winston</h2>
+        <p><code>cds.log.Logger</code> constructs a new logger with the method signature of <code>{ trace, debug, log, info, warn, error }</code>. The default implementation maps each method to the equivalent methods of <code>console</code>. You can assign different implementations by exchanging the factory with your own, for example to integrate <code>winston</code>:</p>
+<pre class="code-static">cds.log.Logger = cds.log.winstonLogger()</pre>
+        <p>Custom loggers basically have to return an object fulfilling the <code>console</code>-like <code>cds.log</code> loggers API.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-logger" rel="noopener">cds.log.Logger</a></p>
+      </section>
+
+      <section id="configuration">
+        <h2>Configuration</h2>
+        <p>Configuration for <code>cds.log()</code> can be specified through <code>cds.env.log</code>. These options can be applied:</p>
+        <ul>
+          <li><code>levels</code> — configures log levels for logged modules. The keys refer to the loggers' <code>id</code>, the values are lower-case names of log levels.</li>
+          <li><code>user</code> — Specify <code>true</code> to log the user's ID (<code>req.user.id</code>) as <code>remote_user</code> (Kibana formatter only). Consider the data privacy implications! Default: <code>false</code>.</li>
+          <li><code>sanitize_values</code> — Specify <code>false</code> to deactivate the default behavior of sanitizing payload data in debug logs in production. Default: <code>true</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuration" rel="noopener">Configuration</a></p>
+      </section>
+
+      <section id="production">
+        <h2>Logging in production</h2>
+        <p>The <em>JSON log formatter</em> constructs a loggable object from the passed arguments as well as <code>cds.context</code> and the headers of the incoming request (if available). The JSON log formatter is the default formatter in production.</p>
+        <p><strong>Header masking:</strong> configuration option <code>cds.log.mask_headers</code> allows to specify a list of matchers for which the header value shall be masked. Masked values are printed as <code>***</code>. The default value is <code>["/authorization/i", "/cookie/i", "/cert/i", "/ssl/i"]</code>.</p>
+        <p><strong>Custom fields</strong> for SAP Application Logging Service or SAP Cloud Logging can either be part of the first argument or an exclusive object thereafter:</p>
+<pre class="code-static">LOG.info({ message: 'foo', reason: 'bar' })
+LOG.info('foo', { reason: 'bar' })</pre>
+        <p><strong>Request correlation:</strong> CAP checks an array of headers (<code>x-correlation-id</code>, <code>x-correlationid</code>, <code>x-request-id</code>, <code>x-vcap-request-id</code>), or generates a new ID if none hits, and ensures the value is available at <code>cds.context.id</code> as well as <code>req.headers['x-correlation-id']</code>. The JSON log formatter then sets <code>correlation_id</code> from <code>cds.context.id</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#logging-in-production" rel="noopener">Logging in Production</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#node-observability-correlation" rel="noopener">Request Correlation</a></p>
       </section>
 
       <section id="common-ids">
@@ -215,7 +248,7 @@ cds.log.format = (id, level, ...args) => [ `[${id}]`, '-', ...args ]</pre>
             <tr><td>Multitenancy and Extensibility</td><td><code>mtx</code></td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#common-ids" rel="noopener">Common IDs</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-modules" rel="noopener">Common IDs</a></p>
         <div class="next-topics">
           <a href="../cds-connect/"><strong>cds.connect()</strong><span>Turn on <code>remote</code> or <code>db</code> logs while you connect</span></a>
           <a href="../event-handlers/"><strong>srv.on, before, after()</strong><span>Where your own <code>LOG</code> calls usually live</span></a>
@@ -230,6 +263,9 @@ cds.log.format = (id, level, ...args) => [ `[${id}]`, '-', ...args ]</pre>
         <li><a href="#cds-log-levels">cds.log.levels</a></li>
         <li><a href="#debug-env-variable">DEBUG env variable</a></li>
         <li><a href="#cds-log-format">cds.log.format</a></li>
+        <li><a href="#logger-impl">cds.log.Logger</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#production">Logging in production</a></li>
         <li><a href="#common-ids">Common IDs</a></li>
       </ul>
     </nav>

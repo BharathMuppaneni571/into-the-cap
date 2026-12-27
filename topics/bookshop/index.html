@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Bookshop Sample: Into the CAP</title>
-<meta name="description" content="capire's bookshop sample on Node.js as a flow: requests from the browser, test.http and cds repl through CatalogService, pushed down to the database.">
+<meta name="description" content="capire's bookshop sample on Node.js as a flow: requests from a REST client and cds repl through CatalogService, pushed down to the database.">
 <script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,9 +63,9 @@
         <div class="field">
           <span class="legend" id="bs-ch-l">Request</span>
           <div class="flow-choices" id="bs-choices" role="group" aria-labelledby="bs-ch-l">
-            <button type="button" data-sc="read" aria-pressed="true">Browser: books by Brontë</button>
+            <button type="button" data-sc="read" aria-pressed="true">requests.http: books by Brontë</button>
             <button type="button" data-sc="repl" aria-pressed="false">cds repl: CatalogService.read</button>
-            <button type="button" data-sc="order" aria-pressed="false">test.http: submitOrder</button>
+            <button type="button" data-sc="order" aria-pressed="false">requests.http: submitOrder</button>
             <button type="button" data-sc="out" aria-pressed="false">submitOrder, stock runs out</button>
           </div>
         </div>
@@ -82,7 +82,7 @@
           <div id="bs-code"></div>
         </div>
       </div>
-      <p class="simplified">the table shows four columns of the Books table with capire's sample data; author_ID, currency and the managed columns are left out. The queries on the cards are illustrative: capire shows how queries are delegated as CAP code, not as SQL. capire shows no responses for <code>submitOrder</code> beyond "an according error", so the picture shows only the handler's message. The lab is a simulation that follows capire; the <code>401</code> for an order without login is from capire's authentication guide, and searches that would depend on upper or lower case are refused.</p>
+      <p class="simplified">the table shows four columns of the Books table with capire's sample data; author_ID, currency and the managed columns are left out. The queries on the cards are illustrative: capire shows how queries are delegated as CAP code, not as SQL. capire shows no response bodies for <code>submitOrder</code>, so the picture shows only the status and message the handler sets. The class around capire's <code>submitOrder</code> handler is written like its <code>srv/admin-service.js</code>. The lab is a simulation that follows capire; the <code>401</code> for an order without login is from capire's authentication guide, and searches that would depend on upper or lower case are refused.</p>
     </div>
   </section>
 
@@ -280,7 +280,7 @@ service CatalogService @(odata:'/browse') {
 }
 [cds] - server listening on { url: 'http://localhost:4004' }
 [cds] - [ terminate with ^C ]</pre>
-        <p>Send requests from the browser, or from a <code>.http</code> file with VS Code's REST client:</p>
+        <p>Send requests from the browser, through OData URLs like <code>/browse/Books?$select=ID,title,genre</code> or <code>/admin/Authors?$select=ID,name&amp;$expand=books($select=ID,title)</code>, or with VS Code's REST Client from a file <code>test/requests.http</code>, which <code>cds add http</code> can create for you:</p>
 <pre class="code-static">### CatalogService.read Books
 GET http://localhost:4004/browse/Books?
 &amp;$select=ID,title,author
@@ -345,31 +345,41 @@ annotate AdminService.Books with {
 }</pre>
         <p>These are pushed down too: "the constraints are evaluated by single queries sent to the database."</p>
         <h3 id="custom-handlers">Custom Handlers in Node.js</h3>
-        <p>Place handler code in a <code>.js</code> file next to the service definition, <code>srv/cat-service.js</code> next to <code>srv/cat-service.cds</code>:</p>
-<pre class="code-static">const cds = require('@sap/cds')
-class CatalogService extends cds.ApplicationService { init() {
-  // After READ handler on Books to add discount info
-  this.after ('READ', 'Books', results => results.forEach (book => {
-    if (book.stock > 111) book.title += ` -- 11% discount!`
-  }))
+        <p>Custom handlers are required for business logic that can't be expressed declaratively. Prepare the project with <code>cds add nodejs</code> and <code>npm install</code>, then put implementations into equally named <code>.js</code> files next to a service definition's <code>.cds</code> file, for example <code>srv/admin-service.js</code> next to <code>srv/admin-service.cds</code>:</p>
+<pre class="code-static">import cds from '@sap/cds'
+export class AdminService extends cds.ApplicationService { init() {
+
+  /** Auto-fill integer primary keys, if necessary */
+  this.before ('CREATE', 'Books', async req => {
+    if (req.data.ID) return // skip if ID is already set
+    let {id} = await SELECT.one`max(ID) as id`.from(req.target)
+    req.data.ID = id + 4 // not safe, but ok for demo purposes
+  })
+
   return super.init()
-}}
-module.exports = { CatalogService }</pre>
-        <p>"Event handlers can intercept any CRUD event, as well as custom Actions and Functions", running instead of, before or after the default processing.</p>
+}}</pre>
+        <p><code>cds add handler</code> can help you create such code. "Event handlers can intercept any CRUD event, as well as custom Actions and Functions", registered <em>on</em> (instead of the default processing), <em>before</em> or <em>after</em> it.</p>
         <h3 id="custom-actions">Custom Actions</h3>
-        <p>Actions need custom handlers, "as they cannot be handled by generic providers."</p>
+        <p>Extend <code>CatalogService</code> with a custom action to submit book orders. You can add custom handlers for CRUD events, but you have to for custom actions, "as they cannot be handled by generic providers."</p>
 <pre class="code-static">extend service CatalogService with {
   @requires: 'authenticated-user'
   action submitOrder ( book: Books:ID, quantity : Integer );
 }</pre>
-<pre class="code-static">// Action handler for submitOrder
-this.on ('submitOrder', async req => {
-  let { book:id, quantity } = req.data
-  let affected = await UPDATE (Books,id)
-    .with `stock = stock - ${quantity}`
-    .where `stock >= ${quantity}`
-  if (!affected) req.error `${quantity} exceeds stock for book #${id}`
-})</pre>
+<pre class="code-static">  // Action handler for submitOrder
+  this.on ('submitOrder', async req => {
+    // Try to reduce the stock of the ordered book, the good case
+    let { book:id, quantity=1 } = req.data
+    let { affected } = await UPDATE.entity (Books,id)
+      .with `stock = stock - ${quantity}`
+      .where `stock >= ${quantity}`
+    if (affected) return //> done, the update was successful
+
+    // The update failed, let's check why, and respond accordingly...
+    let exists = await SELECT.one`stock`.from(Books,id)
+    if (!exists) req.error (404, `Book #${id} doesn't exist`)
+    else req.error (409, `${quantity} exceeds stock for book #${id}`, { id, quantity, ...exists })
+  })</pre>
+        <p>Test it by adding this to <code>test/requests.http</code>:</p>
 <pre class="code-static">### CatalogService.submitOrder()
 POST http://localhost:4004/browse/submitOrder
 Content-Type: application/json
@@ -379,13 +389,13 @@ Authorization: Basic bob:
   "book": 201,
   "quantity": 3
 }</pre>
-        <p>Send the request repeatedly until the stock runs out and the error is returned.</p>
+        <p>Send that request repeatedly until stock is depleted and an according error returned, as the stage plays.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#custom-logic" rel="noopener">Custom Logic</a>; more in <a href="../constraints/">Constraints</a>, <a href="../event-handlers/">Event handlers</a> and <a href="../actions-functions/">Actions &amp; Functions</a></p>
       </section>
 
       <section id="summary">
         <h2>Summary</h2>
-        <p>capire recaps the workflow, from jumpstarting a project to adding custom logic, and points on to Core Concepts and Key Features.</p>
+        <p>You built a simple bookshop step by step, following a subset of typical CAP development workflows, and touched upon these best practices: inner-loop development, focus on domain, separation of concerns, use case-oriented services, served out-of-the-box, and pushdown to database. capire points on to Core Concepts, then Key Features.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#summary" rel="noopener">Summary</a></p>
         <div class="next-topics">
           <a href="../core-concepts/"><strong>Core Concepts of CAP</strong><span>Services, events, data and queries</span></a>

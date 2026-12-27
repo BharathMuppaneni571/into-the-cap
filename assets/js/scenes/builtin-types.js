@@ -121,7 +121,7 @@ function steps(cc) {
   S.push({ at: 'sql', token: { title: 'SQL type', meta: 'column', pill: 'DDL', lines: sqlLines, em: [1] }, ghosts: g3, notes: { sql: dbName }, tables: empty, file: 'sql', code: [2],
     cap: dbt
       ? `For ${dbName}, the target database dialect maps it to <code>${esc(dbt)}</code>.${cc.name === 'String' && cc.omit && cc.defLen === 255 ? ' Default length: 255; on HANA: 5000.' : ''}`
-      : `capire's table lists no type for ${dbName}; it lists <code>REAL_VECTOR</code> for SAP HANA only.`,
+      : `capire's table lists no type for ${dbName}; it lists <code>REAL_VECTOR</code> for SAP HANA only. ${['sqlite', 'h2'].includes(cc.db) ? 'The types page says vectors can be used with H2 or SQLite from <code>@sap/cds</code> v9.9, but names no column type, so none is drawn.' : ''}`,
     simple: dbt ? `${dbName} calls it <code>${esc(dbt)}</code>.` : `${dbName} has no type listed for it.` });
   S.push({ at: 'db', token: { title: 'SQL DDL', meta: dbt ? 'runs' : 'nothing to run', pill: dbt ? 'CREATE TABLE' : 'DDL', lines: dbt ? ['CREATE TABLE Foo (', `  bar ${dbt}`, ');'] : ['no column type', `listed for ${dbName}`] },
     ghosts: { ...g3, sql: { title: 'SQL type', lines: [dbt || 'not listed'] } }, active: ['sql'],
@@ -157,9 +157,9 @@ const INFO = {
 const ACTORS = (db) => [
   { id: 'app', kind: 'app', title: 'Your model', sub: 'db/schema.cds', outCaption: 'CDL source', inCaption: '', grow: 1.05, min: 190, info: INFO.app },
   { id: 'srv', kind: 'service', title: 'cds compiler', sub: 'cds compile', grow: 2.6, info: INFO.srv, stations: [
-    { id: 'csn', title: 'parse', code: 'to CSN', info: INFO.csn },
-    { id: 'edmx', title: 'to edmx', code: 'for OData', info: INFO.edmx },
-    { id: 'sql', title: 'to sql', code: 'for the database', info: INFO.sql },
+    { id: 'csn', title: 'parse', code: 'to CSN', does: 'Writes the type with its full name', info: INFO.csn },
+    { id: 'edmx', title: 'to edmx', code: 'for OData', does: 'Maps the type to an EDM type', info: INFO.edmx },
+    { id: 'sql', title: 'to sql', code: 'for the database', does: 'Maps the type for the database dialect', info: INFO.sql },
   ] },
   { id: 'db', kind: 'db', title: 'Database', sub: db, grow: 1.35, min: 240, inCaption: 'DDL in', outCaption: '', info: INFO.db,
     table: { name: 'Foo', key: 'column', columns: ['column', 'type'], rows: [], info: INFO.table } },
@@ -197,7 +197,7 @@ function check(v) {
     if (n.length > 2) throw new LabError('Decimal takes precision and scale: Decimal(p,s).');
     if (n.length && (n[0] < 1 || n[0] > 38 || n[1] > n[0])) throw new LabError('This page models precision 1 to 38, with a scale no bigger than the precision.');
   }
-  if (t.params === 'dim' && (n.length !== 1 || n[0] < 1 || n[0] > 65000)) throw new LabError('Give Vector one dimension, like Vector(1536).');
+  if (t.params === 'dim' && (n.length !== 1 || n[0] < 1 || n[0] > 65000)) throw new LabError('Give Vector one dimension, like Vector(1536). This page models dimensions from 1 to 65000.');
   if (!DBS.some(([k]) => k === v.db)) throw new LabError('Pick a database from the list.');
   const odata = v.odata === 'none' ? '' : v.odata;
   if (odata && ['Map', 'Vector'].includes(name)) throw new LabError(`@odata.Type is effective on scalar CDS types only, and ${name} has no ordinary EDM type to override here.`);
@@ -320,6 +320,28 @@ export function mountBuiltinTypes(stage) {
     ],
     defaults: LAB_DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'bt-guid-string', title: 'A UUID that clients see as a string',
+        task: 'Keep <code>bar</code> a <code>UUID</code> on PostgreSQL, but make OData clients see it as <code>Edm.String</code>.',
+        start: { type: 'UUID', db: 'pg' }, outcome: 'OK: NVARCHAR(36), Edm.String',
+        check: (v) => (/^UUID$/i.test(String(v.type).trim()) ? true : 'Keep the type UUID.'),
+        hint: 'One annotation overrides the standard OData type mapping.',
+        solution: { type: 'UUID', db: 'pg', odata: 'Edm.String' },
+        done: 'capire: <code>@odata.Type</code> overrides the standard type mapping, and "This annotation affects the client-side facing API only." The column stays <code>NVARCHAR(36)</code>.' },
+      { id: 'bt-default-len', title: 'Shorter strings without lengths',
+        task: 'On SQLite, make a <code>String</code> without a length come out as <code>NVARCHAR(80)</code>, without writing a length in the model.',
+        start: { db: 'sqlite' }, outcome: 'OK: NVARCHAR(80), Edm.String',
+        check: (v) => (String(v.type).trim() === 'String' ? true : 'Write just String, with no length.'),
+        hint: 'capire names a config option for the default string length.',
+        solution: { type: 'String', db: 'sqlite', defLen: 80 },
+        done: 'Lengths can be omitted, in which case default lengths are used, configurable through <code>cds.cdsc.defaultStringLength</code>. capire still advises explicit lengths for productive apps.' },
+      { id: 'bt-decimal-h2', title: 'DECFLOAT on H2',
+        task: 'Pick a type and a database so that the column comes out as <code>DECFLOAT</code>.',
+        start: {}, check: (v, r) => (/^OK: DECFLOAT,/.test(r.outcome) ? true : 'The column is not DECFLOAT yet.'),
+        hint: 'Look at the Decimal rows of capire\'s table of database-specific types.',
+        solution: { type: 'Decimal', db: 'h2' },
+        done: 'In capire\'s table, <code>Decimal</code> without precision and scale maps to <code>DECFLOAT</code> on H2, and to <code>DECIMAL</code> on SAP HANA and PostgreSQL.' },
+    ],
     run: (v) => steps(check(v)),
     onRun(r, v) { load(check(v), r, true); },
     onReset() { setup(false); },

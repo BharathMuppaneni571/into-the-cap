@@ -138,14 +138,14 @@ const DEPLOY_ACTORS = [
       like: 'Moving into a new house: first build the shelves from the plan, then put the boxes on them.',
       capire: 'CAP application developers focus on their domain, while CAP takes care of all aspects of database integration.', href: DBG },
     stations: [
-      { id: 'compile', title: 'compile', code: 'CDS to DDL',
+      { id: 'compile', title: 'compile', code: 'CDS to DDL', does: 'Compiles the CDS model to SQL DDL',
         info: { what: 'Compiles the CDS model to SQL DDL, the statements that create tables and views.', like: 'Turning a sketch of a shelf into a cutting list for the carpenter.',
           capire: 'CDS models are compiled to database-native SQL/DDL statements.', code: 'cds compile --to sql', href: 'https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl' } },
-      { id: 'ddl', title: 'DDL', code: 'for the dialect',
+      { id: 'ddl', title: 'DDL', code: 'for the dialect', does: 'Slugifies names; deploy adds DROP TABLE',
         info: { what: 'The DDL for the configured database. Entity names become table names, with dots replaced by underscores. <code>cds deploy</code> adds <code>DROP TABLE</code> statements first.',
           like: 'The cutting list, written in the carpenter\'s own units.',
           capire: 'These are converted to database-native names, by replacing dots with underscores – called \'slugification\':', href: 'https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#qualified-names-slugified' } },
-      { id: 'csv', title: 'data', code: '.csv files',
+      { id: 'csv', title: 'data', code: '.csv files', does: 'Reads initial data from .csv files',
         info: { what: 'Initial data from <code>.csv</code> files. The file name says which entity it fills, the header line names the elements, and each further line is one row.',
           like: 'Boxes labelled with the shelf they belong on.',
           capire: 'Each file contains a CSV header line reflecting the structure of the entity to which it corresponds.',
@@ -315,9 +315,9 @@ const QUERY_ACTORS = [
       like: 'A shop whose counter staff stay the same, whichever warehouse supplies it.',
       capire: 'CQL queries from CAP services are served automatically.', href: DBG },
     stations: [
-      { id: 'generic', title: 'on', code: 'generic handler',
+      { id: 'generic', title: 'on', code: 'generic handler', does: 'Turns the request into a CQL query',
         info: { what: 'CAP\'s built-in handler. It turns the request into a CQL query that doesn\'t depend on any database.', like: 'A clerk who writes your request on a standard order form.' } },
-      { id: 'dbs', title: 'cds.db', code: 'database service',
+      { id: 'dbs', title: 'cds.db', code: 'database service', does: 'Translates CQL into native SQL',
         info: { what: 'The database service for the configured database, such as <code>@cap-js/sqlite</code>, <code>@cap-js/postgres</code> or <code>@cap-js/hana</code>. It translates CQL into that database\'s own SQL.',
           like: 'An interpreter who speaks the warehouse\'s language.',
           capire: 'Provide database-agnostic interfaces to applications.', href: DBG } },
@@ -421,6 +421,37 @@ export function mountDatabases(stage1, stage2) {
     ],
     defaults: DEP_DEFAULTS,
     presets: DEP_PRESETS,
+    challenges: [
+      { id: 'dbs-prod-data', title: 'Real initial data in production',
+        task: 'The production deploy leaves <code>Books</code> empty. Make <code>cds deploy --profile production</code> load the five rows, without changing the command or profile.',
+        start: { command: 'deploy', profile: 'production', folder: 'test/data' },
+        outcome: 'Done: 5 rows deployed',
+        check: (v) => (v.command === 'deploy' && v.profile === 'production' ? true : 'Keep cds deploy and the production profile.'),
+        hint: 'Which folder is deployed always, in dev and prod?',
+        solution: { folder: 'db/data' },
+        done: 'capire: <code>db/data</code> holds (real) initial data, deployed always, dev and prod; <code>test/data</code> holds test data, deployed in development only.' },
+      { id: 'dbs-name', title: 'Get the file picked up',
+        task: 'The data file is called <code>Books.csv</code> and isn\'t loaded. Rename it so <code>cds watch</code> fills the table.',
+        start: { file: 'Books.csv' },
+        outcome: 'Done: 5 rows deployed',
+        check: (v) => (v.command === 'watch' ? true : 'Keep cds watch.'),
+        hint: 'Look at the names <code>cds add data</code> creates: namespace, a dash, the entity.',
+        solution: { file: FILE_OK },
+        done: '<code>cds add data</code> creates files like <code>db/data/sap.capire.bookshop-Books.csv</code>: the fully qualified name of the entity, with a dash before the entity name.' },
+      { id: 'dbs-comma', title: 'A title with a comma',
+        task: 'Deploy exactly one book: ID 301, title <code>Poems, Collected</code>, author 150, stock 7.',
+        start: { command: 'deploy', csv: 'ID,title,author_ID,stock' },
+        outcome: 'Done: 1 row deployed',
+        check: (v) => {
+          const g = parseCsv(v.csv);
+          const h = g[0].map((x) => x.trim()), r = g[1] || [];
+          const o = Object.fromEntries(h.map((k, i) => [k, r[i]]));
+          return o.ID === '301' && o.title === 'Poems, Collected' && o.author_ID === '150' && o.stock === '7' ? true : 'The row must be 301, "Poems, Collected", 150, 7.';
+        },
+        hint: 'Texts with commas need one thing around them.',
+        solution: { csv: 'ID,title,author_ID,stock\n301,"Poems, Collected",150,7' },
+        done: 'capire: if texts contain commas, or line breaks, or trailing whitespaces, enclose them in double quotes.' },
+    ],
     run: (v) => simulateDeploy(v),
     onRun(r, v) {
       st1.choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));

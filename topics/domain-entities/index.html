@@ -113,7 +113,12 @@
   name : String;
   jobTitle : String;
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#domain-entities" rel="noopener">Domain Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#entity-definitions" rel="noopener">Entity Definitions</a></p>
+        <h3 id="views-projections">Views / projections</h3>
+        <p>Borrowing powerful view building from SQL, you can declare entities as (denormalized) views on other entities:</p>
+<pre class="code-static">entity ProjectedEntity as select from BaseEntity {
+   element1, element2 as name, /*...*/
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#domain-entities" rel="noopener">Domain Entities</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#views-projections" rel="noopener">Views / Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#entity-definitions" rel="noopener">Entity Definitions</a></p>
       </section>
 
       <section id="primary-keys">
@@ -164,7 +169,7 @@ entity Authors : cuid { ... }</pre>
           <thead><tr><th>CDS type</th><th>Remarks</th><th>ANSI SQL</th></tr></thead>
           <tbody>
             <tr><td><code>UUID</code></td><td>RFC 4122-compliant UUIDs</td><td><code>NVARCHAR(36)</code></td></tr>
-            <tr><td><code>Integer</code></td><td>Same as <code>Int32</code> by default</td><td><code>INTEGER</code></td></tr>
+            <tr><td><code>Integer</code></td><td>Same as <code>Int32</code></td><td><code>INTEGER</code></td></tr>
             <tr><td><code>Decimal(p,s)</code></td><td>Decimal with precision p and scale s</td><td><code>DECIMAL</code></td></tr>
             <tr><td><code>Date</code></td><td>for example, 2022-12-31</td><td><code>DATE</code></td></tr>
             <tr><td><code>Timestamp</code></td><td>µs precision, with up to 7 fractional digits</td><td><code>TIMESTAMP</code></td></tr>
@@ -172,6 +177,14 @@ entity Authors : cuid { ... }</pre>
           </tbody>
         </table>
         <p>An excerpt. These are the most common ANSI SQL mappings; specific databases may differ.</p>
+        <h3 id="common-reuse-types">Common reuse types</h3>
+        <p>In addition, <code>@sap/cds/common</code> provides common reuse types and aspects, such as types <code>Country</code>, <code>Currency</code>, <code>Language</code> with corresponding value list entities, and aspects <code>cuid</code>, <code>managed</code>, <code>temporal</code>:</p>
+<pre class="code-static">using { Country, managed } from '@sap/cds/common';
+entity Addresses : managed { //> using reuse aspect
+  street  : String;
+  town    : String;
+  country : Country; //> using reuse type
+}</pre>
         <h3 id="custom-defined-types">Custom-defined types</h3>
         <p>Declare custom-defined types to increase semantic expressiveness of your models, or to share details and annotations:</p>
 <pre class="code-static">type User : String; //> merely for increasing expressiveness
@@ -205,7 +218,7 @@ entity Order {
 
       <section id="more-on-capire">
         <h2>More on capire</h2>
-        <p>Namespaces, views and projections, structured and arrayed types, virtual and calculated elements, type references, constraints and enums are part of the same chapters on capire and aren't drawn here.</p>
+        <p>Namespaces, structured and arrayed types, virtual and calculated elements, type references, constraints and enums are part of the same chapters on capire and aren't drawn here.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#namespaces" rel="noopener">Namespaces</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#views-projections" rel="noopener">Views / Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl" rel="noopener">CDL</a></p>
         <div class="next-topics">
           <a href="../associations/"><strong>Associations and Compositions</strong><span>Relationships, foreign keys and deep inserts</span></a>

@@ -120,23 +120,50 @@ extend Bar with @title:'Bar' {
   newField : String;
   extend nestedStructField {
     newField : String;
+    extend existingField @title:'Nested Field';
   }
-  extend existingField @title:'Nested Field';
 }</pre>
         <ul>
           <li>Prepend the <code>extend</code> keyword to nested elements if you want to modify them. Without that, a new field with that name would be added.</li>
           <li>If you only want to add annotations to an existing field, use the <code>annotate</code> directive instead.</li>
-          <li>With <code>extend</code> you can enlarge the length of a String or precision and scale of a Decimal: <code>extend User with (length:120);</code></li>
+          <li>You can also directly extend a single element: <code>extend Foo:nestedStructField with { newField : String; }</code></li>
+          <li>With <code>extend</code> you can enlarge the length of a String or precision and scale of a Decimal: <code>extend User with (length:120);</code> or <code>extend Books:price.value with (precision:12,scale:3);</code>. The extended type or element directly must have the respective property.</li>
           <li>For multiple conflicting extend statements, the last extend wins: in <code>a.cds &lt;- b.cds &lt;- c.cds</code>, where <code>&lt;-</code> means using from, the extend from <code>c.cds</code> is applied, as it is the last in the dependency chain.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#extend" rel="noopener">The extend Directive</a></p>
       </section>
 
+      <section id="the-annotate-directive">
+        <h2>The annotate directive</h2>
+        <p>The <code>annotate</code> directive allows to annotate already existing definitions that may have been imported from other files or projects:</p>
+<pre class="code-static">annotate Foo with @title:'Foo';
+annotate Bar with @title:'Bar' {
+  nestedStructField {
+    existingField @title:'Nested Field';
+  }
+}</pre>
+        <p>It is essentially a shortcut variant of the <code>extend</code> directive, with the default mode being switched to extending existing fields instead of adding new ones. You can also directly annotate a single element:</p>
+<pre class="code-static">annotate Foo:existingField @title: 'Simple Field';
+annotate Foo:nestedStructField.existingField @title:'Nested Field';</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotate" rel="noopener">The annotate Directive</a></p>
+      </section>
+
       <section id="named-aspects">
         <h2>Named aspects</h2>
-        <p>You can use <code>extend</code> with predefined aspects, to apply the same extensions to multiple targets. By extending an entity with an aspect, you add all the aspect's fields, actions, and annotations to the entity. Use the keyword <code>aspect</code> to declare definitions that are only meant to be used in such extensions, not as types for elements.</p>
+        <p>You can use <code>extend</code> with predefined aspects, to apply the same extensions to multiple targets:</p>
+<pre class="code-static">@annotation
+aspect NamedAspect {
+  created { at: Timestamp; _by: User; }
+} actions {
+  action A() returns String;
+}
+
+extend Foo with NamedAspect;
+extend Bar with NamedAspect;</pre>
+        <p>By extending an entity with an aspect, you add all the aspect's fields, actions, and annotations to the entity. Use the keyword <code>aspect</code> to declare definitions that are only meant to be used in such extensions, not as types for elements.</p>
         <p>To reuse annotations without adding elements, use an empty aspect and extend your target with it. You can even extend projections with such aspects:</p>
-<pre class="code-static">aspect ReuseAnnotations {};
+<pre class="code-static">@annotation
+aspect ReuseAnnotations {};
 entity Proj as projection on Bar;
 extend Proj with ReuseAnnotations;</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#named-aspects" rel="noopener">Named Aspects</a></p>
@@ -158,13 +185,25 @@ extend Foo with {
   name : String;
 }</pre>
         <p>You can apply this to any definition of an entity or a structured type. The stage switches between exactly these two forms.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#shortcut-syntax" rel="noopener">Shortcut Syntax</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#includes" rel="noopener">Shortcut Syntax</a></p>
+      </section>
+
+      <section id="extending-views">
+        <h2>Extending views and projections</h2>
+        <p>Use the <code>extend &lt;entity&gt; with columns</code> variant to extend the select list of a projection or view entity: include more elements existing in the underlying entity, add new calculated fields, or add new unmanaged associations.</p>
+<pre class="code-static">extend SomeView with columns {
+  foo as moo @woo,
+  1 + 1 as two,
+  bar : Association to Bar on bar.ID = moo
+}</pre>
+        <p>Enhancing nested structs isn't supported, and the table alias of the view's data source is not accessible in such an extend. Use the <code>annotate</code> directive to just add or override annotations of a view's elements.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#extend-view" rel="noopener">Extending Views and Projections</a></p>
       </section>
 
       <section id="more-on-capire">
         <h2>More on capire</h2>
-        <p>The <code>annotate</code> directive, extending views and projections, and the aspects shipped in <code>@sap/cds/common</code> have their own pages.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotate" rel="noopener">The annotate Directive</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#extending-views" rel="noopener">Extending Views / Projections</a></p>
+        <p>capire's Aspect-oriented Modeling page discusses separation of concerns, common reuse aspects instead of a max base class, adapting reused definitions, customization and verticalization, and inheritance hierarchies. The aspects shipped in <code>@sap/cds/common</code> have their own page here.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects" rel="noopener">Aspect-Oriented Modeling</a></p>
         <div class="next-topics">
           <a href="../common-types/"><strong>Common Types and Aspects</strong><span>cuid, managed and temporal from @sap/cds/common</span></a>
           <a href="../temporal-data/"><strong>Temporal Data</strong><span>Time slices, as-of-now and time travel</span></a>
@@ -176,8 +215,10 @@ extend Foo with {
       <ul>
         <li><a href="#aspects">Aspects</a></li>
         <li><a href="#the-extend-directive">The extend directive</a></li>
+        <li><a href="#the-annotate-directive">The annotate directive</a></li>
         <li><a href="#named-aspects">Named aspects</a></li>
         <li><a href="#shortcut-syntax">Shortcut syntax</a></li>
+        <li><a href="#extending-views">Extending views</a></li>
         <li><a href="#more-on-capire">More on capire</a></li>
       </ul>
     </nav>

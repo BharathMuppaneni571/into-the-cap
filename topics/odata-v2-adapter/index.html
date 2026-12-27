@@ -125,6 +125,10 @@ GET http://localhost:4004/odata/v4/browse/$metadata   # OData V4</pre>
           </tbody>
         </table>
         <p>Back ends and SAP Fiori UIs understand or expect OData V4 annotations, and you should use those rather than the OData V2 SAP extensions. If necessary, CDS automatically translates OData V4 annotations to OData V2 SAP extensions when you invoke it with <code>v2</code> as the OData version.</p>
+        <p>In case you need to, you can add <code>sap:...</code> attribute-style annotations yourself:</p>
+<pre class="code-static">  @sap.applicable.path: 'to_eventStatus/EditEnabled'
+  action EditEvent(...) returns SomeType;</pre>
+        <p>This renders to the EDMX attribute <code>sap:applicable-path="to_eventStatus/EditEnabled"</code>. The rules: only strings are supported as values, the first dot in <code>@sap.</code> is replaced by a colon <code>:</code>, and subsequent dots are replaced by dashes.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#type-mapping" rel="noopener">Mapping of CDS Types</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#sap-annotations" rel="noopener">sap: Annotations</a></p>
       </section>
 
@@ -145,7 +149,8 @@ GET http://localhost:4004/odata/v4/browse/$metadata   # OData V4</pre>
           </tbody>
         </table>
         <p>With <code>cds.log.levels.cov2ap</code> set to <code>"debug"</code>, the adapter logs the V2 client request, the V4 proxy request, the V4 proxy response and the V2 client response.</p>
-        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js-community/odata-v2-adapter#options" rel="noopener">Options</a>, <a href="https://github.com/cap-js-community/odata-v2-adapter#logging" rel="noopener">Logging</a>. On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#v2-support" rel="noopener">V2 Support</a></p>
+        <p>The README also lists modeling restrictions: <code>cds.odata.version</code> shall be set to <code>v4</code>, as OData V2 maps to OData V4, and features that aren't compatible with the OData V2 standard must not be used, such as <code>@odata.singleton</code>, <code>cds.odata.structs: true</code>, the type <code>cds.Map</code>, and <code>array of</code> or <code>many</code> in element definitions. To exclude a service from conversion, annotate it with <code>@cov2ap.ignore</code>.</p>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js-community/odata-v2-adapter#options" rel="noopener">Options</a>, <a href="https://github.com/cap-js-community/odata-v2-adapter#logging" rel="noopener">Logging</a>, <a href="https://github.com/cap-js-community/odata-v2-adapter#cds-modeling-restrictions" rel="noopener">CDS Modeling Restrictions</a>. On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#v2-support" rel="noopener">V2 Support</a></p>
         <div class="next-topics">
           <a href="../protocols/"><strong>Protocols</strong><span>OData V4 and the other protocols CAP serves</span></a>
           <a href="../attachments/"><strong>Attachments</strong><span>Another plugin from capire's list</span></a>

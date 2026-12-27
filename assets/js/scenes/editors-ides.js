@@ -232,12 +232,12 @@ const DEFS = [
 
 const ED_HREF = 'https://cap.cloud.sap/docs/tools/cds-editors';
 const FEATURE = {
-  complete: { title: 'completion', code: 'identifiers', info: { what: 'Code completion: while you type, the language server proposes keywords, annotations, identifiers (also ones from <code>using</code> references), <code>using</code> paths and i18n translation IDs.', like: 'A phone keyboard suggesting the next word.', href: `${ED_HREF}#cds-editor` } },
-  hover: { title: 'hover', code: 'doc comments', info: { what: 'Hover information: point at a name and a card shows its doc comment, <code>@title</code> and <code>@description</code> annotations, and translations. For keywords it shows extracts of capire.', like: 'A label that pops up when you hold your finger over a museum exhibit.', href: `${ED_HREF}#cds-editor` } },
-  refs: { title: 'where-used', code: 'references', info: { what: 'Where-used navigation: go to a definition, find all references to it, and highlight its occurrences.', like: 'A book index: every page where a word appears.', href: `${ED_HREF}#cds-editor` } },
-  quickfix: { title: 'quick fix', code: 'using statement', info: { what: 'Quick fixes: create a <code>using</code> statement for unknown artifacts, maintain missing translations, convert <code>@cds.doc</code> and <code>@description</code> to doc comments.', like: 'A spell checker that offers the right word with one click.',
+  complete: { title: 'completion', code: 'identifiers', does: 'Proposes names that fit here', info: { what: 'Code completion: while you type, the language server proposes keywords, annotations, identifiers (also ones from <code>using</code> references), <code>using</code> paths and i18n translation IDs.', like: 'A phone keyboard suggesting the next word.', href: `${ED_HREF}#cds-editor` } },
+  hover: { title: 'hover', code: 'doc comments', does: 'Shows doc comment and annotations', info: { what: 'Hover information: point at a name and a card shows its doc comment, <code>@title</code> and <code>@description</code> annotations, and translations. For keywords it shows extracts of capire.', like: 'A label that pops up when you hold your finger over a museum exhibit.', href: `${ED_HREF}#cds-editor` } },
+  refs: { title: 'where-used', code: 'references', does: 'Finds every place a name is used', info: { what: 'Where-used navigation: go to a definition, find all references to it, and highlight its occurrences.', like: 'A book index: every page where a word appears.', href: `${ED_HREF}#cds-editor` } },
+  quickfix: { title: 'quick fix', code: 'using statement', does: 'Offers a using statement for the name', info: { what: 'Quick fixes: create a <code>using</code> statement for unknown artifacts, maintain missing translations, convert <code>@cds.doc</code> and <code>@description</code> to doc comments.', like: 'A spell checker that offers the right word with one click.',
     capire: 'Enable to get quickfix proposals for artifact names, like entities, that aren\'t imported via a <code>using</code> statement.', href: `${ED_HREF}#settings` } },
-  format: { title: 'format', code: 'on ; or }', info: { what: 'Code formatting for the whole document, a selected range, or on the fly when you complete a statement with <code>;</code> or <code>}</code>. Options come from command line options, then <code>.cdsprettier.json</code>, then the defaults.', like: 'A tidy friend who straightens the books on the shelf each time you put one back.', href: `${ED_HREF}#cds-formatter` } },
+  format: { title: 'format', code: 'on ; or }', does: 'Returns formatting edits for the statement', info: { what: 'Code formatting for the whole document, a selected range, or on the fly when you complete a statement with <code>;</code> or <code>}</code>. Options come from command line options, then <code>.cdsprettier.json</code>, then the defaults.', like: 'A tidy friend who straightens the books on the shelf each time you put one back.', href: `${ED_HREF}#cds-formatter` } },
 };
 
 function actors(k) {
@@ -248,7 +248,7 @@ function actors(k) {
       info: { what: 'A helper program that understands CDS. It checks your <code>.cds</code> files and answers the editor\'s questions: what fits here, what is this, where is it used.', like: 'The tutor who knows the whole textbook by heart.',
         capire: 'Using the CDS language server implementation, editors can provide additional source code validation and Intellisense for .cds files.', href: `${ED_HREF}#cds-editor` },
       stations: [
-        { id: 'check', title: 'validate', code: '.cds sources', info: { what: 'Validation: the language server compiles the sources and marks problems, like a name it can\'t find. By default only changes in the active editor are validated immediately.', like: 'The tutor reading what you just wrote and underlining mistakes.',
+        { id: 'check', title: 'validate', code: '.cds sources', does: 'Compiles the sources and marks problems', info: { what: 'Validation: the language server compiles the sources and marks problems, like a name it can\'t find. By default only changes in the active editor are validated immediately.', like: 'The tutor reading what you just wrote and underlining mistakes.',
           capire: 'Keeps track of the active editor in focus. Only changes there are immediately validated.', href: `${ED_HREF}#settings` } },
         { id: 'feat', ...FEATURE[k], lane: 'out' },
       ] },
@@ -304,19 +304,19 @@ function steps(k) {
   if (k === 'quickfix') {
     S.push({ at: 'user', token: { title: 'unknown', meta: 'Books', pill: 'Books', lines: ['projection on Books', "isn't imported"] }, tables: T(), file: 'srv', code: ['projection on Books'],
       cap: 'You write <code>projection on Books</code> without a <code>using</code> statement. With <em>Cds &gt; Quickfix: ImportArtifact</em> switched on, you get quick fix proposals for such names.' });
-    S.push({ at: 'check', token: { title: 'diagnostic', meta: 'error', pill: 'error', lines: ['artifact Books not found'] }, notes: { check: 'Underlined' }, tables: T(), file: 'settings', code: ['Quickfix: ImportArtifact'],
+    S.push({ at: 'check', token: { title: 'diagnostic', meta: 'error', pill: 'error', lines: ['Books is unknown here'] }, notes: { check: 'Underlined' }, tables: T(), file: 'settings', code: ['Quickfix: ImportArtifact'],
       cap: 'Validation marks the unknown artifact.' });
     S.push({ at: 'ws', token: { title: 'candidates', meta: 'whole workspace', pill: 'search', lines: ['sap.capire.bookshop.Books'] }, tables: T({ hi: ['sap.capire.bookshop.Books'] }), file: 'schema', code: ['entity Books {'],
       cap: 'For that, all definitions in the workspace need to be considered, which might be slow. That is why the setting is off by default.' });
     S.push({ at: 'feat', token: { title: 'quick fix', meta: 'proposal', pill: 'fix', lines: ['Create using statement', 'for Books'] }, tables: T(), file: 'srv', code: ['projection on Books'],
       cap: 'Quick fixes: create a <code>using</code> statement for unknown artifacts, maintain missing translations, convert <code>@cds.doc</code> and <code>@description</code> to doc comments.' });
-    S.push({ at: 'user:back', token: { title: 'light bulb', meta: 'click to apply', pill: 'apply', lines: ['using { sap.capire.bookshop.Books }', "  from '../db/schema';"] }, tables: T(), file: 'srv', code: ['service CatalogService'],
-      cap: 'You pick the proposal and the <code>using</code> statement is added at the top of the file.' });
+    S.push({ at: 'user:back', token: { title: 'light bulb', meta: 'click to apply', pill: 'apply', lines: ['a using statement', 'for Books is added'] }, tables: T(), file: 'srv', code: ['service CatalogService'],
+      cap: 'You pick the proposal and a <code>using</code> statement for <code>Books</code> is added. capire doesn\'t show its exact text.' });
     return S;
   }
   // format
   S.push({ at: 'user', token: { title: 'typing', meta: 'ends with ;', pill: ';', lines: ['entity   Authors as    projection', '  on my.Authors;'] }, tables: T(), file: 'srv', code: ['entity   Authors'],
-    cap: 'You finish a statement with <code>;</code>. Code formatting works for the whole document, a selected range, and on the fly when you complete statements with <code>;</code> or <code>}</code>.' });
+    cap: 'You finish a statement with <code>;</code>. Code formatting works for the whole document, a selected range, and on the fly when you complete statements with <code>;</code> or <code>}</code>. In VS Code, Format on Type is an editor setting you tick in the user settings; this example has it on.' });
   S.push({ at: 'check', token: { title: 'parse', meta: 'statement', pill: 'parse', lines: ['entity Authors', 'as projection on my.Authors'] }, tables: T(), file: 'srv', code: ['entity   Authors'],
     cap: 'The language server parses the completed statement.' });
   S.push({ at: 'ws', token: { title: 'options', meta: '.cdsprettier.json', pill: 'options', lines: ['command line options', '.cdsprettier.json', 'default options'] }, tables: T(), file: 'settings', code: [],
@@ -454,7 +454,7 @@ function simulateEd(v) {
         cap: 'There is no unknown artifact, so there is no quick fix to offer.', simple: 'There is nothing to fix.' });
       return { steps: S, outcome: 'Done: nothing to fix', scene: 'quickfix' };
     }
-    S.push({ at: 'check', token: { title: 'diagnostic', meta: 'error', pill: 'error', lines: [`artifact ${n} not found`] }, notes: { check: 'Underlined' }, tables: T(), file: 'srv', code: [`projection on ${tgt}`],
+    S.push({ at: 'check', token: { title: 'diagnostic', meta: 'error', pill: 'error', lines: [`${n} is unknown here`] }, notes: { check: 'Underlined' }, tables: T(), file: 'srv', code: [`projection on ${tgt}`],
       cap: `<code>${n}</code> isn't imported via a <code>using</code> statement, so validation marks it.`, simple: `${n} is underlined: the file doesn't say where it comes from.` });
     if (!v.importArtifact) {
       S.push({ at: 'feat', token: { title: 'no proposal', meta: 'setting off', pill: 'off', lines: ['Quickfix: ImportArtifact', 'is off'] }, notes: { feat: 'Off' }, tables: T(), file: 'settings', code: ['Quickfix: ImportArtifact'],
@@ -467,8 +467,8 @@ function simulateEd(v) {
       cap: 'With the setting on, all definitions in the workspace are considered.', simple: `It searches the whole project and finds ${n}.` });
     S.push({ at: 'feat', token: { title: 'quick fix', meta: 'proposal', pill: 'fix', lines: ['Create using statement', `for ${n}`] }, tables: T(), file: 'srv', code: [],
       cap: 'Quick fix: create a <code>using</code> statement for the unknown artifact.', simple: 'It offers a fix: add a using line.' });
-    S.push({ at: 'user:back', token: { title: 'light bulb', meta: 'click to apply', pill: 'apply', lines: [`using { sap.capire.bookshop.${n} }`, "  from '../db/schema';"] }, tables: T(), file: 'srv', code: [],
-      cap: 'You pick the proposal and the <code>using</code> statement is added.', simple: 'You click it and the line is added.' });
+    S.push({ at: 'user:back', token: { title: 'light bulb', meta: 'click to apply', pill: 'apply', lines: ['a using statement', `for ${n} is added`] }, tables: T(), file: 'srv', code: [],
+      cap: `You pick the proposal and a <code>using</code> statement for <code>${n}</code> is added. capire doesn't show its exact text.`, simple: 'You click it and the line is added.' });
     return { steps: S, outcome: 'Done: using statement proposed', scene: 'quickfix' };
   }
   // format on type
@@ -534,6 +534,28 @@ export function mountEditors(stage) {
       presets: ED_PRESETS,
       run: simulateEd,
       labCode(code, r, v) { code.setCode('srv', srvFor(v)); code.setCode('settings', settingsFor(v)); },
+      challenges: [
+        { id: 'ed-quickfix', title: 'Get the using statement proposed',
+          task: 'The file has no <code>using</code> statement and says <code>projection on Books</code>. Get the editor to propose a <code>using</code> statement for it, without writing one yourself.',
+          start: { feature: 'quickfix', target: 'Books', using: false }, outcome: 'Done: using statement proposed',
+          check: (v) => (!v.using ? true : 'Leave the using statement out: the quick fix should add it.'),
+          hint: 'Which setting gives quick fix proposals for names that aren\'t imported?',
+          solution: { importArtifact: true },
+          done: '<em>Cds &gt; Quickfix: ImportArtifact</em> is off by default. Enable it to get quickfix proposals for artifact names, like entities, that aren\'t imported via a <code>using</code> statement; all definitions in the workspace are then considered, which might be slow.' },
+        { id: 'ed-one-proposal', title: 'Narrow the proposals to one',
+          task: 'After <code>my.</code>, completion proposes Authors and Books. Type so that only <code>Authors</code> is proposed.',
+          start: {}, outcome: 'Done: 1 proposal',
+          check: (v, r) => (r.steps.at(-1).token.lines.join(' ').includes('Authors') ? true : 'The one proposal should be Authors.'),
+          hint: 'Type the first letter after <code>my.</code>.',
+          solution: { target: 'my.A' },
+          done: 'Code completion covers identifiers, including ones defined in <code>using</code> references. In this lab the list keeps the names that start with what you typed.' },
+        { id: 'ed-format', title: 'Trigger formatting on the fly',
+          task: 'The line <code>entity   Authors as    projection on my.Authors</code> stays as typed. Make the formatter tidy it on the fly.',
+          start: { feature: 'format', target: 'entity   Authors as    projection on my.Authors' }, outcome: 'Done: statement formatted',
+          hint: 'On the fly means when you complete the statement.',
+          solution: { target: 'entity   Authors as    projection on my.Authors;' },
+          done: 'Code formatting works on the fly when completing statements using <code>;</code> or <code>}</code>, for the whole document, or for a selected range.' },
+      ],
     },
     quiz: [
       { q: 'Where does the editor get the proposals after <code>my.</code>?', options: ['From a fixed keyword list', 'From the definitions the using statement refers to'], answer: 1,

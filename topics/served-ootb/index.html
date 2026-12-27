@@ -190,7 +190,7 @@ entity OrderItems {
 
       <section id="searching-data">
         <h2>Searching data</h2>
-        <p>CAP runtimes provide out-of-the-box support for search of a given text in all textual elements of an entity, including nested entities along composition hierarchies.</p>
+        <p>CAP runtimes provide out-of-the-box support for advanced search of a given text in all textual elements of an entity including nested entities along composition hierarchies. The typical request below would basically search for occurrences of <code>"Heights"</code> in all text fields of Books, using database-specific <code>contains</code> operations (for example, <code>like '%Heights%'</code> in standard SQL):</p>
 <pre class="code-static">GET .../Books?$search=Heights</pre>
         <p>By default, search is limited to the elements of type <code>String</code> of an entity that aren't calculated or virtual. Use the <code>@cds.search</code> annotation to specify a different set of searchable elements, or to extend the search to associated entities:</p>
 <pre class="code-static">@cds.search: {
@@ -202,7 +202,25 @@ entity OrderItems {
 }
 entity E { }</pre>
         <p>An element annotated with <code>@Common.Text</code> adds its display text property to the searchable elements, but <code>@cds.search</code> takes precedence: <code>@Common.Text</code> is ignored as soon as <code>@cds.search</code> defines anything in including mode.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Searching Data</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#cds-search" rel="noopener">The @cds.search Annotation</a></p>
+        <h3 id="fuzzy-search">Fuzzy search on SAP HANA Cloud</h3>
+        <p>Fuzzy search is a fault-tolerant search feature of SAP HANA Cloud, which returns records even if the search term contains additional characters, is missing characters, or has typographical errors. CAP automatically sorts fuzzy search results by relevance (match score), if no explicit <code>$orderby</code> is specified. The fuzziness ranges from 0.0 to 1.0; 1.0 enforces exact search. In Node.js:</p>
+        <table>
+          <thead><tr><th>Property</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.hana.fuzzy = 0.7</code></td><td>global fuzziness threshold; if set to <code>false</code>, fuzzy search is disabled and falls back to a case insensitive substring search</td></tr>
+            <tr><td><code>cds.hana.fuzzy.ranked_search = false</code></td><td>opt-out of ranked search</td></tr>
+            <tr><td><code>cds.hana.fuzzy.score = 0.7</code></td><td>global fuzziness threshold</td></tr>
+          </tbody>
+        </table>
+        <p>Override the fuzziness for elements with <code>@Search.fuzzinessThreshold</code>, and adjust an element's weight with <code>@Search.ranking</code> (HIGH, MEDIUM, the default, or LOW):</p>
+<pre class="code-static">entity Books {
+   @Search.ranking: HIGH
+   title         : String;
+   @Search.ranking: LOW
+   publisherName : String;
+}</pre>
+        <p>When using wildcards in search terms, an exact pattern search is performed: <code>*</code> matches zero or more characters and <code>?</code> a single character, escaped with <code>\</code>. Elements from to-many associated entities don't contribute to the sort order.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Searching Data</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#fuzzy-search" rel="noopener">Fuzzy Search on SAP HANA Cloud</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#cds-search" rel="noopener">The @cds.search Annotation</a></p>
       </section>
 
       <section id="pagination-sorting">
@@ -265,7 +283,7 @@ If-Match: "2000-01-01T01:10:10.100Z"
 
       <section id="more-on-capire">
         <h2>More on capire</h2>
-        <p>Not drawn here yet: fuzzy search on SAP HANA Cloud with <code>@Search.fuzzinessThreshold</code> and <code>@Search.ranking</code>, the limitations of reliable pagination, and the full set of ETag request examples.</p>
+        <p>Not drawn here yet: the limitations of reliable pagination, and the full set of ETag request examples.</p>
         <div class="next-topics">
           <a href="../providing-services/"><strong>Define Provided Services</strong><span>The service definition that is all you need</span></a>
           <a href="../event-handlers/"><strong>Event handlers</strong><span>When the generic handler isn't enough</span></a>

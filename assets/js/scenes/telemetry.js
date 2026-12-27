@@ -170,7 +170,7 @@ function mountScene(stage, cfg) {
   }
 }
 
-// Scene: Telemetry. A request runs through the protocol adapter, ProcessorService and the db
+// Scene: Telemetry. A request runs through the HTTP layer, ProcessorService and the db
 // service; @cap-js/telemetry wraps these functions in spans; when the request has finished, the
 // elapsed times are printed to the console (telemetry-to-console, the default) or exported.
 // Console output from capire (plugins#telemetry); kinds and options from the plugin's README.
@@ -273,11 +273,11 @@ function actors(k) {
       info: { what: 'Your app\'s services with the plugin added. The plugin wraps the essential functions of <code>cds.Service</code> and its derivates, so each layer a request passes through gets a span: a named piece of work with a start and an end.',
         like: 'A kitchen where a stopwatch starts when each cook picks up an order and stops when they hand it on.', capire: TM_SAYS, href: TM_HREF },
       stations: [
-        { id: 'http', title: 'GET', code: 'protocol adapter',
-          info: { what: 'The protocol adapter that receives the HTTP request. Its span is the root of the trace and lasts for the whole request.', like: 'The waiter\'s stopwatch: it runs from taking the order until the plate is served.', href: TM_HREF } },
-        { id: 'app', title: 'ProcessorService', code: 'READ Incidents',
-          info: { what: 'Your service handling the READ. It gets a child span inside the root span.', like: 'The head cook\'s stopwatch, running inside the waiter\'s.', href: TM_HREF } },
-        { id: 'db', title: 'db', code: '@cap-js/sqlite',
+        { id: 'http', title: 'GET', code: 'HTTP request', does: 'Outermost span: the whole request',
+          info: { what: 'The incoming HTTP request. In capire\'s output, <code>GET /odata/v4/processor/Incidents</code> is the outermost span: it lasts for the whole request, and the other spans are indented under it. The README lists <code>@opentelemetry/instrumentation-http</code> among the default instrumentations.', like: 'The waiter\'s stopwatch: it runs from taking the order until the plate is served.', href: TM_HREF } },
+        { id: 'app', title: 'ProcessorService', code: 'READ Incidents', does: 'Its READ gets a child span',
+          info: { what: 'Your service handling the READ. It gets a child span inside the request\'s span.', like: 'The head cook\'s stopwatch, running inside the waiter\'s.', href: TM_HREF } },
+        { id: 'db', title: 'db', code: '@cap-js/sqlite', does: 'Spans for the query, prepare and run',
           info: { what: 'The database service. It gets a span too, and with <code>@cap-js</code> databases also spans for preparing and running the SQL statement. The README limits database tracing to <code>@cap-js/cds-dbs</code>-based databases.',
             like: 'The storeroom\'s stopwatch: how long it took to find the ingredients.', href: TM_HREF } },
       ] },
@@ -318,7 +318,7 @@ function steps(k) {
   const note = (i) => (off ? undefined : SP[i].ms);
   const tok = (i, title, lines) => ({ title, meta: off ? 'no span' : `span ${SP[i].ms}`, pill: title, lines });
   S.push({ at: 'http', token: tok(0, 'GET', ['/odata/v4/processor/Incidents']), notes: off ? {} : { http: 'Span opened' }, tables: empty, file: 'out', code: off ? [] : ['[odata] - GET /odata/v4/processor/Incidents'],
-    cap: off ? 'The request is served as always, without spans.' : 'The protocol adapter receives the request. The plugin opens the root span of a trace for it.' });
+    cap: off ? 'The request is served as always, without spans.' : 'The HTTP request arrives. In the trace, its span is the outermost one, lasting for the whole request.' });
   S.push({ at: 'app', token: tok(1, 'READ', ['ProcessorService.Incidents']), notes: off ? {} : { http: 'Span open', app: 'Span opened' }, tables: empty, file: 'out', code: off ? [] : ['ProcessorService - READ ProcessorService.Incidents'],
     cap: off ? '<code>ProcessorService</code> handles the READ.' : 'The plugin wraps all essential functions of <code>cds.Service</code> and its derivates, so the READ on <code>ProcessorService</code> gets a child span.' });
   S.push({ at: 'db', token: tok(2, 'READ', ['db - READ', 'prepare SELECT …', 'stmt.all SELECT …']), notes: off ? {} : { http: 'Span open', app: 'Span open', db: 'Spans opened' }, tables: empty, file: 'out', code: off ? [] : ['db - READ ProcessorService.Incidents', '@cap-js/sqlite - prepare', '@cap-js/sqlite - stmt.all'],
@@ -472,7 +472,7 @@ function simulateTM(v) {
   }
   const tok = (i, title, lines) => ({ title, meta: off ? 'no span' : `span ${SP[i].ms}`, pill: title, lines });
   S.push({ at: 'http', token: tok(0, 'GET', [TRACE_PATH]), notes: off ? {} : { http: 'Span opened' }, tables: empty, file: 'out', code: off ? [] : ['[odata] - GET /odata/v4/processor/Incidents'],
-    cap: off ? 'The request is served as always, without spans.' : 'The protocol adapter receives the request. The plugin opens the root span of a trace.', simple: off ? 'The request arrives. No stopwatch starts.' : 'The request arrives, and a stopwatch starts for the whole request.' });
+    cap: off ? 'The request is served as always, without spans.' : 'The HTTP request arrives. Its span is the outermost one in the trace.', simple: off ? 'The request arrives. No stopwatch starts.' : 'The request arrives, and a stopwatch starts for the whole request.' });
   S.push({ at: 'app', token: tok(1, 'READ', ['ProcessorService.Incidents']), notes: off ? {} : { http: 'Span open', app: 'Span opened' }, tables: empty, file: 'out', code: off ? [] : ['ProcessorService - READ ProcessorService.Incidents'],
     cap: off ? '<code>ProcessorService</code> handles the READ.' : 'The READ on <code>ProcessorService</code> gets a child span.', simple: off ? 'The service handles it.' : 'The service\'s own stopwatch starts inside the first one.' });
   S.push({ at: 'db', token: tok(2, 'READ', ['db - READ', 'prepare SELECT …', 'stmt.all SELECT …']), notes: off ? {} : { http: 'Span open', app: 'Span open', db: 'Spans opened' }, tables: empty, file: 'out', code: off ? [] : ['db - READ ProcessorService.Incidents'],
@@ -539,6 +539,32 @@ export function mountTelemetry(stage) {
       defaults: TM_DEFAULTS,
       presets: TM_PRESETS,
       run: simulateTM,
+      challenges: [
+        { id: 'tm-jaeger', title: 'Traces to Jaeger',
+          task: 'The kind is <code>to-jaeger</code>, but the run is refused. Get the request\'s trace exported to Jaeger.',
+          start: { kind: 'to-jaeger', exporters: false },
+          outcome: 'Done: exported to Jaeger',
+          check: (v) => (v.kind === 'to-jaeger' ? true : 'Keep the kind to-jaeger.'),
+          hint: 'Each kind except the console one needs exporter packages that you add yourself.',
+          solution: { exporters: true },
+          done: '<code>telemetry-to-jaeger</code> exports traces to Jaeger. As Jaeger does not support metrics, the only additional dependency is the trace exporter <code>@opentelemetry/exporter-trace-otlp-proto</code>.' },
+        { id: 'tm-off', title: 'Switch it off',
+          task: 'Stop all telemetry output for the request, without uninstalling the plugin or changing the kind.',
+          start: {},
+          outcome: 'Done: plugin disabled',
+          check: (v) => (v.kind === 'to-console' ? true : 'Keep the default kind.'),
+          hint: 'An environment variable disables the plugin.',
+          solution: { noTel: 'true' },
+          done: 'The plugin can be disabled by setting the environment variable <code>NO_TELEMETRY</code> to something truthy.' },
+        { id: 'tm-pool', title: 'Metrics without host metrics',
+          task: '<code>@opentelemetry/instrumentation-host-metrics</code> isn\'t installed, and the run is refused. Get metrics printed to the console without installing it.',
+          start: { mode: 'metrics', hostMetrics: false, dbPool: false },
+          outcome: 'Done: printed to the console',
+          check: (v) => (v.hostMetrics ? 'Leave the host metrics package uninstalled.' : v.mode === 'metrics' ? true : 'Keep watching metrics.'),
+          hint: 'Host metrics need that package. Which other metrics does the plugin observe out of the box?',
+          solution: { dbPool: true },
+          done: 'Besides host metrics, which need the package in your dependencies, the plugin observes the database pool (<code>db.pool</code>) and CAP\'s persistent queue. <code>metrics._db_pool: false</code> would switch the pool metrics off.' },
+      ],
       labCode(code, r, v) { code.setCode('conf', confFor(v)); },
     },
     quiz: [

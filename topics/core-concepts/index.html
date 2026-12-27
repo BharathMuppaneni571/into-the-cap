@@ -99,7 +99,8 @@
           <li><a href="#data"><strong>Data</strong><span>Extensible, queried, passive</span><em class="gs-shown">Shown above</em></a></li>
           <li><a href="#querying"><strong>Querying</strong><span>CQL, CQN at runtime, push-down</span><em class="gs-shown">Shown above</em></a></li>
           <li><a href="#agnostic"><strong>Agnostic by Design</strong><span>Hexagonal architecture, protocol adapters</span><em class="gs-shown">Shown above</em></a></li>
-          <li><a href="#extensibility"><strong>Intrinsic Extensibility</strong><span>Extending models, logic and the framework; Calesi</span></a></li>
+          <li><a href="#extensibility"><strong>Intrinsic Extensibility</strong><span>Extending models, logic and the framework</span></a></li>
+          <li><a href="#calesi"><strong>The Calesi Pattern</strong><span>CAP-level service interfaces, mocks, presets</span></a></li>
         </ol>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts" rel="noopener">Core Concepts of CAP</a></p>
       </section>
@@ -191,13 +192,7 @@ service CatalogService {
 }</pre>
         <p>That is a use case-oriented service: one use case, one group of users.</p>
         <h3 id="service-providers">Service Providers</h3>
-        <p>"At the end of the day, a service implementation is the sum of all event handlers registered with this service."</p>
-<pre class="code-static">class BookshopService extends cds.ApplicationService { init() {
-  const { Books } = this.entities
-  this.before ('UPDATE', Books, req => validate (req.data))
-  this.after ('READ', Books, books => ... )
-  this.on ('SubmitOrder', req => this.emit ('BookOrdered',req.data))
-}}</pre>
+        <p>Service providers, the implementations of services, react to events by registering event handlers. "At the end of the day, a service implementation is the sum of all event handlers registered with this service."</p>
         <h3 id="not-microservices">Not Microservices</h3>
         <p>"Don't confuse CAP services with Microservices": CAP services are modular components of your design; microservices are units of deployment.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#services" rel="noopener">Services</a>; more in <a href="../providing-services/">Define Provided Services</a></p>
@@ -207,7 +202,14 @@ service CatalogService {
         <h2>Events</h2>
         <p>"CAP has a ubiquitous notion of events: they show up everywhere, and everything is an event".</p>
         <h3 id="event-handlers">Event Handlers</h3>
-        <p>"Services react to events by registering event handlers." Generic handlers act on classes of similar events:</p>
+        <p>"Services react to events by registering event handlers." This is capire's example in Node.js:</p>
+<pre class="code-static">class BookshopService extends cds.ApplicationService { init() {
+  const { Books } = this.entities
+  this.before ('UPDATE', Books, req => validate (req.data))
+  this.after ('READ', Books, books => ... )
+  this.on ('SubmitOrder', req => this.emit ('BookOrdered',req.data))
+}}</pre>
+        <p>You can also register generic handlers, acting on classes of similar events:</p>
 <pre class="code-static">this.before ('READ','*', ...) // for READ requests to all entities
 this.before ('*','Books', ...) // for all requests to Books
 this.before ('*', ...) // for all requests served by this srv</pre>
@@ -280,9 +282,15 @@ let books = await SELECT.from (Books, b => {
           <li><strong>Protocol Adapters</strong>: "translate requests from (and to) low-level protocols", so your implementations stay agnostic to wire protocols.</li>
           <li><strong>Framework Services</strong>: database and messaging services are CAP services themselves, with the same API.</li>
         </ul>
+<p>The inbound and outbound adapters give your core the ports to the outside world, always with the same agnostic style of API. Inbound:</p>
 <pre class="code-static">this.on ('SomeEvent', msg => {/* process msg.data */})
 this.on ('SomeRequest', req => {/* process req.data */})
 this.on ('READ','SomeEntity', req => {/* process req.query */})</pre>
+        <p>Outbound, where <code>any</code> can be any service your application talks to, framework-provided ones included:</p>
+<pre class="code-static">const any = await cds.connect.to('SomeService')
+await any.emit ('SomeEvent', {...data})
+await any.send ('SomeRequest', {...data})
+await any.read ('SomeEntity').where({ID:4711})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#agnostic-by-design" rel="noopener">Agnostic by Design</a></p>
       </section>
 
@@ -309,9 +317,45 @@ ReviewsService.after ('CREATE', 'Reviews', req => {
 <pre class="code-static">cds.db .before ('*', req => {
   console.log (req.event, req.target.name)
 })</pre>
-        <h3 id="calesi">The Calesi Pattern</h3>
-        <p>"'Calesi' stands for CAP-level Service Interfaces": platform services wrapped behind CAP service interfaces, with mocks for development and configuration presets per profile, as <a href="../key-features/">Key Features</a> plays.</p>
+        <p>In the same way you can add handlers to remote service proxies:</p>
+<pre class="code-static">const proxy = await cds.connect.to ('SomeRemoteService')
+proxy.on ('READ', 'Something', req => {
+  // handle that remote call yourself
+})
+proxy.before ('READ', '*', req => {
+  // modify requests before they go out
+})
+proxy.after ('READ', '*', result => {
+  // post-process recieved responses
+})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#intrinsic-extensibility" rel="noopener">Intrinsic Extensibility</a></p>
+      </section>
+
+      <section id="calesi">
+        <h2>The Calesi Pattern</h2>
+        <p>"'Calesi' stands for CAP-level Service Interfaces", and refers to BTP platform services that offer a CAP-level client library, which drastically reduces boilerplate code. With the Attachments plugin, for example, an application only adds one line to an entity:</p>
+<pre class="code-static">entity Foo { //...
+   attachments : Composition of many Attachments;
+}</pre>
+        <p>To integrate an external service the Calesi way, capire's audit logging example goes in five steps:</p>
+        <ol>
+          <li><strong>Declare the service interface</strong> in CDS, for example an <code>AuditLogService</code> with an event <code>PersonalDataModified</code>.</li>
+          <li><strong>Implement a mock variant</strong> for development, so consumers can work in fast inner loops.</li>
+          <li><strong>Provide the real implementation</strong> that calls the real audit log service.</li>
+          <li><strong>Plug and play</strong>: add profile-aware configuration presets, so consumers need no configuration at all, as <a href="../key-features/">Key Features</a> plays.</li>
+          <li><strong>Served automatically?</strong> Check whether an annotation, such as <code>@PersonalData</code>, could write audit log entries automatically.</li>
+        </ol>
+<pre class="code-static">{
+  cds: {
+    requires: {
+      'audit-log': {
+        "[development]": { impl: ".../audit-log-mock.js" },
+        "[production]":  { impl: ".../the-real-audit-log-srv.js" },
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#the-calesi-pattern" rel="noopener">The Calesi Pattern</a></p>
         <div class="next-topics">
           <a href="../key-features/"><strong>Key Features</strong><span>Mocks in development, real services in production</span></a>
           <a href="../event-handlers/"><strong>Event handlers</strong><span>before, on and after in depth</span></a>
@@ -331,6 +375,7 @@ ReviewsService.after ('CREATE', 'Reviews', req => {
         <li><a href="#querying">Querying</a></li>
         <li><a href="#agnostic">Agnostic by Design</a></li>
         <li><a href="#extensibility">Intrinsic Extensibility</a></li>
+        <li><a href="#calesi">The Calesi Pattern</a></li>
       </ul>
     </nav>
   </div>

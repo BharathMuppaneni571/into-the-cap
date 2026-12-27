@@ -301,12 +301,12 @@ const ACTORS = [
       capire: 'Alternatively, you can just <code>await</code> a constructed query, which by default passes the query to <code>cds.db.run()</code>.',
       code: 'let books = await SELECT `ID,title` .from `Books`', href: `${CAPIRE}#executing-queries` },
     stations: [
-      { id: 'run', title: 'run', code: 'cds.db.run (q)',
+      { id: 'run', title: 'run', code: 'cds.db.run (q)', does: 'Receives the query once you await it',
         info: { what: 'Where the query is received. Only now, when you await <code>q</code>, does anything run.',
           like: 'Handing your slip over the counter. Until now it was only paper in your hand.',
           capire: 'Queries are executed by passing them to a service\'s <code>srv.run()</code> method, for example, to the primary database:',
           code: 'let query = SELECT `ID,title` .from `Books`\nlet books = await cds.db.run (query)', href: `${CAPIRE}#executing-queries` } },
-      { id: 'sql', title: 'to SQL', code: 'binding parameters',
+      { id: 'sql', title: 'to SQL', code: 'binding parameters', does: 'Turns CQN into SQL with ? for values',
         info: { what: 'The CQN becomes a SQL string with a <code>?</code> for each value. The values from the <code>{val}</code> entries are sent separately as binding parameters.',
           like: 'A form with blank boxes. The values are written into the boxes, so they can never change what the form asks for.',
           capire: 'All the APIs are designed to avoid SQL Injection by default.',
@@ -397,9 +397,11 @@ function buildSteps(Q) {
     S.push({ at: 'db:back', token: { title: 'done', meta: Q.result, pill: 'done', lines: [`Books: ${Q.result}`] },
       ghosts: ghosts2, tables: { db: after }, code: [runLine],
       cap: `The database is done: <code>Books</code> now shows ${esc(Q.result)}.`, simple: 'The database is done with the change.' });
-    S.push({ at: 'app:back', token: { title: 'await q', meta: 'resolved', pill: 'done', lines: [`Books: ${Q.result}`] },
+    const n = parseInt(Q.result, 10) || 0;
+    S.push({ at: 'app:back', token: { title: 'result', meta: 'array', pill: `affected: ${n}`, lines: ['[ ]', `.affected: ${n}`] },
       ghosts: ghosts2, tables: { db: after }, code: [runLine],
-      cap: '<code>await q</code> resolves once the database has run the statement, and your code carries on.', simple: 'Your code hears it\'s done and carries on.' });
+      cap: `<code>await q</code> resolves to an array with <code>.affected</code>: ${n}, the number of rows ${({ INSERT: 'created', UPDATE: 'changed', DELETE: 'deleted' })[Q.kind]}. Since cds 10, database services return this shape for writes.`,
+      simple: `Your code hears how many rows changed: ${n}.` });
   }
   return S;
 }
@@ -502,6 +504,42 @@ export function mountCdsQl(stage) {
     ],
     defaults: LAB_DEFAULTS,
     presets: PRESETS,
+    challenges: [
+      { id: 'ql-top-stock', title: 'Books with stock over 200, most first',
+        task: 'Write the SELECT that returns only the books with more than 200 in stock, the one with the most stock first.',
+        start: { ...CLEAR, kind: 'SELECT' },
+        check: (v, r) => {
+          if (r.Q.kind !== 'SELECT') return 'Use a SELECT: this question reads data.';
+          const ids = r.Q.table.hi;
+          return ids.join() === '251,271' ? true : `The rows came back as ${ids.length ? ids.join(', ') : 'nothing'}, not 251 then 271.`;
+        },
+        hint: 'Where: stock &gt; 200. Then Order by stock, direction desc.',
+        solution: { whereCol: 'stock', whereOp: '>', whereVal: '200', orderCol: 'stock', orderDir: 'desc' },
+        done: 'The where clause becomes <code>[{ref:[\'stock\']}, \'&gt;\', {val:200}]</code> and <code>.orderBy(\'stock desc\')</code> adds <code>{ref:[\'stock\'], sort:\'desc\'}</code>. The 200 travels as a binding parameter.' },
+      { id: 'ql-minus-ten', title: 'Let the database do the math',
+        task: 'Take 10 off the stock of every book that has more than 200, without reading the stock first. The database must work out the new value.',
+        start: { ...CLEAR, kind: 'UPDATE' },
+        check: (v, r) => {
+          if (r.Q.kind !== 'UPDATE') return 'This is a change to existing rows: use UPDATE.';
+          if (!r.Q.final.UPDATE.with) return 'A plain value goes to data and overwrites. Use the qbe expression {"-=": 10} so it lands in with.';
+          const after = Object.fromEntries(r.Q.after.map((b) => [b.ID, b.stock]));
+          return after[251] === 323 && after[271] === 212 && after[201] === 12 ? true : `Stock is now 201: ${after[201]}, 251: ${after[251]}, 271: ${after[271]}. Aim for 12, 323 and 212.`;
+        },
+        hint: 'Data: { "stock": { "-=": 10 } }, and Where: stock &gt; 200.',
+        solution: { data: '{ "stock": { "-=": 10 } }', whereCol: 'stock', whereOp: '>', whereVal: '200' },
+        done: 'capire: CQN <code>with</code> is very similar to <code>data</code>, with the difference to also allow expressions as values. <code>{\'-=\': 10}</code> becomes <code>stock = stock - ?</code>, so the database computes it.' },
+      { id: 'ql-page', title: 'One row from the middle',
+        task: 'Sort the books by stock, lowest first, and return only the second one.',
+        start: { ...CLEAR, kind: 'SELECT' },
+        check: (v, r) => {
+          if (r.Q.kind !== 'SELECT') return 'Use a SELECT.';
+          const ids = r.Q.table.hi;
+          return ids.join() === '271' ? true : `You got ${ids.length ? ids.join(', ') : 'nothing'}. The second lowest stock is Catweazle, 271.`;
+        },
+        hint: 'Order by stock asc, then Limit 1 with Offset 1: <code>.limit(rows, offset)</code>.',
+        solution: { orderCol: 'stock', orderDir: 'asc', limit: 1, offset: 1 },
+        done: '<code>.limit(1, 1)</code> fills <code>limit: { rows: {val:1}, offset: {val:1} }</code>: skip one row, return the next. capire\'s own example is <code>.limit(25,100)</code> for the fifth page.' },
+    ],
     run: (v) => { const Q = labQuery(v); return { steps: buildSteps(Q), outcome: Q.outcome, Q, summary: `SQL: ${Q.sql.join(' ')}` }; },
     onRun(r) {
       seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));

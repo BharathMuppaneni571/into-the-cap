@@ -147,6 +147,14 @@ class Book {
 <pre class="code-static">class CatalogService extends cds.ApplicationService { init(){
   const { Book } = require('#cds-models/sap/capire/bookshop')
 }}</pre>
+        <p>In TypeScript, use type-only imports on top level if you just want the types for annotation purposes, and a dynamic import expression inside <code>init()</code> at runtime:</p>
+<pre class="code-static">// ✅ works during design time, but is fully erased during runtime
+import type { Book } from '#cds-models/sap/capire/bookshop'
+
+class CatalogService extends cds.ApplicationService { async init(){
+  // ✅ works both at design time and at runtime
+  const { Book } = await import('#cds-models/sap/capire/bookshop')
+}}</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#emitted-type-files" rel="noopener">About the Emitted Type Files</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#subpath-imports" rel="noopener">Subpath Imports</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#singular-plural" rel="noopener">Singular/ Plural</a></p>
       </section>
 
@@ -159,6 +167,20 @@ class Book {
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#usage-options" rel="noopener">Usage Options</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-ci" rel="noopener">Integrate Into Your CI</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-build-process" rel="noopener">Integrate Into Your Build Process</a></p>
       </section>
 
+      <section id="typescript-projects">
+        <h2>TypeScript projects</h2>
+        <p>The emitted types can be used in TypeScript projects as well. Make sure the directory the types are generated into is part of your project's files, for example through <code>rootDirs</code> in <code>tsconfig.json</code>. If you customize your build tasks, add the <code>typescript</code> task after the <code>nodejs</code> one; to adjust its assumptions about your project layout, provide a <code>tsconfig.cdsbuild.json</code> in the project root:</p>
+<pre class="code-static">{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./gen/srv",
+  },
+  "exclude": ["app", "gen"]
+}</pre>
+        <p>Since October 2026, on Node.js 24 or later, the CAP runtime can also load <code>.ts</code> service implementations natively, without a compilation step; native loading removes type annotations but does not type-check, and features that need transformation, such as enums, still require a compiler or loader.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-typescript-projects" rel="noopener">Integrate Into TypeScript Projects</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-build-process" rel="noopener">Integrate Into Your Build Process</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a></p>
+      </section>
+
       <section id="facet">
         <h2>About the facet</h2>
         <p><code>cds add typer</code> effectively does four things:</p>
@@ -168,8 +190,9 @@ class Book {
           <li>Modifies <code>package.json</code> to enable subpath imports for the generated types.</li>
           <li>Adds <code>@cds-models</code>, the default output folder, to <code>.gitignore</code>.</li>
         </ol>
-        <p>In a TypeScript project it adjusts <code>tsconfig.json</code> instead; you may have to add the output directory to <code>rootDirs</code> yourself.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#typer-facet" rel="noopener">About The Facet</a></p>
+        <p>In a TypeScript project it adjusts <code>tsconfig.json</code> instead; you may have to add the output directory to <code>rootDirs</code> yourself. The 2026 changelog notes that since <code>@sap/cds-dk</code> 10.0.5 (July 2026), <code>cds add typer</code> generates a <code>jsconfig.json</code> file that works with VS Code.</p>
+        <p>The generated types are meant to be ephemeral: capire suggests deleting all generated types when switching between development branches, to avoid unexpected behavior from lingering types.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#typer-facet" rel="noopener">About The Facet</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
         <div class="next-topics">
           <a href="../editors-ides/"><strong>CDS Editors and IDEs</strong><span>The VS Code extension that runs the typer on save</span></a>
           <a href="../cds-cli/"><strong>CDS Command Line Interface</strong><span>cds add and its facets</span></a>
@@ -183,6 +206,7 @@ class Book {
         <li><a href="#using-types">Using emitted types</a></li>
         <li><a href="#emitted-files">Emitted type files</a></li>
         <li><a href="#usage-options">CLI and builds</a></li>
+        <li><a href="#typescript-projects">TypeScript projects</a></li>
         <li><a href="#facet">About the facet</a></li>
       </ul>
     </nav>

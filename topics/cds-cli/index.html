@@ -82,7 +82,7 @@
           <div id="cli-code"></div>
         </div>
       </div>
-      <p class="simplified">the stations name the steps capire describes, not the inner modules of <code>@sap/cds-dk</code>. The CSN card is shortened, the SQL output stops where capire's does, and capire doesn't show the output of <code>cds init</code>, <code>cds add data</code> or <code>cds deploy</code>, so only the resulting files are drawn. The lab is a simulation that understands six commands and a few of their options; the bookshop model keeps the four entities drawn here.</p>
+      <p class="simplified">the stations name the steps capire describes, not the inner modules of <code>@sap/cds-dk</code>. The CSN card is shortened, the SQL output stops where capire's does, and capire doesn't show the output of <code>cds init</code>, <code>cds add data</code> or <code>cds deploy</code>, so only the resulting files are drawn. The data file lists are cut to the four bookshop entities drawn here: capire says <code>cds add data</code> covers all entities, which in this model also includes ones that come with <code>@sap/cds/common</code>, such as Currencies. The lab is a simulation that understands six commands and a few of their options.</p>
     </div>
   </section>
 
@@ -109,15 +109,16 @@
             <tr><td><code>v | version</code></td><td>get detailed version information</td></tr>
           </tbody>
         </table>
-        <p><code>cds version</code> prints your installed package versions, and <code>cds add completion</code> activates shell completion with the <kbd>tab</kbd> key.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-help" rel="noopener">cds help</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-version" rel="noopener">cds version</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-completion" rel="noopener">cds completion</a></p>
+        <p><code>cds version</code> prints your installed package versions, and <code>cds add completion</code> activates shell completion with the <kbd>tab</kbd> key; <code>cds completion --remove</code> removes it. Since September 2026, completions are pre-generated as static scripts at install time, and you can pick a shell with <code>cds add completion --shell &lt;bash | zsh | fish | gitbash | ps&gt;</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-help" rel="noopener">cds help</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-version" rel="noopener">cds version</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-completion" rel="noopener">cds completion</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release</a></p>
       </section>
 
       <section id="cds-init">
         <h2>cds init</h2>
         <p>Use <code>cds init</code> to create new projects. The simplest form creates a minimal project. You can add most of the project facets right when creating it, for example a Node.js project with a sample bookshop model and configuration for SAP HANA:</p>
 <pre class="code-static">cds init --nodejs --add sample,hana</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-init" rel="noopener">cds init</a></p>
+        <p>Since cds 10, a new project created with <code>cds init</code> is ESM-based by default. To revert, remove the line <code>"type": "module"</code> from your <code>package.json</code>; <code>cds init --help</code> also lists the facet <code>cjs</code> for a CommonJS-compatible Node.js project.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-init" rel="noopener">cds init</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a></p>
       </section>
 
       <section id="cds-add">
@@ -137,11 +138,12 @@
             <tr><td><code>typer</code>, <code>typescript</code></td><td>Type generation and TypeScript, see <a href="../cds-typer/">CDS Typer</a></td></tr>
           </tbody>
         </table>
+<p>Recent additions from the 2026 changelog: <code>cds add</code> accepts space-separated features and <code>--workspace &lt;folder&gt;</code> to add features to a project in a workspace folder; <code>cds add data</code> has a <code>--keys-only</code> option; <code>cds build --for</code> accepts a comma-separated list of build task types.</p>
 <pre class="code-static">cds add data --filter books
 cds add data --records 2
 cds add http --filter CatalogService
 cds add handler --filter submitOrder</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-add" rel="noopener">cds add</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#data" rel="noopener">data</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#http" rel="noopener">http</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#handler" rel="noopener">handler</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-add" rel="noopener">cds add</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#data" rel="noopener">data</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#http" rel="noopener">http</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#handler" rel="noopener">handler</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
       </section>
 
       <section id="cds-compile">
@@ -156,8 +158,9 @@ cds add handler --filter submitOrder</pre>
         <h2>cds watch</h2>
         <p>Use <code>cds watch</code> to watch for changed files, restarting your Node.js server. Additional watched or ignored paths can be specified:</p>
 <pre class="code-static">cds watch --include ../other-app --exclude .idea/</pre>
+        <p>According to its help text, <code>cds watch</code> is just a convenient shortcut for <code>cds serve all --with-mocks --in-memory?</code>. Options include <code>--port</code>, <code>--profile</code> (for example <code>--profile hybrid</code>) and <code>--with-mtx</code>. Since October 2026, on Node.js 24 or later, the CAP runtime can load <code>.ts</code> service implementations, <code>server.ts</code> and <code>init.ts</code>, so you can run <code>cds watch</code> without a <code>tsconfig.json</code>, an additional TypeScript loader, or a compilation step; native loading removes type annotations but does not type-check.</p>
         <p>Start <code>cds watch</code> and enter <code>debug</code> to restart the application in debug mode, or <code>debug-brk</code> to pause at the first line. <code>cds debug</code> does the same for local and remote applications on SAP BTP Cloud Foundry.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-watch" rel="noopener">cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#debugging-with-cds-watch" rel="noopener">Debugging with cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-debug" rel="noopener">cds debug</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-watch" rel="noopener">cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#debugging-with-cds-watch" rel="noopener">Debugging with cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-debug" rel="noopener">cds debug</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a></p>
       </section>
 
       <section id="cds-deploy">
@@ -177,7 +180,7 @@ cds add handler --filter submitOrder</pre>
         <ul>
           <li><code>cds env</code> inspects the currently effective config settings of your Node.js application.</li>
           <li><code>cds repl</code> lets you live-interact with cds' JavaScript APIs; <code>cds repl --run cap/samples/bookshop</code> starts a server in it.</li>
-          <li><code>cds export</code> creates an API client package for data exchange via CAP-level Service integration ("Calesi").</li>
+          <li><code>cds export</code> creates an API client package for data exchange via CAP-level Service integration ("Calesi"), for example <code>cds export srv/data-service.cds</code> into <code>apis/data-service</code>; options <code>--texts</code>, <code>--data</code> and <code>--plugin</code> add i18n bundles, initial data and a <code>cds-plugin.js</code>. Prefer it over EDMX or OpenAPI for exchanging API information between CAP applications.</li>
           <li><code>cds upgrade</code> (beta) assists you in upgrading your project to new CDS versions.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-env" rel="noopener">cds env</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-repl" rel="noopener">cds repl</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-export" rel="noopener">cds export</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-upgrade" rel="noopener">cds upgrade</a></p>

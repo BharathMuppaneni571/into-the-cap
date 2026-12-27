@@ -227,13 +227,13 @@ const KEEP_BIND = { what: 'The answer is saved to <code>.cdsrc-private.json</cod
 const ASK_RUN = { what: 'Started with <code>--profile hybrid</code>, your local app reads the bindings of that profile and fetches the credentials from the service key, each time it starts.', like: 'Looking up the box number in your notebook and fetching the papers when you need them.',
   capire: 'You have to use the same profile name for hybrid testing to correctly resolve any bindings you\'ve created with this profile.', href: `${BD_HREF}#node` };
 const STATIONS = {
-  bind: [{ id: 'ask', title: 'retrieve', code: 'from Cloud Foundry', info: ASK_BIND }, { id: 'keep', title: 'save', code: '.cdsrc-private.json', lane: 'out', info: KEEP_BIND }],
-  watch: [{ id: 'ask', title: 'resolve', code: 'bindings of profile hybrid', info: ASK_RUN },
-    { id: 'keep', title: 'connect', code: 'credentials in memory', lane: 'out', info: { what: 'With the downloaded credentials, your locally running app connects to the cloud service, for example the SAP HANA database, without a deployment.', like: 'Using the papers right away, then putting them back.', href: `${BD_HREF}#node` } }],
-  exec: [{ id: 'ask', title: 'resolve', code: 'bindings of profile hybrid', info: ASK_RUN },
-    { id: 'keep', title: 'exec', code: 'VCAP_SERVICES', lane: 'out', info: { what: '<code>cds bind --exec</code> starts another program and hands it the credentials in a <code>VCAP_SERVICES</code> environment variable, the way Cloud Foundry does.', like: 'Lending the papers to a friend in the envelope format they already know.', href: `${BD_HREF}#run-arbitrary-commands-with-service-bindings` } }],
-  both: [{ id: 'ask', title: 'ask Cloud Foundry', code: 'bind, then resolve', info: { ...ASK_BIND, what: `${ASK_BIND.what} Later, <code>cds watch --profile …</code> resolves the saved bindings of that profile.` } },
-    { id: 'keep', title: 'bindings', code: '.cdsrc-private.json', lane: 'out', info: KEEP_BIND }],
+  bind: [{ id: 'ask', title: 'retrieve', code: 'from Cloud Foundry', does: 'Asks Cloud Foundry about the instance', info: ASK_BIND }, { id: 'keep', title: 'save', code: '.cdsrc-private.json', lane: 'out', does: 'Saves where the credentials are', info: KEEP_BIND }],
+  watch: [{ id: 'ask', title: 'resolve', code: 'bindings of profile hybrid', does: 'Reads the bindings of the profile', info: ASK_RUN },
+    { id: 'keep', title: 'connect', code: 'credentials in memory', lane: 'out', does: 'Connects with the downloaded credentials', info: { what: 'With the downloaded credentials, your locally running app connects to the cloud service, for example the SAP HANA database, without a deployment.', like: 'Using the papers right away, then putting them back.', href: `${BD_HREF}#node` } }],
+  exec: [{ id: 'ask', title: 'resolve', code: 'bindings of profile hybrid', does: 'Reads the bindings of the profile', info: ASK_RUN },
+    { id: 'keep', title: 'exec', code: 'VCAP_SERVICES', lane: 'out', does: 'Starts the program with VCAP_SERVICES', info: { what: '<code>cds bind --exec</code> starts another program and hands it the credentials in a <code>VCAP_SERVICES</code> environment variable, the way Cloud Foundry does.', like: 'Lending the papers to a friend in the envelope format they already know.', href: `${BD_HREF}#run-arbitrary-commands-with-service-bindings` } }],
+  both: [{ id: 'ask', title: 'ask Cloud Foundry', code: 'bind, then resolve', does: 'Binds, then resolves the bindings', info: { ...ASK_BIND, what: `${ASK_BIND.what} Later, <code>cds watch --profile …</code> resolves the saved bindings of that profile.` } },
+    { id: 'keep', title: 'bindings', code: '.cdsrc-private.json', lane: 'out', does: 'Keeps the bindings per profile', info: KEEP_BIND }],
 };
 
 const INST = [
@@ -415,8 +415,8 @@ function simulateBind(v) {
   if (run !== prof) {
     S.push({ at: 'keep', token: { title: `profile ${run}`, meta: 'no bindings', pill: 'none', lines: [`bindings are in [${prof}]`, `not in [${run}]`] }, notes: { keep: `Only [${prof}]` }, tables: { cf: { rows } }, file: 'rc', code: [`"[${prof}]"`],
       cap: `The binding was created with profile <code>${prof}</code>. You have to use the same profile name for hybrid testing to correctly resolve any bindings you\'ve created with this profile.`, simple: `The connection was saved under ${prof}, so the name ${run} finds nothing.` });
-    S.push({ at: 'user:back', token: { title: 'running', meta: 'without cloud bindings', pill: 'not used', lines: [`the [${prof}] bindings`, 'are not resolved'] }, tables: { cf: { rows } }, file: 'term', code: [],
-      cap: `The bindings in <code>[${prof}]</code> are not used. Run <code>cds watch --profile ${prof}</code> instead.`, simple: `Your app runs, but without the cloud connection. Use --profile ${prof}.` });
+    S.push({ at: 'user:back', token: { title: 'not resolved', meta: `profile ${run}`, pill: 'not used', lines: [`the [${prof}] bindings`, 'are not resolved'] }, tables: { cf: { rows } }, file: 'term', code: [],
+      cap: `The bindings in <code>[${prof}]</code> are not resolved, and Cloud Foundry isn't asked. What the app uses instead depends on its other configuration, which this example doesn't model. Run <code>cds watch --profile ${prof}</code> to use them.`, simple: `The cloud connection saved under ${prof} isn't used. Use --profile ${prof}.` });
     return { steps: S, outcome: `Not used: bindings are in profile ${prof}`, scene };
   }
   S.push({ at: 'ask', token: { title: 'binding', meta: `[${prof}]`, pill: prof, lines: [['instance', `'${v.inst}'`], ...(ups ? [] : [['key', `'${key}'`]])] }, tables: { cf: { rows } }, file: 'rc', code: [`"[${prof}]"`],
@@ -477,6 +477,29 @@ export function mountBind(stage) {
         code.setCode('log', LOG[ups ? 'ups' : 'managed'].replace(/profile hybrid/g, `profile ${String(v.forProf).trim() || 'hybrid'}`).replace(/bookshop-db-key/g, String(v.key).trim() || 'bookshop-db-key'));
         code.setCode('rc', rcFor(String(v.forProf).trim() || 'hybrid', svc, v.inst, String(v.key).trim() || 'bookshop-db-key', ups));
       },
+      challenges: [
+        { id: 'bd-own-key', title: 'Use your own service key',
+          task: 'The space already has a service key <code>my-db-key</code> for <code>bookshop-db</code>. Bind <code>db</code> with that key instead of a new one, then run the app with the binding.',
+          start: {}, outcome: 'Done: running with cloud bindings',
+          check: (v) => (String(v.key).trim() === 'my-db-key' ? true : 'Use the key my-db-key.'),
+          hint: 'You can specify a different key after a colon: <code>--to bookshop-db:my-db-key</code>.',
+          solution: { key: 'my-db-key', runProf: 'hybrid' },
+          done: 'With a key after a colon, no key is created. Running with the same profile, <code>hybrid</code> by default, resolves the binding and downloads the credentials from that key.' },
+        { id: 'bd-profile', title: 'Fix the profile mismatch',
+          task: 'The binding is stored with <code>--for test</code>, but the app is started with <code>--profile hybrid</code>, so it isn\'t used. Make it resolve, keeping the binding in profile <code>test</code>.',
+          start: { forProf: 'test', runProf: 'hybrid' }, outcome: 'Done: running with cloud bindings',
+          check: (v) => (String(v.forProf).trim() === 'test' ? true : 'Keep the binding in profile test.'),
+          hint: 'Which profile name does <code>cds watch</code> need?',
+          solution: { runProf: 'test' },
+          done: 'You have to use the same profile name for hybrid testing to correctly resolve any bindings you\'ve created with this profile: <code>cds watch --profile test</code>.' },
+        { id: 'bd-ups', title: 'Bind a user-provided service',
+          task: 'Bind the user-provided service <code>bookshop-ups</code>. The command can\'t run yet.',
+          start: { inst: 'bookshop-ups', service: '' }, outcome: 'Done: saved in profile hybrid',
+          check: (v) => (v.inst === 'bookshop-ups' ? true : 'Bind bookshop-ups.'),
+          hint: 'The service name has to match the one used in the <code>requires</code> configuration, here <code>my</code>.',
+          solution: { service: 'my' },
+          done: '<code>cds bind my --to bookshop-ups</code> binds the service <code>my</code> to the user-provided service instance. The service name <code>my</code> has to match the service name used in the CDS <code>requires</code> service configuration.' },
+      ],
     },
     quiz: [
       { q: 'What does <code>cds bind</code> write to <code>.cdsrc-private.json</code>?', options: ['The database password', 'Where the credentials can be obtained'], answer: 1,

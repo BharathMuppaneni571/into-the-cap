@@ -103,14 +103,24 @@ annotate TravelService.Travels with {
     when not exists Agency then 'Agency does not exist'
   end);
 
+  Customer @assert: (case
+    when Customer is null then 'Customer must be specified'
+    when not exists Customer then 'Customer does not exist'
+  end);
+
   BeginDate @mandatory @assert: (case
     when BeginDate &gt; EndDate then 'ASSERT_BEGINDATE_BEFORE_ENDDATE'
     when exists Bookings [Flight.date &lt; Travel.BeginDate]
       then 'ASSERT_BOOKINGS_IN_TRAVEL_PERIOD'
   end);
 
+  BookingFee @assert: (case
+    when BookingFee &lt; 0 then 'ASSERT_BOOKING_FEE_NON_NEGATIVE'
+  end);
+
 }</pre>
-        <blockquote><p>Don't confuse these with database constraints. Declarative constraints are meant for domain-specific input validation with error messages meant to be shown to end users, while database constraints are meant to prevent data corruption due to programming error.</p></blockquote>
+        <p>capire's best practices applied here: put secondary concerns such as constraints into separate files instead of polluting your core service definitions; constraints in expression languages are concise and comprehensible; and AIs can easily generate such constraints, which you as a developer can easily validate.</p>
+        <blockquote><p>Don't confuse these with database constraints. Declarative constraints are meant for domain-specific input validation with error messages meant to be shown to end users, while database constraints are meant to prevent data corruption due to programming error, with error messages not intended for end users.</p></blockquote>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#introduction" rel="noopener">Introduction</a></p>
       </section>
 
@@ -124,7 +134,16 @@ annotate TravelService.Travels with {
   end) as Description,
   ...
 }</pre>
-        <p>For Fiori UIs as clients, the error messages are automatically equipped with relevant <code>target</code> properties to attach them to the respective fields on the UIs.</p>
+        <p>For Fiori UIs as clients, the error messages are automatically equipped with relevant <code>target</code> properties to attach them to the respective fields on the UIs. An excerpt of capire's sample response for a draft:</p>
+<pre class="code-static">"DraftMessages": [
+  {
+    "target": "/Travels(ID=4132,IsActiveEntity=false)/Customer_ID",
+    "numericSeverity": 4,
+    "@Common.numericSeverity": 4,
+    "message": "Customer does not exist",
+    "code": "400"
+  }, …
+]</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#served-out-of-the-box" rel="noopener">Served Out-of-the-Box</a>, <a href="https://cap.cloud.sap/docs/guides/services/constraints#served-to-fiori-uis" rel="noopener">Served to Fiori UIs</a></p>
       </section>
 
@@ -142,6 +161,20 @@ annotate TravelService.Travels with {
 
 }</pre>
         <p>Conditions can also refer to other data elements in the same entity, use path expressions to compare with data from associated entities, and check sets of related data along to-many associations with SQL's <code>exists</code> quantifier and optional infix filters:</p>
+<pre class="code-static">annotate TravelService.Travels with {
+
+  BeginDate @assert: (case
+    when BeginDate &gt; EndDate then 'Begin date must be before end date'
+  end);
+
+}</pre>
+<pre class="code-static">annotate TravelService.Bookings with {
+
+  Currency @assert: (case
+    when Currency != Travel.Currency then 'Currencies must match'
+  end);
+
+}</pre>
 <pre class="code-static">annotate TravelService.Travels with {
 
   BeginDate @assert: (case
@@ -174,7 +207,7 @@ annotate TravelService.Travels with {
         <p>Support for open intervals and infinity is available for CAP Node.js since <code>@sap/cds</code> version 8.5 and in CAP Java since version 3.5.0.</p>
 
         <h3 id="assert-target">@assert.target</h3>
-        <p>Annotate a managed to-one association with <code>@assert.target</code> to check whether the target entity referenced by the association exists for a given input. It is meant to validate user input, not to ensure referential integrity, so only <code>CREATE</code> and <code>UPDATE</code> events are supported; use <code>@assert.integrity</code> for referential integrity. If the reference's target doesn't exist, the HTTP response follows the OData error response body:</p>
+        <p>Annotate a managed to-one association with <code>@assert.target</code> to check whether the target entity referenced by the association exists for a given input. It is meant to validate user input, not to ensure referential integrity, so only <code>CREATE</code> and <code>UPDATE</code> events are supported; use <code>@assert.integrity</code> for referential integrity. You can check whether multiple targets exist in the same transaction, but it is assumed that dependent values were inserted before the current transaction: in a deep create, checking an associated author created as part of the same deep create isn't supported, and you get an error. If the reference's target doesn't exist, the HTTP response follows the OData error response body:</p>
 <pre class="code-static">HTTP/1.1 400 Bad Request
 odata-version: 4.0
 content-type: application/json;odata.metadata=minimal

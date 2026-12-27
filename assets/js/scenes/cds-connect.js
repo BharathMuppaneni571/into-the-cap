@@ -78,21 +78,21 @@ const ACTORS = [
       like: 'A switchboard: it looks up the number, dials it, and keeps the line for the next call.',
       capire: 'Services frequently consume other services, which could be <strong>local</strong> services served by the same process, or <strong>external</strong> services, for example consumed through OData.', href: CAPIRE },
     stations: [
-      { id: 'lookup', title: 'cds.requires', code: 'look up by name',
+      { id: 'lookup', title: 'cds.requires', code: 'look up by name', does: 'Finds the entry for the name',
         info: { what: 'The name is looked up in the <code>cds.requires</code> section of your configuration. The entry says what kind of service it is and which model describes it.',
           like: 'The address book. No entry, no number to call.',
           capire: 'Argument <code>name</code> is used to look up connect options from configured services, which are defined in the <code>cds.requires</code> section of your <em>package.json</em> or <em>.cdsrc.json</em> or <em>.yaml</em> files.',
           code: '"ReviewsService": {\n  "kind": "odata", "model": "@capire/reviews"\n}', href: `${CAPIRE}#cds-env-requires` } },
-      { id: 'creds', title: 'credentials', code: 'filled in',
+      { id: 'creds', title: 'credentials', code: 'filled in', does: 'Fills in how to reach the service',
         info: { what: 'The service binding: how to reach the service, most of all its <code>url</code>. It comes from a private file, environment variables or a <code>.env</code> file, never from <code>package.json</code>.',
           like: 'The phone number and door code, kept on a private note rather than printed in the public address book.',
           capire: 'General rule of thumb: <code>.credentials</code> are always filled (and overridden) from process environment on process start.', href: `${CAPIRE}#service-bindings` } },
-      { id: 'make', title: 'kind', code: 'impl, instance',
+      { id: 'make', title: 'kind', code: 'impl, instance', does: 'Builds the client and caches it',
         info: { what: 'The <code>kind</code> leads to a default configuration with an <code>impl</code>, the module that implements the client. The instance is built and kept in <code>cds.services</code>.',
           like: 'Choosing the right kind of phone for the line, an OData phone or a database phone, then keeping it on the desk.',
           capire: 'When connecting to a service using <code>cds.connect.to()</code>, the service instance is cached in <code>cds.services</code> under the service name.',
           code: KINDS, href: `${CAPIRE}#cds-connect-caching` } },
-      { id: 'proxy', title: 'ReviewsService', code: 'client proxy', lane: 'out',
+      { id: 'proxy', title: 'ReviewsService', code: 'client proxy', lane: 'out', does: 'Hands the result back to your code',
         info: { what: 'The instance your code gets. You call <code>read</code>, <code>run</code> and friends on it as if the service were local; it talks to the remote service for you.',
           like: 'A phone handset: you talk into it as if the other person were in the room.',
           capire: 'The method returns a <em>Promise</em> resolving to a <em>Service</em> instance which acts as a client proxy to the service\'s API, allowing you to call its methods and access its data using common <code>cds.Service</code> methods, for example:',
@@ -115,12 +115,14 @@ function simulate(c) {
   if (!req || typeof req !== 'object' || Array.isArray(req)) throw new LabError('cds.requires must be one JSON object with an entry per service, like { "ReviewsService": { "kind": "odata" } }.');
   const entry = req[name];
   if (!entry) throw new LabError(`There's no entry "${name}" in cds.requires. The name is used to look up connect options there: add an entry, or use a name that has one. What happens without one isn't modelled.`);
+  if (entry === true) throw new LabError(`Since August 2025, capire's release notes let you configure a remote service without kind, even as "${name}": true, with the best protocol chosen automatically. That isn't modelled here: give an object with kind odata or sqlite, or an impl.`);
   if (typeof entry !== 'object' || Array.isArray(entry)) throw new LabError(`The entry "${name}" must be an object, like { "kind": "odata" }.`);
   const known = ['kind', 'impl', 'model', 'service', 'credentials'];
   const extra = Object.keys(entry).filter((k) => !known.includes(k));
   if (extra.length) throw new LabError(`This simulation knows the entry options ${known.join(', ')}, not ${extra.join(', ')}.`);
   if (entry.impl !== undefined && typeof entry.impl !== 'string') throw new LabError('impl must be a module path string, like "./srv/reviews-mock.js".');
-  if (entry.impl === undefined && !KIND_IMPL[entry.kind]) throw new LabError(`capire's sample default configurations are for kinds sqlite and odata${entry.kind ? `, not ${entry.kind}` : ''}. Use one of them, or give an impl.`);
+  if (entry.impl === undefined && entry.kind === undefined) throw new LabError('An entry without kind lets CAP pick the protocol automatically (capire release notes, August 2025). That isn\'t modelled here: give kind odata or sqlite, or an impl.');
+  if (entry.impl === undefined && !KIND_IMPL[entry.kind]) throw new LabError(`capire's sample default configurations are for kinds sqlite and odata, not ${entry.kind}. Use one of them, or give an impl.`);
   if (entry.credentials !== undefined && (typeof entry.credentials !== 'object' || Array.isArray(entry.credentials) || entry.credentials === null)) throw new LabError('credentials must be an object, like { "url": "http://localhost:4005/reviews" }.');
   const src = SOURCES[c.source];
   const impl = entry.impl ?? KIND_IMPL[entry.kind];
@@ -189,8 +191,8 @@ function simulate(c) {
     cap: 'The client sends the request to the remote service at the URL from the credentials. All three reviews match.', simple: 'The request travels to the other service\'s address, and it finds three reviews.' });
   S.push({ at: 'remote:back', token: { title: 'data', meta: '3 rows', pill: '3 rows', lines: REVIEWS.map((r) => `${r.ID}  ${r.subject}  ${r.rating}`) }, ghosts: g, tables: T(), file: 'code', code: ["ReviewsService.read ('Reviews')"],
     cap: 'The remote service answers with the data.', simple: 'The other service sends the reviews back.' });
-  S.push({ at: 'proxy', token: { title: 'reviews', meta: 'array', pill: 'reviews', lines: REVIEWS.map((r) => `{ ID: ${r.ID}, rating: ${r.rating} }`) }, ghosts: g, notes: { proxy: 'Returns plain objects' }, tables: T(), file: 'code', code: ['let reviews'],
-    cap: 'The client proxy hands the result back as plain JavaScript objects.', simple: 'The connection turns the answer into plain JavaScript objects.' });
+  S.push({ at: 'proxy', token: { title: 'reviews', meta: 'array', pill: 'reviews', lines: REVIEWS.map((r) => `{ ID: ${r.ID}, rating: ${r.rating} }`) }, ghosts: g, notes: { proxy: 'Hands back the result' }, tables: T(), file: 'code', code: ['let reviews'],
+    cap: 'The client proxy hands the result back to your code. capire doesn\'t describe how it converts the response, so the rows are shortened.', simple: 'The connection hands the answer back to your code.' });
   S.push({ at: 'code:back', token: { title: 'reviews', meta: '3 rows', pill: '3 rows', lines: ['[', ...REVIEWS.map((r) => `  { ID: ${r.ID}, … },`), ']'] }, ghosts: g, tables: T(), file: 'code', code: ['let reviews'],
     cap: '<code>await ReviewsService.read(\'Reviews\')</code> resolves: <code>reviews</code> holds the three rows.', simple: 'Your code has the three reviews.' });
   return { steps: S, outcome, code: { name, callCode, read: true, src: c.source, requires: c.requires } };
@@ -267,6 +269,26 @@ export function mountConnect(stage) {
     ],
     defaults: DEF,
     presets: PRESETS,
+    challenges: [
+      { id: 'cc-fresh', title: 'A fresh instance on the second call',
+        task: 'This is the second <code>cds.connect.to(\'ReviewsService\')</code> in your app, so it gets the cached instance. Make it construct a new one instead, still as the second call.',
+        start: { again: true }, outcome: 'OK: new instance, not cached, credentials from .cdsrc-private.json',
+        check: (v) => (v.again ? true : 'Keep it the second call.'),
+        hint: 'When does capire say an instance is not cached?', solution: { again: true, adhoc: true },
+        done: 'If ad-hoc options are provided, the instance is not cached, so even a second call with the same name constructs a new one.' },
+      { id: 'cc-no-binding', title: 'Connect with no binding source',
+        task: 'There is no private file, no environment variable and no <code>.env</code> file. Connect to <code>ReviewsService</code> anyway, by changing <code>cds.requires</code>.',
+        start: { source: 'none' }, outcome: 'OK: new instance, credentials from package.json',
+        check: (v) => (String(v.name).trim() !== 'ReviewsService' ? 'Connect to ReviewsService.' : v.source !== 'none' ? 'Keep "none of these" as the source.' : true),
+        hint: 'Credentials can sit in the entry itself, though capire warns against secrets there.', solution: { source: 'none', requires: '{\n  "ReviewsService": {\n    "kind": "odata",\n    "credentials": { "url": "http://localhost:4005/reviews" }\n  }\n}' },
+        done: 'The entry\'s own <code>credentials</code> are used. It works, but never add secrets or passwords to <code>package.json</code> or <code>.cdsrc.json</code>.' },
+      { id: 'cc-env-wins', title: 'Let the environment win',
+        task: 'The entry in <code>package.json</code> has an old URL in its credentials. Keep it there, and make the credentials come from the process environment instead.',
+        start: { source: 'none', requires: '{\n  "ReviewsService": {\n    "kind": "odata",\n    "credentials": {\n      "url": "http://localhost:4004/old"\n    }\n  }\n}' }, outcome: 'OK: new instance, credentials from process.env',
+        check: (v) => { try { return JSON.parse(v.requires).ReviewsService?.credentials ? true : 'Keep the credentials in the package.json entry.'; } catch { return 'Keep cds.requires valid JSON.'; } },
+        hint: 'Which source does capire say always fills and overrides <code>.credentials</code>?', solution: { source: 'env', requires: '{\n  "ReviewsService": {\n    "kind": "odata",\n    "credentials": {\n      "url": "http://localhost:4004/old"\n    }\n  }\n}' },
+        done: '<code>.credentials</code> are always filled (and overridden) from process environment on process start, so <code>cds_requires_ReviewsService_credentials_url</code> wins over the entry.' },
+    ],
     run: simulate,
     onRun(r) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));

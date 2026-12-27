@@ -76,15 +76,15 @@ const ACTORS = [
       like: 'The packing line: one machine labels the parts, the next one boxes them up.',
       capire: 'You use the Cloud MTA Build Tool to execute the deployment.', href: `${DEP}#add-mta-yaml` },
     stations: [
-      { id: 'add', title: 'cds add', code: 'once per project',
+      { id: 'add', title: 'cds add', code: 'once per project', does: 'Configures production services and dependencies',
         info: { what: 'Adds production configuration to the project: SAP HANA, XSUAA authentication and the <code>mta.yaml</code> descriptor. You do it once.',
           like: 'Fitting the shipping crate once; after that, every delivery uses it.',
           capire: 'The previous steps are required only once in a project\'s lifetime.', code: 'cds add hana\ncds add xsuaa\ncds add mta', href: `${DEP}#prepare-for-production` } },
-      { id: 'build', title: 'cds build', code: 'writes gen/',
+      { id: 'build', title: 'cds build', code: 'writes gen/', does: 'Compiles the project into gen/',
         info: { what: 'Compiles the CDS sources and writes what production needs into <code>gen/</code>: HDI artifacts for the database, and a self-contained copy of the Node.js app.',
           like: 'Cutting and labelling the parts, and leaving out tools and private notes.',
           capire: 'Build tasks are derived from the CDS configuration and project context.', code: 'cds build --production', href: BUILD } },
-      { id: 'mbt', title: 'mbt build', code: 'writes the .mtar',
+      { id: 'mbt', title: 'mbt build', code: 'writes the .mtar', does: 'Packs modules and services into one archive',
         info: { what: 'Assembles the modules and services listed in <code>mta.yaml</code> into one archive, <code>gen/mta.tar</code>.',
           like: 'Putting all parts into one big box with a packing list.',
           capire: 'The modules and services are configured in an mta.yaml deployment descriptor:', code: 'mbt build -t gen --mtar mta.tar', href: `${DEP}#add-mta-yaml` } },
@@ -206,7 +206,7 @@ function simulate(v) {
   const g2 = { add: FILES, build: GEN, mbt: MTAR };
   const rowsN = ROWS.map((r) => (r.name === 'bookshop-srv' ? { ...r, instances: String(n) } : r));
   S.push({ at: 'src', ghosts: g2, token: { title: 'cds up', meta: '--overlay', pill: 'cds up', lines: ['cds up --overlay', '  .deploy/eu10-prod.mtaext'] }, tables: full(), file: 'term', code: [10],
-    cap: 'The app is deployed with one instance. For a production landscape, you pass an MTA extension descriptor to <code>cds up</code> with <code>--overlay</code>.',
+    cap: 'The app runs with the settings of the base <code>mta.yaml</code>, drawn here as one instance. To keep landscape-specific settings outside the base <code>mta.yaml</code>, you pass an MTA extension descriptor to <code>cds up</code> with <code>--overlay</code>.',
     simple: 'The app runs once in the cloud. Now you send it again, with extra settings for this landscape.' });
   S.push({ at: 'mbt', route: 'direct', ghosts: g2, dim: ['add', 'build'], token: { title: 'eu10-prod.mtaext', meta: 'extends bookshop', pill: 'mtaext', lines: [['extends', 'bookshop'], ['bookshop-srv', ''], ['  instances', String(n)]], em: [2] }, tables: full(), file: 'ext', code: ['extends: bookshop', `instances: ${n}`],
     cap: 'The extension descriptor keeps landscape-specific settings, such as scaling parameters, outside your base <code>mta.yaml</code>.',
@@ -335,6 +335,27 @@ export function mountDeployment(stage) {
       load(r);
     },
     onReset() { choices.querySelector('[data-sc="up"]').click(); },
+    challenges: [
+      { id: 'dep-no-npmrc', title: 'Keep .npmrc out of gen/srv',
+        task: 'Your project has a <code>.npmrc</code> that must not be used in production. Build so that <code>gen/srv</code> gets <code>.cdsrc.json</code> but not <code>.npmrc</code>, without deleting <code>.npmrc</code> from the project.',
+        start: { command: 'build' }, outcome: 'Done: copied .cdsrc.json',
+        check: (v) => (v.npmrc ? true : 'Keep .npmrc in the project; switch copying it off instead.'),
+        hint: '<code>cds build</code> has build task options that switch the copy behavior of specific files on or off.',
+        solution: { copyNpmrc: false },
+        done: 'Project files like <code>.cdsrc.json</code> or <code>.npmrc</code> are copied into <code>gen/srv</code>, and the build task option <code>contentNpmrc: false</code> switches that off for <code>.npmrc</code>.' },
+      { id: 'dep-login', title: 'Get cds up to run',
+        task: 'This <code>cds up</code> can\'t run. Fix what\'s missing, so that the app starts.',
+        start: { login: false }, outcome: 'Done: app started',
+        hint: 'What does capire do before <code>cds up</code>?',
+        solution: { login: true },
+        done: 'Make sure you are logged in to Cloud Foundry and target the space you want to deploy to (<code>cf login</code>, <code>cf target</code>), then <code>cds up</code> builds and deploys.' },
+      { id: 'dep-scale', title: 'Four instances for eu10-prod',
+        task: 'Run <code>bookshop-srv</code> with 4 instances in the eu10-prod landscape, without changing the base <code>mta.yaml</code>.',
+        start: {}, outcome: 'Done: bookshop-srv runs 4 instances',
+        hint: '<code>cds up</code> takes an MTA extension descriptor.',
+        solution: { command: 'overlay', instances: 4 },
+        done: 'An MTA extension descriptor passed to <code>cds up</code> with <code>--overlay</code> keeps landscape-specific deployment settings, such as scaling parameters, outside your base <code>mta.yaml</code>.' },
+    ],
   });
 
   mountQuiz(document.querySelector('article.doc'), [

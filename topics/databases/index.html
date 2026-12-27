@@ -47,7 +47,7 @@
       <code class="pkg">cds deploy</code>
       <h1>CAP-Level Database Integration</h1>
       <p class="lead">CAP takes care of all aspects of database integration: translating CDS models to native persistence models, schema evolution, deployment, and runtime querying, all in a database-agnostic way. SQLite in-memory databases are automatically used in inner-loop development, while in production, SAP HANA is used by default.</p>
-      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/" rel="noopener">capire, Guides, Databases</a>, with <a href="https://cap.cloud.sap/docs/guides/databases/initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">SQLite</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">SAP HANA</a> and <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">CDL Compiled to DDL</a>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/" rel="noopener">capire, Guides, Databases</a>, with <a href="https://cap.cloud.sap/docs/guides/databases/initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">SQLite</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">SAP HANA</a> and <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">CDL Compilation to Database-Specific DDLs</a>.</p>
     </header>
   </div>
 
@@ -206,7 +206,9 @@ cds add data --records 10</pre>
 <pre class="code-static">{ "cds": { "requires": {
    "db": "sqlite:memory"
 }}}</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">Using SQLite for Development</a></p>
+        <h3 id="native-driver">New in cds 10: the Node-native SQLite driver</h3>
+        <p>With cds 10 (June 2026), <code>@cap-js/sqlite</code>, <code>@cap-js/hana</code> and <code>@cap-js/postgres</code> move to 3.x. The release notes call it "Going Native": what were beta opt-ins are now generally available and the defaults. The Node-native <code>node:sqlite</code> driver replaces <code>better-sqlite3</code>, and the built-in connection pool replaces <code>generic-pool</code>. To keep using <code>better-sqlite3</code> or <code>sql.js</code>, you must add them as an explicit dependency. Node.js v22 is the minimum, and v24 is recommended.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">Using SQLite for Development</a>, release notes <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 (cds 10)</a></p>
       </section>
 
       <section id="postgres">
@@ -219,16 +221,17 @@ cds env requires.db --for production</pre>
   dialect: 'postgres',
   kind: 'postgres'
 }</pre>
-        <p>Deploy your database as usual with <code>cds deploy</code>, or with <code>cds deploy --profile pg</code> if you use the <code>[pg]</code> profile from capire's setup chapter. When you redeploy after changing your models, automatic schema evolution is applied.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">Using PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#using-cds-deploy" rel="noopener">Using cds deploy</a></p>
+        <p>Deploy your database as usual with <code>cds deploy</code>, or with <code>cds deploy --profile pg</code> if you use the <code>[pg]</code> profile from capire's setup chapter. When redeploying after you changed your CDS models, like adding fields, automatic schema evolution is applied: <code>cds deploy</code> reads a CSN of a former deployment from table <code>cds_model</code>, calculates the delta, runs <code>CREATE</code>, <code>ALTER</code> and <code>DROP &amp; CREATE VIEW</code> statements, fills in initial data using <code>UPSERT</code> commands, and stores the current model in <code>cds_model</code>. Manually altering the database will most likely break automatic schema evolution.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">Using PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#using-cds-deploy" rel="noopener">Using cds deploy</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#schema-evolution" rel="noopener">Schema Evolution</a></p>
       </section>
 
       <section id="hana">
         <h2>Using SAP HANA Cloud for production</h2>
 <pre class="code-static">npm add @cap-js/hana</pre>
-        <p>capire prefers <code>cds add hana</code>, which does the equivalent and in addition cares for updating <code>mta.yaml</code> and other deployment resources. <code>cds deploy</code> lets you deploy just the database parts of the project to an SAP HANA instance, while the server application still runs locally and connects to the remote database:</p>
+        <p>capire prefers <code>cds add</code>, as documented in the deployment guide, which also does the equivalent of <code>npm add @cap-js/hana</code> but in addition cares for updating <code>mta.yaml</code> and other deployment resources. <code>cds deploy</code> lets you deploy just the database parts of the project to an SAP HANA instance, while the server application still runs locally and connects to the remote database:</p>
 <pre class="code-static">cds deploy --to hana
 cds deploy --to hana --profile hybrid</pre>
+        <p>Changed in January 2026: ad-hoc deployments with <code>cds deploy --to hana</code> previously omitted the <code>test/data/</code> folder, but include it now by default. To restore the original behavior, call it with <code>--production</code>.</p>
         <p>For SAP HANA, the output of <code>cds deploy</code> is not a single SQL DDL script, but a number of <code>.hdbtable</code>, <code>.hdbview</code>, and other so-called HDI artifacts.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">Using SAP HANA Cloud for Production</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#cds-deploy-hana" rel="noopener">Using cds deploy for Ad-Hoc Deployments</a></p>
       </section>
