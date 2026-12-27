@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generic Service Providers (Served Out-of-the-Box): Into the CAP</title>
+<meta name="description" content="How CAP's generic handlers serve CRUD requests, deep writes, pagination and sorting without custom code, shown step by step, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/served-ootb.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountServedOotb } from '../../assets/js/scenes/served-ootb.js';
+  mountServedOotb(document.getElementById('oo-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Services &amp; APIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Served Out-of-the-Box</code>
+      <h1>Generic Service Providers</h1>
+      <p class="lead">The CAP runtimes provide generic implementations which serve most requests automatically. In effect, a service definition is all you need to run a full-fledged server out of the box; coding reduces to real custom logic specific to a project's domain.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb" rel="noopener">capire, Guides, Served Out-of-the-Box</a>, with serving paths from <a href="https://cap.cloud.sap/docs/node.js/cds-serve" rel="noopener">cds.serve()</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="oo-stage" aria-labelledby="oo-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="oo-h">One request, no code</h2>
+          <p>Pick a request, type a title for POST or PATCH, then play or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="oo-req-l">Request</span>
+          <div class="seg" id="oo-req" role="group" aria-labelledby="oo-req-l">
+            <button type="button" data-req="one" aria-pressed="false">GET /Books/201</button>
+            <button type="button" data-req="list" aria-pressed="true">GET /Books?$orderby=title</button>
+            <button type="button" data-req="create" aria-pressed="false">POST /Books</button>
+            <button type="button" data-req="patch" aria-pressed="false">PATCH /Books/201</button>
+            <button type="button" data-req="del" aria-pressed="false">DELETE /Books/201</button>
+          </div>
+        </div>
+        <div class="field" id="oo-title-field">
+          <label for="oo-title">title in the payload</label>
+          <input id="oo-title" type="text" value="Jane Eyre" spellcheck="false" autocomplete="off" maxlength="40" aria-describedby="oo-title-hint">
+          <div class="hint" id="oo-title-hint" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="oo-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="oo-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">four sample books with IDs and titles from capire's bookshop sample, and no Authors table drawn. Requests use capire's short notation instead of full OData URLs, and the SQL for single reads and writes is illustrative; capire prints SQL only for implicit sorting.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="serving-crud">
+        <h2>Serving CRUD requests</h2>
+        <p>The CAP runtimes for Node.js and Java provide generic handlers, which automatically serve all CRUD requests to entities for CDS-modelled services on top of a default primary database. This comprises read and write operations like that:</p>
+        <ul>
+          <li><code>GET /Books/201</code>: reading single data entities</li>
+          <li><code>GET /Books?...</code>: reading data entity sets with advanced query options</li>
+          <li><code>POST /Books {....}</code>: creating new data entities</li>
+          <li><code>PUT/PATCH /Books/201 {...}</code>: updating data entities</li>
+          <li><code>DELETE /Books/201</code>: deleting data entities</li>
+        </ul>
+        <blockquote><p>No filtering and sorting for virtual elements: CAP runtimes delegate filtering and sorting to the database. Therefore filtering and sorting is not available for <code>virtual</code> elements.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#serving-crud" rel="noopener">Serving CRUD Requests</a></p>
+      </section>
+
+      <section id="deep-reads-and-writes">
+        <h2>Deep reads and writes</h2>
+        <p>The runtimes provide generic handlers for serving deeply nested document structures out of the box.</p>
+        <h3 id="deep-read">Deep READ</h3>
+        <p>You can read deeply nested documents by expanding along associations or compositions, for example in OData or with <code>cds.ql</code>:</p>
+<pre class="code-static">GET .../Orders?$expand=header($expand=items)</pre>
+<pre class="code-static">SELECT.from ('Orders', o =&gt; {
+  o.ID, o.title, o.header (h =&gt; {
+    h.ID, h.status, h.items('*')
+  })
+})</pre>
+        <h3 id="deep-insert">Deep INSERT</h3>
+        <p>Create a parent entity along with child entities in a single operation:</p>
+<pre class="code-static">POST .../Orders {
+  ID:1, title: 'new order', header: { // to-one
+    ID:2, status: 'open', items: [{   // to-many
+      ID:3, description: 'child of child entity'
+    },{
+      ID:4, description: 'another child of child entity'
+    }]
+  }
+}</pre>
+        <p>Associations and Compositions are handled differently in (deep) inserts and updates:</p>
+        <ul>
+          <li>Compositions: runtime <strong>deeply creates or updates</strong> entries in target entities</li>
+          <li>Associations: runtime <strong>fills in foreign keys</strong> to <em>existing</em> target entries</li>
+        </ul>
+        <p>The stage's POST uses capire's example for this, with <code>{ID:12}</code> being the foreign key value filled in for association <code>author</code>:</p>
+<pre class="code-static">POST .../Books {
+  ID:121, title: 'Jane Eyre', author: {ID:12}
+}</pre>
+        <h3 id="deep-update">Deep UPDATE</h3>
+        <p>Depending on existing data, child entities are created, updated, or deleted: entries on the database but not in the payload are deleted, entries in both are updated, and entries not on the database are created. Omitted compositions have no effect, whether during <code>PATCH</code> or during <code>PUT</code>; to delete all children, the payload must specify <code>null</code> or <code>[]</code> for the to-one or to-many composition.</p>
+        <h3 id="deep-delete">Deep DELETE</h3>
+        <p>Deleting a root of a composition hierarchy results in a cascaded delete of all nested children.</p>
+<pre class="code-static">DELETE .../Orders/1  -- would also delete all headers and items</pre>
+        <h3 id="deep-limitations">Limitations</h3>
+        <p>Deep <code>WRITE</code> operations are only supported out of the box if the on-condition of the composition only uses comparison predicates with an <code>=</code> operator, the predicates are only connected with <code>AND</code>, and the operands are references or <code>$self</code>.</p>
+<pre class="code-static">entity Orders {
+  key ID : UUID;
+  title  : String;
+  Items  : Composition of many OrderItems on Items.order = $self;
+}
+entity OrderItems {
+  key order : Association to Orders;
+  key pos  : Integer;
+  descr: String;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#deep-reads-and-writes" rel="noopener">Deep Reads and Writes</a></p>
+      </section>
+
+      <section id="put-vs-patch">
+        <h2>PUT vs. PATCH</h2>
+        <p>The Served Out-of-the-Box guide says: omitted fields get reset to <code>default</code> values or <code>null</code> in case of <code>PUT</code> requests; they are left untouched for <code>PATCH</code> requests.</p>
+        <p>The Node.js <code>cds.serve()</code> page describes the runtime's flags for this. By default, the values for not listed fields are not touched, and <code>PUT</code> creates a missing resource:</p>
+        <table>
+          <thead><tr><th>Flag</th><th>Behavior</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds.runtime.patch_as_upsert</code></td><td>Create resource if it does not yet exist</td><td>false</td></tr>
+            <tr><td><code>cds.runtime.put_as_upsert</code></td><td>Create resource if it does not yet exist</td><td>true</td></tr>
+            <tr><td><code>cds.runtime.put_as_replace</code></td><td>Payload is enriched with default values</td><td>false</td></tr>
+          </tbody>
+        </table>
+        <p>The two pages read differently for <code>PUT</code>, so the stage shows only <code>PATCH</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#deep-update" rel="noopener">Deep UPDATE</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#patch-vs-put-vs-replace" rel="noopener">PATCH vs. PUT vs. Replace</a></p>
+      </section>
+
+      <section id="auto-generated-keys">
+        <h2>Auto-generated keys</h2>
+        <p>On <code>CREATE</code> operations, <code>key</code> elements of type <code>UUID</code> are filled in automatically. In addition, on deep inserts and upserts, respective foreign keys of newly created nested objects are filled in accordingly.</p>
+<pre class="code-static">POST .../Orders {
+  title: 'Order #1', Items: [
+    { pos:1, descr: 'Item #1' },
+    { pos:2, descr: 'Item #2' }
+  ]
+}</pre>
+        <p>With the <code>Orders</code> model above, CAP runtimes fill in <code>Orders.ID</code> with a new uuid, as well as the nested <code>OrderItems.order.ID</code> referring to the parent.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#auto-generated-keys" rel="noopener">Auto-Generated Keys</a></p>
+      </section>
+
+      <section id="searching-data">
+        <h2>Searching data</h2>
+        <p>CAP runtimes provide out-of-the-box support for search of a given text in all textual elements of an entity, including nested entities along composition hierarchies.</p>
+<pre class="code-static">GET .../Books?$search=Heights</pre>
+        <p>By default, search is limited to the elements of type <code>String</code> of an entity that aren't calculated or virtual. Use the <code>@cds.search</code> annotation to specify a different set of searchable elements, or to extend the search to associated entities:</p>
+<pre class="code-static">@cds.search: {
+    element1,         // included
+    element2 : true,  // included
+    element3 : false, // excluded
+    assoc1,           // extend to searchable elements in target entity
+    assoc2.elementA   // extend to a specific element in target entity
+}
+entity E { }</pre>
+        <p>An element annotated with <code>@Common.Text</code> adds its display text property to the searchable elements, but <code>@cds.search</code> takes precedence: <code>@Common.Text</code> is ignored as soon as <code>@cds.search</code> defines anything in including mode.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Searching Data</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#cds-search" rel="noopener">The @cds.search Annotation</a></p>
+      </section>
+
+      <section id="pagination-sorting">
+        <h2>Pagination and sorting</h2>
+        <h3 id="implicit-pagination">Implicit pagination</h3>
+        <p>By default, the generic handlers for READ requests automatically <strong>truncate</strong> result sets to a size of 1,000 records max. If there are more entries available, a link is added to the response allowing clients to fetch the next page:</p>
+<pre class="code-static">GET .../Books
+&gt;{
+  value: [
+    {... first record ...},
+    {... second record ...},
+    ...
+  ],
+  @odata.nextLink: "Books?$skiptoken=1000"
+}</pre>
+        <p>Per the OData specification for server side paging, the value of the <code>nextLink</code> must not be interpreted or changed by the clients. Reliable pagination, available only for OData V4 endpoints, generates the skip token from the values of the last row of a page instead; enable it with <code>cds.query.limit.reliablePaging: true</code> in Node.js.</p>
+        <h3 id="paging-limits">Paging limits</h3>
+<pre class="code-static">"cds": {
+  "query": {
+    "limit": {
+      "default": 20, //&gt; no default
+      "max": 100     //&gt; default 1000
+    }
+  }
+}</pre>
+        <p>The <strong>maximum limit</strong> defines the maximum number of items that can get retrieved, regardless of <code>$top</code>. The <strong>default limit</strong> defines the number of items retrieved if no <code>$top</code> was specified. Override both on service or entity level with <code>@cds.query.limit</code>; the closest limit applies, and the value <code>0</code> disables the respective limit at that level.</p>
+<pre class="code-static">@cds.query.limit: 100
+service CatalogService {
+  entity Books as projection on my.Books;     //&gt; pages at 100
+  @cds.query.limit: 20
+  entity Authors as projection on my.Authors; //&gt; pages at 20
+}
+service AdminService {
+  entity Books as projection on my.Books;     //&gt; pages at 1000 (default)
+}</pre>
+        <h3 id="implicit-sorting">Implicit sorting</h3>
+        <p>Paging requires implied sorting, otherwise records might be skipped accidentally when reading follow-up pages. By default the entity's primary key is used as a sort criterion:</p>
+<pre class="code-static">SELECT ... from my_Books
+ORDER BY ID; -- default: order by the entity's primary key</pre>
+        <p>If the request specifies a sort order, for example <code>GET .../Books?$orderby=author</code>, both are applied:</p>
+<pre class="code-static">SELECT ... from my_Books ORDER BY
+  author,     -- request-specific order has precedence
+  ID;         -- default order still applied in addition</pre>
+        <p>A default order defined in the service, such as <code>entity Books as projection on my.Books order by title asc;</code>, comes after the request-specific order and before the primary key.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#pagination-sorting" rel="noopener">Pagination &amp; Sorting</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#annotation-cds-query-limit" rel="noopener">Annotation @cds.query.limit</a></p>
+      </section>
+
+      <section id="concurrency-control">
+        <h2>Concurrency control</h2>
+        <p>Use <em>optimistic locking</em> to detect concurrent modification of data across requests, relying on ETags. Enable ETags by adding the <code>@odata.etag</code> annotation to an element used to calculate the ETag value:</p>
+<pre class="code-static">using { managed } from '@sap/cds/common';
+entity Foo : managed {...}
+annotate Foo with { modifiedAt @odata.etag }</pre>
+<pre class="code-static">GET Employees/111
+If-Match: "2000-01-01T01:10:10.100Z"
+&gt; 412 Precondition Failed // Record was changed by another user</pre>
+        <p>Use <em>pessimistic locking</em> to protect data from concurrent modification by concurrent transactions; CAP leverages database locks. It is supported for domain entities (DB table rows), not for projections and views, and not by SQLite. H2 supports exclusive locks only.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#etag" rel="noopener">Conflict Detection Using ETags</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#select-for-update" rel="noopener">Pessimistic Locking</a></p>
+      </section>
+
+      <section id="more-on-capire">
+        <h2>More on capire</h2>
+        <p>Not drawn here yet: fuzzy search on SAP HANA Cloud with <code>@Search.fuzzinessThreshold</code> and <code>@Search.ranking</code>, the limitations of reliable pagination, and the full set of ETag request examples.</p>
+        <div class="next-topics">
+          <a href="../providing-services/"><strong>Define Provided Services</strong><span>The service definition that is all you need</span></a>
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>When the generic handler isn't enough</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#serving-crud">Serving CRUD requests</a></li>
+        <li><a href="#deep-reads-and-writes">Deep reads and writes</a></li>
+        <li><a href="#put-vs-patch">PUT vs. PATCH</a></li>
+        <li><a href="#auto-generated-keys">Auto-generated keys</a></li>
+        <li><a href="#searching-data">Searching data</a></li>
+        <li><a href="#pagination-sorting">Pagination and sorting</a></li>
+        <li><a href="#concurrency-control">Concurrency control</a></li>
+        <li><a href="#more-on-capire">More on capire</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Actions and Functions: Into the CAP</title>
+<meta name="description" content="Bound and unbound actions and functions in CAP: declared in CDS, called via OData or srv.send, implemented with srv.on, shown step by step, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/actions-functions.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountActionsFunctions } from '../../assets/js/scenes/actions-functions.js';
+  mountActionsFunctions(document.getElementById('af-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Services &amp; APIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">action / function ... returns</code>
+      <h1>Custom Actions and Functions</h1>
+      <p class="lead">In addition to common CRUD operations, you can declare domain-specific custom operations. These custom operations always need custom implementations in corresponding event handlers.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions" rel="noopener">capire, Guides, Actions &amp; Functions</a>, with modeling details in <a href="https://cap.cloud.sap/docs/cds/cdl#actions" rel="noopener">CDL, Actions</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="af-stage" aria-labelledby="af-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="af-h">Call one and follow it</h2>
+          <p>Pick an operation, change its arguments and how it's called, then play or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="af-op-l">Operation of service Sue</span>
+          <div class="seg" id="af-op" role="group" aria-labelledby="af-op-l">
+            <button type="button" data-op="sum" aria-pressed="true">sum</button>
+            <button type="button" data-op="stock" aria-pressed="false">stock</button>
+            <button type="button" data-op="add" aria-pressed="false">add</button>
+            <button type="button" data-op="getStock" aria-pressed="false">Foo.getStock</button>
+            <button type="button" data-op="order" aria-pressed="false">Foo.order</button>
+          </div>
+        </div>
+        <div class="af-form-row">
+          <div id="af-args"></div>
+          <p class="af-hint" id="af-hint" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <span class="legend" id="af-via-l">Called via</span>
+          <div class="seg" id="af-via" role="group" aria-labelledby="af-via-l">
+            <button type="button" data-via="http" aria-pressed="true">HTTP</button>
+            <button type="button" data-via="send" aria-pressed="false">srv.send</button>
+            <button type="button" data-via="typed" aria-pressed="false">typed API</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="af-impl-l">Implemented as</span>
+          <div class="seg" id="af-impl" role="group" aria-labelledby="af-impl-l">
+            <button type="button" data-impl="on" aria-pressed="true">this.on</button>
+            <button type="button" data-impl="class" aria-pressed="false">method-style</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="af-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="af-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">capire's handlers use a stocks object that its sample doesn't define; the stage starts every call from three sample values. The req.data and req.params rows show what capire's handlers destructure; capire doesn't spell out how each programmatic call style fills them.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="defining-custom-actions">
+        <h2>Defining custom actions</h2>
+        <p>You can define <code>actions</code> and <code>functions</code> in CDS models like that:</p>
+<pre class="code-static">service Sue {
+  // unbound actions &amp; functions
+  function sum (x:Integer, y:Integer) returns Integer;
+  function stock (id : Foo:ID) returns Integer;
+  action add (x:Integer, to: Integer) returns Integer;
+
+  // bound actions &amp; functions
+  entity Foo { key ID:Integer } actions {
+    function getStock() returns Integer;
+    action order (x:Integer) returns Integer;
+    // bound to the collection and not a specific instance of Foo
+    action customCreate (in: many $self, x: String) returns Foo;
+    // All parameters are optional by default, unless marked with `not null`:
+    action discard (reason: String not null);
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#defining-custom-actions" rel="noopener">Defining Custom Actions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#actions" rel="noopener">Modeling actions and functions in CDS</a></p>
+      </section>
+
+      <section id="kinds-of-actions">
+        <h2>Kinds of actions</h2>
+        <p>The differentiation between <em>Actions</em> and <em>Functions</em> as well as <em>bound</em> and <em>unbound</em> stems from the OData specifications, and in essence is as follows:</p>
+        <ul>
+          <li><strong>Actions</strong> modify data in the server</li>
+          <li><strong>Functions</strong> retrieve data</li>
+          <li><strong>Unbound</strong> actions/functions are like plain unbound functions in JavaScript.</li>
+          <li><strong>Bound</strong> actions/functions always receive the bound entity's primary key as implicit first argument, similar to <code>this</code> pointers in Java or JavaScript. The exception are bound actions to collections, which are bound against the collection and not a specific instance of the entity. An example use case are custom create actions for the SAP Fiori elements UI.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#kinds-of-actions" rel="noopener">Kinds of Actions</a></p>
+      </section>
+
+      <section id="implementing-actions">
+        <h2>Implementing actions</h2>
+<pre class="code-static">module.exports = function Sue(){
+  this.on('sum', ({data:{x,y}}) =&gt; x+y)
+  this.on('add', ({data:{x,to}}) =&gt; stocks[to] += x)
+  this.on('stock', ({data:{id}}) =&gt; stocks[id])
+  this.on('getStock','Foo', ({params:[id]}) =&gt; stocks[id])
+  this.on('order','Foo', ({params:[id],data:{x}}) =&gt; stocks[id] -= x)
+}</pre>
+        <p>Event handlers for actions or functions are very similar to those for CRUD events, with the name of the action/function replacing the name of the CRUD operations. No entity is specific for unbound actions/functions.</p>
+        <p><strong>Method-style implementations</strong>: in Node.js, you can alternatively implement actions and functions using conventional JavaScript methods with subclasses of <code>cds.Service</code>:</p>
+<pre class="code-static">module.exports = class Sue extends cds.Service {
+  sum(x,y) { return x+y }
+  add(x,to) { return stocks[to] += x }
+  stock(id) { return stocks[id] }
+  getStock(Foo,id) { return stocks[id] }
+  order(Foo,id,x) { return stocks[id] -= x }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#implementing-actions" rel="noopener">Implementing Actions</a></p>
+      </section>
+
+      <section id="calling-actions-functions">
+        <h2>Calling actions and functions</h2>
+        <h3 id="http-requests">HTTP requests</h3>
+<pre class="code-static">GET .../sue/sum(x=1,y=2)              // unbound function
+GET .../sue/stock(id=2)               // unbound function
+POST .../sue/add {"x":11,"to":2}      // unbound action
+GET .../sue/Foo(2)/Sue.getStock()     // bound function
+POST .../sue/Foo(2)/Sue.order {"x":3} // bound action</pre>
+        <p>You always need to add the <code>()</code> for functions, even if no arguments are required. The OData standard specifies that bound actions/functions need to be prefixed with the service's name: <code>/Foo(2)/Sue.order</code> instead of simply <code>/Foo(2)/order</code>. For convenience, you may:</p>
+        <ul>
+          <li>Call bound actions/functions without prefixing them with the service name.</li>
+          <li>Omit the <code>()</code> if no parameter is required.</li>
+          <li>Use query options to provide function parameters like <code>sue/sum?x=1&amp;y=2</code></li>
+        </ul>
+        <h3 id="generic-apis">Programmatic usage via generic APIs</h3>
+<pre class="code-static">const srv = await cds.connect.to('Sue')
+// unbound actions/functions
+await srv.send('sum',{x:1,y:2})
+await srv.send('stock',{id:2})
+await srv.send('add',{x:11,to:2})
+// actions/functions bound to collection
+await srv.send('getStock','Foo',{id:2})
+// for actions/functions bound to entity instance, use this syntax
+await srv.send({ event: 'order', entity: 'Foo', data: {x:3}, params: [{id:2}]})</pre>
+        <p>For bound actions and functions, <code>srv.send</code> takes <code>event</code> (the name of a custom action or function), <code>entity</code> (the name of an entity) and <code>params</code> (the keys of the entity instance). Always pass the target entity name as second argument for bound actions/functions.</p>
+        <h3 id="typed-api">Programmatic usage via typed API</h3>
+        <p>Node.js automatically equips generated service instances with specific methods matching the definitions of actions/functions found in the services' model:</p>
+<pre class="code-static">const srv = await cds.connect.to(Sue)
+// unbound actions/functions
+srv.sum(1,2)
+srv.stock(2)
+srv.add(11,2)
+// bound actions/functions
+srv.getStock('Foo',2)
+srv.order('Foo',2,3)</pre>
+        <p>Even with the typed APIs, always pass the target entity name as second argument for bound actions/functions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-actions#calling-actions-functions" rel="noopener">Calling Actions / Functions</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>srv.on, before and after for CRUD events too</span></a>
+          <a href="../protocols/"><strong>Service Protocols in CAP</strong><span>Where .../sue comes from</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#defining-custom-actions">Defining custom actions</a></li>
+        <li><a href="#kinds-of-actions">Kinds of actions</a></li>
+        <li><a href="#implementing-actions">Implementing actions</a></li>
+        <li><a href="#calling-actions-functions">Calling actions and functions</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

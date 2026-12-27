@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Declarative Constraints: Into the CAP</title>
+<meta name="description" content="@mandatory, @assert.range, @assert.format, @assert.target and @assert case expressions in CAP: type a payload and watch which constraint rejects it, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/constraints.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountConstraints } from '../../assets/js/scenes/constraints.js';
+  mountConstraints(document.getElementById('cn-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Services &amp; APIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@mandatory, @assert</code>
+      <h1>Declarative Constraints</h1>
+      <p class="lead">Declarative constraints allow you to express data validity conditions using CDS Expression Language (CXL) that are enforced automatically whenever data is written. This greatly reduces the need for extensive custom code for input validation.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/services/constraints" rel="noopener">capire, Guides, Constraints</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cn-stage" aria-labelledby="cn-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cn-h">Type a payload, see what rejects it</h2>
+          <p>Pick a constraint, type a value or tap a sample, then play or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cn-case-l">Constraint</span>
+          <div class="seg" id="cn-case" role="group" aria-labelledby="cn-case-l">
+            <button type="button" data-case="mandatory" aria-pressed="false">@mandatory</button>
+            <button type="button" data-case="range" aria-pressed="true">@assert.range</button>
+            <button type="button" data-case="format" aria-pressed="false">@assert.format</button>
+            <button type="button" data-case="target" aria-pressed="false">@assert.target</button>
+            <button type="button" data-case="assert" aria-pressed="false">@assert: (case)</button>
+          </div>
+        </div>
+        <div class="field" id="cn-range-field">
+          <span class="legend" id="cn-range-l">Range</span>
+          <div class="seg" id="cn-range" role="group" aria-labelledby="cn-range-l">
+            <button type="button" data-range="closed" aria-pressed="true">[ 0, 3 ]</button>
+            <button type="button" data-range="openMin" aria-pressed="false">[(0),100]</button>
+            <button type="button" data-range="openMax" aria-pressed="false">[0,(100)]</button>
+            <button type="button" data-range="openBoth" aria-pressed="false">[(0),(100)]</button>
+            <button type="button" data-range="positive" aria-pressed="false">[(0),_]</button>
+          </div>
+        </div>
+        <div class="field cn-value-field">
+          <label for="cn-value" id="cn-value-l">Value for bar</label>
+          <input id="cn-value" type="text" value="5" spellcheck="false" autocomplete="off" maxlength="60" aria-describedby="cn-hint">
+          <div class="cn-presets" id="cn-presets" role="group" aria-label="Sample values"></div>
+          <div class="hint" id="cn-hint" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="cn-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="cn-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">one constraint at a time, each on capire's own example entity; capire shows the open ranges as bare annotations, applied here to bar. Authors and their IDs are sample rows. capire prints a full error response only for @assert.target; the other default messages are those shipped with @sap/cds 10.2. The format check tests like JavaScript's RegExp, as @sap/cds 10.2 does, so a match anywhere in the string passes.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <p>Use annotations like <code>@assert</code> and <code>@mandatory</code> to declaratively add constraints for the primary purpose of input validation. Add them to the elements of the entities exposed by respective services, which accept input to be validated. An excerpt from the <code>@capire/xtravels</code> sample:</p>
+<pre class="code-static">using { TravelService } from './travel-service';
+annotate TravelService.Travels with {
+
+  Description @assert: (case
+    when length(Description) &lt; 3 then 'Description too short'
+  end);
+
+  Agency @mandatory @assert: (case
+    when not exists Agency then 'Agency does not exist'
+  end);
+
+  BeginDate @mandatory @assert: (case
+    when BeginDate &gt; EndDate then 'ASSERT_BEGINDATE_BEFORE_ENDDATE'
+    when exists Bookings [Flight.date &lt; Travel.BeginDate]
+      then 'ASSERT_BOOKINGS_IN_TRAVEL_PERIOD'
+  end);
+
+}</pre>
+        <blockquote><p>Don't confuse these with database constraints. Declarative constraints are meant for domain-specific input validation with error messages meant to be shown to end users, while database constraints are meant to prevent data corruption due to programming error.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#introduction" rel="noopener">Introduction</a></p>
+      </section>
+
+      <section id="served-out-of-the-box">
+        <h2>Served out of the box</h2>
+        <p>The constraints are enforced automatically by the CAP runtimes on any input, and if failures occur, the request is ultimately rejected and the transaction rolled back.</p>
+        <p>Some of the checks, for example the static <code>@mandatory</code> checks, are validated directly on the input data, while the ones specified with <code>@assert:(&lt;constraint&gt;)</code> are collected into a query and <strong>pushed down to the database</strong> for execution. This means that first the respective <code>INSERT</code>s and <code>UPDATE</code>s are sent to the database, followed by the validation query:</p>
+<pre class="code-static">SELECT from TravelService.Travels {
+  (case
+    when length(Description) &lt; 3 then 'Description too short'
+  end) as Description,
+  ...
+}</pre>
+        <p>For Fiori UIs as clients, the error messages are automatically equipped with relevant <code>target</code> properties to attach them to the respective fields on the UIs.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#served-out-of-the-box" rel="noopener">Served Out-of-the-Box</a>, <a href="https://cap.cloud.sap/docs/guides/services/constraints#served-to-fiori-uis" rel="noopener">Served to Fiori UIs</a></p>
+      </section>
+
+      <section id="input-validation">
+        <h2>Input validation</h2>
+        <h3 id="assert-constraint">@assert: (constraint)</h3>
+        <p>Annotate an element with <code>@assert: (&lt;constraints&gt;)</code> to specify checks to be applied on respective input and errors to be raised if they fail. The <code>&lt;constraints&gt;</code> are standard SQL <code>case</code> expressions with one or more <code>when</code> branches:</p>
+<pre class="code-static">annotate TravelService.Travels with {
+
+  Description @assert: (case
+    when Description is null then 'Description must be specified'
+    when trim(Description) = '' then 'Description must not be empty'
+    when length(Description) &lt; 3 then 'Description too short'
+  end);
+
+}</pre>
+        <p>Conditions can also refer to other data elements in the same entity, use path expressions to compare with data from associated entities, and check sets of related data along to-many associations with SQL's <code>exists</code> quantifier and optional infix filters:</p>
+<pre class="code-static">annotate TravelService.Travels with {
+
+  BeginDate @assert: (case
+    when exists Bookings [Flight.date &lt; Travel.BeginDate]
+      then 'All bookings must be within travel period'
+  end);
+
+}</pre>
+
+        <h3 id="assert-format">@assert.format</h3>
+        <p>Allows you to specify a regular expression string (in ECMA 262 format in CAP Node.js and <code>java.util.regex.Pattern</code> format in CAP Java) that all string input must match.</p>
+<pre class="code-static">entity Foo {
+  bar : String @assert.format: '[a-z]ear';
+}</pre>
+
+        <h3 id="assert-range">@assert.range</h3>
+        <p>Allows you to specify <code>[ min, max ]</code> ranges for elements with ordinal types, that is, numeric or date/time types. For <code>enum</code> elements, <code>true</code> can be specified to restrict all input to the defined enum values.</p>
+<pre class="code-static">entity Foo {
+  bar : Integer  @assert.range: [ 0, 3 ];
+  boo : Decimal  @assert.range: [ 2.1, 10.25 ];
+  car : DateTime @assert.range: ['2018-10-31', '2019-01-15'];
+  zoo : String   @assert.range enum { high; medium; low; };
+}</pre>
+        <p>By default, ranges are closed intervals: <code>min ≤ input ≤ max</code>. Wrap <em>min</em> and/or <em>max</em> in parentheses for open intervals, and use an underscore <code>_</code> to represent Infinity:</p>
+<pre class="code-static">@assert.range: [(0),100]    // 0 &lt; input ≤ 100
+@assert.range: [0,(100)]    // 0 ≤ input &lt; 100
+@assert.range: [(0),(100)]  // 0 &lt; input &lt; 100
+@assert.range: [(0),_]  // positive numbers only, _ means +Infinity here
+@assert.range: [_,(0)]  // negative number only, _ means -Infinity here</pre>
+        <p>Support for open intervals and infinity is available for CAP Node.js since <code>@sap/cds</code> version 8.5 and in CAP Java since version 3.5.0.</p>
+
+        <h3 id="assert-target">@assert.target</h3>
+        <p>Annotate a managed to-one association with <code>@assert.target</code> to check whether the target entity referenced by the association exists for a given input. It is meant to validate user input, not to ensure referential integrity, so only <code>CREATE</code> and <code>UPDATE</code> events are supported; use <code>@assert.integrity</code> for referential integrity. If the reference's target doesn't exist, the HTTP response follows the OData error response body:</p>
+<pre class="code-static">HTTP/1.1 400 Bad Request
+odata-version: 4.0
+content-type: application/json;odata.metadata=minimal
+
+{"error": {
+  "@Common.numericSeverity": 4,
+  "code": "400",
+  "message": "Value doesn't exist",
+  "target": "author_ID"
+}}</pre>
+        <p>The check is performed on the application service layer before the custom application handlers are called. Cross-service checks are not supported, and it relies on database locks, so don't use it on entities that can't be locked, such as SAP HANA views with joins or unions.</p>
+
+        <h3 id="mandatory">@mandatory</h3>
+        <p>Elements marked with <code>@mandatory</code> are checked for missing and empty input and respective requests are rejected. It also adds a <code>Common.FieldControl</code> annotation with <code>Mandatory</code> to the EDMX, so OData and Fiori clients enforce a valid entry.</p>
+<pre class="code-static">service Sue {
+  entity Books {
+    key ID : UUID;
+    title  : String @mandatory;
+  }
+}</pre>
+
+        <h3 id="readonly">@readonly</h3>
+        <p>Elements annotated with <code>@readonly</code>, as well as calculated elements, are protected against write operations: values for such fields in a CREATE or UPDATE are <strong>silently ignored</strong>. Do not use <code>@readonly</code> on keys.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#input-validation" rel="noopener">Input Validation</a>, <a href="https://cap.cloud.sap/docs/guides/services/constraints#assert-target" rel="noopener">@assert.target</a></p>
+      </section>
+
+      <section id="error-messages">
+        <h2>Error messages</h2>
+        <p>For <code>@assert: (&lt;constraints&gt;)</code> annotations you always specify custom error messages in the <code>then</code> branches. <code>@assert.range</code>, <code>@assert.format</code> and <code>@mandatory</code> support custom messages through <code>@&lt;anno&gt;.message</code>:</p>
+<pre class="code-static">entity Person : cuid {
+  name : String;
+
+  @assert.format: '/^\S+@\S+\.\S+$/'
+  @assert.format.message: 'Provide a valid email address'
+  email : String;
+
+  @assert.range: [(0),_]
+  @assert.range.message: '{i18n&gt;person-age}'
+  age : Int16;
+}</pre>
+        <p>Each message can be a plain text or an i18n text bundle key, such as <code>'ASSERT_BEGINDATE_BEFORE_ENDDATE'</code>. A key is looked up in the message bundle of the service with the current user's preferred locale.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#custom-messages" rel="noopener">Custom Messages</a>, <a href="https://cap.cloud.sap/docs/guides/services/constraints#localized-messages" rel="noopener">Localized Messages</a></p>
+      </section>
+
+      <section id="field-control">
+        <h2>Field control</h2>
+        <p>Static <code>@mandatory</code> and <code>@readonly</code> annotations result in <code>Common.FieldControl</code> annotations in the EDMX <code>$metadata</code>. Use <code>@UI.Hidden</code> to hide fields in Fiori UIs, also with expressions as values:</p>
+<pre class="code-static">@UI.Hidden: (status &lt;&gt; 'visible')</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#field-control" rel="noopener">Field Control</a></p>
+      </section>
+
+      <section id="invariant-constraints">
+        <h2>Invariant constraints</h2>
+        <p>Annotations are propagated from underlying entities to views on top, so <code>@assert</code> and <code>@mandatory</code> on base entities are inherited by and enforced on all interface views. capire's strict rule:</p>
+        <blockquote><p>Only add invariant constraints to underlying entities that <strong>do not refer to other elements</strong>!</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/constraints#invariant-constraints" rel="noopener">Invariant Constraints</a></p>
+        <div class="next-topics">
+          <a href="../served-ootb/"><strong>Generic Service Providers</strong><span>What else is served out of the box</span></a>
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>Validation in custom code with srv.before</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#served-out-of-the-box">Served out of the box</a></li>
+        <li><a href="#input-validation">Input validation</a></li>
+        <li><a href="#error-messages">Error messages</a></li>
+        <li><a href="#field-control">Field control</a></li>
+        <li><a href="#invariant-constraints">Invariant constraints</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service Protocols in CAP: Into the CAP</title>
+<meta name="description" content="OData V4, REST and GraphQL adapters, @protocol and @path in CAP: annotate a service and watch where it gets served, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/protocols.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountProtocols } from '../../assets/js/scenes/protocols.js';
+  mountProtocols(document.getElementById('pr-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Protocols</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@protocol, @path</code>
+      <h1>Service Protocols in CAP</h1>
+      <p class="lead">CAP supports multiple service protocols to expose your application data and functionality. The framework provides adapters for OData V4 and REST out of the box; GraphQL can be served by using the open source package <code>@cap-js/graphql</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/protocols/" rel="noopener">capire, Guides, Protocols</a>, with the annotations from <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-protocols" rel="noopener">cds.serve(), cds.protocols</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="pr-stage" aria-labelledby="pr-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="pr-h">One service, one or more endpoints</h2>
+          <p>Choose how the service is annotated, then play or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="pr-style-l">Annotate with</span>
+          <div class="seg" id="pr-style" role="group" aria-labelledby="pr-style-l">
+            <button type="button" data-style="default" aria-pressed="false">nothing</button>
+            <button type="button" data-style="protocol" aria-pressed="true">@protocol</button>
+            <button type="button" data-style="shortcut" aria-pressed="false">shortcuts</button>
+          </div>
+        </div>
+        <fieldset class="field pr-kinds" id="pr-kinds" style="border:0;padding:0;margin:0">
+          <legend class="legend">Protocols</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" name="pr-kind" value="odata" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>odata</label>
+            <label class="toggle"><input type="checkbox" name="pr-kind" value="rest" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>rest</label>
+            <label class="toggle"><input type="checkbox" name="pr-kind" value="graphql"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>graphql</label>
+          </div>
+          <div class="hint" id="pr-kinds-hint" aria-live="polite"></div>
+        </fieldset>
+        <div class="field">
+          <span class="legend" id="pr-path-l">Path</span>
+          <div class="seg" id="pr-path" role="group" aria-labelledby="pr-path-l">
+            <button type="button" data-path="none" aria-pressed="true">no @path</button>
+            <button type="button" data-path="rel" aria-pressed="false">@path: 'browse'</button>
+            <button type="button" data-path="abs" aria-pressed="false">@path: '/browse'</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="pr-name-l">Service</span>
+          <div class="seg" id="pr-name" role="group" aria-labelledby="pr-name-l">
+            <button type="button" data-name="CatalogService" aria-pressed="true">CatalogService</button>
+            <button type="button" data-name="AdminService" aria-pressed="false">AdminService</button>
+            <button type="button" data-name="Sue" aria-pressed="false">Sue</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="pr-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="pr-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">capire lists GraphQL at /graphql, so the stage does too, whatever the path. The request lines show where a request for Books would go; capire documents the served paths, not per-protocol requests.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="available-protocols">
+        <h2>Available protocols</h2>
+        <p>Among the protocols capire's overview lists:</p>
+        <ul>
+          <li><strong>OData</strong>: a widely used protocol for building and consuming RESTful APIs. CAP defaults to OData V4; OData V2 can be served in Node.js through the CDS OData V2 adapter, <code>@cap-js-community/odata-v2-adapter</code>.</li>
+          <li><strong>OpenAPI</strong>: a specification for API endpoints, request and response formats. CAP can generate OpenAPI specifications for your services.</li>
+          <li><strong>AsyncAPI</strong>: a specification for asynchronous APIs, such as those using messaging protocols, for event-driven applications.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/" rel="noopener">Service Protocols in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata" rel="noopener">OData APIs</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#odata-v2-adapter-node" rel="noopener">OData V2 adapter</a></p>
+      </section>
+
+      <section id="cds-protocols">
+        <h2>Default paths</h2>
+        <p>The framework provides adapters for OData V4 and REST out of the box. In addition, GraphQL can be served by using the open source package <code>@cap-js/graphql</code>. By default, the protocols are served at the following path:</p>
+        <table>
+          <thead><tr><th>protocol</th><th>path</th></tr></thead>
+          <tbody>
+            <tr><td>OData V4</td><td><code>/odata/v4</code></td></tr>
+            <tr><td>REST</td><td><code>/rest</code></td></tr>
+            <tr><td>GraphQL</td><td><code>/graphql</code></td></tr>
+          </tbody>
+        </table>
+        <p>Without <code>@path</code>, the mount point is determined from the service's lowercase name, excluding trailing <em>Service</em>:</p>
+<pre class="code-static">service MyService @(path:'/cat'){...}  //&gt; served at: /cat
+service CatalogService {...}           //&gt; served at: /catalog</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-protocols" rel="noopener">cds.protocols</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#at" rel="noopener">.at (path)</a></p>
+      </section>
+
+      <section id="protocol">
+        <h2>@protocol</h2>
+        <p>Configures at which protocol(s) a service is served.</p>
+<pre class="code-static">@odata
+service CatalogService {}
+//&gt; serves CatalogService at: /odata/v4/catalog
+
+@protocol: 'odata'
+service CatalogService {}
+//&gt; serves CatalogService at: /odata/v4/catalog
+
+@protocol: ['odata', 'rest', 'graphql']
+service CatalogService {}
+//&gt; serves CatalogService at: /odata/v4/catalog, /rest/catalog and /graphql
+
+@protocol: [{ kind: 'odata', path: 'some/path' }]
+service CatalogService {}
+//&gt; serves CatalogService at: /odata/v4/some/path</pre>
+        <p>Note that:</p>
+        <ul>
+          <li>the shortcuts <code>@rest</code>, <code>@odata</code>, <code>@graphql</code> are only supported for services served at only one protocol.</li>
+          <li><code>@protocol</code> has precedence over the shortcuts.</li>
+          <li><code>@protocol.path</code> has precedence over <code>@path</code>.</li>
+          <li>the default protocol is OData V4.</li>
+          <li><code>odata</code> is a shortcut for <code>odata-v4</code>.</li>
+          <li><code>@protocol: 'none'</code> will treat the service as <em>internal</em>.</li>
+        </ul>
+        <p>For GraphQL, capire's plugins page shows the shortcut on its own:</p>
+<pre class="code-static">@graphql service MyService { ... }</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#protocol" rel="noopener">@protocol</a>, <a href="https://cap.cloud.sap/docs/plugins/#graphql-adapter" rel="noopener">GraphQL Adapter</a></p>
+      </section>
+
+      <section id="path">
+        <h2>@path</h2>
+        <p>Configures the path at which a service is served.</p>
+<pre class="code-static">@path: 'browse'
+service CatalogService {}
+//&gt; serves CatalogService at: /odata/v4/browse
+
+@path: '/browse'
+service CatalogService {}
+//&gt; serves CatalogService at: /browse</pre>
+        <p>Be aware that using an absolute path will disallow serving the service at multiple protocols.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#path" rel="noopener">@path</a></p>
+      </section>
+
+      <section id="custom-protocol-adapter">
+        <h2>Custom protocol adapter</h2>
+        <p>Similar to the configuration of the GraphQL adapter, you can plug in your own protocol. The <code>impl</code> property must point to the implementation of your protocol adapter; additional options are provided on the same level.</p>
+<pre class="code-static">cds.env.protocols = {
+  'custom-protocol': { path: '/custom', impl: '&lt;custom-impl.js&gt;', ...options }
+}</pre>
+        <p>Current limitations: configuration of protocols must be done programmatically, additional protocols do not respect the <code>@protocol</code> annotation yet, and the configured protocols do not show up in the <code>index.html</code> yet.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#custom-protocol-adapter" rel="noopener">Custom Protocol Adapter</a></p>
+        <div class="next-topics">
+          <a href="../providing-services/"><strong>Define Provided Services</strong><span>What gets served at those paths</span></a>
+          <a href="../actions-functions/"><strong>Custom Actions and Functions</strong><span>Calling them over OData</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#available-protocols">Available protocols</a></li>
+        <li><a href="#cds-protocols">Default paths</a></li>
+        <li><a href="#protocol">@protocol</a></li>
+        <li><a href="#path">@path</a></li>
+        <li><a href="#custom-protocol-adapter">Custom protocol adapter</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
