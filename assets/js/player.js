@@ -1,7 +1,7 @@
 // Step player: play / pause / step / restart, arrow keys, reduced motion.
 // A scene provides steps [{ caption }] and render(index, { animate, direction }) -> Promise.
 
-import { reducedMotion, settle } from './motion.js';
+import { reducedMotion, settle, speed, setSpeed } from './motion.js';
 
 const ICON = {
   restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>',
@@ -10,6 +10,15 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
 };
+
+// Simple words: one switch for the whole site, remembered between visits.
+export function isSimple() { return document.documentElement.classList.contains('is-simple'); }
+export function setSimple(on) {
+  document.documentElement.classList.toggle('is-simple', on);
+  try { localStorage.setItem('itc-simple', on ? '1' : ''); } catch { /* not stored */ }
+  document.dispatchEvent(new Event('itc-simple'));
+}
+try { if (localStorage.getItem('itc-simple')) document.documentElement.classList.add('is-simple'); } catch { /* not stored */ }
 
 export class Player {
   constructor(root, { steps, render, hold = 1500, name = 'animation' }) {
@@ -39,16 +48,36 @@ export class Player {
         <span class="player-text"></span>
       </div>
       <div class="player-dots" role="group" aria-label="Jump to step"></div>
+      <label class="player-simple" hidden><input type="checkbox" data-simple> <span>Simple words</span></label>
+      <div class="player-speed" role="group" aria-label="Speed">
+        <span class="player-speed-l" aria-hidden="true">Speed</span>
+        ${[0.5, 1, 2].map((x) => `<button type="button" data-speed="${x}" aria-pressed="${x === speed()}">${x === 0.5 ? '½' : x}×</button>`).join('')}
+      </div>
       <p class="kbd-hint">Keyboard: arrow keys step, Space plays and pauses.</p>`;
     this.el = {
       count: host.querySelector('.player-count'),
       text: host.querySelector('.player-text'),
       dots: host.querySelector('.player-dots'),
       play: host.querySelector('[data-act="play"]'),
+      simple: host.querySelector('.player-simple'),
       prev: host.querySelector('[data-act="prev"]'),
       next: host.querySelector('[data-act="next"]'),
     };
+    host.addEventListener('change', (e) => {
+      if (!e.target.matches('[data-simple]')) return;
+      setSimple(e.target.checked);
+    });
+    document.addEventListener('itc-simple', () => {
+      this.el.simple.querySelector('input').checked = isSimple();
+      if (this.steps) this.updateUi();
+    });
     host.addEventListener('click', (e) => {
+      const sp = e.target.closest('button[data-speed]');
+      if (sp) {
+        setSpeed(Number(sp.dataset.speed));
+        document.querySelectorAll('.player-speed button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.speed) === speed())));
+        return;
+      }
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const act = b.dataset.act;
@@ -75,6 +104,10 @@ export class Player {
   setSteps(steps) {
     this.pause();
     this.steps = steps;
+    // "Simple words" shows a plainer caption for every step that has one
+    const hasSimple = steps.some((x) => x.simple);
+    this.el.simple.hidden = !hasSimple;
+    this.el.simple.querySelector('input').checked = isSimple();
     this.el.dots.innerHTML = '';
     steps.forEach((s, i) => {
       const b = document.createElement('button');
@@ -100,7 +133,7 @@ export class Player {
   updateUi() {
     const s = this.steps[this.index];
     this.el.count.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
-    this.el.text.innerHTML = s.caption;
+    this.el.text.innerHTML = isSimple() && s.simple ? s.simple : s.caption;
     this.el.prev.disabled = this.index === 0;
     this.el.next.disabled = this.index === this.steps.length - 1;
     [...this.el.dots.children].forEach((d, j) => {
@@ -119,7 +152,7 @@ export class Player {
     if (this.index >= this.steps.length - 1) await this.go(0);
     const run = async () => {
       while (this.playing && this.index < this.steps.length - 1) {
-        await new Promise((r) => setTimeout(r, reducedMotion() ? this.hold + 600 : this.hold));
+        await new Promise((r) => setTimeout(r, (reducedMotion() ? this.hold + 600 : this.hold) / speed()));
         if (!this.playing) return;
         const ok = await this.go(this.index + 1, true);
         if (!ok) return;

@@ -4,6 +4,11 @@ export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 export const EASE_TRAVEL = 'cubic-bezier(0.77, 0, 0.175, 1)';
 
 const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Playback speed, shared by the step player and the flow (0.5 = slower, 2 = faster).
+let SPEED = 1;
+export const speed = () => SPEED;
+export function setSpeed(x) { SPEED = x; }
 export const reducedMotion = () => mq.matches;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

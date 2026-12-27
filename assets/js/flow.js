@@ -12,7 +12,7 @@
 //
 // See the README note at the bottom of this file for the full state shape.
 
-import { reducedMotion, EASE_OUT, EASE_TRAVEL } from './motion.js';
+import { reducedMotion, speed, EASE_OUT, EASE_TRAVEL } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -93,6 +93,7 @@ export class Flow {
     this.nodes = {};      // id -> { slot, lane, actor, station }
     this.chain = [];      // node ids in travel order
     this.state = null;
+    this.info = {};
     host.classList.add('flow');
     host.setAttribute('role', 'group');
     host.setAttribute('aria-label', label);
@@ -119,14 +120,23 @@ export class Flow {
       el.dataset.actor = a.id;
       cols.push(`minmax(${a.min ?? (a.kind === 'service' ? 0 : 150)}px, ${a.grow ?? 1}fr)`);
       const icon = a.kind === 'user' ? ICON.user : ICON[a.kind] || ICON.service;
-      const head = `<div class="fl-head"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${esc(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></div>`;
+      const more = a.info ? `<span class="fl-more" aria-hidden="true">i</span>` : '';
+      const head = a.info
+        ? `<button type="button" class="fl-head fl-tap" data-info="${a.id}" aria-haspopup="dialog" aria-label="${esc(a.title)}: what it does"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${esc(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span>${more}</button>`
+        : `<div class="fl-head"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${esc(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></div>`;
+      if (a.info) this.info[a.id] = { title: a.title, sub: a.sub, ...a.info };
       if (a.kind === 'service') {
         const ins = (a.stations || []).filter((s) => s.lane !== 'out');
         const outs = (a.stations || []).filter((s) => s.lane === 'out');
-        const st = (s) => `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
-            <div class="fl-st-head"><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></div>
+        const st = (s) => {
+          if (s.info) this.info[s.id] = { title: s.title, sub: s.code, station: true, ...s.info };
+          const tag = s.info ? 'button' : 'div';
+          const attrs = s.info ? ` type="button" class="fl-st-head fl-tap" data-info="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.title)} ${esc(s.code || '')}: what it does"` : ' class="fl-st-head"';
+          return `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
+            <${tag}${attrs}><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
             <div class="fl-slot" data-node="${s.id}"></div>
           </div>`;
+        };
         el.innerHTML = `${head}
           <div class="fl-lanes" style="--cols:${Math.max(ins.length, outs.length, 1)}">
             <div class="fl-lane fl-lane-in">${ins.map(st).join('')}</div>
@@ -143,9 +153,10 @@ export class Flow {
             <div class="fl-slotwrap fl-out"><span class="fl-slotcap">${esc(a.outCaption ?? 'Result')}</span><div class="fl-slot" data-node="${a.id}:back"></div></div>
           </div>
           <div class="fl-table" data-table="${a.id}">
-            <div class="fl-table-name"><code>${esc(t.name)}</code><span class="fl-table-count"></span></div>
+            <div class="fl-table-name">${t.info ? `<button type="button" class="fl-tap fl-table-btn" data-info="${a.id}:table" aria-haspopup="dialog" aria-label="Table ${esc(t.name)}: what it holds"><code>${esc(t.name)}</code><span class="fl-more" aria-hidden="true">i</span></button>` : `<code>${esc(t.name)}</code>`}<span class="fl-table-count"></span></div>
             <table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody></tbody></table>
           </div>`;
+        if (t.info) this.info[`${a.id}:table`] = { title: t.name, sub: 'table', ...t.info };
         this.nodes[a.id] = { lane: 'in', actor: a };
         this.nodes[`${a.id}:back`] = { lane: 'out', actor: a };
         tail = [a.id, `${a.id}:back`];
@@ -188,6 +199,60 @@ export class Flow {
       if (el) el.textContent = String(++num);
     });
     this.layout();
+    if (Object.keys(this.info).length) this.setupInfo();
+  }
+
+  /* ----- tap a block: what it is, in plain words and in capire's words ----- */
+
+  setupInfo() {
+    const h = this.host;
+    h.classList.add('has-info');
+    h.addEventListener('click', (e) => {
+      const b = e.target.closest('.fl-tap[data-info]');
+      if (b && h.contains(b)) this.openInfo(b.dataset.info, b);
+    });
+    // a one-time hint, so first-time readers know the blocks open
+    try {
+      if (!localStorage.getItem('itc-tap-hint')) {
+        const tip = document.createElement('p');
+        tip.className = 'fl-hint';
+        tip.innerHTML = '<span class="fl-more" aria-hidden="true">i</span><span>Tap any block with this mark to see what it does, in plain words and in capire\'s words.</span><button type="button" aria-label="Hide this tip">Got it</button>';
+        h.parentNode.insertBefore(tip, h);
+        tip.querySelector('button').addEventListener('click', () => { tip.remove(); localStorage.setItem('itc-tap-hint', '1'); });
+      }
+    } catch { /* storage blocked: no hint */ }
+  }
+
+  openInfo(id, from) {
+    const d = this.info[id];
+    if (!d) return;
+    let dlg = document.getElementById('fl-info');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'fl-info';
+      dlg.className = 'fl-info';
+      dlg.setAttribute('aria-labelledby', 'fl-info-t');
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+      dlg.addEventListener('close', () => { dlg._from?.focus?.(); });
+    }
+    const simple = document.documentElement.classList.contains('is-simple');
+    const now = this.state?.notes?.[id] || (this.state?.at === id && this.state.token?.title ? `Holds the yellow card: ${this.state.token.title}` : '');
+    const para = (label, text, cls = '') => (text ? `<section class="fl-info-sec ${cls}"><h3>${label}</h3><p>${text}</p></section>` : '');
+    const plain = para('In plain words', d.what);
+    const like = para('Think of it like', d.like, 'is-like');
+    dlg.innerHTML = `<div class="fl-info-card">
+      <header class="fl-info-head"><div><h2 id="fl-info-t">${esc(d.title)}</h2>${d.sub ? `<code>${esc(d.sub)}</code>` : ''}</div>
+        <button type="button" class="fl-info-x" data-close aria-label="Close">×</button></header>
+      ${now ? `<p class="fl-info-now"><span>Right now</span> ${esc(now)}</p>` : ''}
+      ${simple ? like + plain : plain + like}
+      ${d.capire ? `<section class="fl-info-sec is-quote"><h3>capire says</h3><blockquote>${d.capire}</blockquote></section>` : ''}
+      ${d.code ? `<pre class="fl-info-code"><code>${esc(d.code)}</code></pre>` : ''}
+      ${d.href ? `<a class="fl-info-link" href="${esc(d.href)}" target="_blank" rel="noopener">Read this on capire</a>` : ''}
+    </div>`;
+    dlg._from = from;
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    dlg.querySelector('.fl-info-x').focus();
   }
 
   /* ----- layout: mode, alignment, wires ----- */
@@ -496,7 +561,7 @@ export class Flow {
     if (pts.length < 2) return Promise.resolve();
     let len = 0;
     const segs = pts.slice(1).map((p, i) => { const l = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); len += l; return l; });
-    const duration = Math.max(420, Math.min(700, 300 + len * 0.55));
+    const duration = Math.max(420, Math.min(700, 300 + len * 0.55)) / speed();
     // trail: the wire being travelled draws in yellow
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('d', pathD(pts));
