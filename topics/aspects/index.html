@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aspects: Into the CAP</title>
+<meta name="description" content="Named aspects, includes and the extend directive from capire, shown merging into one effective entity.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/aspects.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAspects } from '../../assets/js/scenes/aspects.js';
+  mountAspects(document.getElementById('ap-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Domain Modeling</span></nav>
+    <header class="topic-head">
+      <code class="pkg">aspect NamedAspect { ... } · extend Books with NamedAspect</code>
+      <h1>Aspects</h1>
+      <p class="lead">CDS's Aspects provide powerful mechanisms to separate concerns. They allow decomposing models and definitions into separate files with potentially different life cycles, contributed by different people.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/domain/#aspects" rel="noopener">capire, Guides, Domain Modeling</a>, with <a href="https://cap.cloud.sap/docs/cds/cdl#aspects" rel="noopener">Aspects</a> from the CDL reference.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ap-stage" aria-labelledby="ap-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ap-h">From named aspects to one effective entity</h2>
+          <p>Pick the aspects and the syntax. Then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ap-syntax-l">Syntax</span>
+          <div class="seg" id="ap-syntax" role="group" aria-labelledby="ap-syntax-l">
+            <button type="button" data-syntax="include" aria-pressed="true">entity Books : …</button>
+            <button type="button" data-syntax="extend" aria-pressed="false">extend Books with …</button>
+          </div>
+        </div>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Aspects applied</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" name="ap-aspect" value="cuid" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>cuid</label>
+            <label class="toggle"><input type="checkbox" name="ap-aspect" value="managed"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>managed</label>
+            <label class="toggle"><input type="checkbox" name="ap-aspect" value="NamedAspect" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>NamedAspect</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="ap-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="ap-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">chips show element names and types only; annotations such as those of managed come along, as the effective tab shows. The element order follows capire's equivalence of includes and a sequence of extends.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="aspects">
+        <h2>Aspects</h2>
+        <p>CDS's Aspects provide powerful mechanisms to separate concerns. The basic mechanism uses the <code>extend</code> or <code>annotate</code> directives to add secondary aspects to a core domain entity:</p>
+<pre class="code-static">extend Books with {
+  someAdditionalField : String;
+}</pre>
+<pre class="code-static">annotate Books with @some.entity.level.annotations {
+  title @some.field.level.annotations;
+};</pre>
+        <p>Variants of this allow declaring and applying named aspects:</p>
+<pre class="code-static">aspect NamedAspect { someAdditionalField : String }
+extend Books with NamedAspect;</pre>
+        <p>You can also apply named aspects as includes in an inheritance-like syntax:</p>
+<pre class="code-static">entity Books : NamedAspect { ... }</pre>
+        <blockquote><p>The separation into aspects is fully transparent to consumers.</p></blockquote>
+        <p>In the introduction, capire puts it this way: CDS Aspects and Annotations provide powerful means for separation of concerns. This greatly helps to keep the core domain model clean, while putting secondary concerns into separate files and model fragments.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#aspects" rel="noopener">Aspects</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#aspect-oriented-modeling" rel="noopener">Aspect-oriented Modeling</a></p>
+      </section>
+
+      <section id="the-extend-directive">
+        <h2>The extend directive</h2>
+        <p>CDS's aspects allow to flexibly extend definitions by new elements as well as overriding properties and annotations. They're based on a mixin approach as known from Aspect-oriented Programming methods. Use <code>extend</code> to add extension fields or to add or override metadata of existing definitions:</p>
+<pre class="code-static">extend Foo with @title:'Foo';
+extend Bar with @title:'Bar' {
+  newField : String;
+  extend nestedStructField {
+    newField : String;
+  }
+  extend existingField @title:'Nested Field';
+}</pre>
+        <ul>
+          <li>Prepend the <code>extend</code> keyword to nested elements if you want to modify them. Without that, a new field with that name would be added.</li>
+          <li>If you only want to add annotations to an existing field, use the <code>annotate</code> directive instead.</li>
+          <li>With <code>extend</code> you can enlarge the length of a String or precision and scale of a Decimal: <code>extend User with (length:120);</code></li>
+          <li>For multiple conflicting extend statements, the last extend wins: in <code>a.cds &lt;- b.cds &lt;- c.cds</code>, where <code>&lt;-</code> means using from, the extend from <code>c.cds</code> is applied, as it is the last in the dependency chain.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#extend" rel="noopener">The extend Directive</a></p>
+      </section>
+
+      <section id="named-aspects">
+        <h2>Named aspects</h2>
+        <p>You can use <code>extend</code> with predefined aspects, to apply the same extensions to multiple targets. By extending an entity with an aspect, you add all the aspect's fields, actions, and annotations to the entity. Use the keyword <code>aspect</code> to declare definitions that are only meant to be used in such extensions, not as types for elements.</p>
+        <p>To reuse annotations without adding elements, use an empty aspect and extend your target with it. You can even extend projections with such aspects:</p>
+<pre class="code-static">aspect ReuseAnnotations {};
+entity Proj as projection on Bar;
+extend Proj with ReuseAnnotations;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#named-aspects" rel="noopener">Named Aspects</a></p>
+      </section>
+
+      <section id="shortcut-syntax">
+        <h2>Shortcut syntax</h2>
+        <p>You can use an inheritance-like syntax option to extend a definition with one or more named aspects:</p>
+<pre class="code-static">define entity Foo : SomeAspect, AnotherAspect {
+  key ID : Integer;
+  name : String;
+}</pre>
+        <p>This is syntactical sugar and equivalent to using a sequence of extends:</p>
+<pre class="code-static">define entity Foo {}
+extend Foo with SomeAspect;
+extend Foo with AnotherAspect;
+extend Foo with {
+  key ID : Integer;
+  name : String;
+}</pre>
+        <p>You can apply this to any definition of an entity or a structured type. The stage switches between exactly these two forms.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#shortcut-syntax" rel="noopener">Shortcut Syntax</a></p>
+      </section>
+
+      <section id="more-on-capire">
+        <h2>More on capire</h2>
+        <p>The <code>annotate</code> directive, extending views and projections, and the aspects shipped in <code>@sap/cds/common</code> have their own pages.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotate" rel="noopener">The annotate Directive</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#extending-views" rel="noopener">Extending Views / Projections</a></p>
+        <div class="next-topics">
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>cuid, managed and temporal from @sap/cds/common</span></a>
+          <a href="../temporal-data/"><strong>Temporal Data</strong><span>Time slices, as-of-now and time travel</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#aspects">Aspects</a></li>
+        <li><a href="#the-extend-directive">The extend directive</a></li>
+        <li><a href="#named-aspects">Named aspects</a></li>
+        <li><a href="#shortcut-syntax">Shortcut syntax</a></li>
+        <li><a href="#more-on-capire">More on capire</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

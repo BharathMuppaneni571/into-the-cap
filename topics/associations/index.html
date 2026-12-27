@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Associations and Compositions: Into the CAP</title>
+<meta name="description" content="Managed and unmanaged associations, to-many backlinks and compositions with deep inserts, from capire's Domain Modeling guide.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/associations.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAssociations } from '../../assets/js/scenes/associations.js';
+  mountAssociations(document.getElementById('as-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Domain Modeling</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Association to Authors · Composition of many OrderItems</code>
+      <h1>Associations and Compositions</h1>
+      <p class="lead">Use Associations to capture relationships between entities. Compositions represent contained-in relationships.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/domain/#associations" rel="noopener">capire, Guides, Domain Modeling</a>, with <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a> from the CDL reference and <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#deep-reads-and-writes" rel="noopener">Deep Reads and Writes</a> from Served Out-of-the-Box.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="as-stage" aria-labelledby="as-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="as-h">From a relationship to foreign keys and rows</h2>
+          <p>Pick a kind of relationship and its data. Then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="as-mode-l">Relationship</span>
+          <div class="seg" id="as-mode" role="group" aria-labelledby="as-mode-l">
+            <button type="button" data-mode="managed" aria-pressed="true">managed to-one</button>
+            <button type="button" data-mode="unmanaged" aria-pressed="false">unmanaged to-one</button>
+            <button type="button" data-mode="tomany" aria-pressed="false">to-many</button>
+            <button type="button" data-mode="composition" aria-pressed="false">composition</button>
+          </div>
+        </div>
+        <div class="field" id="as-author-f">
+          <span class="legend" id="as-author-l">Author</span>
+          <div class="seg" id="as-author" role="group" aria-labelledby="as-author-l">
+            <button type="button" data-author="12" aria-pressed="true">ID 12</button>
+            <button type="button" data-author="13" aria-pressed="false">ID 13</button>
+          </div>
+        </div>
+        <div class="field" id="as-items-f" hidden>
+          <span class="legend" id="as-items-l">Items in the order</span>
+          <div class="seg" id="as-items" role="group" aria-labelledby="as-items-l">
+            <button type="button" data-items="1" aria-pressed="false">1</button>
+            <button type="button" data-items="2" aria-pressed="true">2</button>
+            <button type="button" data-items="3" aria-pressed="false">3</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="as-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="as-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">tables are drawn as pictures with sample rows (the authors, the existing books and their IDs are made up; capire's request bodies are used as written). The to-many read uses OData's key syntax; capire's Deep READ expands the same way.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="associations">
+        <h2>Associations</h2>
+        <p>Use Associations to capture relationships between entities. In the CDL reference: they are like forward-declared joins added to a table definition in SQL.</p>
+<pre class="code-static">entity Books { ...
+  author : Association to Authors; //> to one
+}
+entity Authors { ...
+  books : Association to many Books on books.author = $self;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations in CDL</a></p>
+      </section>
+
+      <section id="managed-1-associations">
+        <h2>Managed :1 associations</h2>
+        <p>The association <code>Books:author</code> above is a so-called managed association, with foreign key columns and on conditions added automatically behind the scenes.</p>
+<pre class="code-static">entity Books { ...
+  author : Association to Authors;
+}</pre>
+        <p>In contrast to that, you could also use unmanaged associations with all foreign keys and on conditions specified manually:</p>
+<pre class="code-static">entity Books { ...
+  author : Association to Authors on author.ID = author_ID;
+  author_ID : type of Authors:ID;
+}</pre>
+        <p>From the CDL reference: for to-one associations, CDS can automatically resolve and add requisite foreign key elements from the target's primary keys and implicitly add respective join conditions. The foreign key element, <code>address_ID</code> in capire's example, is added automatically upon activation to a SQL database, and the names of the automatically added foreign key elements cannot be changed. If the target has a single primary key, a default value can be provided, which applies to the generated foreign key element:</p>
+<pre class="code-static">entity Employees {
+  address : Association to Addresses default 17;
+}</pre>
+        <p>For the sake of conciseness and comprehensibility of your models, always prefer managed Associations for to-one associations.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#managed-1-associations" rel="noopener">Managed :1 Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#managed-to-one-associations" rel="noopener">Managed (To-One) Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#unmanaged-associations" rel="noopener">Unmanaged Associations</a></p>
+      </section>
+
+      <section id="to-many-associations">
+        <h2>To-many associations</h2>
+        <p>Simply add the <code>many</code> qualifier keyword to indicate a to-many cardinality. If your models are meant to target APIs, this is all that is required. When targeting databases, add an <code>on</code> condition:</p>
+<pre class="code-static">entity Authors { ...
+  books : Association to many Books on books.author = $self;
+}</pre>
+        <p>The on condition can either compare a backlink association to <code>$self</code>, or a backlink foreign key to the own primary key, for example <code>books.author.ID = ID</code>. The backlink can be any managed to-one association on the many side pointing back to the one side.</p>
+        <p>To-many associations are unmanaged by nature, as you always have to specify an on condition: backlink associations or foreign keys cannot be guessed reliably.</p>
+        <h3 id="many-to-many-associations">Many-to-many associations</h3>
+        <p>CDS currently doesn't provide dedicated support for many-to-many associations. Resolve them into two one-to-many associations using a link entity:</p>
+<pre class="code-static">entity Projects { ...
+  members : Composition of many Members on members.project = $self;
+}
+entity Users { ...
+  projects : Composition of many Members on projects.user = $self;
+}
+entity Members: cuid { // link table
+  project : Association to Projects;
+  user : Association to Users;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#to-many-associations" rel="noopener">To-Many Associations</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#many-to-many-associations" rel="noopener">Many-to-Many Associations</a></p>
+      </section>
+
+      <section id="compositions">
+        <h2>Compositions</h2>
+        <p>Compositions represent contained-in relationships. CAP runtimes provide these special treatments to Compositions out of the box:</p>
+        <ul>
+          <li>Deep Insert / Update automatically filling in document structures</li>
+          <li>Cascaded Delete when deleting Composition roots</li>
+          <li>Composition targets are auto-exposed in service interfaces</li>
+        </ul>
+        <h3 id="modeling-document-structures">Modeling document structures</h3>
+        <p>Compositions are used to model document structures. In this definition, the <code>Orders:Items</code> composition refers to the <code>OrderItems</code> entity, with the entries of the latter being fully dependent objects of <code>Orders</code>:</p>
+<pre class="code-static">entity Orders { ...
+  Items : Composition of many OrderItems on Items.parent = $self;
+}
+entity OrderItems { // to be accessed through Orders only
+  key parent : Association to Orders;
+  key pos : Integer;
+  quantity : Integer;
+}</pre>
+        <h3 id="deep-insert">Deep insert</h3>
+        <p>Associations and Compositions are handled differently in (deep) inserts and updates:</p>
+        <ul>
+          <li>Compositions: the runtime deeply creates or updates entries in target entities.</li>
+          <li>Associations: the runtime fills in foreign keys to existing target entries.</li>
+        </ul>
+<pre class="code-static">POST .../Books {
+  ID:121, title: 'Jane Eyre', author: {ID:12}
+}</pre>
+        <p>On CREATE operations, key elements of type UUID are filled in automatically. In addition, on deep inserts and upserts, respective foreign keys of newly created nested objects are filled in accordingly. The stage uses capire's model and request for this:</p>
+<pre class="code-static">POST .../Orders {
+  title: 'Order #1', Items: [
+    { pos:1, descr: 'Item #1' },
+    { pos:2, descr: 'Item #2' }
+  ]
+}</pre>
+        <p>CAP runtimes will automatically fill in <code>Orders.ID</code> with a new uuid, as well as the nested <code>OrderItems.order.ID</code> referring to the parent.</p>
+        <h3 id="deep-update-and-delete">Deep update and delete</h3>
+        <ul>
+          <li>On deep UPDATE, entries existing on the database but not in the payload are deleted, entries in both are updated, and entries not on the database are created.</li>
+          <li>Omitted fields get reset to default values or null in case of PUT requests; they are left untouched for PATCH requests. Omitted compositions have no effect, whether during PATCH or during PUT.</li>
+          <li>Deleting a root of a composition hierarchy results in a cascaded delete of all nested children.</li>
+        </ul>
+        <p>Deep write operations are only supported out of the box if the composition's on condition only uses comparison predicates with an <code>=</code> operator, connected with <code>AND</code>, and the operands are references or <code>$self</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#compositions" rel="noopener">Compositions</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#deep-insert" rel="noopener">Deep INSERT</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#auto-generated-keys" rel="noopener">Auto-Generated Keys</a></p>
+      </section>
+
+      <section id="composition-of-aspects">
+        <h2>Composition of aspects</h2>
+        <p>Use anonymous inline aspects to rewrite the above with less noise:</p>
+<pre class="code-static">entity Orders { ...
+  Items : Composition of many {
+    key pos : Integer;
+    quantity : Integer;
+  };
+}</pre>
+        <p>Behind the scenes this adds an entity named <code>Orders.Items</code> with a backlink association named <code>up_</code>, so effectively generating the same model as above. The CDL reference adds that, if not otherwise specified, a managed composition of an aspect has the default target cardinality to-one.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#composition-of-aspects" rel="noopener">Composition of Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#managed-compositions-of-aspects" rel="noopener">Managed Compositions of Aspects</a></p>
+        <div class="next-topics">
+          <a href="../aspects/"><strong>Aspects</strong><span>Separating concerns with extend and includes</span></a>
+          <a href="../domain-entities/"><strong>Domain Entities</strong><span>Keys, elements, types and defaults</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#associations">Associations</a></li>
+        <li><a href="#managed-1-associations">Managed :1 associations</a></li>
+        <li><a href="#to-many-associations">To-many associations</a></li>
+        <li><a href="#compositions">Compositions</a></li>
+        <li><a href="#composition-of-aspects">Composition of aspects</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Entities: Into the CAP</title>
+<meta name="description" content="Entity definitions, primary keys, typed elements and default values from capire's Domain Modeling guide, shown from model to table row.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/domain-entities.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDomainEntities } from '../../assets/js/scenes/domain-entities.js';
+  mountDomainEntities(document.getElementById('de-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Domain Modeling</span></nav>
+    <header class="topic-head">
+      <code class="pkg">entity name { key element1 : Type; element2 : Type; }</code>
+      <h1>Domain Entities</h1>
+      <p class="lead">Entities represent a domain's data. When translated to persistence models, especially relational ones, entities become tables.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/domain/#domain-entities" rel="noopener">capire, Guides, Domain Modeling</a>, with <a href="https://cap.cloud.sap/docs/cds/cdl#entity-definitions" rel="noopener">Entity Definitions</a> and <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a> from the CDL reference.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="de-stage" aria-labelledby="de-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="de-h">From an entity definition to a table row</h2>
+          <p>Pick a key, type a title, choose whether the client sends a stock value. Then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="de-key-l">Primary key</span>
+          <div class="seg" id="de-key" role="group" aria-labelledby="de-key-l">
+            <button type="button" data-key="cuid" aria-pressed="true">: cuid</button>
+            <button type="button" data-key="int" aria-pressed="false">key ID : Integer</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="de-title">Title in the request</label>
+          <input id="de-title" type="text" value="Jane Eyre" spellcheck="false" autocomplete="off" aria-describedby="de-title-hint">
+          <div class="hint" id="de-title-hint" aria-live="polite"></div>
+        </div>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Payload</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="de-stock"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>send "stock": 12</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="de-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="de-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">one entity, one request and one row. The table is drawn as a picture, with generic SQL types from capire's built-in types table; the DDL a real database gets differs in detail.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="domain-entities">
+        <h2>Domain entities</h2>
+        <p>Entities represent a domain's data. When translated to persistence models, especially relational ones, entities become tables.</p>
+        <p>Entity definitions essentially declare structured types with named and typed elements, plus the primary key elements used to identify entries.</p>
+<pre class="code-static">entity name {
+  key element1 : Type;
+  element2 : Type;
+  ...
+}</pre>
+        <p>The CDL reference adds: entities are structured types with named and typed elements, representing sets of (persisted) data that can be read and manipulated using usual CRUD operations. The keyword <code>define</code> is optional, so <code>define entity Foo</code> is equal to <code>entity Foo</code>.</p>
+<pre class="code-static">define entity Employees {
+  key ID : Integer;
+  name : String;
+  jobTitle : String;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#domain-entities" rel="noopener">Domain Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#entity-definitions" rel="noopener">Entity Definitions</a></p>
+      </section>
+
+      <section id="primary-keys">
+        <h2>Primary keys</h2>
+        <p>Use the keyword <code>key</code> to signify one or more elements that form an entity's primary key:</p>
+<pre class="code-static">entity Books {
+  key ID : UUID;
+  ...
+}</pre>
+        <ul>
+          <li>Don't use binary data as keys.</li>
+          <li>Don't interpret UUIDs.</li>
+        </ul>
+        <h3 id="prefer-simple-technical-keys">Prefer simple, technical keys</h3>
+        <p>The more fields there are to compare for a join, the more you'll suffer from poor performance. So prefer primary keys consisting of single fields only. Primary keys should be immutable: once assigned on creation of a record, they should not change. Think of them as a fingerprint of a record.</p>
+        <h3 id="prefer-canonic-keys">Prefer canonic keys</h3>
+        <p>capire recommends canonically named and typed primary keys, as promoted by aspect <code>cuid</code> from <code>@sap/cds/common</code>:</p>
+<pre class="code-static">// @sap/cds/common
+aspect cuid { key ID : UUID }</pre>
+<pre class="code-static">using { cuid } from '@sap/cds/common';
+entity Books : cuid { ... }
+entity Authors : cuid { ... }</pre>
+        <p>This eases the implementation of generic functions that can apply the same ways of addressing instances across different types of entities.</p>
+        <h3 id="prefer-uuids-for-keys">Prefer UUIDs for keys</h3>
+        <ul>
+          <li>UUIDs are universal: they're unique across every system in the world.</li>
+          <li>UUIDs allow distributed seeds, for example, in clients. Database sequences always need a central service.</li>
+          <li>Database sequences are hard to guess: after an INSERT of a SalesOrder, how would you get the new ID to use as foreign key in subsequent INSERTs of its items?</li>
+          <li>Auto-filled primary keys: primary key elements with type UUID are automatically filled by generic service providers.</li>
+        </ul>
+        <p>Use DB sequences only if you really deal with high data volumes. Otherwise, prefer UUIDs.</p>
+        <h3 id="don-t-interpret-uuids">Don't interpret UUIDs</h3>
+        <p>UUIDs are unique opaque values. The only assumption required and allowed is that they're unique, so that they can be used for lookups and compared by equality. Avoid assumptions about uppercase or lowercase, conversions from strings to binary and back, and validations of UUID formats, for example, about hyphens. ABAP's GUID_32s, for example, are uppercase without hyphens.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#primary-keys" rel="noopener">Primary Keys</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#prefer-canonic-keys" rel="noopener">Prefer Canonic Keys</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#auto-generated-keys" rel="noopener">Auto-Generated Keys</a></p>
+      </section>
+
+      <section id="data-types">
+        <h2>Data types</h2>
+        <p>CDS comes with a small set of built-in types:</p>
+        <ul>
+          <li><code>UUID</code>, <code>Boolean</code>, <code>Date</code>, <code>Time</code>, <code>DateTime</code>, <code>Timestamp</code></li>
+          <li><code>Integer</code>, <code>UInt8</code>, <code>Int16</code>, <code>Int32</code>, <code>Int64</code></li>
+          <li><code>Double</code>, <code>Decimal</code></li>
+          <li><code>String</code>, <code>LargeString</code></li>
+          <li><code>Binary</code>, <code>LargeBinary</code></li>
+        </ul>
+        <table>
+          <thead><tr><th>CDS type</th><th>Remarks</th><th>ANSI SQL</th></tr></thead>
+          <tbody>
+            <tr><td><code>UUID</code></td><td>RFC 4122-compliant UUIDs</td><td><code>NVARCHAR(36)</code></td></tr>
+            <tr><td><code>Integer</code></td><td>Same as <code>Int32</code> by default</td><td><code>INTEGER</code></td></tr>
+            <tr><td><code>Decimal(p,s)</code></td><td>Decimal with precision p and scale s</td><td><code>DECIMAL</code></td></tr>
+            <tr><td><code>Date</code></td><td>for example, 2022-12-31</td><td><code>DATE</code></td></tr>
+            <tr><td><code>Timestamp</code></td><td>µs precision, with up to 7 fractional digits</td><td><code>TIMESTAMP</code></td></tr>
+            <tr><td><code>String (length)</code></td><td>Default length: 255; on HANA: 5000</td><td><code>NVARCHAR</code></td></tr>
+          </tbody>
+        </table>
+        <p>An excerpt. These are the most common ANSI SQL mappings; specific databases may differ.</p>
+        <h3 id="custom-defined-types">Custom-defined types</h3>
+        <p>Declare custom-defined types to increase semantic expressiveness of your models, or to share details and annotations:</p>
+<pre class="code-static">type User : String; //> merely for increasing expressiveness
+type Genre : String enum { Mystery; Fiction; ... }
+type DayOfWeek : Number @assert.range:[1,7];</pre>
+        <p>Use custom types reasonably: they're valuable when you have a decent reuse ratio. Without reuse, your models just become harder to read and understand.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#data-types" rel="noopener">Data Types</a>, <a href="https://cap.cloud.sap/docs/cds/types" rel="noopener">Built-in Types</a></p>
+      </section>
+
+      <section id="default-values">
+        <h2>Default values</h2>
+        <p>As in SQL you can specify default values to fill in upon INSERTs if no value is specified for a given element.</p>
+<pre class="code-static">entity Foo {
+  bar : String default 'bar';
+  boo : Integer default 1;
+}</pre>
+        <p>Default values can also be specified in custom type definitions, and for an enum type you can use the enum symbol instead of a literal value:</p>
+<pre class="code-static">type CreatedAt : Timestamp default $now;
+type Status : String enum {open; closed;}
+entity Order {
+  status : Status default #open;
+}</pre>
+        <h3 id="defaults-vs-managed">Defaults compared with managed data</h3>
+<pre class="code-static">entity Foo { //...
+  managed   : Timestamp @cds.on.insert: $now;
+  defaulted : Timestamp default $now;
+}</pre>
+        <p>Both behave identically for database-level INSERTs, but differ for CREATE requests on higher-level service providers: values for <code>managed</code> in the request payload are ignored, while provided values for <code>default</code> are written to the database. That's the difference the stage shows with <code>"stock": 12</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Managed Data</a></p>
+      </section>
+
+      <section id="more-on-capire">
+        <h2>More on capire</h2>
+        <p>Namespaces, views and projections, structured and arrayed types, virtual and calculated elements, type references, constraints and enums are part of the same chapters on capire and aren't drawn here.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#namespaces" rel="noopener">Namespaces</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#views-projections" rel="noopener">Views / Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl" rel="noopener">CDL</a></p>
+        <div class="next-topics">
+          <a href="../associations/"><strong>Associations and Compositions</strong><span>Relationships, foreign keys and deep inserts</span></a>
+          <a href="../aspects/"><strong>Aspects</strong><span>How included elements merge into an entity</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#domain-entities">Domain entities</a></li>
+        <li><a href="#primary-keys">Primary keys</a></li>
+        <li><a href="#data-types">Data types</a></li>
+        <li><a href="#default-values">Default values</a></li>
+        <li><a href="#more-on-capire">More on capire</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

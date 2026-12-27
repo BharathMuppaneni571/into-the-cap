@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal Data: Into the CAP</title>
+<meta name="description" content="Time slices with validFrom and validTo, as-of-now, time-travel and time-period queries, from capire's Temporal Data guide.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/temporal-data.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTemporalData } from '../../assets/js/scenes/temporal-data.js';
+  mountTemporalData(document.getElementById('td-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Domain Modeling</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cds.valid.from · @cds.valid.to · sap-valid-at</code>
+      <h1>Temporal Data</h1>
+      <p class="lead">Temporal data allows you to maintain information relating to past, present, and future application time. CAP has built-in support for serving it.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data" rel="noopener">capire, Guides, Domain Modeling, Temporal Data</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="td-stage" aria-labelledby="td-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="td-h">From time slices to a query result</h2>
+          <p>Pick a query and drag the date. Rows switch between valid and not valid as you go.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="td-query-l">Query</span>
+          <div class="seg" id="td-query" role="group" aria-labelledby="td-query-l">
+            <button type="button" data-q="now" aria-pressed="false">as of now</button>
+            <button type="button" data-q="at" aria-pressed="true">time travel</button>
+            <button type="button" data-q="from" aria-pressed="false">time period</button>
+          </div>
+        </div>
+        <div class="field" id="td-date-f">
+          <label for="td-date" id="td-date-l">sap-valid-at date</label>
+          <div class="td-range">
+            <input type="range" id="td-date" min="0" max="83" step="1" value="42">
+            <output id="td-date-out" for="td-date">2017-01-01</output>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="td-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="td-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">only Alice's work assignments, with slice dates taken from capire's samples. capire names WA1; WA2 is this page's label for her consultant assignment, and each validTo is the next slice's validFrom. The time axis ends in 2020, so open-ended slices and "now" sit at its right edge. The date picker moves in whole months.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="timeless-models">
+        <h2>Starting with timeless models</h2>
+        <p>capire starts from a timeless model: an employee can have several work assignments at the same time, and each work assignment links to one department.</p>
+<pre class="code-static">namespace com.acme.hr;
+using { com.acme.common.Persons } from './common';
+
+entity Employees : Persons {
+  jobs : Composition of many WorkAssignments on jobs.empl=$self;
+  job1 : Association to one /*of*/ WorkAssignments;
+}
+
+entity WorkAssignments {
+  key ID  : UUID;
+  role    : String(111);
+  empl    : Association to Employees;
+  dept    : Association to Departments;
+}
+
+entity Departments {
+  key ID  : UUID;
+  name    : String(111);
+  head    : Association to Employees;
+  members : Association to many Employees on members.jobs.dept = $self;
+}</pre>
+        <p>Sample data for this model only captures the latest state. The actual names of the respective foreign key columns in SQL are <code>job1_ID</code>, <code>empl_ID</code>, and <code>dept_ID</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#timeless-model" rel="noopener">Timeless Model</a></p>
+      </section>
+
+      <section id="declaring-temporal-entities">
+        <h2>Declaring temporal entities</h2>
+        <p>Temporal entities represent logical records of information, recording each change as individual time slices in the database. For example, Alice's primary work assignment WA1 changes over time: she progressed from developer to senior developer to architect.</p>
+        <blockquote><p>Validity periods are expected to be non-overlapping and closed-open intervals; same as in SQL:2011.</p></blockquote>
+        <h3 id="using-annotations">Using annotations @cds.valid.from/to</h3>
+<pre class="code-static">entity WorkAssignments { //...
+  start : Date @cds.valid.from;
+  end   : Date @cds.valid.to;
+}</pre>
+        <p>The annotation pair <code>@cds.valid.from/to</code> actually triggers the built-in mechanisms for serving temporal data. It specifies which elements form the application-time period, similar to SQL:2011.</p>
+        <h3 id="using-common-aspect-temporal">Using common aspect temporal</h3>
+<pre class="code-static">using { temporal } from '@sap/cds/common';
+entity WorkAssignments : temporal {/*...*/}</pre>
+<pre class="code-static">aspect temporal {
+  validFrom : Timestamp @cds.valid.from;
+  validTo   : Timestamp @cds.valid.to;
+}</pre>
+        <h3 id="separate-temporal-details">Separate temporal details</h3>
+        <p>Frequently only some parts of an entity are temporal, while others stay timeless. You can reflect this by separating temporal elements from non-temporal ones:</p>
+<pre class="code-static">entity WorkAssignments {          // non-temporal head entity
+  key ID  : UUID;
+  empl    : Association to Employees;
+  details : Composition of WorkDetails on details.ID = $self.ID;
+}
+entity WorkDetails : temporal {   // temporal details entity
+  key ID  : UUID;                 // logical record ID
+  role    : String(111);
+  dept    : Association to Departments;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#declaring-temporal-entities" rel="noopener">Declaring Temporal Entities</a></p>
+      </section>
+
+      <section id="reading-temporal-data">
+        <h2>Serving and reading temporal data</h2>
+        <p>The temporal entities are exposed in a service like any other:</p>
+<pre class="code-static">using { com.acme.hr } from './temporal-model';
+service HRService {
+  entity Employees as projection on hr.Employees;
+  entity WorkAssignments as projection on hr.WorkAssignments;
+  entity Departments as projection on hr.Departments;
+}</pre>
+        <h3 id="as-of-now-queries">As-of-now queries</h3>
+        <p>READ requests without specifying any temporal query parameter will automatically return data valid as of now. For a query processed on March 2019, capire shows <code>$valid.from</code> as <code>2019-03-08T22:11:00Z</code> and <code>$valid.to</code> as <code>2019-03-08T22:11:00.001Z</code>, set as session variables <code>session_context('valid-from')</code> and <code>session_context('valid-to')</code>.</p>
+<pre class="code-static">GET Employees?
+$expand=jobs($select=role&amp;$expand=dept($select=name))</pre>
+        <h3 id="time-travel-queries">Time-travel queries</h3>
+        <p>Read a snapshot of data as valid on January 1, 2017 using the <code>sap-valid-at</code> query parameter:</p>
+<pre class="code-static">GET Employees?sap-valid-at=date'2017-01-01'
+$expand=jobs($select=role&amp;$expand=dept($select=name))</pre>
+<pre class="code-static">[
+  { "ID": "E1", "name": "Alice", "jobs": [
+    { "role": "Developer", "dept": {"name": "Core Development"}},
+    { "role": "Consultant", "dept": {"name": "App Development"}}
+  ]}, ...
+]</pre>
+        <h3 id="time-period-queries">Time-period queries</h3>
+        <p>Read all history of data as valid since 2016 using the <code>sap-valid-from</code> query parameter. You would add <code>validFrom</code> in such time-period queries:</p>
+<pre class="code-static">GET Employees?sap-valid-from=date'2016-01-01'
+$expand=jobs($select=validFrom,role,dept/name)</pre>
+        <p>capire's printed result for this query lists four slices for Alice and leaves out the Architect slice that its as-of-now and transitive samples show. The stage applies the closed-open rule to all of capire's slices, so it lists five.</p>
+        <blockquote><p>Time-travel and time-series queries aren't supported on SQLite due to the lack of session_context variables. Writing temporal data must be done in custom handlers.</p></blockquote>
+        <h3 id="transitive-temporal-data">Transitive temporal data</h3>
+        <p>Special care has to be taken if time-period queries transitively expand across two or more temporal entities: all time slices of the second are repeated for each time slice of the first, which is confusing and redundant. capire fixes this with an alternative association:</p>
+<pre class="code-static">using { temporal } from '@sap/cds/common';
+entity WorkAssignments : temporal {/*...*/
+  dept : Association to Departments;
+  dept1 : Association to Departments on dept1.id = dept.id
+    and dept1.validFrom &lt;= validFrom and validFrom &lt; dept1.validTo;
+}
+entity Departments : temporal {/*...*/}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#as-of-now-queries" rel="noopener">As-of-now Queries</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#time-travel-queries" rel="noopener">Time-Travel Queries</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#time-period-queries" rel="noopener">Time-Period Queries</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#transitive-temporal-data" rel="noopener">Transitive Temporal Data</a></p>
+      </section>
+
+      <section id="primary-keys-of-time-slices">
+        <h2>Primary keys of time slices</h2>
+        <p>While timeless entities are uniquely identified by the declared primary key, the conceptual key in CDS, time slices are uniquely identified by the conceptual key plus <code>validFrom</code>:</p>
+<pre class="code-static">CREATE TABLE com_acme_hr_WorkAssignments (
+  ID : nvarchar(36),
+  validFrom : timestamp,
+  validTo : timestamp,
+  -- ...
+  PRIMARY KEY ( ID, validFrom )
+)</pre>
+        <p>In contrast, the exposed API preserves the timeless view, to easily serve as-of-now and time-travel queries out of the box: the OData entity type keeps <code>ID</code> as its only key. Reading or referring to an explicit time slice:</p>
+<pre class="code-static">SELECT from WorkAssignments WHERE ID='WA1' and validFrom='2017-01-01'</pre>
+<pre class="code-static">entity SomeSnapshotEntity {
+  //...
+  workAssignment : Association to WorkAssignments { ID, validFrom }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#primary-keys-of-time-slices" rel="noopener">Primary Keys of Time Slices</a></p>
+        <div class="next-topics">
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>Where the aspect temporal comes from</span></a>
+          <a href="../aspects/"><strong>Aspects</strong><span>How included elements merge into an entity</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#timeless-models">Starting with timeless models</a></li>
+        <li><a href="#declaring-temporal-entities">Declaring temporal entities</a></li>
+        <li><a href="#reading-temporal-data">Serving and reading</a></li>
+        <li><a href="#primary-keys-of-time-slices">Primary keys of time slices</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
