@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Command Line Interface (CLI) (Into the CAP)</title>
+<meta name="description" content="Type cds init, add, compile, watch or deploy and watch the command travel from the terminal to the files and output it makes, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/cds-cli.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCli } from '../../assets/js/scenes/cds-cli.js';
+  mountCli(document.getElementById('cli-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>CDS Command Line Interface (CLI)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/cds-dk</code>
+      <h1>CDS Command Line Interface (CLI)</h1>
+      <p class="lead">Available commands of the <code>cds</code> command line client. To use <code>cds</code> from your command line, install package <code>@sap/cds-dk</code> globally: <code>npm i -g @sap/cds-dk</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/tools/cds-cli" rel="noopener">capire, Tools, CDS Command Line Interface</a>, with terminal output from <a href="https://cap.cloud.sap/docs/get-started/" rel="noopener">Getting Started</a> and <code>cds deploy</code> from <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">SQLite</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cli-stage" aria-labelledby="cli-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cli-h">Type a command, see what it makes</h2>
+          <p>Pick a command. The yellow card travels from your terminal through <code>cds</code>; the box on the right is where the result lands, as files in your project or as lines of output.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cli-ch-l">Command</span>
+          <div class="flow-choices" id="cli-choices" role="group" aria-labelledby="cli-ch-l">
+            <button type="button" data-sc="init" aria-pressed="true"><code>cds init</code></button>
+            <button type="button" data-sc="data" aria-pressed="false"><code>cds add data</code></button>
+            <button type="button" data-sc="compile" aria-pressed="false"><code>cds compile --to sql</code></button>
+            <button type="button" data-sc="watch" aria-pressed="false"><code>cds watch</code></button>
+            <button type="button" data-sc="deploy" aria-pressed="false"><code>cds deploy</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cli-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Command</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cli-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the stations name the steps capire describes, not the inner modules of <code>@sap/cds-dk</code>. The CSN card is shortened, the SQL output stops where capire's does, and capire doesn't show the output of <code>cds init</code>, <code>cds add data</code> or <code>cds deploy</code>, so only the resulting files are drawn.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="commands">
+        <h2>The commands</h2>
+        <p>Use <code>cds help</code> to see an overview of all commands, and <code>cds help &lt;command&gt;</code> or <code>cds &lt;command&gt; ?</code> for specific help. A selection from the overview:</p>
+        <table>
+          <thead><tr><th>Command</th><th>From <code>cds help</code></th></tr></thead>
+          <tbody>
+            <tr><td><code>i | init</code></td><td>jump-start cds-based projects</td></tr>
+            <tr><td><code>a | add</code></td><td>add a feature to an existing project</td></tr>
+            <tr><td><code>c | compile</code></td><td>compile cds models to different outputs</td></tr>
+            <tr><td><code>s | serve</code></td><td>run your services in local server</td></tr>
+            <tr><td><code>w | watch</code></td><td>run and restart on file changes</td></tr>
+            <tr><td><code>r | repl</code></td><td>read-eval-event loop</td></tr>
+            <tr><td><code>e | env</code></td><td>inspect effective configuration</td></tr>
+            <tr><td><code>b | build</code></td><td>prepare for deployment</td></tr>
+            <tr><td><code>d | deploy</code></td><td>deploy to databases</td></tr>
+            <tr><td><code>up</code></td><td>build and deploy your application to the cloud</td></tr>
+            <tr><td><code>y | bind</code></td><td>bind application to remote services</td></tr>
+            <tr><td><code>debug</code></td><td>debug your application</td></tr>
+            <tr><td><code>v | version</code></td><td>get detailed version information</td></tr>
+          </tbody>
+        </table>
+        <p><code>cds version</code> prints your installed package versions, and <code>cds add completion</code> activates shell completion with the <kbd>tab</kbd> key.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-help" rel="noopener">cds help</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-version" rel="noopener">cds version</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-completion" rel="noopener">cds completion</a></p>
+      </section>
+
+      <section id="cds-init">
+        <h2>cds init</h2>
+        <p>Use <code>cds init</code> to create new projects. The simplest form creates a minimal project. You can add most of the project facets right when creating it, for example a Node.js project with a sample bookshop model and configuration for SAP HANA:</p>
+<pre class="code-static">cds init --nodejs --add sample,hana</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-init" rel="noopener">cds init</a></p>
+      </section>
+
+      <section id="cds-add">
+        <h2>cds add</h2>
+        <p>Use <code>cds add</code> to gradually add capabilities ('facets') to projects, in CAP's grow-as-you-go approach. Some of the facets for Node.js:</p>
+        <table>
+          <thead><tr><th>Facet</th><th>Adds</th></tr></thead>
+          <tbody>
+            <tr><td><code>sample</code></td><td>A bookshop application including custom code and a UI with SAP Fiori Elements</td></tr>
+            <tr><td><code>tiny-sample</code></td><td>A minimal CAP application without UI</td></tr>
+            <tr><td><code>data</code></td><td>Files with initial data, CSV by default; options <code>--filter</code>, <code>--records</code>, <code>--content-type json</code></td></tr>
+            <tr><td><code>http</code></td><td><code>.http</code> files with sample read and write requests</td></tr>
+            <tr><td><code>handler</code></td><td>Handler stubs for actions and functions, and service entities (Node.js only)</td></tr>
+            <tr><td><code>hana</code>, <code>postgres</code>, <code>sqlite</code></td><td>Database support</td></tr>
+            <tr><td><code>mta</code>, <code>cf-manifest</code>, <code>helm</code></td><td>Deployment descriptors</td></tr>
+            <tr><td><code>xsuaa</code>, <code>ias</code>, <code>ams</code></td><td>Authentication and authorization</td></tr>
+            <tr><td><code>typer</code>, <code>typescript</code></td><td>Type generation and TypeScript, see <a href="../cds-typer/">CDS Typer</a></td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">cds add data --filter books
+cds add data --records 2
+cds add http --filter CatalogService
+cds add handler --filter submitOrder</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-add" rel="noopener">cds add</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#data" rel="noopener">data</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#http" rel="noopener">http</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#handler" rel="noopener">handler</a></p>
+      </section>
+
+      <section id="cds-compile">
+        <h2>cds compile</h2>
+        <p>Compiles the specified models to CSN or other formats. In addition to the built-in formats of <code>cds.compile.to</code>, <code>mermaid</code> produces text for a Mermaid class diagram:</p>
+<pre class="code-static">cds compile db/schema.cds --to mermaid</pre>
+        <p>In VS Code, open a <code>.cds</code> file and use <em>CDS: Preview as diagram</em> to see the same diagram.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-compile" rel="noopener">cds compile</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#mermaid" rel="noopener">mermaid</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#compile-to-csn" rel="noopener">Compile to CSN</a></p>
+      </section>
+
+      <section id="cds-watch">
+        <h2>cds watch</h2>
+        <p>Use <code>cds watch</code> to watch for changed files, restarting your Node.js server. Additional watched or ignored paths can be specified:</p>
+<pre class="code-static">cds watch --include ../other-app --exclude .idea/</pre>
+        <p>Start <code>cds watch</code> and enter <code>debug</code> to restart the application in debug mode, or <code>debug-brk</code> to pause at the first line. <code>cds debug</code> does the same for local and remote applications on SAP BTP Cloud Foundry.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-watch" rel="noopener">cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#debugging-with-cds-watch" rel="noopener">Debugging with cds watch</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-debug" rel="noopener">cds debug</a></p>
+      </section>
+
+      <section id="cds-deploy">
+        <h2>cds deploy</h2>
+        <p>With a file-based SQLite database configured, <code>cds deploy</code> deploys and initializes the database. Redeploy whenever you change your models or your data.</p>
+<pre class="code-static">{ "cds": { "requires": {
+   "db": {
+      "kind": "sqlite",
+      "credentials": { "url": "db.sqlite" }
+   }
+}}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#using-persistent-databases" rel="noopener">Using Persistent Databases</a></p>
+      </section>
+
+      <section id="more">
+        <h2>More commands</h2>
+        <ul>
+          <li><code>cds env</code> inspects the currently effective config settings of your Node.js application.</li>
+          <li><code>cds repl</code> lets you live-interact with cds' JavaScript APIs; <code>cds repl --run cap/samples/bookshop</code> starts a server in it.</li>
+          <li><code>cds export</code> creates an API client package for data exchange via CAP-level Service integration ("Calesi").</li>
+          <li><code>cds upgrade</code> (beta) assists you in upgrading your project to new CDS versions.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-env" rel="noopener">cds env</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-repl" rel="noopener">cds repl</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-export" rel="noopener">cds export</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-upgrade" rel="noopener">cds upgrade</a></p>
+        <div class="next-topics">
+          <a href="../cds-bind/"><strong>Hybrid Testing</strong><span>cds bind and cds watch --profile hybrid</span></a>
+          <a href="../editors-ides/"><strong>CDS Editors and IDEs</strong><span>VS Code, IntelliJ and the language server</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#commands">The commands</a></li>
+        <li><a href="#cds-init">cds init</a></li>
+        <li><a href="#cds-add">cds add</a></li>
+        <li><a href="#cds-compile">cds compile</a></li>
+        <li><a href="#cds-watch">cds watch</a></li>
+        <li><a href="#cds-deploy">cds deploy</a></li>
+        <li><a href="#more">More commands</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

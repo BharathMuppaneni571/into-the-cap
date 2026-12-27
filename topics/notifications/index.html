@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications (Into the CAP)</title>
+<meta name="description" content="Follow one notification from an emitted CAP event through the notifications plugin and its outbox to the console or SAP Build Work Zone, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/notifications.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountNotifications } from '../../assets/js/scenes/notifications.js';
+  mountNotifications(document.getElementById('nt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Notifications</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/notifications</code>
+      <h1>Notifications</h1>
+      <p class="lead">The Notifications plugin provides support for sending emails and publishing business notifications in SAP Build Work Zone. Define notification types declaratively via <code>@notification</code> CDS annotations or JSON config: the plugin intercepts annotated events and forwards them automatically.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">capire, CAP Plugins &amp; Enhancements, Notifications</a>, and the <a href="https://github.com/cap-js/notifications#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="nt-stage" aria-labelledby="nt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="nt-h">Follow one notification from your handler to the recipient</h2>
+          <p>Pick a setup. The yellow card is the event, then the filled-in notification; the box on the right is where it lands.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="nt-ch-l">Setup</span>
+          <div class="flow-choices" id="nt-choices" role="group" aria-labelledby="nt-ch-l">
+            <button type="button" data-sc="dev" aria-pressed="true">Emit the event, locally</button>
+            <button type="button" data-sc="prod" aria-pressed="false">Emit the event, in production</button>
+            <button type="button" data-sc="entity" aria-pressed="false">Declarative <code>@notifications</code></button>
+            <button type="button" data-sc="notify" aria-pressed="false">Call <code>notify()</code> directly</button>
+            <button type="button" data-sc="disabled" aria-pressed="false">Plugin disabled</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="nt-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request and notification</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="nt-code"></div>
+        </div>
+      </div>
+      <p class="simplified">incident data and recipients are sample values, and the console box shows recipient and title only: the README shows the real console output as a screenshot. The stations name what happens, not the plugin's internal parts.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="notification-types">
+        <h2>Define a notification type</h2>
+        <p>Add the plugin with <code>npm add @cap-js/notifications</code>. Notifications are based on notification types: templates for titles, subtitles and email content. capire's sample defines one on an event:</p>
+<pre class="code-static">@notification: {
+  title        : 'New incident: {{title}}',
+  publicTitle  : 'New Incident',
+  subtitle     : 'Created by {{customer}}',
+  groupedTitle : 'Incident Updates'
+}
+event IncidentCreated {
+  title      : String;
+  customer   : String;
+  recipients : String;
+}</pre>
+        <p>The README adds: any event with at least one <code>@notification</code> annotation is picked up, and the notification type key is derived from the event name, with namespace prefixes stripped. The event must be contained in a service. Types can also come from a JSON file, <code>srv/notification-types.json</code>; both ways can be used together and are merged at startup. <code>cds build</code> compiles the annotations to <code>notification-types.json</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a>. In the README: <a href="https://github.com/cap-js/notifications#define-notification-types" rel="noopener">Define Notification Types</a></p>
+      </section>
+
+      <section id="send">
+        <h2>Send notifications</h2>
+        <p>Then implement the notification handling: emit the event from your service.</p>
+<pre class="code-static">this.on('CREATE', 'Incidents', async req => {
+  await this.emit('IncidentCreated', {
+    title:      req.data.title,
+    customer:   customer.info,
+    recipients: [ ...supporters ],
+  })
+})</pre>
+        <p>You can also connect to the notification service and call <code>notify()</code>, with or without a predefined type. Pass an array to send a batch in a single outbox event.</p>
+<pre class="code-static">const alert = await cds.connect.to("notifications")
+
+await alert.notify({
+  recipients: ["user@example.com"],
+  title: "Book Order Received",
+  description: 'Your order for "Wuthering Heights" is being processed.'
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a>. In the README: <a href="https://github.com/cap-js/notifications#send-notifications" rel="noopener">Send Notifications</a></p>
+      </section>
+
+      <section id="entity-notifications">
+        <h2>Declarative notifications on entities</h2>
+        <p>Alternatively, use declarative <code>@notifications</code> on entities to trigger notifications automatically without writing handler code:</p>
+<pre class="code-static">service IncidentService {
+    @notifications : [{
+        type       : 'IncidentCreated',
+        on         : ['CREATE'],
+        recipients : $self.createdBy,
+        parameters : {
+            title    : $self.title,
+            customer : $self.customer
+        }
+    }]
+    entity Incidents as projection on my.Incidents;
+}</pre>
+        <table>
+          <thead><tr><th>Property</th><th>Required</th><th>From the README</th></tr></thead>
+          <tbody>
+            <tr><td><code>type</code></td><td>yes</td><td>The name for this notification type. The plugin registers it automatically.</td></tr>
+            <tr><td><code>on</code></td><td>yes</td><td>CDS events to listen on: <code>'READ'</code>, <code>'CREATE'</code>, <code>'UPDATE'</code></td></tr>
+            <tr><td><code>recipients</code></td><td>yes</td><td>Field reference, such as <code>$self.createdBy</code>, or a literal recipient identifier</td></tr>
+            <tr><td><code>where</code></td><td>no</td><td>Only entities matching this condition fire a notification</td></tr>
+            <tr><td><code>priority</code></td><td>no</td><td><code>#Low</code>, <code>#Neutral</code>, <code>#Medium</code> or <code>#High</code></td></tr>
+            <tr><td><code>parameters</code></td><td>no</td><td>Maps template placeholders to entity fields; by default all entity fields are passed</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a>. In the README: <a href="https://github.com/cap-js/notifications#entity-notifications" rel="noopener">Entity Notifications</a></p>
+      </section>
+
+      <section id="features">
+        <h2>Features</h2>
+        <ul>
+          <li>CAP service-based API, simple and backend-agnostic</li>
+          <li>Notification types via <code>@notification</code> annotations or JSON config</li>
+          <li>Auto-emit: annotated CDS events are forwarded to ANS automatically</li>
+          <li>Email delivery via <code>@notification.email.subject</code> and <code>@notification.email.html</code>, with Mustache syntax, and HTML email templates</li>
+          <li>Batch notifications in a single outbox event</li>
+          <li>i18n support via <code>{i18n&gt;key}</code>, and dynamic priority via <code>@notification.priority</code></li>
+          <li>Console logging in development: no external service needed</li>
+          <li>Transactional outbox, for scalability and resilience</li>
+          <li>Automatic registration and lifecycle management of notification types on startup</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#notifications" rel="noopener">Notifications</a></p>
+      </section>
+
+      <section id="production">
+        <h2>Local and production</h2>
+        <p>During local development, notifications are mocked and printed to the console. In production, configure a destination named <code>SAP_Notifications</code> in your BTP subaccount; the plugin uses it by default. Notification types are registered and kept in sync each time the application starts, and notifications appear under the Fiori notifications icon in SAP Build Work Zone. To try the destination from your machine, bind with <a href="../cds-bind/"><code>cds bind</code></a> and run <code>cds watch --profile hybrid</code>.</p>
+        <table>
+          <thead><tr><th>Option under <code>cds.requires.notifications</code></th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>destination</code></td><td>Overrides the default destination name <code>SAP_Notifications</code></td></tr>
+            <tr><td><code>types</code></td><td>Path of the JSON types file, <code>srv/notification-types.json</code> by default</td></tr>
+            <tr><td><code>prefix</code></td><td>Prefix for type keys, the application name from <code>package.json</code> by default</td></tr>
+            <tr><td><code>channels</code></td><td>Default channels, <code>workzone</code> by default; for example <code>["email", "workzone"]</code></td></tr>
+            <tr><td><code>outbox</code></td><td><code>true</code> by default: <code>notify()</code> resolves once queued. <code>false</code> sends synchronously.</td></tr>
+            <tr><td><code>enabled</code></td><td><code>false</code> disables interception, registration and the build task; direct <code>notify()</code> calls still work</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/notifications#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://github.com/cap-js/notifications#run-in-production" rel="noopener">Run in Production</a>, <a href="https://github.com/cap-js/notifications#advanced-usage" rel="noopener">Advanced Usage</a></p>
+        <div class="next-topics">
+          <a href="../change-tracking/"><strong>Change Tracking</strong><span>Change records from @changelog</span></a>
+          <a href="../cds-queued/"><strong>cds.queued</strong><span>The outbox behind the plugin</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#notification-types">Notification types</a></li>
+        <li><a href="#send">Send notifications</a></li>
+        <li><a href="#entity-notifications">On entities</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#production">Local and production</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

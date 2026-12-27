@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Editors and IDEs (Into the CAP)</title>
+<meta name="description" content="Ask the CDS language server for completion, hover information, references, quick fixes and formatting, and watch it look up your workspace, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/editors-ides.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountEditors } from '../../assets/js/scenes/editors-ides.js';
+  mountEditors(document.getElementById('ed-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>CDS Editors and IDEs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">SAP CDS Language Support</code>
+      <h1>CDS Editors and IDEs</h1>
+      <p class="lead">Supported development environments (IDEs) and features of the CDS language editor. Using the CDS language server implementation, editors can provide additional source code validation and IntelliSense for <code>.cds</code> files.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/tools/cds-editors" rel="noopener">capire, Tools, CDS Editors and IDEs</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ed-stage" aria-labelledby="ed-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ed-h">Ask the language server while you type</h2>
+          <p>Pick a feature. The yellow card goes from VS Code to the CDS language server, which looks things up in your workspace and answers.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ed-ch-l">Feature</span>
+          <div class="flow-choices" id="ed-choices" role="group" aria-labelledby="ed-ch-l">
+            <button type="button" data-sc="complete" aria-pressed="true">Code completion</button>
+            <button type="button" data-sc="hover" aria-pressed="false">Hover information</button>
+            <button type="button" data-sc="refs" aria-pressed="false">Where-used navigation</button>
+            <button type="button" data-sc="quickfix" aria-pressed="false">Quick fix</button>
+            <button type="button" data-sc="format" aria-pressed="false">Format on <code>;</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ed-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request from the editor</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ed-code"></div>
+        </div>
+      </div>
+      <p class="simplified">capire lists what the language server provides, not how it works inside: the stations name the steps each feature needs. The model and its doc comment are an example, the cards describe what the editor shows rather than copying its look, and <code>|</code> marks the cursor.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="vscode">
+        <h2>Visual Studio Code</h2>
+        <ol>
+          <li>Install Visual Studio Code and launch it. Only for macOS: install the <code>code</code> shell command.</li>
+          <li>Add the CDS editor: install <em>SAP CDS Language Support</em> from the Visual Studio Marketplace.</li>
+          <li>Recommended extensions in addition: REST Client, SQLite Viewer, Rainbow CSV and ESLint.</li>
+        </ol>
+        <p>To run services, open the integrated terminal and use one of the <code>cds serve</code> variants, for example <code>cds watch</code>, or launch <em>cds run</em> from the Debug view with the configurations you get from <code>cds init</code>. Add breakpoints in your service implementations by clicking in the gutter, and restart with the Debug view's restart button.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#vscode" rel="noopener">Visual Studio Code</a></p>
+      </section>
+
+      <section id="intellij">
+        <h2>IntelliJ</h2>
+        <p>SAP CDS Language Support for IntelliJ provides syntax highlighting, code completion, formatting, navigation, hover documentation, workspace symbol search, and more. It supports IntelliJ IDEA Community, IDEA Ultimate and WebStorm.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#intellij" rel="noopener">IntelliJ</a></p>
+      </section>
+
+      <section id="features">
+        <h2>Features and functions</h2>
+        <table>
+          <thead><tr><th>Feature</th><th>Covers</th></tr></thead>
+          <tbody>
+            <tr><td>Syntax coloring and code completion</td><td>Keywords, annotations, identifiers including ones defined in <code>using</code> references, <code>using</code> paths, i18n translation IDs</td></tr>
+            <tr><td>Snippets</td><td><code>using</code>, <code>namespace</code> and <code>context</code>, <code>service</code> and <code>type</code>, <code>entity</code> and <code>projection</code>, <code>Association</code> and <code>Composition</code>, <code>extend</code> and <code>annotate</code>, elements, documentation annotations</td></tr>
+            <tr><td>Code formatting</td><td>The whole document, a selected range, on the fly with <code>;</code> or <code>}</code>, on save and on paste depending on the IDE</td></tr>
+            <tr><td>Hover information</td><td>Doc comments, <code>@title</code> and <code>@description</code>, translations</td></tr>
+            <tr><td>Where-used navigation</td><td>Definitions, references, highlighted occurrences</td></tr>
+            <tr><td>Quick fixes</td><td>Create <code>using</code> statements for unknown artifacts, maintain missing translations, convert <code>@cds.doc</code> and <code>@description</code> to doc comments</td></tr>
+            <tr><td>Translation support</td><td>Properties, JSON and CSV files; navigate from IDs like <code>'{i18n&gt;customerName}'</code>; translations on hover</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#cds-editor" rel="noopener">CDS Editors &amp; LSP</a></p>
+      </section>
+
+      <section id="settings">
+        <h2>Settings and commands</h2>
+        <table>
+          <thead><tr><th>Setting</th><th>Default</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td>Cds: Workspace Validation Mode</td><td>ActiveEditorOnly</td><td>Only changes in the active editor are immediately validated</td></tr>
+            <tr><td>Cds &gt; Contributions &gt; Enablement: Odata</td><td>on</td><td>Extended support for annotations; switch off for performance gains</td></tr>
+            <tr><td>Cds &gt; Workspace: ScanCsn</td><td>off</td><td>Also scans the workspace for CSN files</td></tr>
+            <tr><td>Cds &gt; Quickfix: ImportArtifact</td><td>off</td><td>Quick fix proposals for names not imported via <code>using</code>; considers all definitions, which might be slow</td></tr>
+          </tbody>
+        </table>
+        <p>Commands, with <kbd>F1</kbd>: <em>CDS: Show CAP Release Notes</em>, <em>CDS: Open CAP Notebooks Page</em>, <em>CDS: Show Formatting Options Configuration</em>. From the context menu: <em>Preview CDS source as…</em> and visualizing CDS file dependencies.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#settings" rel="noopener">Settings</a>, <a href="https://cap.cloud.sap/docs/tools/cds-editors#commands" rel="noopener">Commands</a>, <a href="https://cap.cloud.sap/docs/tools/cds-editors#editor-performance" rel="noopener">Editor Performance</a></p>
+      </section>
+
+      <section id="formatter">
+        <h2>CDS source formatter</h2>
+        <p>The formatter has a command line interface, for a pre-commit hook or your CI/CD pipeline:</p>
+<pre class="code-static">npm i -g @sap/cds-lsp
+format-cds --init
+format-cds</pre>
+        <p>Options are taken in this order of precedence: command line options, options from <code>.cdsprettier.json</code>, default options. By default, backup files with the <code>.bak</code> extension are created; <code>-f</code> overwrites without a backup.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#cds-formatter" rel="noopener">CDS Source Formatter</a></p>
+      </section>
+
+      <section id="explorer">
+        <h2>CAP Project Explorer and Docker</h2>
+        <p>CAP Project Explorer is a sidebar view in VS Code for your project's structure and symbols, with search and context actions such as <em>Find References</em> and <em>Go to Definition</em>. It is controlled by <code>cds.explorer.enabled</code>, <code>true</code> by default.</p>
+        <p>To work in a container, build an image that installs <code>@sap/cds-dk</code> globally and run it with port 4004 published:</p>
+<pre class="code-static">docker build -t cds .
+docker run --publish 4004:4004 -it cds sh</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#cap-project-explorer" rel="noopener">CAP Project Explorer</a>, <a href="https://cap.cloud.sap/docs/tools/cds-editors#docker" rel="noopener">Using Docker</a></p>
+        <div class="next-topics">
+          <a href="../cds-typer/"><strong>CDS Typer</strong><span>Types generated on save</span></a>
+          <a href="../cds-cli/"><strong>CDS Command Line Interface</strong><span>The cds commands</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#vscode">Visual Studio Code</a></li>
+        <li><a href="#intellij">IntelliJ</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#settings">Settings and commands</a></li>
+        <li><a href="#formatter">Source formatter</a></li>
+        <li><a href="#explorer">Project Explorer, Docker</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

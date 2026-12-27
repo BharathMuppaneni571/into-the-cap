@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Typer (Into the CAP)</title>
+<meta name="description" content="Save a CDS model and watch cds-typer emit typed classes into @cds-models and your handlers pick them up, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/cds-typer.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTyper } from '../../assets/js/scenes/cds-typer.js';
+  mountTyper(document.getElementById('ty-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>CDS Typer</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/cds-typer</code>
+      <h1>CDS Typer</h1>
+      <p class="lead">The <code>cds-typer</code> package generates type information from your CDS model. The types are tightly integrated with the CDS API: imported into your service implementation, they give you code completion and type hints at design time, in TypeScript and in JavaScript projects.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/tools/cds-typer" rel="noopener">capire, Tools, CDS Typer</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ty-stage" aria-labelledby="ty-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ty-h">Save a model, get typed classes</h2>
+          <p>Pick a model or a way to run it. The yellow card goes from your editor or terminal through <code>cds-typer</code> into <code>@cds-models</code>, and comes back as imports in your code.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ty-ch-l">Run</span>
+          <div class="flow-choices" id="ty-choices" role="group" aria-labelledby="ty-ch-l">
+            <button type="button" data-sc="save" aria-pressed="true">Save the bookshop model</button>
+            <button type="button" data-sc="plural" aria-pressed="false"><code>@singular</code> and <code>@plural</code></button>
+            <button type="button" data-sc="enum" aria-pressed="false">Enums</button>
+            <button type="button" data-sc="cli" aria-pressed="false">From the command line, in CI</button>
+            <button type="button" data-sc="facet" aria-pressed="false"><code>cds add typer</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ty-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Model to types</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Types into your code</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ty-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the stations name what capire describes, not cds-typer's internal steps. Export lists end in "…" where capire doesn't list everything, and the IntelliSense cards describe in words what the editor shows.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="quickstart">
+        <h2>Quickstart using VS Code</h2>
+        <ol>
+          <li>In your project's root, execute <code>cds add typer</code>.</li>
+          <li>Make sure you have the SAP CDS Language Support extension for VS Code installed.</li>
+          <li>See that cds-typer is enabled in your VS Code settings (CDS &gt; Type Generator &gt; Enabled).</li>
+          <li>Install the newly added dev-dependency using <code>npm i</code>.</li>
+          <li>Saving any <code>.cds</code> file of your model from VS Code triggers the type generation process.</li>
+          <li>Import the model types into service implementation files from the generated files.</li>
+        </ol>
+<pre class="code-static">// without cds-typer
+const { Books } = cds.entities('bookshop')
+service.before('CREATE', Books, ({ data }) => { /* data is of type any */})
+
+// with cds-typer
+const { Books } = require('#cds-models/sap/capire/bookshop')
+service.before('CREATE', Books, ({ data }) => { /* data is of type Books */})</pre>
+        <p>If you plan to use cds-typer in a TypeScript project, read the setup guide for CDS with TypeScript first.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#cds-typer-vscode" rel="noopener">Quickstart using VS Code</a></p>
+      </section>
+
+      <section id="using-types">
+        <h2>Using emitted types in your service</h2>
+        <ul>
+          <li><strong>CQL:</strong> most constructs accept generated types, for example <code>SELECT(Books)</code>, <code>SELECT.one(Book)</code>, <code>INSERT.into(Books)</code>, <code>DELETE.from(Books, 42)</code>. Chained calls offer code completion.</li>
+          <li><strong>CRUD handlers:</strong> <code>before</code>, <code>on</code> and <code>after</code> accept generated types.</li>
+          <li><strong>Actions:</strong> <code>service.on(submitOrder, ({ data }) =&gt; { … })</code> with <code>submitOrder</code> from <code>#cds-models/CatalogService</code>.</li>
+          <li><strong>Enums:</strong> represented at runtime as well, for example <code>Ticket.status.UNASSIGNED</code>.</li>
+        </ul>
+        <p>Use lambda functions for handlers. With a fully fledged function, the LSP can't infer the parameter types; specify them with JSDoc, <code>/** @param { cds.TypedRequest&lt;Books&gt; } req */</code>, or with a TypeScript import.</p>
+        <p>All properties of emitted types are optional by default, which reflects how entities can be partial in handlers:</p>
+<pre class="code-static">class Author {
+    name?: string
+    …
+}
+
+class Book {
+    author?: Association.to&lt;Author&gt;
+    …
+}</pre>
+        <p>In JavaScript, use optional chaining (<code>myBook.author?.name</code>) or rule out <code>undefined</code> explicitly. Enable strict property checks with <code>checkJs: true</code> in your <code>jsconfig.json</code> or <code>tsconfig.json</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#using-emitted-types-in-your-service" rel="noopener">Using Emitted Types in Your Service</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#handling-optional-properties" rel="noopener">Handling Optional Properties</a></p>
+      </section>
+
+      <section id="emitted-files">
+        <h2>The emitted type files</h2>
+        <p>The emitted types go into a directory that mimics the namespaces of your model, <code>@cds-models</code> in your project's root by default:</p>
+<pre class="code-static">@cds-models/
+└── sap/
+  └── capire/
+    └── bookshop/
+      ├── index.js
+      └── index.ts</pre>
+        <p>Each <code>index.ts</code> holds the types of one namespace, with a singular and a plural export for each entity. The names come from a heuristic that assumes entities are named with English plural nouns; <code>@singular</code> and <code>@plural</code> override it.</p>
+        <p>The <code>typer</code> facet maps the subpath <code>#cds-models/</code> to that folder. Like <code>cds.entities(…)</code>, the imports need the CDS runtime, so require them inside your service's <code>init()</code>; static top-level imports work with the option <code>useEntitiesProxy</code> (since 0.26.0), but the entities can still only be used once the runtime is booted.</p>
+<pre class="code-static">class CatalogService extends cds.ApplicationService { init(){
+  const { Book } = require('#cds-models/sap/capire/bookshop')
+}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#emitted-type-files" rel="noopener">About the Emitted Type Files</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#subpath-imports" rel="noopener">Subpath Imports</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#singular-plural" rel="noopener">Singular/ Plural</a></p>
+      </section>
+
+      <section id="usage-options">
+        <h2>Command line, configuration and builds</h2>
+<pre class="code-static">npx @cap-js/cds-typer /home/mybookshop/db/schema.cds --outputDirectory /home/mybookshop</pre>
+        <p>Any CLI parameter can also be set in <code>cds.env</code>, in section <code>cds.typer</code>, for example <code>cds.typer.output_directory</code>. The generated types are meant to be ephemeral: don't add them to version control; the facet adds them to <code>.gitignore</code>. In CI, generate them as part of the build:</p>
+<pre class="code-static">npx @cap-js/cds-typer "*" --outputDirectory @cds-models</pre>
+        <p>With cds-typer present, a <code>typescript</code> build task is available; if your project also depends on <code>typescript</code>, it is included in <code>cds build</code>. For TypeScript projects, make sure the output folder is part of your project's files, preferably run with <code>cds-ts</code>, and copy <code>@cds-models</code> to <code>dist</code> when using <code>tsc</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#usage-options" rel="noopener">Usage Options</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-ci" rel="noopener">Integrate Into Your CI</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-build-process" rel="noopener">Integrate Into Your Build Process</a></p>
+      </section>
+
+      <section id="facet">
+        <h2>About the facet</h2>
+        <p><code>cds add typer</code> effectively does four things:</p>
+        <ol>
+          <li>Adds <code>@cap-js/cds-typer</code> as a dev-dependency, which you still have to install using <code>npm i</code>.</li>
+          <li>Creates or modifies a <code>jsconfig.json</code> file to support IntelliSense for the generated types.</li>
+          <li>Modifies <code>package.json</code> to enable subpath imports for the generated types.</li>
+          <li>Adds <code>@cds-models</code>, the default output folder, to <code>.gitignore</code>.</li>
+        </ol>
+        <p>In a TypeScript project it adjusts <code>tsconfig.json</code> instead; you may have to add the output directory to <code>rootDirs</code> yourself.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#typer-facet" rel="noopener">About The Facet</a></p>
+        <div class="next-topics">
+          <a href="../editors-ides/"><strong>CDS Editors and IDEs</strong><span>The VS Code extension that runs the typer on save</span></a>
+          <a href="../cds-cli/"><strong>CDS Command Line Interface</strong><span>cds add and its facets</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#quickstart">Quickstart</a></li>
+        <li><a href="#using-types">Using emitted types</a></li>
+        <li><a href="#emitted-files">Emitted type files</a></li>
+        <li><a href="#usage-options">CLI and builds</a></li>
+        <li><a href="#facet">About the facet</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

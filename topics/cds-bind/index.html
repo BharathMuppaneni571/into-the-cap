@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Testing (Into the CAP)</title>
+<meta name="description" content="Run cds bind and watch it create a service key in Cloud Foundry and save only where the credentials are, then run cds watch --profile hybrid, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/cds-bind.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountBind } from '../../assets/js/scenes/cds-bind.js';
+  mountBind(document.getElementById('bd-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>Hybrid Testing</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds bind</code>
+      <h1>Hybrid Testing</h1>
+      <p class="lead">CAP lets you run and test your application using a local SQLite database and mocks to a large extent. Hybrid testing capabilities help you stay in a local development environment and avoid long turnaround times of cloud deployments, by selectively connecting to services in the cloud.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing" rel="noopener">capire, Tools, Hybrid Testing</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="bd-stage" aria-labelledby="bd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="bd-h">Bind once, then run with cloud credentials</h2>
+          <p>Pick a command. The yellow card travels from your terminal to Cloud Foundry and back; watch what is created in the space and what is saved on your machine.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="bd-ch-l">Command</span>
+          <div class="flow-choices" id="bd-choices" role="group" aria-labelledby="bd-ch-l">
+            <button type="button" data-sc="managed" aria-pressed="true"><code>cds bind db --to bookshop-db</code></button>
+            <button type="button" data-sc="ups" aria-pressed="false">User-provided service</button>
+            <button type="button" data-sc="profile" aria-pressed="false">Profile <code>test</code></button>
+            <button type="button" data-sc="watch" aria-pressed="false"><code>cds watch --profile hybrid</code></button>
+            <button type="button" data-sc="exec" aria-pressed="false"><code>cds bind --exec</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="bd-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="bd-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the Cloud Foundry space holds only the instances of this example. Credentials are shortened as capire shortens them. capire shows no output for <code>--for test</code> and none for a running <code>cds watch --profile hybrid</code>; those cards describe the result in words.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="bind">
+        <h2>Bind to cloud services</h2>
+<pre class="code-static">cds bind db --to bookshop-db</pre>
+        <p>Binds the service <code>db</code> of your local CAP application to the service instance <code>bookshop-db</code>, using your currently targeted Cloud Foundry space. If no service key is specified, a <code>&lt;srv&gt;-key</code> is automatically created. The service name <code>db</code> can be omitted, as it represents the default value for the service kind <code>hana</code>.</p>
+<pre class="code-static">[bind] - Retrieving data from Cloud Foundry...
+[bind] - Binding db to Cloud Foundry managed service bookshop-db:bookshop-db-key with kind hana.
+[bind] - Saving bindings to .cdsrc-private.json in profile hybrid.
+[bind] -
+[bind] - TIP: Run with cloud bindings: cds watch --profile hybrid</pre>
+        <p>Bindings are assigned to the <code>hybrid</code> profile by default. No credentials are saved on-disk: only the information about where the credentials can be obtained is stored on your machine.</p>
+        <ul>
+          <li><strong>User-provided services:</strong> <code>cds bind my --to bookshop-ups</code>. The service name has to match the one in your <code>requires</code> configuration.</li>
+          <li><strong>Shared service instances:</strong> <code>cds bind messaging --to bookshop-redis</code> retrieves the org and space the instance is shared from. This requires the Space Developer role for both spaces.</li>
+          <li><strong>Kubernetes:</strong> add <code>--on k8s</code> to bind to service bindings or secrets in your current Kubernetes context, for example <code>cds bind -2 bookshop-auth-binding --on k8s</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#bind-to-cloud-services" rel="noopener">Bind to Cloud Services</a>, <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#services-on-kubernetes" rel="noopener">Services on Kubernetes</a></p>
+      </section>
+
+      <section id="run">
+        <h2>Run with service bindings</h2>
+<pre class="code-static">cds watch --profile hybrid</pre>
+        <p>It resolves the cloud bindings in your configuration. For bindings to Cloud Foundry, the credentials are downloaded from the service key of the Cloud Foundry API endpoint, org, and space that were targeted when <code>cds bind</code> was called; this requires you to be logged in. For Kubernetes, they are downloaded from the service bindings and secrets of the cluster and namespace in the context back then. To display them:</p>
+<pre class="code-static">cds env get requires.db.credentials --profile hybrid --resolve-bindings</pre>
+        <p>To start other local programs with your bindings, use <code>--exec</code>. It constructs a <code>VCAP_SERVICES</code> environment variable; on PowerShell, quote the double dash as <code>'--'</code>.</p>
+<pre class="code-static">cds bind --exec -- npm start --prefix approuter</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#node" rel="noopener">Run CAP Node.js Apps with Service Bindings</a>, <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#run-arbitrary-commands-with-service-bindings" rel="noopener">Run Arbitrary Commands</a></p>
+      </section>
+
+      <section id="usage">
+        <h2>cds bind usage</h2>
+        <table>
+          <thead><tr><th>Usage</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>cds bind -2 bookshop-db</code></td><td>Shortest form: only the Cloud Foundry service instance name</td></tr>
+            <tr><td><code>cds bind -2 bookshop-db:my-db-key</code></td><td>Uses a different key, given after a colon</td></tr>
+            <tr><td><code>cds bind --to bookshop-db --for test</code></td><td>Stores the binding in profile <code>test</code>; run with <code>cds watch --profile test</code></td></tr>
+            <tr><td><code>cds bind credstore -2 my-credstore --kind credstore</code></td><td>Gives service and kind when they can't be determined automatically</td></tr>
+            <tr><td><code>cds bind -2 bookshop-db,bookshop-auth</code></td><td>Binds several services with one command, if no <code>kind</code> is needed</td></tr>
+            <tr><td><code>cds bind -a bookshop-srv</code></td><td>Binds to all supported service bindings of an application running on Cloud Foundry</td></tr>
+            <tr><td><code>--credentials '{ … }'</code></td><td>Overwrites dedicated credential values, for example for an SSH tunnel</td></tr>
+            <tr><td><code>--out</code></td><td>Writes the bindings to another file than <code>.cdsrc-private.json</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#cds-bind-usage" rel="noopener">cds bind Usage</a></p>
+      </section>
+
+      <section id="integration-tests">
+        <h2>Integration tests</h2>
+        <p>For local hybrid testing, wrap your test command with <code>cds bind --exec</code>; no credentials are written to disk:</p>
+<pre class="code-static">cds bind -2 integration-test-hana --profile integration-test --exec -- npm run integration-test</pre>
+        <p>In CI/CD pipelines, export the resolved bindings before running tests:</p>
+<pre class="code-static">export CDS_ENV=integration-test
+export cds_requires="$(cds env get requires --resolve-bindings)"
+npm run integration-test</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/advanced/hybrid-testing#integration-tests" rel="noopener">Integration Tests</a></p>
+        <div class="next-topics">
+          <a href="../cds-cli/"><strong>CDS Command Line Interface</strong><span>cds init, add, compile, watch, deploy</span></a>
+          <a href="../cds-connect/"><strong>cds.connect()</strong><span>How bindings become service connections</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#bind">Bind to cloud services</a></li>
+        <li><a href="#run">Run with bindings</a></li>
+        <li><a href="#usage">cds bind usage</a></li>
+        <li><a href="#integration-tests">Integration tests</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

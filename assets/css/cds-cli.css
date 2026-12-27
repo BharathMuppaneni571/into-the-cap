@@ -1,0 +1,26 @@
+/* CDS CLI: a one-way actor flow from the terminal to files or output (flow.css). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
+.doc td:first-child code { overflow-wrap: normal; }
+
+/* tables wider than their card scroll sideways */
+.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.flow .fl-table td, .flow .fl-table th { white-space: nowrap; }
+.flow .fl-table th, .flow .fl-table td { padding-left: 7px; padding-right: 7px; }
+.flow .fl-db .fl-table2 { order: 2; }
+
+/* an end that is not a database: a plain box instead of a cylinder */
+.flow .fl-db.fl-plainbox { border-radius: 16px; padding-top: 12px; }
+.flow .fl-db.fl-plainbox::before { display: none; }
+
+/* one-way flow: nothing travels back */
+.flow-oneway .fl-wire-out, .flow-oneway .fl-slotwrap.fl-out { visibility: hidden; }
+.flow-oneway.fl-row .fl-slotwrap.fl-out, .flow-oneway.fl-row .fl-lane-out { display: none; }
+.flow-oneway.fl-col .fl-ends, .flow-oneway.fl-col .fl-db-slots, .flow-oneway.fl-col .fl-lanes { grid-template-columns: minmax(0, 1fr); }
+.flow-oneway.fl-col .fl-slotwrap.fl-out, .flow-oneway.fl-col .fl-lane-out { display: none; }
+
+/* an end that sends nothing back on the response wire: the result goes back on a shortcut */
+.flow-noback .fl-noback .fl-slotwrap.fl-out, .flow-noback .fl-wire-out { visibility: hidden; }
+.flow .fl-plainbox .fl-table td { white-space: pre; }

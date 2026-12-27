@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change Tracking (Into the CAP)</title>
+<meta name="description" content="Change an incident and watch database triggers write change records into sap.changelog.Changes, following capire and the Change Tracking plugin.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/change-tracking.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountChangeTracking } from '../../assets/js/scenes/change-tracking.js';
+  mountChangeTracking(document.getElementById('ct2-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Change Tracking</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/change-tracking</code>
+      <h1>Change Tracking</h1>
+      <p class="lead">The Change Tracking plugin provides out-of-the-box support for automated capturing, storing, and viewing of the change records of modeled entities. All you need is to add <code>@changelog</code> annotations to your models to indicate which entities and elements should be change-tracked.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#change-tracking" rel="noopener">capire, CAP Plugins &amp; Enhancements, Change Tracking</a>, and the <a href="https://github.com/cap-js/change-tracking#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ct2-stage" aria-labelledby="ct2-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ct2-h">Change an incident and watch the change log fill</h2>
+          <p>Pick a request. The yellow card is the data on the move; the lower table is <code>sap.changelog.Changes</code>, where the change records land.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ct2-ch-l">Request</span>
+          <div class="flow-choices" id="ct2-choices" role="group" aria-labelledby="ct2-ch-l">
+            <button type="button" data-sc="status" aria-pressed="true">Change <code>status</code></button>
+            <button type="button" data-sc="two" aria-pressed="false">Change <code>title</code> and <code>status</code></button>
+            <button type="button" data-sc="customer" aria-pressed="false">Change <code>customer</code></button>
+            <button type="button" data-sc="untracked" aria-pressed="false">Change <code>urgency</code> (not annotated)</button>
+            <button type="button" data-sc="delete" aria-pressed="false">Delete the incident</button>
+            <button type="button" data-sc="history" aria-pressed="false">Open the Change History</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ct2-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ct2-code"></div>
+        </div>
+      </div>
+      <p class="simplified">keys are cut to four characters, the customer names and incident data are sample values, and the tables show a selection of their columns. The plugin generates the triggers when it builds the model; the picture only shows them firing. The Change History card shows one record in plain words, not the exact columns of the view.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="setup">
+        <h2>Add the plugin and annotate</h2>
+        <p>Like all CAP plugins for Node.js, Change Tracking is a <a href="https://cap.cloud.sap/docs/node.js/cds-plugins" rel="noopener"><code>cds-plugin</code></a>: add the package, add annotations, test-drive locally.</p>
+<pre class="code-static">npm add @cap-js/change-tracking</pre>
+        <p>Then annotate the elements to track. This is capire's sample:</p>
+<pre class="code-static">annotate my.Incidents {
+  customer @changelog: [customer.name];
+  title    @changelog;
+  status   @changelog;
+}</pre>
+        <p>The README puts these annotations into a separate file, <code>db/change-tracking.cds</code>, following the best practice of separation of concerns. The minimal annotation is <code>@changelog</code> on elements, as for <code>title</code> and <code>status</code>. Start the server with <code>cds watch</code> and make a change: it is automatically persisted in the table <code>sap.changelog.Changes</code> and made available in the Change History view.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#change-tracking" rel="noopener">Change Tracking</a>, <a href="https://cap.cloud.sap/docs/plugins/#as-cds-plugins-for-node-js" rel="noopener">As cds-plugins for Node.js</a>. In the README: <a href="https://github.com/cap-js/change-tracking#annotations" rel="noopener">Annotations</a>, <a href="https://github.com/cap-js/change-tracking#testing" rel="noopener">Testing</a></p>
+      </section>
+
+      <section id="how-it-works">
+        <h2>How changes are captured</h2>
+        <p>Since version 2.0, changes are tracked on the database layer via database triggers. During the build, the plugin generates native database triggers from the CDS model; the <code>@changelog</code> annotations are interpreted once, at build time, and the triggers are deployed alongside the schema. Any application that writes to the tracked tables has its changes captured by the database.</p>
+        <ul>
+          <li>Change tracking is implemented with database triggers and supports SAP HANA Cloud, SQLite and PostgreSQL.</li>
+          <li>Any change is tracked no matter how it is represented in the service, so changes made via unions, or via views with joins, are tracked too.</li>
+          <li>Upgrading from an earlier version involves a schema change, because the table definition for changes was cleaned up with version 2.0.</li>
+        </ul>
+        <p>Each change record is a row of <code>sap.changelog.Changes</code>. Some of its elements:</p>
+        <table>
+          <thead><tr><th>Element</th><th>Holds</th></tr></thead>
+          <tbody>
+            <tr><td><code>attribute</code></td><td>The changed element, for example <code>status</code></td></tr>
+            <tr><td><code>valueChangedFrom</code>, <code>valueChangedTo</code></td><td>Old and new value</td></tr>
+            <tr><td><code>valueChangedFromLabel</code>, <code>valueChangedToLabel</code></td><td>Human-readable labels for the values</td></tr>
+            <tr><td><code>entity</code>, <code>entityKey</code></td><td>Target entity on database level and the primary key of the changed record</td></tr>
+            <tr><td><code>objectID</code></td><td>Business-meaningful object ID</td></tr>
+            <tr><td><code>modification</code></td><td><code>'create'</code>, <code>'update'</code> or <code>'delete'</code></td></tr>
+            <tr><td><code>createdAt</code>, <code>createdBy</code></td><td>When, and by whom</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#why-this-plugin-works-for-both-cap-nodejs-and-cap-java" rel="noopener">Why this plugin works for both runtimes</a>, <a href="https://github.com/cap-js/change-tracking#tracing-any-kind-of-change" rel="noopener">Tracing any kind of change</a>. The element list is from the plugin's <a href="https://github.com/cap-js/change-tracking/blob/main/index.cds" rel="noopener">index.cds</a>.</p>
+      </section>
+
+      <section id="human-readable">
+        <h2>Human-readable change records</h2>
+        <ul>
+          <li><strong>Types and fields:</strong> object type names and field names are looked up from <code>@title</code> or <code>@Common.Label</code>, with the technical name as a fall back.</li>
+          <li><strong>IDs:</strong> the object ID is defined at entity level, as a list of paths, for example <code>annotate Incidents with @changelog: [title, customer.note, urgency.name]</code>. Without it, records show simple entity IDs.</li>
+          <li><strong>Values:</strong> new and old values are human-readable by default, unless they can't be uniquely mapped, such as <code>enum</code> or <code>Association</code>. So <code>customer @changelog</code> alone shows UUIDs, and <code>customer @changelog: [customer.name]</code> shows names.</li>
+        </ul>
+<pre class="code-static">annotate Incidents.conversation with @changelog: [author, timestamp];</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#human-readable-types-and-fields" rel="noopener">Human-readable Types and Fields</a>, <a href="https://github.com/cap-js/change-tracking#human-readable-ids" rel="noopener">IDs</a>, <a href="https://github.com/cap-js/change-tracking#human-readable-values" rel="noopener">Values</a></p>
+      </section>
+
+      <section id="change-history">
+        <h2>Change History view</h2>
+        <p>For an SAP Fiori elements application, the plugin provides a view <code>sap.changelog.ChangeView</code> and adds its facet to the Object Page of your change-tracked entities: the <em>Change History</em> table, to view and search the stored change records. You can change or extend it, for example to show only five columns:</p>
+<pre class="code-static">using from '@cap-js/change-tracking';
+
+annotate sap.changelog.ChangeView with @(
+  UI.LineItem : [
+    { Value: modificationLabel },
+    { Value: createdAt },
+    { Value: createdBy },
+    { Value: entityLabel },
+    { Value: objectID }
+  ]
+);</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#change-history-view" rel="noopener">Change History View</a>, <a href="https://github.com/cap-js/change-tracking#altered-table-view" rel="noopener">Altered table view</a></p>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <table>
+          <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>@changelog: false</code></td><td>Opts out at service, entity or element level. Annotations on the database entity propagate to every service that exposes it.</td></tr>
+            <tr><td><code>disableCreateTracking</code>, <code>disableUpdateTracking</code>, <code>disableDeleteTracking</code></td><td>Don't track that type of change.</td></tr>
+            <tr><td><code>preserveDeletes</code></td><td>By default, deleting a record also deletes its change logs. <code>true</code> keeps them; you then need your own data retention strategy for the table.</td></tr>
+            <tr><td><code>maxDisplayHierarchyDepth</code></td><td>Depth of the changes hierarchy shown on the UI, 3 by default. A larger depth has a performance impact.</td></tr>
+            <tr><td><code>@changelog.disable_assoc</code></td><td>Doesn't add the association to <code>changes</code> to an entity, which also suppresses the UI facet.</td></tr>
+          </tbody>
+        </table>
+        <p>The configuration options go under <code>cds.requires.change-tracking</code>:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "change-tracking": {
+        "disableCreateTracking": true,
+        "disableUpdateTracking": false,
+        "disableDeleteTracking": true
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#advanced-options" rel="noopener">Advanced Options</a></p>
+      </section>
+
+      <section id="good-to-know">
+        <h2>Good to know</h2>
+        <ul>
+          <li>Sensitive or personal data, annotated with <code>@PersonalData</code>, is not change tracked, since viewing the log allows users to circumvent audit logging.</li>
+          <li>In multitenant projects, the CDS version must be higher than 8.6 and the mtx version higher than 2.5. With MTX, the plugin must also be added to the <code>package.json</code> of the MTX sidecar.</li>
+        </ul>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/change-tracking#annotations" rel="noopener">Annotations</a>, <a href="https://github.com/cap-js/change-tracking#try-it-locally" rel="noopener">Try it Locally</a></p>
+        <div class="next-topics">
+          <a href="../notifications/"><strong>Notifications</strong><span>Emails and Work Zone notifications from events</span></a>
+          <a href="../telemetry/"><strong>Telemetry</strong><span>Traces and metrics out of the box</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#setup">Add the plugin</a></li>
+        <li><a href="#how-it-works">How changes are captured</a></li>
+        <li><a href="#human-readable">Human-readable records</a></li>
+        <li><a href="#change-history">Change History view</a></li>
+        <li><a href="#options">Options</a></li>
+        <li><a href="#good-to-know">Good to know</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

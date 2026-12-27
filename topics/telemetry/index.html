@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetry (Into the CAP)</title>
+<meta name="description" content="Watch one CAP request leave spans in each layer and the elapsed times land in the console or an exporter, following capire and the Telemetry plugin.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/telemetry.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTelemetry } from '../../assets/js/scenes/telemetry.js';
+  mountTelemetry(document.getElementById('tm-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Telemetry</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/telemetry</code>
+      <h1>Telemetry</h1>
+      <p class="lead">The Telemetry plugin provides observability features such as tracing and metrics, including automatic OpenTelemetry instrumentation. By enabling the plugin in your project, various kinds of telemetry data will be automatically collected.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#telemetry" rel="noopener">capire, CAP Plugins &amp; Enhancements, Telemetry</a>, and the <a href="https://github.com/cap-js/telemetry#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="tm-stage" aria-labelledby="tm-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="tm-h">Watch one request leave a trace</h2>
+          <p>Pick where the telemetry goes. The yellow card is the request; each layer it passes records a span, and the box on the right shows what is printed or exported.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="tm-ch-l">Telemetry</span>
+          <div class="flow-choices" id="tm-choices" role="group" aria-labelledby="tm-ch-l">
+            <button type="button" data-sc="console" aria-pressed="true">To the console (default)</button>
+            <button type="button" data-sc="jaeger" aria-pressed="false"><code>to-jaeger</code></button>
+            <button type="button" data-sc="cloud" aria-pressed="false"><code>to-cloud-logging</code></button>
+            <button type="button" data-sc="metrics" aria-pressed="false">Metrics</button>
+            <button type="button" data-sc="off" aria-pressed="false"><code>NO_TELEMETRY</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="tm-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request through the layers</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="tm-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the timings are the ones in capire's sample output, and the picture shows the first five of its lines; the draft spans are left out. The two <code>@cap-js/sqlite</code> spans are drawn in the <code>db</code> station. Exported traces are listed as plain rows, not as Jaeger or SAP Cloud Logging show them.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="setup">
+        <h2>Add the plugin</h2>
+<pre class="code-static">npm add @cap-js/telemetry</pre>
+        <p>For Node.js, you then find telemetry output written to the console as follows:</p>
+<pre class="code-static">[odata] - GET /odata/v4/processor/Incidents
+[telemetry] - elapsed times:
+  0.00 → 2.85 = 2.85 ms  GET /odata/v4/processor/Incidents
+  0.47 → 1.24 = 0.76 ms    ProcessorService - READ ProcessorService.Incidents
+  0.78 → 1.17 = 0.38 ms      db - READ ProcessorService.Incidents
+  0.97 → 1.06 = 0.09 ms        @cap-js/sqlite - prepare SELECT json_object('ID',ID,'createdAt',createdAt,'creat…
+  1.10 → 1.13 = 0.03 ms        @cap-js/sqlite - stmt.all SELECT json_object('ID',ID,'createdAt',createdAt,'crea…
+  1.27 → 1.88 = 0.61 ms    ProcessorService - READ ProcessorService.Incidents.drafts
+  1.54 → 1.86 = 0.32 ms      db - READ ProcessorService.Incidents.drafts
+  1.74 → 1.78 = 0.04 ms        @cap-js/sqlite - prepare SELECT json_object('ID',ID,'DraftAdministrativeData_Dra…
+  1.81 → 1.85 = 0.04 ms        @cap-js/sqlite - stmt.all SELECT json_object('ID',ID,'DraftAdministrativeData_Dr…</pre>
+        <p>Telemetry data can be exported to SAP Cloud Logging and Dynatrace. Node.js additionally supports Jaeger. The plugin can be disabled by setting the environment variable <code>NO_TELEMETRY</code> to something truthy.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#telemetry" rel="noopener">Telemetry</a>. In the README: <a href="https://github.com/cap-js/telemetry#setup" rel="noopener">Setup</a></p>
+      </section>
+
+      <section id="signals">
+        <h2>Telemetry signals</h2>
+        <table>
+          <thead><tr><th>Signal</th><th>In <code>@cap-js/telemetry</code></th></tr></thead>
+          <tbody>
+            <tr><td>Traces</td><td>Analyze how a request, message or task is processed. The plugin wraps all essential functions of <code>cds.Service</code> and its derivates; for <code>@cap-js</code> databases this includes <code>prepare()</code> and subsequent <code>stmt.run()</code> and the likes. Database tracing is limited to <code>@cap-js/cds-dbs</code>-based databases.</td></tr>
+            <tr><td>Metrics</td><td>Measurements captured at runtime: host metrics (if <code>@opentelemetry/instrumentation-host-metrics</code> is in your dependencies), the database pool, and CAP's persistent queue. Custom metrics can be added.</td></tr>
+            <tr><td>Logs</td><td>Exporting logs via OpenTelemetry is an experimental opt-in feature, configured in a <code>logging</code> section of <code>cds.requires.telemetry</code>. It needs the JSON log formatter of <code>cds.log()</code>.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">[telemetry] - db.pool:
+     size | available | pending
+      1/1 |       1/1 |       0</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/telemetry#telemetry-signals" rel="noopener">Telemetry Signals</a></p>
+      </section>
+
+      <section id="kinds">
+        <h2>Predefined kinds</h2>
+        <p>Choose one with <code>cds.requires.telemetry.kind</code>.</p>
+        <table>
+          <thead><tr><th>Kind</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>telemetry-to-console</code></td><td>Prints traces and metrics to the console. The default kind in both development and production. No additional dependencies are needed.</td></tr>
+            <tr><td><code>to-dynatrace</code></td><td>Exports traces and metrics to Dynatrace; the app must be bound to a Dynatrace instance. Add <code>@opentelemetry/exporter-trace-otlp-proto</code> and <code>@opentelemetry/exporter-metrics-otlp-proto</code>.</td></tr>
+            <tr><td><code>to-cloud-logging</code></td><td>Exports traces and metrics to SAP Cloud Logging; the app must be bound to an instance with <code>ingest_otlp</code> enabled. Add <code>@grpc/grpc-js</code>, <code>@opentelemetry/exporter-trace-otlp-grpc</code> and <code>@opentelemetry/exporter-metrics-otlp-grpc</code>.</td></tr>
+            <tr><td><code>to-jaeger</code></td><td>Exports traces to Jaeger, which does not support metrics. Add <code>@opentelemetry/exporter-trace-otlp-proto</code>.</td></tr>
+            <tr><td><code>to-otlp</code></td><td>Exports traces and metrics to an OTLP/gRPC or OTLP/HTTP endpoint, configured by environment variables. Add the matching OTLP exporters.</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "telemetry": {
+        "kind": "to-jaeger"
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/telemetry#predefined-kinds" rel="noopener">Predefined Kinds</a></p>
+      </section>
+
+      <section id="env">
+        <h2>Environment variables</h2>
+        <table>
+          <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>NO_TELEMETRY</code></td><td>Disables the plugin</td></tr>
+            <tr><td><code>NO_LOCATE</code></td><td>Disables function location in tracing</td></tr>
+            <tr><td><code>OTEL_LOG_LEVEL</code></td><td>If not specified, the log level of cds logger <code>telemetry</code> is used</td></tr>
+            <tr><td><code>OTEL_SERVICE_NAME</code></td><td>If not specified, determined from <code>package.json</code>, defaulting to "CAP Application"</td></tr>
+            <tr><td><code>OTEL_SERVICE_VERSION</code></td><td>If not specified, determined from <code>package.json</code>, defaulting to "1.0.0"</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/telemetry#environment-variables" rel="noopener">Environment Variables</a></p>
+        <div class="next-topics">
+          <a href="../cds-log/"><strong>cds.log()</strong><span>The logger the telemetry output uses</span></a>
+          <a href="../change-tracking/"><strong>Change Tracking</strong><span>Change records from @changelog</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#setup">Add the plugin</a></li>
+        <li><a href="#signals">Telemetry signals</a></li>
+        <li><a href="#kinds">Predefined kinds</a></li>
+        <li><a href="#env">Environment variables</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
