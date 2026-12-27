@@ -1,0 +1,7 @@
+/* Scene: Transaction Management. Only used by topics/transactions/. The stage is the shared actor flow (flow.css). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
+.tx-flow .fl-table td, .tx-flow .fl-table th { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.tx-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.tx-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }

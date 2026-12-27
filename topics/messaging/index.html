@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events and Messaging: srv.emit, srv.on, message brokers (Into the CAP)</title>
+<meta name="description" content="Follow an event from the reviews app through the message broker to the bookstore's handler and table, including a receiver that is down and a rolled-back emit, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/messaging.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMessaging } from '../../assets/js/scenes/messaging.js';
+  mountMessaging(document.getElementById('ms-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Events &amp; Messaging</span></nav>
+    <header class="topic-head">
+      <code class="pkg">srv.emit, srv.on</code>
+      <h1>Events and Messaging</h1>
+      <p class="lead">All CAP services are event emitters. Events can be sent to them, emitted by them, and event handlers register with them to react to such events. When emitters and receivers live in separate processes, messaging services connect them through message brokers, without changing your code.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/events/" rel="noopener">capire, Guides, Events &amp; Messaging</a>: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts" rel="noopener">Core Eventing in CAP</a> and <a href="https://cap.cloud.sap/docs/guides/events/messaging" rel="noopener">CAP-level Messaging</a>, with <a href="https://cap.cloud.sap/docs/node.js/messaging" rel="noopener">Node.js, Messaging</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ms-stage" aria-labelledby="ms-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ms-h">Follow one event from the reviews app to the bookstore's table</h2>
+          <p>Pick what happens. The yellow card is the event message on the move; the reviews app never calls the bookstore directly.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ms-ch-l">What happens</span>
+          <div class="flow-choices" id="ms-choices" role="group" aria-labelledby="ms-ch-l">
+            <button type="button" data-sc="online" aria-pressed="true">Receiver is running</button>
+            <button type="button" data-sc="down" aria-pressed="false">Receiver is down, then restarts</button>
+            <button type="button" data-sc="throws" aria-pressed="false">Receiver's handler throws</button>
+            <button type="button" data-sc="rollback" aria-pressed="false">Emitter's transaction rolls back</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ms-flow" class="ms-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request and message wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ms-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the code is capire's low-level example, which emits to the messaging service on a custom topic, without the variants with custom headers; the same ID identifies the review and the book, as in that example. Ratings are sample values, the queue entry and the SQL are illustrative. capire describes redelivery after a failed handler for message brokers in general; the picture shows it on the development broker.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="intrinsic-eventing">
+        <h2>Intrinsic eventing in CAP</h2>
+        <p>Everything happening at runtime is in response to events, and all service implementations take place in event handlers. You can copy and run this in <code>cds repl</code>:</p>
+<pre class="code-static">let srv = new cds.Service
+// Receiving Events
+srv.on ('some event', msg => console.log('1st listener received:', msg))
+srv.on ('some event', msg => console.log('2nd listener received:', msg))
+// Emitting Events
+await srv.emit ('some event', { foo:11, bar:'12' })</pre>
+        <h3 id="emitters-and-receivers">Emitters and receivers</h3>
+        <p>Emitters and receivers are usually decoupled, in different services and processes:</p>
+<pre class="code-static">class Emitter extends cds.Service { async someMethod() {
+  // inform unknown receivers about something happened
+  await this.emit ('some event', { some:'payload' })
+}}</pre>
+<pre class="code-static">class Receiver extends cds.Service { async init() {
+  // connect to and register for events from Emitter
+  const Emitter = await cds.connect.to('Emitter')
+  Emitter.on ('some event', msg => {...})
+}}</pre>
+        <p><strong>Emitters</strong> usually emit messages to <em>themselves</em> to inform <em>potential</em> listeners about certain events. <strong>Receivers</strong> connect to <em>Emitters</em> to register handlers to such emitted events. While <code>on</code> handlers for events are <em>listeners</em> (all are called), handlers for synchronous requests are <em>interceptors</em> (only the topmost is called by the framework).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#intrinsic-eventing-in-cap" rel="noopener">Intrinsic Eventing in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#emitters-and-receivers" rel="noopener">Emitters and Receivers</a></p>
+      </section>
+
+      <section id="books-reviews-sample">
+        <h2>Books reviews sample</h2>
+        <p>capire's sample combines <code>@capire/bookshop</code> with an independent <code>@capire/reviews</code> service into <code>@capire/bookstore</code>. <code>ReviewsService</code> declares an event in its API:</p>
+<pre class="code-static">service ReviewsService @(path:'reviews/api') {
+
+  /**
+   * Summary of average ratings per subject.
+   */
+  @readonly entity AverageRatings as projection on my.Reviews {
+    key subject,
+    round(avg(rating),2) as rating  : my.Rating,
+    count(*)             as reviews : Integer,
+  } group by subject;
+
+  /**
+   * Informs about changes in a subject's average rating.
+   */
+  event AverageRatings.Changed : AverageRatings;
+}</pre>
+        <h3 id="emitting-events">Emitting events</h3>
+<pre class="code-static">  // Inform API event subscribers about new avg ratings for reviewed subjects
+  const api = await cds.connect.to ('sap.capire.reviews.api.ReviewsService')
+  this.after (['CREATE','UPDATE','DELETE'], 'Reviews', async function(_,req) {
+    const { subject, rating, reviews } = await api.get ('AverageRatings', { subject: req.data.subject })
+    return api.emit ('AverageRatings.Changed', { subject, rating, reviews })
+  })</pre>
+        <p>Emitters don't know the receivers of the events they emit. There might be none, there might be local ones in the same process, or remote ones in separate processes. Simply use <code>srv.emit()</code>, and let the CAP framework care for wire protocols, transports via message brokers, multitenancy handling, and so forth.</p>
+        <h3 id="receiving-events">Receiving events</h3>
+<pre class="code-static">  // Update Books' average ratings when ReviewsService signals updated reviews
+  ReviewsService.on ('AverageRatings.Changed', (msg) => {
+    console.debug ('> received:', msg.event, msg.data)
+    const { subject, count, rating } = msg.data
+    // ...
+  })</pre>
+        <p>The message payload is in the <code>data</code> property of the inbound <code>msg</code> object. When emitters and receivers live in the same process, as with <code>cds watch bookstore</code>, nothing else is required: eventing is intrinsic to the CAP core runtimes.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#books-reviews-sample" rel="noopener">Books Reviews Sample</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#in-process-eventing" rel="noopener">In-Process Eventing</a></p>
+      </section>
+
+      <section id="message-channels">
+        <h2>Using message channels</h2>
+        <p>When emitters and receivers live in separate processes, you need to add a message channel to forward event messages. Messaging has two major advantages: <strong>resilience</strong> (if a receiving service goes offline for a while, event messages are safely stored, and guaranteed to be delivered as soon as it goes online again) and <strong>decoupling</strong> (emitters don't need to know the receivers at the time of sending).</p>
+        <p>For quick tests during development, CAP provides a simple file-based messaging service implementation:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "[development]": { "kind": "file-based-messaging" }
+    },
+  }
+}</pre>
+        <p>Started separately with <code>cds watch reviews</code> and <code>cds watch bookstore</code>, both servers log <code>[cds] - connect to messaging &gt; file-based-messaging { file: '~/.cds-msg-box' }</code>. Without touching any code, the event is transported through that channel. Stop the bookstore, add reviews, restart it: all messages emitted while the receiver was down stayed in the messaging queue and are delivered when the server is back. You can watch them in <code>~/.cds-msg-box</code> with a text editor.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-message-channels" rel="noopener">Using Message Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#why-using-messaging" rel="noopener">Why Using Messaging?</a></p>
+      </section>
+
+      <section id="low-level-messaging">
+        <h2>Low-level messaging</h2>
+        <p>All messaging implementations are provided through class <code>cds.MessagingService</code> and broker-specific subclasses. It's a standard CAP service, consumed as any other:</p>
+<pre class="code-static">const messaging = await cds.connect.to('messaging')
+await messaging.emit ('ReviewsService.reviewed', { ... })
+messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
+        <p>The fully qualified name of a declared event is used as topic name, unless you set <code>@topic</code>:</p>
+        <table>
+          <thead><tr><th>CDS event declaration</th><th>srv.emit / srv.on</th><th>messaging.emit / messaging.on</th><th>Broker topic</th></tr></thead>
+          <tbody>
+            <tr><td>No <code>@topic</code></td><td><code>'reviewed'</code></td><td><code>'OrderSrv.reviewed'</code></td><td><code>OrderSrv.reviewed</code></td></tr>
+            <tr><td>With <code>@topic: 'foo.bar'</code></td><td><code>'reviewed'</code></td><td><code>'foo.bar'</code></td><td><code>foo.bar</code></td></tr>
+          </tbody>
+        </table>
+        <p>capire recommends to always prefer conceptual-level API over low-level API variants: it keeps service-local event names, event declarations, generated typed API classes, and lets you run in-process without any messaging service.</p>
+        <h3 id="emitting-and-receiving">Emitting and receiving</h3>
+        <p>The messages are sent once the transaction is successful. By default, a persistent queue is used, see <a href="../cds-queued/">Queueing with cds.queued</a>. On the receiving side, the necessary topic subscriptions are automatically created. Once all handlers are executed successfully, the message is acknowledged. If one handler throws an error, the message broker is informed that the message couldn't be consumed properly and sends it again; to avoid endless cycles, consider catching all errors.</p>
+        <p>Messages in general don't contain user information: the user of the message processing context (<code>cds.context.user</code>) is set to <code>cds.User.privileged</code>, so any necessary authorization checks must be done in custom handlers.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#low-level-messaging" rel="noopener">Low-Level Messaging</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#emitting-events" rel="noopener">Emitting Events</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#receiving-events" rel="noopener">Receiving Events</a></p>
+      </section>
+
+      <section id="message-brokers">
+        <h2>Message brokers</h2>
+        <p>A message broker in-between stores all relevant incoming messages in queues before they're consumed, so messages aren't lost when the consuming application isn't available. Following the grow-as-you-go principle, test without a broker first, and enable it later. Configure one in <code>cds.requires.messaging</code> with its <code>kind</code>:</p>
+        <table>
+          <thead><tr><th><code>kind</code></th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>local-messaging</code></td><td>Communicate inside one Node.js process, especially useful in your automated tests</td></tr>
+            <tr><td><code>file-based-messaging</code></td><td>Don't use this in production, only to test your application locally. It creates a file (default <code>~/.cds-msg-box</code>) and uses it as a simple message broker</td></tr>
+            <tr><td><code>enterprise-messaging</code>, <code>enterprise-messaging-shared</code></td><td>SAP Event Mesh</td></tr>
+            <tr><td><code>event-mesh</code>, <code>event-mesh-shared</code></td><td>Event Mesh in SAP Integration Suite (beta)</td></tr>
+            <tr><td><code>advanced-event-mesh</code></td><td>SAP Integration Suite, Advanced Event Mesh (beta)</td></tr>
+            <tr><td><code>event-broker</code></td><td>SAP Cloud Application Event Hub</td></tr>
+            <tr><td><code>redis-messaging</code></td><td>Redis PubSub (beta). There are no queues: messages are lost when consumers are not available</td></tr>
+            <tr><td><code>composite-messaging</code></td><td>A transparent dispatcher that routes messages to separate channels</td></tr>
+          </tbody>
+        </table>
+        <p>For CloudEvents-compliant event data, set <code>"format": "cloudevents"</code> on the messaging service.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#message-brokers" rel="noopener">Message Brokers</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-multiple-channels" rel="noopener">Using Multiple Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#cloudevents" rel="noopener">CloudEvents Standard</a></p>
+        <div class="next-topics">
+          <a href="../cds-queued/"><strong>Queueing with cds.queued</strong><span>The persistent queue behind outgoing messages</span></a>
+          <a href="../transactions/"><strong>Transaction Management</strong><span>Why a rolled-back emit never leaves</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#intrinsic-eventing">Intrinsic eventing</a></li>
+        <li><a href="#books-reviews-sample">Books reviews sample</a></li>
+        <li><a href="#message-channels">Using message channels</a></li>
+        <li><a href="#low-level-messaging">Low-level messaging</a></li>
+        <li><a href="#message-brokers">Message brokers</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

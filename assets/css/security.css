@@ -1,0 +1,8 @@
+/* Scene: Security guide. Only used by topics/security/. The stage is the shared actor flow (flow.css). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
+.sc-flow .fl-table td, .sc-flow .fl-table th { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.sc-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.sc-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.flow.fl-row.sc-flow .fl-grid { column-gap: 34px; }

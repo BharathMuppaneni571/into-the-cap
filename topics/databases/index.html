@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databases: cds deploy, initial data, SQLite, PostgreSQL, SAP HANA (Into the CAP)</title>
+<meta name="description" content="Watch cds deploy compile a CDS model to DDL, create the table and load CSV initial data, then see the same query run on SQLite, PostgreSQL and SAP HANA, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/databases.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDatabases } from '../../assets/js/scenes/databases.js';
+  mountDatabases(document.getElementById('dbd-stage'), document.getElementById('dbq-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Databases</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds deploy</code>
+      <h1>CAP-Level Database Integration</h1>
+      <p class="lead">CAP takes care of all aspects of database integration: translating CDS models to native persistence models, schema evolution, deployment, and runtime querying, all in a database-agnostic way. SQLite in-memory databases are automatically used in inner-loop development, while in production, SAP HANA is used by default.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/" rel="noopener">capire, Guides, Databases</a>, with <a href="https://cap.cloud.sap/docs/guides/databases/initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">SQLite</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">SAP HANA</a> and <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">CDL Compiled to DDL</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="dbd-stage" aria-labelledby="dbd-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="dbd-h">From a CDS model to a filled table</h2>
+          <p>Pick a command. The yellow card is what travels: the model, the DDL, the CSV rows. Watch the table appear and fill up.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="dbd-ch-l">Command</span>
+          <div class="flow-choices" id="dbd-choices" role="group" aria-labelledby="dbd-ch-l">
+            <button type="button" data-sc="watch" aria-pressed="true"><code>cds watch</code>, in-memory</button>
+            <button type="button" data-sc="deploy" aria-pressed="false"><code>cds deploy</code> to db.sqlite</button>
+            <button type="button" data-sc="dry" aria-pressed="false"><code>cds deploy --dry</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="dbd-flow" class="db-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Deploy wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to the terminal</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="dbd-code"></div>
+        </div>
+      </div>
+      <p class="simplified">a cut-down bookshop model with one table shown. The picture prepares the DDL and the data first, then deploys both; the DDL lines and the INSERT are illustrative, as is the text returned by <code>cds deploy</code>. The log lines of <code>cds watch</code> are capire's and also list files not drawn here.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="dbq-stage" aria-labelledby="dbq-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="dbq-h">The same query on three databases</h2>
+          <p>Pick a database. The request, the service and the result stay the same: only the database service underneath changes.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="dbq-ch-l">Database</span>
+          <div class="flow-choices" id="dbq-choices" role="group" aria-labelledby="dbq-ch-l">
+            <button type="button" data-sc="sqlite" aria-pressed="true">SQLite, development</button>
+            <button type="button" data-sc="postgres" aria-pressed="false">PostgreSQL</button>
+            <button type="button" data-sc="hana" aria-pressed="false">SAP HANA, production</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="dbq-flow" class="db-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="dbq-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the SQL is illustrative and shown the same for all three: each database service builds its own native statement, and native tools may show names differently, for example in upper case on SAP HANA. The table holds the same five rows on every database.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="overview">
+        <h2>Served out of the box</h2>
+        <p>capire describes what happens automatically under the hood:</p>
+        <ul>
+          <li>CDS models are compiled to database-native SQL/DDL statements.</li>
+          <li>These statements are deployed to the configured database.</li>
+          <li>Initial data from CSV files is loaded into the database tables.</li>
+          <li>CQL queries from CAP services are served automatically.</li>
+        </ul>
+        <p>The CAP framework handles all compilation to DDL automatically, for example when you run <code>cds watch</code> or <code>cds deploy</code>. Database services follow the Calesi pattern: they are CAP services themselves, provide database-agnostic interfaces to applications, provide mocks for local development out of the box, and can be extended through event handlers, as any other CAP service.</p>
+        <p>Through the ability to swap production-grade databases like SAP HANA with SQLite in-memory databases during development, without any changes to CDS models nor implementations, CAP promotes inner-loop development with fast turnaround cycles.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/" rel="noopener">CAP-Level Database Integration</a></p>
+      </section>
+
+      <section id="initial-data">
+        <h2>Adding Initial Data</h2>
+        <p>You can add <code>.csv</code> files to fill your database with initial data and test data. The runtime automatically loads these files whenever you bootstrap a database, run <code>cds watch</code> in development, or deploy and upgrade for production.</p>
+        <h3 id="cds-add-data">Using cds add data</h3>
+        <p><code>cds add data</code> generates empty <code>.csv</code> files, with column headers based on the entities in your CDS model, by default in the <code>db/data</code> folder. Use <code>--out</code> for other folders, or <code>--records</code> to add generic data:</p>
+<pre class="code-static">cds add data
+cds add data -o test/data
+cds add data --records 10</pre>
+        <p>Each file contains a CSV header line reflecting the structure of the entity to which it corresponds. The bookshop's <code>db/data/sap.capire.bookshop-Books.csv</code> looks like this:</p>
+<pre class="code-static">ID,title,author_ID,stock
+201,Wuthering Heights,101,12
+207,Jane Eyre,107,11
+251,The Raven,150,333
+252,Eleonora,150,555
+271,Catweazle,170,22</pre>
+        <table>
+          <thead><tr><th>Condition</th><th>Handling</th></tr></thead>
+          <tbody>
+            <tr><td>If texts contain commas, or line breaks, or trailing whitespaces</td><td>enclose in double quotes</td></tr>
+            <tr><td>If texts contain double quotes</td><td>escape by doubling them</td></tr>
+            <tr><td>Numeric content should be treated as texts</td><td>enclose in double quotes</td></tr>
+            <tr><td>Boolean values should be treated as text</td><td>enclose in double quotes</td></tr>
+          </tbody>
+        </table>
+        <h3 id="initial-vs-test-data">Initial vs test data</h3>
+        <p>Distinguish <em>(real) initial data</em> meant for production (configuration, code lists) from <em>test data</em> meant for development and testing only:</p>
+        <table>
+          <thead><tr><th>Location</th><th>Purpose</th><th>Deployed...</th></tr></thead>
+          <tbody>
+            <tr><td><code>db/data</code></td><td>(real) initial data</td><td>always, dev and prod</td></tr>
+            <tr><td><code>test/data</code></td><td>test data</td><td>in development only</td></tr>
+          </tbody>
+        </table>
+        <p>The folders come from config option <code>cds.requires.db.data</code>, which you can override. The default is:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "db": {
+      "[development]": { "data": [ "db/data", "test/data" ] },
+      "[production]": { "data": [ "db/data" ] }
+    }
+  }
+}</pre>
+        <p>capire warns: don't let users modify productive initial data, otherwise it might get overridden on SAP HANA. In addition, the runtime loads <code>.csv</code> files in <code>data</code> folders anywhere next to your CDS model sources, for example <code>srv/data/*.csv</code>, which also lets reuse packages provide initial data.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#initial-vs-test-data" rel="noopener">Initial vs Test Data</a></p>
+      </section>
+
+      <section id="sqlite">
+        <h2>Using SQLite for development</h2>
+        <p>capire strongly recommends using SQLite as much as possible during development and testing. Set it up with <code>cds add sqlite</code>, or manually with:</p>
+<pre class="code-static">npm add @cap-js/sqlite -D</pre>
+        <p>The <code>@cap-js/sqlite</code> package uses the <code>cds-plugin</code> technique to auto-configure your application for using an in-memory SQLite database by default for the development profile. No further configuration is necessary.</p>
+        <h3 id="in-memory">In-memory databases</h3>
+        <p>Using in-memory databases is the most recommended option for local inner-loop development as well as for test pipelines. They are fast, require no setup, are automatically reset on each application start, and minimize resource usage and costs. Node.js projects need no build steps; <code>cds watch</code> logs:</p>
+<pre class="code-static">[cds] - connect to db > sqlite { url: ':memory:' }
+  > init from db/data/sap.capire.bookshop-Authors.csv
+  > init from db/data/sap.capire.bookshop-Books.csv
+  > init from db/data/sap.capire.bookshop-Books.texts.csv
+  > init from db/data/sap.capire.bookshop-Genres.csv
+/> successfully deployed to in-memory database.</pre>
+        <h3 id="persistent">Persistent databases</h3>
+        <p>You can also use persistent SQLite databases. In this case, the database is deployed and initialized by <code>cds deploy</code> and not by the CAP runtimes. Specify a filename, then run <code>cds deploy</code>:</p>
+<pre class="code-static">{ "cds": { "requires": {
+   "db": {
+      "kind": "sqlite",
+      "credentials": { "url": "db.sqlite" }
+   }
+}}}</pre>
+        <p>Remember to always redeploy your database whenever you change your models or your data. SQLite is mostly intended to speed up development, but is not fit for production. Since <code>@sap/cds</code> 10.1.0, the <code>sqlite:memory</code> preset runs an in-memory SQLite database in all profiles, including production, for edge cases such as in-memory caches:</p>
+<pre class="code-static">{ "cds": { "requires": {
+   "db": "sqlite:memory"
+}}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">Using SQLite for Development</a></p>
+      </section>
+
+      <section id="postgres">
+        <h2>Using PostgreSQL</h2>
+        <p>For CAP Node.js projects, install the module <code>@cap-js/postgres</code>. It uses the <code>cds-plugin</code> technique to auto-configure your application and use a PostgreSQL database for production:</p>
+<pre class="code-static">npm add @cap-js/postgres
+cds env requires.db --for production</pre>
+<pre class="code-static">{
+  impl: '@cap-js/postgres',
+  dialect: 'postgres',
+  kind: 'postgres'
+}</pre>
+        <p>Deploy your database as usual with <code>cds deploy</code>, or with <code>cds deploy --profile pg</code> if you use the <code>[pg]</code> profile from capire's setup chapter. When you redeploy after changing your models, automatic schema evolution is applied.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres" rel="noopener">Using PostgreSQL</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#using-cds-deploy" rel="noopener">Using cds deploy</a></p>
+      </section>
+
+      <section id="hana">
+        <h2>Using SAP HANA Cloud for production</h2>
+<pre class="code-static">npm add @cap-js/hana</pre>
+        <p>capire prefers <code>cds add hana</code>, which does the equivalent and in addition cares for updating <code>mta.yaml</code> and other deployment resources. <code>cds deploy</code> lets you deploy just the database parts of the project to an SAP HANA instance, while the server application still runs locally and connects to the remote database:</p>
+<pre class="code-static">cds deploy --to hana
+cds deploy --to hana --profile hybrid</pre>
+        <p>For SAP HANA, the output of <code>cds deploy</code> is not a single SQL DDL script, but a number of <code>.hdbtable</code>, <code>.hdbview</code>, and other so-called HDI artifacts.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana" rel="noopener">Using SAP HANA Cloud for Production</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#cds-deploy-hana" rel="noopener">Using cds deploy for Ad-Hoc Deployments</a></p>
+      </section>
+
+      <section id="cds-deploy">
+        <h2>What cds deploy does</h2>
+        <p>Use <code>--dry</code> to inspect the generated DDL without deploying it. This prints the DDL for the database configured in your project for the current profile:</p>
+<pre class="code-static">cds deploy --dry
+cds deploy --dry --to sqlite -o _out/d/sqlite.sql
+cds deploy --dry --to postgres -o _out/d/postgres.sql</pre>
+        <p>Essentially, <code>cds deploy</code> calls <code>cds compile --to sql</code> under the hood, but goes a step further by also considering deployment-specific aspects: schema evolution (additional <code>DROP TABLE</code> statements, most suitable for development) and database-specific artifacts. Without <code>--dry</code>, it also does an ad-hoc deployment to the target database, if available.</p>
+        <h3 id="slugified">Entities become tables, names are slugified</h3>
+        <p>Declared entities become tables, projected entities become views. Qualified names are converted by replacing dots with underscores; this is guaranteed and stable:</p>
+<pre class="code-static">namespace sap.capire.bookshop;
+entity Books { ... }
+entity Books.Details { ... }</pre>
+<pre class="code-static">CREATE TABLE sap_capire_bookshop_Books ( ... );
+CREATE TABLE sap_capire_bookshop_Books_Details ( ... );</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#using-cds-deploy" rel="noopener">Using cds deploy</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl" rel="noopener">CDL Compiled to DDL</a></p>
+        <div class="next-topics">
+          <a href="../database-service/"><strong>Class cds.DatabaseService</strong><span>The service that runs the queries and transactions</span></a>
+          <a href="../transactions/"><strong>Transaction Management</strong><span>Commit and rollback around your queries</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#overview">Served out of the box</a></li>
+        <li><a href="#initial-data">Adding Initial Data</a></li>
+        <li><a href="#sqlite">Using SQLite</a></li>
+        <li><a href="#postgres">Using PostgreSQL</a></li>
+        <li><a href="#hana">Using SAP HANA Cloud</a></li>
+        <li><a href="#cds-deploy">What cds deploy does</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

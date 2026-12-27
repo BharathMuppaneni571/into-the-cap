@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transaction Management: cds.tx, cds.context, commit and rollback (Into the CAP)</title>
+<meta name="description" content="Follow a root transaction started with cds.tx from your code to the Books table: nested operations, commit, rollback on error, context propagation and manual srv.tx(), following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/transactions.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountTransactions } from '../../assets/js/scenes/transactions.js';
+  mountTransactions(document.getElementById('tx-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Transactions</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.tx</code>
+      <h1>Transaction Management</h1>
+      <p class="lead">Transaction management in CAP deals with (ACID) database transactions, principal and context propagation on service-to-service calls, and tenant isolation. As an application developer, you don't have to care about it at all: the CAP runtime manages that for you automatically. Only in rare cases do you need <code>cds.tx()</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-tx" rel="noopener">capire, Node.js, Transaction Management</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="tx-stage" aria-labelledby="tx-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="tx-h">Follow one root transaction to the table and back</h2>
+          <p>Pick a case. The yellow card is what runs now; the lit cells in <code>Books</code> are changes the transaction hasn't committed yet.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="tx-ch-l">Case</span>
+          <div class="flow-choices" id="tx-choices" role="group" aria-labelledby="tx-ch-l">
+            <button type="button" data-sc="update" aria-pressed="true">Book 201 exists: update, commit</button>
+            <button type="button" data-sc="insert" aria-pressed="false">Book 201 missing: insert, commit</button>
+            <button type="button" data-sc="throws" aria-pressed="false">Something throws: rollback</button>
+            <button type="button" data-sc="ctx" aria-pressed="false">With a <code>ctx</code> argument</button>
+            <button type="button" data-sc="manual" aria-pressed="false">Manual <code>srv.tx()</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="tx-flow" class="tx-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Into the transaction</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Finalized and back</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="tx-code"></div>
+        </div>
+      </div>
+      <p class="simplified"><code>data</code> is <code>{ stock: 5 }</code>, and tenant <code>t1</code> with user <code>alice</code> stands in for whatever <code>cds.context</code> holds. The SQL is illustrative: the database service builds the real statements, and how a database locks rows for <code>forUpdate()</code> isn't shown. The function returns from the database step without drawing each way back to your code.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="automatic-transactions">
+        <h2>Automatic transactions</h2>
+        <p>Whenever an instance of <code>cds.Service</code> processes requests, the core framework automatically cares for starting and committing or rolling back database transactions, connection pooling, principal propagation and tenant isolation. A call like</p>
+<pre class="code-static">await db.read('Books')</pre>
+        <p>will cause this to take place on SQL level:</p>
+<pre class="code-static">-- ACQUIRE connection from pool
+CONNECT; -- if no pooled one
+BEGIN;
+SELECT * from Books;
+COMMIT;
+-- RELEASE connection to pool</pre>
+        <p><strong>Service-managed transactions:</strong> whenever a service operation is executed, the core framework ensures it will either join an existing transaction, or create a new root transaction. Within event handlers, your service always is in a transaction.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#automatic-transactions" rel="noopener">Automatic Transactions</a></p>
+      </section>
+
+      <section id="nested-transactions">
+        <h2>Nested transactions</h2>
+        <p>Services commonly process requests in event handlers, which in turn send requests to other services, like in this simplistic bank transfer:</p>
+<pre class="code-static">const log = cds.connect.to('log')
+const db = cds.connect.to('db')
+
+BankingService.on ('transfer', req => {
+  let { from, to, amount } = req.data
+  await db.update('BankAccount',from).set('balance -=', amount),
+  await db.update('BankAccount',to).set('balance +=', amount),
+  await log.insert ({ kind:'Transfer', from, to, amount })
+})</pre>
+        <p>The CAP core framework orchestrates three transactions: a <em>root</em> transaction for <code>BankingService.transfer</code>, a <em>nested</em> transaction for the calls to the <code>db</code> service, and a <em>nested</em> transaction for the calls to the <code>log</code> service. Nested transactions are automatically committed when their root transaction is committed upon successful processing of the request; or rolled back if not.</p>
+        <blockquote><p><strong>No distributed transactions:</strong> the two nested transactions are synchronized with respect to a final commit or rollback, but not as a distributed atomic transaction. It still can happen that the commit of one nested transaction succeeds, while the other fails.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#nested-transactions" rel="noopener">Nested Transactions</a></p>
+      </section>
+
+      <section id="manual-transactions">
+        <h2>Manual transactions</h2>
+        <p>Use <code>cds.tx()</code> to start and commit transactions manually, if you need to ensure two or more queries to run in a single transaction:</p>
+<pre class="code-static">cds.tx (async ()=>{
+  const [ Emily ] = await db.insert (Authors, {name:'Emily Brontë'})
+  await db.insert (Books, { title: 'Wuthering Heights', author: Emily })
+})</pre>
+        <p>This usage variant creates a new root transaction, executes all nested operations in this transaction, and automatically finalizes the transaction with commit or rollback. You only need it in non-managed environments: when implementing an event handler, the core service runtime already created a transaction for you.</p>
+        <blockquote><p>With SQLite, two transactions waiting for each other lead to deadlocks. Parallel transactions are not allowed and a new transaction is not started before the previous one is finished.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions" rel="noopener">Manual Transactions</a></p>
+      </section>
+
+      <section id="srv-tx">
+        <h2>cds/srv.tx()</h2>
+<pre class="code-static">function srv.tx ( ctx?, fn? : tx&lt;srv&gt; => {...} ) => Promise
+function srv.tx ( ctx? ) => tx&lt;srv&gt;
+var ctx : { tenant, user, locale }</pre>
+        <p>Runs the given function <code>fn</code> and all nested operations in a new <em>root</em> transaction. The new root transaction is also active for all nested operations run from <code>fn</code>, including other services, most importantly database services, so with <code>cds.tx</code> as a shortcut for <code>cds.db.tx</code>:</p>
+<pre class="code-static">await cds.tx (async () => {
+  let exists = await SELECT(1).from(Books,201).forUpdate()
+  if (exists) await UPDATE (Books,201).with(data)
+  else await INSERT.into (Books,{ ID:201,...data })
+})</pre>
+        <p><strong>Optional argument <code>ctx</code></strong> overrides values for nested contexts, which are otherwise inherited from <code>cds.context</code>, for example <code>cds.tx ({ tenant:t0, user: privileged }, async ()=>{ ... })</code>.</p>
+        <p><strong>If argument <code>fn</code> is omitted</strong>, the constructed <code>tx</code> is returned and can be used to manage the transaction in a fully manual fashion:</p>
+<pre class="code-static">const tx = srv.tx()
+try {
+  let exists = await tx.run ( SELECT(1).from(Books,201).forUpdate() )
+  if (exists) await tx.update (Books,201).with(data)
+  else await tx.create (Books,{ ID:201,...data })
+  await tx.commit()
+} catch(e) {
+  await tx.rollback(e) // will rethrow e
+}</pre>
+        <p>With this usage, no new async context was started: nested calls to other services, like <code>db</code>, will not happen within the confines of the constructed <code>tx</code>. The caller of <code>srv.tx()</code> is responsible to <code>commit</code> or <code>rollback</code> the transaction, otherwise the physical driver connections are never released to pools.</p>
+        <h3 id="commit-rollback">tx.commit and tx.rollback</h3>
+        <p>For database services, <code>tx.commit()</code> sends a <code>COMMIT</code> (and <code>tx.rollback()</code> a <code>ROLLBACK</code>) command to the database and releases the physical connection. Both are propagated to all nested transactions; if an <code>err</code> object is passed to <code>rollback</code>, it is rethrown. Both are bound to the <code>tx</code> instance, so you can write:</p>
+<pre class="code-static">let tx = cds.tx()
+tx.run(...) .then (tx.commit, tx.rollback)</pre>
+        <p><code>commit</code> and <code>rollback</code> both release the physical connection: subsequent attempts to send queries via this <code>tx</code> will fail.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx" rel="noopener">cds/srv.tx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#commit" rel="noopener">tx.commit</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#rollback" rel="noopener">tx.rollback</a></p>
+      </section>
+
+      <section id="event-contexts">
+        <h2>cds.context</h2>
+        <p>Automatic transaction management needs the invocation context: most prominently the current <strong>user</strong> and <strong>tenant</strong>, or the inbound HTTP request object. Access it anywhere through <code>cds.context</code>:</p>
+<pre class="code-static">// Accessing current user
+const { user } = cds.context
+if (user.is('admin')) ...</pre>
+        <p>Setting <code>cds.context</code> usually happens in inbound authentication middlewares or protocol adapters. It is implemented as a <em>continuation-local</em> variable, the equivalent of thread-local variables in the asynchronous continuations-based execution model of Node.js.</p>
+        <h3 id="context-propagation">Context propagation</h3>
+        <p>A new root transaction from <code>cds.tx()</code> demarcates a new ACID boundary, while it inherits the event context properties unless overridden in the <code>context</code> argument:</p>
+<pre class="code-static">cds.context = { tenant:'t1', user:'u1' }
+cds.context.user.id === 'u1'          //> true
+let tx = cds.tx({ user:'u2' })
+tx.context !== cds.context            //> true
+tx.context.tenant === 't1'            //> true
+tx.context.user.id === 'u2'           //> true
+tx.context.user !== cds.context.user  //> true
+cds.context.user.id === 'u1'          //> true</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#event-contexts" rel="noopener">cds.context</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#context-propagation" rel="noopener">Context Propagation</a></p>
+      </section>
+
+      <section id="background-jobs">
+        <h2>Background jobs</h2>
+        <p>Background jobs are tasks to be executed <em>outside of the current transaction</em>, possibly also with other users, and maybe repeatedly. Use <code>cds.spawn()</code>: it constructs a new root transaction per run using <code>cds.tx()</code> and sets it as that run's <code>cds.context</code>.</p>
+<pre class="code-static">// run in current tenant context but with privileged user
+// and with a new database transactions each...
+cds.spawn ({ user: cds.User.privileged, every: 1000 /* ms */ }, async ()=>{
+  const mails = await SELECT.from('Outbox')
+  await MailServer.send(mails)
+  await DELETE.from('Outbox').where (`ID in ${mails.map(m => m.ID)}`)
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#background-jobs" rel="noopener">Background Jobs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#cds-spawn" rel="noopener">cds.spawn()</a></p>
+        <div class="next-topics">
+          <a href="../cds-spawn/"><strong>cds.spawn and background jobs</strong><span>Each run in its own transaction and context</span></a>
+          <a href="../database-service/"><strong>Class cds.DatabaseService</strong><span>Connections, pool, BEGIN and COMMIT</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#automatic-transactions">Automatic transactions</a></li>
+        <li><a href="#nested-transactions">Nested transactions</a></li>
+        <li><a href="#manual-transactions">Manual transactions</a></li>
+        <li><a href="#srv-tx">cds/srv.tx()</a></li>
+        <li><a href="#event-contexts">cds.context</a></li>
+        <li><a href="#background-jobs">Background jobs</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security: authentication, cds.User, @requires and @restrict (Into the CAP)</title>
+<meta name="description" content="Follow requests from mock users through mocked authentication, the @requires and @restrict checks and the instance-based where filter to the rows they may see, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/security.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountSecurity } from '../../assets/js/scenes/security.js';
+  mountSecurity(document.getElementById('sc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Security</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@requires, @restrict</code>
+      <h1>Authentication and Authorization</h1>
+      <p class="lead">Authentication reveals <em>who</em> is using the service, reflected in a CAP user with roles and attributes. Authorization controls <em>how</em> the user may interact with the application's resources, declared in CDS models with <code>@requires</code> and <code>@restrict</code> and enforced by CAP's generic service providers.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/" rel="noopener">capire, Guides, Security &amp; Data Privacy</a>: <a href="https://cap.cloud.sap/docs/guides/security/authentication" rel="noopener">Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users" rel="noopener">CAP-level Users &amp; Roles</a> and <a href="https://cap.cloud.sap/docs/guides/security/authorization" rel="noopener">CAP-level Authorization</a>, with <a href="https://cap.cloud.sap/docs/node.js/authentication" rel="noopener">Node.js, Authentication</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="sc-stage" aria-labelledby="sc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="sc-h">Follow a request through the checks to the rows it may see</h2>
+          <p>Pick a user and a request. The yellow card is the request, then the resolved <code>cds.User</code>, then the query with any filter the checks attach.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="sc-ch-l">Who sends what</span>
+          <div class="flow-choices" id="sc-choices" role="group" aria-labelledby="sc-ch-l">
+            <button type="button" data-sc="alice" aria-pressed="false">alice, admin: GET all orders</button>
+            <button type="button" data-sc="bob" aria-pressed="true">bob: GET all orders</button>
+            <button type="button" data-sc="one" aria-pressed="false">bob: GET alice's order</button>
+            <button type="button" data-sc="patch" aria-pressed="false">bob: PATCH his own order</button>
+            <button type="button" data-sc="anon" aria-pressed="false">Not logged in: GET</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="sc-flow" class="sc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="sc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the model combines two of capire's samples, with the role written as <code>admin</code> to match the pre-defined mock user <code>alice</code>; orders are sample data. The stations show the checks in the order capire describes them, not which internal layer runs each one. The SQL is illustrative, and the error bodies aren't shown.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="authentication">
+        <h2>Authentication</h2>
+        <p>Authentication verifies the user's identity and validates the presented claims, such as granted roles and tenant membership. According to the key concept of pluggable building blocks, the authentication method can be configured freely: mock user authentication for local development and unit testing, and identity services such as IAS or XSUAA for cloud deployments.</p>
+        <p>CAP ships prebuilt strategies, used by default: <code>mocked</code> during development and <code>jwt</code> in production. Override them through <code>cds.requires.auth</code>:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "auth": "jwt"
+  }
+}</pre>
+        <p>Run <code>cds env get requires.auth</code> to find out the effective config for your current environment. The <code>dummy</code> strategy creates a user that passes all authorization checks, meant for temporarily disabling <code>@requires</code> and <code>@restrict</code> at development time.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#pluggable-authentication" rel="noopener">Pluggable Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#strategies" rel="noopener">Authentication Strategies</a></p>
+      </section>
+
+      <section id="mock-users">
+        <h2>Mock user authentication</h2>
+        <p>In non-production profile, CAP accepts <em>mock users</em> by default. Mock users require basic authentication; a request to a restricted service without credentials results in a <code>401</code> error response, while the same request on behalf of mock user <code>alice</code> (no password) returns successfully:</p>
+<pre class="code-static">curl http://localhost:4004/odata/v4/admin/Books --verbose
+curl http://alice:@localhost:4004/odata/v4/admin/Books</pre>
+        <p>In non-production profile, endpoints derived from unrestricted CDS services are not authenticated, to simplify development. Mock users are deactivated in production profile by default. The default configuration shipped with <code>@sap/cds</code> specifies these users:</p>
+<pre class="code-static">  "users": {
+    "alice": { "tenant": "t1", "roles": [ "admin" ] },
+    "bob":   { "tenant": "t1", "roles": [ "cds.ExtensionDeveloper" ] },
+    "carol": { "tenant": "t1", "roles": [ "admin", "cds.ExtensionDeveloper", "cds.UIFlexDeveloper" ] },
+    "dave":  { "tenant": "t1", "roles": [ "admin" ], "features": [] },
+    "erin":  { "tenant": "t2", "roles": [ "admin", "cds.ExtensionDeveloper", "cds.UIFlexDeveloper" ] },
+    "fred":  { "tenant": "t2", "features": [ "isbn" ] },
+    "me":    { "tenant": "t1", "features": [ "*" ] },
+    "yves":  { "roles": [ "internal-user" ] }
+    "*":     true //> all other logins are allowed as well
+  }</pre>
+        <p>You can add your own, which are merged with the defaults:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "auth": {
+      "kind": "mocked",
+      "users": {
+        "&lt;user.id&gt;": {
+          "password": "&lt;password&gt;",
+          "roles": [ "&lt;role-name&gt;", ... ],
+          "attr": { ... }
+        }
+      }
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-authentication" rel="noopener">Mock User Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a></p>
+      </section>
+
+      <section id="cds-user">
+        <h2>cds.User</h2>
+        <p>A successful authentication results in a CAP user: a logon name, the tenant, roles (assigned business roles, or pseudo roles derived from the authentication level) and attributes. In Node.js it's <code>req.user</code>, an instance of <code>cds.User</code>, filled into <code>cds.context.user</code> by authentication middlewares.</p>
+        <table>
+          <thead><tr><th>Member</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>user.is(role)</code></td><td>Checks if user has assigned the given role. Role names correspond to the values of <code>@requires</code> and <code>@restrict.grants.to</code></td></tr>
+            <tr><td><code>user.id</code></td><td>A user's unique ID. It corresponds to <code>$user</code> in <code>@restrict</code> annotations</td></tr>
+            <tr><td><code>user.attr</code></td><td>User-related attributes, for example, from JWT tokens. These correspond to <code>$user.&lt;x&gt;</code> in <code>@restrict</code> annotations</td></tr>
+            <tr><td><code>cds.User.Privileged</code></td><td>Bypasses authorization checks, for example in a transaction with a privileged user</td></tr>
+            <tr><td><code>cds.User.Anonymous</code></td><td>An anonymous user; <code>cds.User.default</code> points to it and is used when a request couldn't be authenticated</td></tr>
+          </tbody>
+        </table>
+        <h3 id="pseudo-roles">Pseudo roles</h3>
+        <p>Pseudo roles aren't assigned by user administrators, but added by the runtime automatically on successful authentication: <code>authenticated-user</code> (successful authentication), <code>any</code> (all users, including anonymous), <code>system-user</code> (technical clients, grant type client credential) and <code>internal-user</code> (technical intra-application communication).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#claims" rel="noopener">CAP User Abstraction</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#pseudo-roles" rel="noopener">Pseudo Roles</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#cds-user" rel="noopener">cds.User</a></p>
+      </section>
+
+      <section id="requires">
+        <h2>@requires</h2>
+        <p>By default, CDS services have no access control: without authorization modeling, authenticated users have access to all entities. Use <code>@requires</code> to control which (pseudo-)role a user requires to access a resource:</p>
+<pre class="code-static">annotate BrowseBooksService with @(requires: 'authenticated-user');
+annotate ShopService.Books with @(requires: ['Vendor', 'ProcurementManager']);
+annotate ShopService.ReplicationAction with @(requires: 'system-user');</pre>
+        <p><code>BrowseBooksService</code> is open for authenticated but not for anonymous users. A user who has the <code>Vendor</code> <em>or</em> <code>ProcurementManager</code> role is allowed to access <code>ShopService.Books</code>. <code>@requires: 'Viewer'</code> is equivalent to <code>@restrict: [{grant:'*', to: 'Viewer'}]</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#requires" rel="noopener">@requires</a></p>
+      </section>
+
+      <section id="restrict-annotation">
+        <h2>@restrict</h2>
+        <p>The building block of a restriction is a single <strong>privilege</strong>:</p>
+<pre class="code-static">{ grant:&lt;events&gt;, to:&lt;roles&gt;, where:&lt;filter-condition&gt; }</pre>
+        <ul>
+          <li><code>grant</code>: one or more events, such as <code>READ</code>, <code>CREATE</code>, <code>UPDATE</code>, <code>DELETE</code>, action and function names. <code>WRITE</code> is a virtual event for all standard events with write semantic, and <code>*</code> is a wildcard for all events.</li>
+          <li><code>to</code>: one or more user roles or pseudo roles (optional). The <code>any</code> pseudo-role is the default if no value is provided.</li>
+          <li><code>where</code>: a filter condition that further restricts access on an instance level (optional).</li>
+        </ul>
+        <p>A privilege is met if and only if <strong>all properties are fulfilled</strong> for the current request. A request passes a restriction <strong>if at least one of the privileges is met</strong>, and the filter conditions of matched privileges are combined with logical OR:</p>
+<pre class="code-static">entity Orders @(restrict: [
+    { grant: ['READ','WRITE'], to: 'Admin' },
+    { grant: 'READ', where: (buyer = $user) }
+  ]) {/*...*/}</pre>
+        <p>Restrictions on different levels of the model hierarchy are combined with logical AND: all authorization checks of the hierarchy need to be passed. Service entities inherit the restriction from the database entity they project on; an explicit restriction on the service entity replaces it.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#restrict-annotation" rel="noopener">@restrict</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#combined-restrictions" rel="noopener">Combined Restrictions</a></p>
+      </section>
+
+      <section id="instance-based-auth">
+        <h2>Instance-based access control</h2>
+        <p>A <code>where</code> condition acts like a filter and establishes <em>instance-based authorization</em>:</p>
+<pre class="code-static">annotate Orders with @(restrict: [
+  { grant: ['READ', 'UPDATE', 'DELETE'], where: (CreatedBy = $user) } ]);</pre>
+        <p>It applies to <code>READ</code> (as result filter), <code>UPDATE</code> and <code>DELETE</code> (as reject condition). At runtime you'll find filter predicates attached to the appropriate CQN queries; be careful to keep these filters when you modify statements in custom handlers. Refer to user attributes with <code>$user.&lt;attribute&gt;</code>, for example <code>$user.country</code>.</p>
+        <p>Because non-matching instances are excluded from the result, requests targeting a <em>single</em> entity the user isn't authorized for return <code>404 - Not Found</code>, not <code>403 - Forbidden</code>. For <code>UPDATE</code> and <code>DELETE</code> on single entities, the runtime detects this and rejects with forbidden. To avoid disclosing which entities exist, make sure keys aren't efficiently enumerable.</p>
+        <p>In Node.js, security annotations are only evaluated on the target entity of the request: restrictions of expanded or inlined entities of a <code>READ</code> aren't checked, and deep inserts and updates are checked on the root entity only.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#instance-based-auth" rel="noopener">Instance-Based Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#reject-403" rel="noopener">Rejected Entity Selection</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#limitations-in-node-js" rel="noopener">Limitations in Node.js</a></p>
+      </section>
+
+      <section id="enforcement">
+        <h2>Programmatic enforcement</h2>
+        <p>Applications can also use the <code>cds.context.user</code> APIs. capire shows how this model</p>
+<pre class="code-static">service CustomerService @(requires: 'authenticated-user'){
+  entity Orders @(restrict: [
+    { grant: ['READ','WRITE'], to: 'admin' },
+  ]){/*...*/}
+  entity Approval @(restrict: [
+    { grant: 'WRITE', where: '$user.level > 2' }
+  ]){/*...*/}
+}</pre>
+        <p>can be programmatically enforced:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.serve ('CustomerService') .with (function(){
+  this.before ('*', req =>
+    req.user.is('authenticated') || req.reject(403)
+  )
+  this.before (['READ', 'CREATE'], 'Orders', req =>
+    req.user.is('admin') || req.reject(403)
+  )
+  this.before ('*', 'Approval', req =>
+    req.user.attr.level > 2 || req.reject(403)
+  )
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#enforcement" rel="noopener">Authorization Enforcement</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>srv.on, before, after()</strong><span>Where custom authorization checks live</span></a>
+          <a href="../transactions/"><strong>Transaction Management</strong><span>cds.context carries the user and tenant</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#authentication">Authentication</a></li>
+        <li><a href="#mock-users">Mock user authentication</a></li>
+        <li><a href="#cds-user">cds.User</a></li>
+        <li><a href="#requires">@requires</a></li>
+        <li><a href="#restrict-annotation">@restrict</a></li>
+        <li><a href="#instance-based-auth">Instance-based access control</a></li>
+        <li><a href="#enforcement">Programmatic enforcement</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

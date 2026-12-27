@@ -1,0 +1,10 @@
+/* Scene: Events and Messaging. Only used by topics/messaging/. The stage is the shared actor flow (flow.css). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
+/* five actors in one row: tighter gaps */
+.flow.fl-row.ms-flow .fl-grid { column-gap: 26px; }
+.ms-flow .fl-table td, .ms-flow .fl-table th { padding-left: 6px; padding-right: 6px; }
+.ms-flow .fl-table td, .ms-flow .fl-table th { white-space: nowrap; }
+.ms-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.ms-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
