@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key Features: Into the CAP</title>
+<meta name="description" content="capire's Key Features page, Introduction to CAP: watch one app bind to mocked platform services in development and real ones in production.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/key-features.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountFeatures } from '../../assets/js/scenes/key-features.js';
+  mountFeatures(document.getElementById('kf-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Get Started</a><span aria-hidden="true">/</span><span>Key Features</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Key Features</code>
+      <h1>Introduction to CAP</h1>
+      <p class="lead">CAP is "a framework of languages, libraries, and tools for building enterprise-grade cloud applications". capire's Key Features page sets out its value propositions: jump-start and grow as you go, fast inner loops, proven best practices, cloud-native by design, and less technical debt.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/features" rel="noopener">capire, Get Started, Key Features</a>, a page headed Introduction to CAP.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="kf-stage" aria-labelledby="kf-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="kf-h">One app, two profiles: watch what it binds to</h2>
+          <p>Pick a profile. The yellow card is the app starting and each platform service it binds to, through CAP's configuration presets. The models and code stay the same.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="kf-ch-l">Profile</span>
+          <div class="flow-choices" id="kf-choices" role="group" aria-labelledby="kf-ch-l">
+            <button type="button" data-sc="dev" aria-pressed="true">Development</button>
+            <button type="button" data-sc="prod" aria-pressed="false">Production</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="kf-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Binding</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back to the app</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="kf-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the table's values are capire's Fast Inner Loops table, word for word; for Node.js the development database is SQLite, H2 is the Java one. The stations are labels, not configuration keys, and the picture doesn't show how the presets are resolved. The <code>package.json</code> is capire's audit-log example of a preset per profile; the presets for these four services come with CAP and aren't shown.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="map">
+        <h2>The page at a glance</h2>
+        <p class="gs-map-note">capire's value propositions, in order. Each card jumps to where it's covered below. Sections capire marks as under construction are listed without content.</p>
+        <ol class="gs-map">
+          <li><a href="#what-is-cap"><strong>What is CAP?</strong><span>Languages, libraries and tools</span></a></li>
+          <li><a href="#jump-start"><strong>Jump Start &amp; Grow As You Go</strong><span>cds init, cds watch, cds add</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#fast-inner-loops"><strong>Fast Inner Loops</strong><span>Mocks in development, real services in production</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#microservices"><strong>Agnostic and Late-cut Microservices</strong><span>One process locally, cut later if needed</span></a></li>
+          <li><a href="#parallelized"><strong>Parallelized Workflows</strong><span>Frontend and backend in parallel</span></a></li>
+          <li><a href="#best-practices"><strong>Proven Best Practices</strong><span>Served out of the box, enterprise topics</span></a></li>
+          <li><a href="#calesi"><strong>The 'Calesi' Effect</strong><span>CAP-level service integrations as plugins</span></a></li>
+          <li><a href="#extensibility"><strong>Intrinsic Extensibility</strong><span>Extensions done like your own project</span></a></li>
+          <li><a href="#cloud-native"><strong>Cloud-Native by Design</strong><span>Multitenancy, security, scalability...</span></a></li>
+          <li><a href="#open"><strong>Open and Opinionated</strong><span>Best practices without lock-in</span></a></li>
+          <li><a href="#focus-on-domain"><strong>Focus on Domain</strong><span>Capture intent, not imperative code</span></a></li>
+          <li><a href="#technical-debt"><strong>Avoid Technical Debt</strong><span>Less code, single points to fix, minimized lock-ins</span></a></li>
+          <li><a href="#ai"><strong>What about AI?</strong><span>Productivity boosts, not a replacement</span></a></li>
+        </ol>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features" rel="noopener">Key Features</a></p>
+      </section>
+
+      <section id="what-is-cap">
+        <h2>What is CAP?</h2>
+        <p>The SAP Cloud Application Programming Model is "a framework of languages, libraries, and tools for building enterprise-grade cloud applications".</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#what-is-cap" rel="noopener">What is CAP?</a></p>
+      </section>
+
+      <section id="jump-start">
+        <h2>Jump Start &amp; Grow As You Go...</h2>
+        <h3 id="jumpstarting">Jumpstarting Projects</h3>
+        <p>"Starting a project is a matter of seconds." Start new projects in seconds, have functional apps with servers in minutes, and work without prior cloud onboarding or connection.</p>
+<pre class="code-static">cds init
+cds watch</pre>
+        <h3 id="growing">Growing as You Go...</h3>
+        <p>"Add things only when you need them or when you know more." capire's iterative workflow:</p>
+        <ul>
+          <li>Jumpstart the project with only a name.</li>
+          <li>Build quick prototypes.</li>
+          <li>Work in "airplane mode", going hybrid only occasionally.</li>
+          <li>Add features such as Fiori UIs, queues or databases at any time.</li>
+          <li>Make a first ad-hoc cloud deployment days later.</li>
+          <li>Set up CI/CD weeks later.</li>
+          <li>Enable multitenancy and extensibility before going live.</li>
+          <li>Cut out microservices only if necessary, months later at the earliest.</li>
+        </ul>
+<pre class="code-static">cds add hana,redis,mta,helm,mtx,multitenancy,extensibility...</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#grow-as-you-go" rel="noopener">Jump Start &amp; Grow As You Go...</a>; see it in <a href="../in-a-nutshell/">Getting Started in a Nutshell</a></p>
+      </section>
+
+      <section id="fast-inner-loops">
+        <h2>Fast Inner Loops</h2>
+        <p>"CAP applications are agnostic by design". "CAP provides mocked variants for several platform services out of the box, which are used automatically through default configuration presets in development profile, while the real services are automatically used in production profile."</p>
+        <table>
+          <thead><tr><th>Platform Service</th><th>Development</th><th>Production</th></tr></thead>
+          <tbody>
+            <tr><td>Database</td><td>SQLite, H2 in-memory</td><td>SAP HANA, PostgreSQL</td></tr>
+            <tr><td>Authentication</td><td>Mocked Auth</td><td>SAP Identity Services</td></tr>
+            <tr><td>App Gateway</td><td>None</td><td>SAP App Router</td></tr>
+            <tr><td>Messaging</td><td>File-based Queues</td><td>SAP Cloud Application Event Hub, Kafka, Redis, ...</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#fast-inner-loops" rel="noopener">Fast Inner Loops</a></p>
+      </section>
+
+      <section id="microservices">
+        <h2>Agnostic Microservices</h2>
+        <p>"CAP's thorough agnostic design not only allows to swap local mock variants as stand-ins". Two services written for different runtimes, Node.js and Java, can't run in the same process, but each can use a generically served mock of the other. Services you can run together, "you can (and should) instead just run both services in the same local process at development", and "only deploy them to separate microservices in production, without having to touch your models or code".</p>
+        <h3 id="late-cut">Late-cut Microservices</h3>
+        <p>"Avoid premature cuts into microservices". Start with a modulith, using CAP services for modularization, and cut into microservices later, only when really needed.</p>
+        <ul>
+          <li>Valid reasons: scaling needs, different runtimes, loosely coupled subsystems with separate lifecycles.</li>
+          <li>Not valid reasons: distributed development, modularization, isolation; better alternatives exist.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#agnostic-microservices" rel="noopener">Agnostic Microservices</a>, <a href="https://cap.cloud.sap/docs/get-started/features#late-cut-microservices" rel="noopener">Late-cut Microservices</a></p>
+      </section>
+
+      <section id="parallelized">
+        <h2>Parallelized Workflows</h2>
+        <p>Since "a simple service definition in CDS is all we need to run a full-fledged REST" or OData service, a frontend team can work against the automatically served backend while the backend team adds the logic.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#parallelized-workflows" rel="noopener">Parallelized Workflows</a></p>
+      </section>
+
+      <section id="best-practices">
+        <h2>Proven Best Practices</h2>
+        <h3 id="served-ootb">Served Out Of The Box</h3>
+        <p>"CAP runtimes in Node.js and Java provide many generic implementations":</p>
+        <ul>
+          <li>Serving CRUD requests, nested documents, (Fiori) drafts and media data</li>
+          <li>Searching data, pagination and sorting</li>
+          <li>Authentication and authorization</li>
+          <li>Localization / i18n</li>
+          <li>Basic input validation, auto-generated keys and concurrency control</li>
+        </ul>
+        <h3 id="enterprise">Enterprise Best Practices</h3>
+        <p>"Out of the box solutions for these higher-level topic fields": common reuse types and aspects, managed data, localized data, temporal data, data federation, and verticalization and extensibility.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#proven-best-practices" rel="noopener">Proven Best Practices</a>; see <a href="../served-ootb/">Served Out-of-the-Box</a>, <a href="../common-types/">Common Types and Aspects</a> and <a href="../temporal-data/">Temporal Data</a></p>
+      </section>
+
+      <section id="calesi">
+        <h2>The 'Calesi' Effect</h2>
+        <p>'Calesi' stands for CAP-level Service Integrations, built as plugins by SAP BTP technology units and service teams, SAP application teams, partners and customers, and the CAP community. Among the SAP-maintained ones: GraphQL, OData V2 and WebSockets adapters, the UI5 dev server, Open Telemetry, Attachments, Messaging, Change Tracking, Notifications, Audit Logging, Personal Data Management and Open Resource Discovery (ORD).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#the-calesi-effect" rel="noopener">The 'Calesi' Effect</a>; the pattern behind it is in <a href="../core-concepts/#extensibility">Core Concepts</a></p>
+      </section>
+
+      <section id="extensibility">
+        <h2>Intrinsic Extensibility</h2>
+        <p>Customers, partners or other teams can add or override annotations, translations and initial data; add extension fields, entities and relationships; add custom logic, in-app or side-by-side; bundle and share extension packages; and feature-toggle them per tenant. "All of these tasks are done in the same way as you do in your own projects".</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#intrinsic-extensibility" rel="noopener">Intrinsic Extensibility</a></p>
+      </section>
+
+      <section id="cloud-native">
+        <h2>Cloud-Native by Design</h2>
+        <p>CAP was "designed from the ground up for cloud-scale enterprise applications", with built-in multitenancy, extensibility, security, scalability, resilience and observability.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#cloud-native-by-design" rel="noopener">Cloud-Native by Design</a></p>
+      </section>
+
+      <section id="open">
+        <h2>Open and Opinionated</h2>
+        <p>Best practices "without sacrificing openness and flexibility":</p>
+        <table>
+          <thead><tr><th>Opinionated in</th><th>Open as</th></tr></thead>
+          <tbody>
+            <tr><td>Platform-agnostic APIs</td><td>Glass-box abstractions with low-level access</td></tr>
+            <tr><td>Served best practices</td><td>Free to write custom handlers and plugins</td></tr>
+            <tr><td>Fiori and HANA support</td><td>Other UI technologies and databases supported</td></tr>
+            <tr><td>VS Code tool support</td><td>Works with the <code>@sap/cds-dk</code> CLI and any editor</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#open-and-opinionated" rel="noopener">Open and Opinionated</a></p>
+      </section>
+
+      <section id="focus-on-domain">
+        <h2>Focus on Domain</h2>
+        <p>CAP puts the emphasis on "capturing domain knowledge and intent instead of imperative coding": close collaboration of developers and domain experts, out-of-the-box implementations of best practices, and a platform-agnostic approach that avoids lock-in. The sub-sections on conceptual modeling, domain-driven design, rapid development and minimal distraction are under construction on capire.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#focus-on-domain" rel="noopener">Focus on Domain</a></p>
+      </section>
+
+      <section id="technical-debt">
+        <h2>Avoid Technical Debt</h2>
+        <p>"Technical debt arises when speed of delivery is prioritized over quality."</p>
+        <ul>
+          <li><strong>Less Code, Less Mistakes</strong>: "Every line of code not written is free of errors." Teams relieved of technical disciplines avoid mistakes such as tenant isolation and security errors.</li>
+          <li><strong>Single Points to Fix</strong>: "We can fix them centrally and all CAP users benefit from that immediately."</li>
+          <li><strong>Minimized Lock-Ins</strong>: CAP shields application developers from low-level things such as authentication and authorization, service bindings, multitenancy and tenant isolation, messaging protocols and brokers, networking protocols, audit logging, logs, traces and metrics, and transaction management.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#avoid-technical-debt" rel="noopener">Avoid Technical Debt</a></p>
+      </section>
+
+      <section id="ai">
+        <h2>What about AI?</h2>
+        <p>"AI provides tremendous boosts to productivity", in coding assists, code analysis, code generation, project scaffolding, and search and learning assists. capire is clear that it doesn't replace human intelligence. The section is marked under construction.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#what-about-ai" rel="noopener">What about AI?</a></p>
+        <div class="next-topics">
+          <a href="../core-concepts/"><strong>Core Concepts of CAP</strong><span>The ideas behind these features</span></a>
+          <a href="../in-a-nutshell/"><strong>Getting Started in a Nutshell</strong><span>Jump-start a project yourself</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#map">The page at a glance</a></li>
+        <li><a href="#what-is-cap">What is CAP?</a></li>
+        <li><a href="#jump-start">Jump Start &amp; Grow As You Go</a></li>
+        <li><a href="#fast-inner-loops">Fast Inner Loops</a></li>
+        <li><a href="#microservices">Agnostic Microservices</a></li>
+        <li><a href="#parallelized">Parallelized Workflows</a></li>
+        <li><a href="#best-practices">Proven Best Practices</a></li>
+        <li><a href="#calesi">The 'Calesi' Effect</a></li>
+        <li><a href="#extensibility">Intrinsic Extensibility</a></li>
+        <li><a href="#cloud-native">Cloud-Native by Design</a></li>
+        <li><a href="#open">Open and Opinionated</a></li>
+        <li><a href="#focus-on-domain">Focus on Domain</a></li>
+        <li><a href="#technical-debt">Avoid Technical Debt</a></li>
+        <li><a href="#ai">What about AI?</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

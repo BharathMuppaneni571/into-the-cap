@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema Notation (CSN): Into the CAP</title>
+<meta name="description" content="capire's CSN page as a flow: compile a CDL model, watch definitions land in the CSN model, and print it as JSON or YAML.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/csn.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCsn } from '../../assets/js/scenes/csn.js';
+  mountCsn(document.getElementById('csn-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Schema Notation (CSN)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CSN</code>
+      <h1>Schema Notation (CSN)</h1>
+      <p class="lead">CSN, pronounced "Season", is a notation for compact representations of CDS models: plain JavaScript objects, which can be written as JSON or YAML, and a perfect source to generate target models from.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/csn" rel="noopener">capire, CDS, Schema Notation (CSN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="csn-stage" aria-labelledby="csn-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="csn-h">Compile a model and watch its CSN land</h2>
+          <p>Pick one of capire's examples and an output format. The yellow card is your model on the move: CDL, then CSN, then JSON or YAML. Rows light up in the model as definitions arrive.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="csn-ch-l">Example</span>
+          <div class="flow-choices" id="csn-choices" role="group" aria-labelledby="csn-ch-l">
+            <button type="button" data-sc="types" aria-pressed="true">Type definitions</button>
+            <button type="button" data-sc="entity" aria-pressed="false">Entity</button>
+            <button type="button" data-sc="assoc" aria-pressed="false">Associations</button>
+            <button type="button" data-sc="annot" aria-pressed="false">Annotations</button>
+            <button type="button" data-sc="view" aria-pressed="false">Views and projections</button>
+            <button type="button" data-sc="extend" aria-pressed="false">Extensions</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="csn-fmt-l">Print as</span>
+          <div class="seg" id="csn-fmt" role="group" aria-labelledby="csn-fmt-l">
+            <button type="button" data-v="json" aria-pressed="true">--to json</button>
+            <button type="button" data-v="yaml" aria-pressed="false">--to yaml</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="csn-flow" class="gs-nowrap"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Into the model</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Back out, printed</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="csn-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the CSN is exactly as in capire's examples, and the CDL is the source those examples describe. <code>cds compile</code> output carries more than capire's examples show, for example inferred elements of views and properties such as <code>kind:"type"</code> that capire calls optional; the JSON and YAML here are printed from capire's form. The Extensions example is a parsed-only model; in a compiled model the extensions are applied. The table's last column is a summary, not a CSN property.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="anatomy">
+        <h2>Anatomy</h2>
+        <p>A CSN model in JSON:</p>
+<pre class="code-static">{
+  "requires": [ "@sap/cds/common", "./db/schema" ],
+  "definitions": {
+    "some.type": { "type": "cds.String", "length": 11 },
+    "another.type": { "type": "some.type" },
+    "structured.type": { "elements": {
+      "foo": { "type": "cds.Integer" },
+      "bar": { "type": "cds.String" }
+    }}
+  },
+  "extensions": [
+    { "extend":"Foo", "elements":{
+      "bar": { "type": "cds.String" }
+    }}
+  ]
+}</pre>
+        <p>The same in YAML:</p>
+<pre class="code-static">requires:
+  - @sap/cds/common
+  - ./db/schema
+definitions:
+  some.type: {type: cds.String, length: 11}
+  another.type: {type: some.type }
+  structured.type:
+    elements:
+      foo: {type: cds.Integer}
+      bar: {type: cds.String}
+extensions: [
+  - extend: Foo
+    elements:
+      bar: {type: cds.String}
+]</pre>
+        <p>And as a plain JavaScript object, the notation capire uses in its examples:</p>
+<pre class="code-static">({
+  requires:[ '@sap/cds/common', './db/schema' ],
+  definitions: {
+    'some.type': { type:"cds.String", length:11 },
+    'another.type': { type:"some.type" },
+    'structured.type': { elements: {
+      'foo': { type:"cds.Integer" },
+      'bar': { type:"cds.String" }
+    }}
+  },
+  extensions: [
+    { extend:'Foo', elements:{
+      'bar': { type:"cds.String" }
+    }
+  ],
+})</pre>
+        <p>The conventions in those examples:</p>
+<pre class="code-static">({property:...}) // a CSN-specified property name
+({'name':...})   // a definition's declared name
+"value"          // a string value, including referred names
+11, true         // number and boolean literal values</pre>
+        <h3 id="properties">Properties</h3>
+        <p>All properties are optional:</p>
+        <ul>
+          <li><code>requires</code>: an array listing imported models</li>
+          <li><code>definitions</code>: a dictionary of named definitions</li>
+          <li><code>extensions</code>: an array of unnamed aspects</li>
+          <li><code>i18n</code>: a dictionary of dictionaries of text translations</li>
+        </ul>
+        <h3 id="case-sensitive">References are case-sensitive</h3>
+        <p>"All references in properties like type or target use exactly the same notation regarding casing as their targets' names."</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#anatomy" rel="noopener">Anatomy</a></p>
+      </section>
+
+      <section id="literals">
+        <h2>Literals</h2>
+        <p>Standard literals are represented as in JSON:</p>
+        <table>
+          <thead><tr><th>Kind</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td>Globals</td><td><code>true</code>, <code>false</code>, <code>null</code></td></tr>
+            <tr><td>Numbers</td><td><code>11</code> or <code>2.4</code></td></tr>
+            <tr><td>Strings</td><td><code>"foo"</code></td></tr>
+            <tr><td>Dates</td><td><code>"2016-11-24"</code></td></tr>
+            <tr><td>Times</td><td><code>"16:11Z"</code></td></tr>
+            <tr><td>DateTimes</td><td><code>"2016-11-24T16:11Z"</code></td></tr>
+            <tr><td>Records</td><td><code>{"foo":&lt;literal&gt;, ...}</code></td></tr>
+            <tr><td>Arrays</td><td><code>[&lt;literal&gt;, ...]</code></td></tr>
+          </tbody>
+        </table>
+        <p>In addition, there are these special forms:</p>
+        <table>
+          <thead><tr><th>Kind</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td>Unparsed Expressions</td><td><code>{"=":"foo.bar &lt; 9"}</code></td></tr>
+            <tr><td>Enum symbols</td><td><code>{"#":"asc"}</code></td></tr>
+          </tbody>
+        </table>
+        <h3 id="remarks">Remarks</h3>
+        <ul>
+          <li>As in JSON, decimals mapped to doubles share the same issues with potential rounding errors.</li>
+          <li>As in JSON, dates and times are represented just as strings, as specified in ISO 8601.</li>
+          <li>As enum symbols are equal to their values, it frequently suffices to just provide them as strings.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#literals" rel="noopener">Literals</a></p>
+      </section>
+
+      <section id="definitions">
+        <h2>Definitions</h2>
+        <p>"Each entry in the definitions dictionary is essentially a type definition."</p>
+<pre class="code-static">({definitions:{
+  'Name': {type:"cds.String"},
+  'Currency': {type:"cds.String", length:3},
+  'USD': {type:"Currency"},
+  'Amount': {elements:{
+    'value': {type:"cds.Decimal", precision:11, scale:3},
+    'currency': {type:"Currency"},
+  }},
+  'SortOrder':{enum:{ 'asc':{}, 'desc':{} }}
+}})</pre>
+        <h3 id="definition-properties">Properties</h3>
+        <ul>
+          <li><code>kind</code>: one of <code>context</code>, <code>service</code>, <code>entity</code>, <code>type</code>, <code>action</code>, <code>function</code>, or <code>annotation</code></li>
+          <li><code>type</code>: an optional base type that this definition is derived from</li>
+          <li><code>elements</code>: optional dictionary of elements in case of structured types</li>
+        </ul>
+        <p>Names must be nonempty strings; neither start, nor end with <code>.</code> or <code>::</code>; not contain the substrings <code>..</code> or <code>:::</code>; and not contain the substring <code>::</code> more than once.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#definitions" rel="noopener">Definitions</a></p>
+      </section>
+
+      <section id="type-definitions">
+        <h2>Type Definitions</h2>
+        <p>Custom-defined types are entries in <code>definitions</code> with an optional property <code>kind="type"</code>:</p>
+<pre class="code-static">({definitions: {
+  'scalar.type': {type:"cds.String", length:3 },
+  'struct.type': {elements:{'foo': {type:"cds.Integer"}}},
+  'arrayed.type': {items:{type:"cds.Integer"}},
+  'enum.type': {enum:{ 'asc':{}, 'desc':{} }}
+}})</pre>
+        <table>
+          <thead><tr><th>Property</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td><code>type</code></td><td>Scalar Types, Structured Types, and Associations</td></tr>
+            <tr><td><code>elements</code></td><td>Structured Types</td></tr>
+            <tr><td><code>items</code></td><td>Arrayed Types</td></tr>
+            <tr><td><code>enum</code></td><td>Enumeration Types</td></tr>
+          </tbody>
+        </table>
+        <h3 id="scalar-types">Scalar Types</h3>
+        <p>"Scalar types always have property type specified, plus optional type-specific parameter properties."</p>
+<pre class="code-static">({definitions: {
+  'Foo': { type:"cds.Integer" },
+  'Bar': { type:"cds.Decimal", precision:11, scale:3 },
+}})</pre>
+        <h3 id="structured-types">Structured Types</h3>
+        <p>"Structured types are signified by the presence of an elements property."</p>
+<pre class="code-static">({definitions:{
+  'structured.type': {elements:{
+    'foo': {type:"cds.Integer"},
+    'bar': {type:"cds.String"}
+  }}
+}})</pre>
+        <h3 id="arrayed-types">Arrayed Types</h3>
+        <p>"Arrayed types are signified by the presence of a property items."</p>
+<pre class="code-static">({definitions:{
+  'arrayed.type': {items:{type:"cds.Integer"}}
+}})</pre>
+        <h3 id="enumeration-types">Enumeration Types</h3>
+        <p>"The enum property is a dictionary of enum member elements with the name being the enum symbol":</p>
+<pre class="code-static">({definitions:{
+  'Gender': {enum:{
+    'male':{},
+    'female':{},
+    'non_binary': {
+      val: 'non-binary'
+    }
+  }},
+  'Status': {enum:{
+    'submitted': {val:1},
+    'fulfilled': {val:2}
+  }},
+  'Rating': {type:"cds.Decimal", enum:{
+    'low': {val:0},
+    'medium': {val:50},
+    'high': {val:100}
+  }}
+}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#type-definitions" rel="noopener">Type Definitions</a></p>
+      </section>
+
+      <section id="entity-definitions">
+        <h2>Entity Definitions</h2>
+        <p>"Entities are structured types with kind ='entity'."</p>
+<pre class="code-static">({definitions:{
+  'Products': {kind:"entity", elements:{
+    'ID': {type:"cds.Integer", key:true},
+    'title': {type:"cds.String", notNull:true},
+    'price': {type:"Amount", virtual:true},
+  }}
+}})</pre>
+        <ul>
+          <li><code>kind</code>: is always <code>"entity"</code></li>
+          <li><code>elements</code>: as in Structured Types, optionally with the boolean properties <code>key</code> (the element is part of the primary key), <code>virtual</code> (ignored in generic persistence mapping) and <code>notNull</code> (the not null constraint as in SQL)</li>
+          <li><code>includes</code>: as in Structured Types</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#entity-definitions" rel="noopener">Entity Definitions</a></p>
+      </section>
+
+      <section id="view-definitions">
+        <h2>View Definitions</h2>
+        <p>"Views are entities defined as projections on underlying entities."</p>
+<pre class="code-static">({definitions:{
+  'Foo': { kind:"entity", query: {
+    SELECT:{
+      from: {ref:['Bar']},
+      columns: [ {ref:['title']}, {ref:['price']} ]
+    }
+  }}
+}})</pre>
+        <ul>
+          <li><code>kind</code>: mandatory; always <code>"entity"</code></li>
+          <li><code>query</code>: the parsed query in <a href="../cds-ql/#cqn">CQN</a> format</li>
+          <li><code>elements</code>: optional elements signature, omitted and inferred</li>
+          <li><code>params</code>: optional parameters</li>
+        </ul>
+        <h3 id="declared-signatures">Views with Declared Signatures</h3>
+<pre class="code-static">({definitions:{
+  'with.declared.signature': {kind:"entity",
+    elements: {
+      'title': {type:"cds.String"},
+      'price': {type:"Amount"}
+    },
+    query: { SELECT:{...} },
+  }
+}})</pre>
+        <h3 id="views-with-parameters">Views with Parameters</h3>
+<pre class="code-static">({definitions:{
+  'with.params': {kind:"entity",
+    params: { 'ID': { type: 'cds.Integer' } },
+    query: { SELECT:{...} },
+  }
+}})</pre>
+        <h3 id="projections">Projections</h3>
+        <p>"Use the projection property for views if you don't need the full power of SQL." It's equivalent to <code>query.SELECT</code>.</p>
+<pre class="code-static">({ definitions: {
+  'Foo': { kind: "entity",
+    projection: {
+      from: { ref: ['Bar'] },
+      columns: [ '*' ]
+    }
+  }
+}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#view-definitions" rel="noopener">View Definitions</a></p>
+      </section>
+
+      <section id="associations">
+        <h2>Associations</h2>
+        <p>"Associations are like scalar type definitions with type being cds.Association or cds.Composition" plus a <code>target</code>.</p>
+        <h3 id="to-one">Basic to-one Associations</h3>
+<pre class="code-static">({definitions:{
+  'Books': { kind:"entity", elements:{
+    'author': { type:"cds.Association", target:"Authors" },
+  }},
+  //> an association type-def
+  'Currency': { type:"cds.Association", target:"Currencies" },
+}})</pre>
+        <h3 id="cardinality">With Specified cardinality</h3>
+<pre class="code-static">({definitions:{
+  'Authors': { kind:"entity", elements:{
+    'books': { type:"cds.Association", target:"Books", cardinality:{max:"*"} },
+  }},
+}})</pre>
+        <h3 id="on-condition">With Specified on Condition</h3>
+        <p>So-called unmanaged associations have an explicitly specified <code>on</code> condition:</p>
+<pre class="code-static">({definitions:{
+  'Authors': { kind:"entity", elements:{
+    'books': { type:"cds.Association", target:"Books", cardinality:{max:"*"},
+      on: [{ref:['books', 'author']}, '=', {ref:['$self']}]
+    },
+  }}
+}})</pre>
+        <h3 id="keys">With Specified keys</h3>
+        <p>"Managed to-one associations automatically use the target's designated primary key elements." You can specify others:</p>
+<pre class="code-static">({definitions:{
+  'Books': {kind:"entity", elements:{
+    'genre': {type:"cds.Association", target:"Genres", keys:[
+      {ref:["category"], as:"cat"},
+      {ref:["name"]},
+    ]},
+  }},
+}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#associations" rel="noopener">Associations</a></p>
+      </section>
+
+      <section id="annotations">
+        <h2>Annotations</h2>
+        <p>"Annotations are represented as properties, prefixed with @."</p>
+<pre class="code-static">({definitions:{
+  'Employees': {kind:"entity",
+    '@title':"Mitarbeiter",
+    '@readonly':true,
+    elements:{
+      'firstname': {type:"cds.String", '@title':"Vorname"},
+      'surname': {type:"cds.String", '@title':"Nachname"},
+    }
+  },
+}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#annotations" rel="noopener">Annotations</a></p>
+      </section>
+
+      <section id="aspects">
+        <h2>Aspects</h2>
+        <p>"In parsed-only models, the top-level property extensions holds an array of unapplied extensions or annotations", each of this form:</p>
+<pre class="code-static">ext = { extend|annotate: &lt;name&gt;, &lt;property&gt;: &lt;value&gt;, … }</pre>
+        <h3 id="extend-named">Extend with &lt;named aspect&gt;</h3>
+<pre class="code-static">csn = { extensions:[
+  { extend:"TargetDefinition", includes:["NamedAspect"]}
+]}</pre>
+        <h3 id="extend-anonymous">Extend with &lt;anonymous aspect&gt;</h3>
+<pre class="code-static">csn = { extensions:[
+  // extend Foo with @foo { ..., bar: String; }
+  {
+    extend: "Foo",
+    '@foo': true,
+    elements: {
+      // adds a new element 'bar'
+      bar: { type: "cds.String", '@bar': true },
+    }
+  },
+]}</pre>
+        <h3 id="annotate-anonymous">annotate with &lt;anonymous aspect&gt;</h3>
+<pre class="code-static">csn = {extensions:[
+  // annotate Foo with @foo;
+  { annotate:"Foo", '@foo':true },
+  // annotate Foo with @foo { boo @boo }
+  { annotate:"Foo", '@foo':true, elements: {
+    // annotates existing element 'boo'
+    boo: {'@boo':true },
+  }},
+]}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#aspects" rel="noopener">Aspects</a></p>
+      </section>
+
+      <section id="services">
+        <h2>Services</h2>
+        <p>"Services are definitions with kind ='service'":</p>
+<pre class="code-static">({definitions:{
+  'MyOrders': {kind:"service"}
+}})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#services" rel="noopener">Services</a></p>
+      </section>
+
+      <section id="actions">
+        <h2>Actions / Functions</h2>
+        <p>Entity definitions, for bound actions and functions, can have an additional property <code>actions</code>. Unbound ones are definitions of their own:</p>
+<pre class="code-static">({definitions:{
+  'OrderService': {kind:"service"},
+  'OrderService.Orders': {kind:"entity", elements:{...}, actions:{
+    'validate': {kind:"function",
+      returns: {type: "cds.Boolean"}
+    }
+  }},
+  'OrderService.cancelOrder': {kind:"action",
+    params:{
+      'orderID': {type:"cds.Integer"},
+      'reason': {type:"cds.String"},
+    },
+    returns: {elements:{
+      'ack': {enum:{ 'succeeded':{}, 'failed':{} }},
+      'msg': {type:"cds.String"},
+    }}
+  }
+}})</pre>
+        <ul>
+          <li><code>kind</code>: either <code>"action"</code> or <code>"function"</code>, as in OData</li>
+          <li><code>params</code>: a dictionary with the values being Type Definitions</li>
+          <li><code>returns</code>: a Type Definition describing the response</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#actions-functions" rel="noopener">Actions / Functions</a></p>
+      </section>
+
+      <section id="imports">
+        <h2>Imports</h2>
+        <p>"The requires property lists other models to import definitions from." It's the CSN equivalent of the CDL <code>using</code> directive. As in Node.js, the filenames are either absolute module names or relative filenames, starting with <code>./</code> or <code>../</code>.</p>
+<pre class="code-static">({
+  requires: [ '@sap/cds/common', './db/schema' ],
+  // [...]
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#imports" rel="noopener">Imports</a></p>
+      </section>
+
+      <section id="i18n">
+        <h2>i18n</h2>
+        <p>A CSN may optionally contain a top-level <code>i18n</code> property, which can contain translated texts. This data must be written and handled by the application; there's no out-of-the-box support for this by CAP.</p>
+<pre class="code-static">({
+  i18n: {
+    'language-key': {
+      'text-key': "some string"
+    }
+  }
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/csn#i18n" rel="noopener">i18n</a></p>
+        <div class="next-topics">
+          <a href="../cdl/"><strong>Definition Language (CDL)</strong><span>The source CSN is compiled from</span></a>
+          <a href="../cds-ql/#cqn"><strong>Query Notation (CQN)</strong><span>The query objects inside views</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#anatomy">Anatomy</a></li>
+        <li><a href="#literals">Literals</a></li>
+        <li><a href="#definitions">Definitions</a></li>
+        <li><a href="#type-definitions">Type Definitions</a></li>
+        <li><a href="#entity-definitions">Entity Definitions</a></li>
+        <li><a href="#view-definitions">View Definitions</a></li>
+        <li><a href="#associations">Associations</a></li>
+        <li><a href="#annotations">Annotations</a></li>
+        <li><a href="#aspects">Aspects</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#actions">Actions / Functions</a></li>
+        <li><a href="#imports">Imports</a></li>
+        <li><a href="#i18n">i18n</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

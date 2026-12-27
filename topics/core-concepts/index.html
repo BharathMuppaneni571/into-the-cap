@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Concepts of CAP: Into the CAP</title>
+<meta name="description" content="capire's Core Concepts as a flow: an OData request becomes a CQN query pushed down to the database, and a sync request triggers an async event.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/core-concepts.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountConcepts } from '../../assets/js/scenes/core-concepts.js';
+  mountConcepts(document.getElementById('cc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Get Started</a><span aria-hidden="true">/</span><span>Core Concepts</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CDS, services, events, queries</code>
+      <h1>Core Concepts of CAP</h1>
+      <p class="lead">"The CAP framework features a mix of proven and broadly adopted open-source and SAP technologies." This page of capire explains the ideas the rest is built on: domain models in CDS, services that react to events, passive data, and queries pushed down to where the data is.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/concepts" rel="noopener">capire, Get Started, Core Concepts of CAP</a>. Java samples are left out here.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cc-stage" aria-labelledby="cc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cc-h">Follow an event to a service, and on</h2>
+          <p>Everything that reaches a CAP service is an event. Pick where one comes from. The yellow card is what travels: an OData request becoming a query, a query from your code, or a sync request that triggers an async event.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cc-ch-l">The event</span>
+          <div class="flow-choices" id="cc-choices" role="group" aria-labelledby="cc-ch-l">
+            <button type="button" data-sc="odata" aria-pressed="true">OData request, pushed down</button>
+            <button type="button" data-sc="code" aria-pressed="false">Query from your code</button>
+            <button type="button" data-sc="event" aria-pressed="false">Sync request, async event</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Inbound</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Outbound</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">capire shows these ideas as separate snippets; the stage puts them on one service. The <code>CatalogService</code> handler joins capire's sync sample with the emit from its <code>BookshopService</code> sample. Data is the Bookshop sample's, the table shows three columns, and the author names come from the Authors table, not shown. The OData URL is one that matches capire's CQN example.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="map">
+        <h2>The page at a glance</h2>
+        <p class="gs-map-note">capire's sections, in order. Each card jumps to where it's covered below.</p>
+        <ol class="gs-map">
+          <li><a href="#introduction"><strong>Introduction</strong><span>Building blocks, models fuel runtimes</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#overview"><strong>Concepts Overview</strong><span>Start from the service models</span></a></li>
+          <li><a href="#domain-models"><strong>Domain Models</strong><span>CDL, associations, aspects</span></a></li>
+          <li><a href="#services"><strong>Services</strong><span>Interfaces, facades, providers</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#events"><strong>Events</strong><span>Handlers, listeners, sync and async, local and remote</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#data"><strong>Data</strong><span>Extensible, queried, passive</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#querying"><strong>Querying</strong><span>CQL, CQN at runtime, push-down</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#agnostic"><strong>Agnostic by Design</strong><span>Hexagonal architecture, protocol adapters</span><em class="gs-shown">Shown above</em></a></li>
+          <li><a href="#extensibility"><strong>Intrinsic Extensibility</strong><span>Extending models, logic and the framework; Calesi</span></a></li>
+        </ol>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts" rel="noopener">Core Concepts of CAP</a></p>
+      </section>
+
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <h3 id="building-blocks">Primary Building Blocks</h3>
+        <ul>
+          <li><strong>Core Data Services (CDS)</strong>: CAP's universal modeling language, and the very backbone of everything.</li>
+          <li><strong>Service Runtimes for Node.js and Java</strong>: the core frameworks for services.</li>
+          <li><strong>Platform Integrations</strong>: CAP-level service interfaces ('Calesi') to cloud platform services.</li>
+          <li><strong>Command-Line Interface (CLI)</strong>: the Swiss army knife on the tools and development kit front.</li>
+        </ul>
+        <h3 id="models-fuel-runtimes">Models fuel Runtimes</h3>
+        <p>CDS models are "ultimately used to fuel generic runtimes to automatically serve requests". In capire's words: "CAP runtimes bootstrap Generic Service Providers for services defined in service models." That's the generic provider in the stage, serving a query no code of yours handles.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#introduction" rel="noopener">Introduction</a></p>
+      </section>
+
+      <section id="overview">
+        <h2>Concepts Overview</h2>
+        <p>capire draws the concepts as a diagram: "Start reading the diagram from the Service Models bubble in the middle, then follow the arrows to the other concepts." The sections below follow it.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#concepts-overview" rel="noopener">Concepts Overview</a></p>
+      </section>
+
+      <section id="domain-models">
+        <h2>Domain Models</h2>
+        <p>"CDS is CAP's universal modeling language to declaratively capture knowledge about an application's domain."</p>
+        <h3 id="cdl">Definition Language (CDL)</h3>
+        <p>CDL is the human-readable way to express CDS models. They compile to CSN for use at runtime, and to native SQL DDL for databases such as SQLite, H2, SAP HANA and PostgreSQL.</p>
+<pre class="code-static">entity Authors {
+  name  : String;
+  books : Association to many Books;
+}
+entity Books {
+  title  : String;
+  author : Association to Authors;
+  genre  : Association to Genres;
+}
+entity Genres {
+  name   : String;
+  parent : Association to Genres;
+}</pre>
+        <h3 id="associations">Associations</h3>
+        <p>"From a plain SQL perspective, think of Associations as the like of 'forward-declared joins'". Path expressions follow them:</p>
+<pre class="code-static">entity EnglishBooks as select from Books
+  where author.country.code = 'GB';
+entity EnglishBooks as select from Authors[country.code='GB']:books;</pre>
+        <h3 id="aspects">Aspects</h3>
+        <p>"A distinctive feature of CDS is its intrinsic support for Aspect-oriented Modeling":</p>
+<pre class="code-static">// All authorization rules go in here, the domain models are kept clean
+using { Books } from './my/clean/schema.cds';
+annotate Books with @restrict: [{ grant:'WRITE', to:'admin' }];
+
+// Everyone can extend any definitions, also ones they don't own:
+using { sap.common.Countries } from '@sap/cds/common';
+extend Countries with { county: String } // for UK, ...
+
+// SaaS customers can do the same for their private usage:
+using { Books } from '@capire/bookshop';
+extend Books with { ISBN: String }</pre>
+        <p>Together these promote focus on domain, separation of concerns, and extensibility.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#domain-models" rel="noopener">Domain Models</a>; more in <a href="../cdl/">Definition Language (CDL)</a>, <a href="../associations/">Associations</a> and <a href="../aspects/">Aspects</a></p>
+      </section>
+
+      <section id="services">
+        <h2>Services</h2>
+        <p>"Services are the most central concept in CAP when it comes to an application's behavior." Their design principles:</p>
+        <ul>
+          <li>Every active thing is a service: yours, and framework-provided ones</li>
+          <li>Services establish interfaces: declared in service models</li>
+          <li>Services react to events: in sync and async ones</li>
+          <li>Services run queries: pushed down to database</li>
+          <li>Services are agnostic: platforms and protocols</li>
+          <li>Services are stateless: process passive data</li>
+        </ul>
+        <h3 id="interfaces">Services as Interfaces</h3>
+<pre class="code-static">service BookshopService {
+  entity Books : cuid { title: String; author: Association to Authors }
+  entity Authors : cuid { name: String; }
+  action submitOrder ( book: UUID, quantity: Integer );
+}</pre>
+        <h3 id="facades">Services as Facades</h3>
+        <p>"Most frequently, services expose denormalized views of underlying domain models."</p>
+<pre class="code-static">using { sap.capire.bookshop as underlying } from '../db/schema';
+service CatalogService {
+  @readonly entity ListOfBooks as projection on underlying.Books {
+    ID, title, author.name as author // flattened
+  }
+}</pre>
+        <p>That is a use case-oriented service: one use case, one group of users.</p>
+        <h3 id="service-providers">Service Providers</h3>
+        <p>"At the end of the day, a service implementation is the sum of all event handlers registered with this service."</p>
+<pre class="code-static">class BookshopService extends cds.ApplicationService { init() {
+  const { Books } = this.entities
+  this.before ('UPDATE', Books, req => validate (req.data))
+  this.after ('READ', Books, books => ... )
+  this.on ('SubmitOrder', req => this.emit ('BookOrdered',req.data))
+}}</pre>
+        <h3 id="not-microservices">Not Microservices</h3>
+        <p>"Don't confuse CAP services with Microservices": CAP services are modular components of your design; microservices are units of deployment.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#services" rel="noopener">Services</a>; more in <a href="../providing-services/">Define Provided Services</a></p>
+      </section>
+
+      <section id="events">
+        <h2>Events</h2>
+        <p>"CAP has a ubiquitous notion of events: they show up everywhere, and everything is an event".</p>
+        <h3 id="event-handlers">Event Handlers</h3>
+        <p>"Services react to events by registering event handlers." Generic handlers act on classes of similar events:</p>
+<pre class="code-static">this.before ('READ','*', ...) // for READ requests to all entities
+this.before ('*','Books', ...) // for all requests to Books
+this.before ('*', ...) // for all requests served by this srv</pre>
+        <h3 id="event-listeners">Event Listeners</h3>
+        <p>Listeners are registered the same way. "At the end of the day, the difference is only to whom we register event listeners." Everyone can register handlers with a given service, its provider as well as observers:</p>
+<pre class="code-static">class SomeServiceProvider { async init() {
+  this.on ('SomeEvent', req => { ... })
+}}
+class Observer { async init() {
+  const that = await cds.connect.to ('SomeService')
+  that.on ('SomeEvent', req => { ... })
+}}</pre>
+        <h3 id="sync-async">Sync / Async</h3>
+        <p>From a handler's perspective there's close to no difference between synchronous requests and asynchronous messages, "blurring the lines between the synchronous and the asynchronous world."</p>
+<pre class="code-static">await cats.send ('SubmitOrder', { book:201, quantity:1 })
+await this.emit ('BookOrdered', { book:201, quantity:1 })</pre>
+        <h3 id="local-remote">Local / Remote</h3>
+        <p>"Services cannot only be used and called remotely, but also locally, within the same process." Connecting and consuming look the same either way:</p>
+<pre class="code-static">const local_or_remote = await cds.connect.to('SomeService')
+await local_or_remote.send ('SomeRequest', {...data})
+await local_or_remote.read ('SomeEntity').where({ID:4711})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#events" rel="noopener">Events</a>; more in <a href="../event-handlers/">Event handlers</a></p>
+      </section>
+
+      <section id="data">
+        <h2>Data</h2>
+        <p>"All data processed and served by CAP services is passive": plain structures, no active objects.</p>
+        <ul>
+          <li><strong>Extensible Data</strong>: extension fields, even added at runtime, are served like predefined ones. <code>extend Books with { some_extension_field : String; }</code></li>
+          <li><strong>Queried Data</strong>: "querying allows service clients to ask exactly for the data they need", so result shapes vary, which static DTOs make hard.</li>
+          <li><strong>Passive Data</strong>: as all data is passive, all logic, such as validation, lives in event handlers, which also makes caching easier.</li>
+        </ul>
+<pre class="code-static">let books = await GET `Books { ID, title, author.name as author }`
+let books = await GET `Books` // always read in a SELECT * fashion</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#data" rel="noopener">Data</a></p>
+      </section>
+
+      <section id="querying">
+        <h2>Querying</h2>
+        <h3 id="cql">Query Language (CQL)</h3>
+        <p>"We use CDS's Conceptual Query Language (CQL) to write queries in a human-readable way." It's derived from SQL and used independent of any database:</p>
+<pre class="code-static">SELECT from Books { ID, title, author { name }}</pre>
+        <h3 id="queries-at-runtime">Queries at Runtime</h3>
+        <p>"An OData or GraphQL request is essentially a query which arrives at a service interface." Protocol adapters translate these into CQN, the machine-readable runtime representation, as the first scenario of the stage plays:</p>
+<pre class="code-static">{ SELECT: { from: {ref:['Books']},
+  columns: [ 'ID', 'title', {ref:['author'],
+    expand:[ 'name' ]
+  }]
+}}</pre>
+        <p>Queries can also be created programmatically, with language bindings that create CQN behind the scenes:</p>
+<pre class="code-static">let books = await SELECT `from Books {
+  ID, title, author { name }
+}`
+let books = await SELECT.from (Books, b => {
+  b.ID, b.title, b.author (a => a.name)
+})</pre>
+        <h3 id="push-down">Push-Down to Databases</h3>
+        <p>"The idea is to push down queries to where the data is, and execute them there with best query optimization". "CAP queries are first-class objects with late materialization": kept in variables and passed along as arguments.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#querying" rel="noopener">Querying</a>; more in <a href="../cql/">Query Language (CQL)</a> and <a href="../cds-ql/">Querying with cds.ql</a></p>
+      </section>
+
+      <section id="agnostic">
+        <h2>Agnostic by Design</h2>
+        <p>Your domain models and application logic stay independent of protocols, of local or remote calls, of databases and of platform services.</p>
+        <h3 id="hexagonal">Hexagonal Architecture</h3>
+        <p>The ports-and-adapters pattern aims to "allow an application to equally be driven by users, programs, automated test or batch scripts". capire: "Actually, CAP is an implementation of Hexagonal Architecture".</p>
+        <ul>
+          <li><strong>Entities, the core domain model</strong>: largely covered by CDS-declared entities, served by generic providers.</li>
+          <li><strong>Services, the application model</strong>: also served automatically, with your event handlers for domain-specific logic.</li>
+          <li><strong>Protocol Adapters</strong>: "translate requests from (and to) low-level protocols", so your implementations stay agnostic to wire protocols.</li>
+          <li><strong>Framework Services</strong>: database and messaging services are CAP services themselves, with the same API.</li>
+        </ul>
+<pre class="code-static">this.on ('SomeEvent', msg => {/* process msg.data */})
+this.on ('SomeRequest', req => {/* process req.data */})
+this.on ('READ','SomeEntity', req => {/* process req.query */})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#agnostic-by-design" rel="noopener">Agnostic by Design</a></p>
+      </section>
+
+      <section id="extensibility">
+        <h2>Intrinsic Extensibility</h2>
+        <p>"SaaS customers of CAP applications use the very same techniques as any developer can use".</p>
+        <h3 id="extending-models">Extending Models</h3>
+<pre class="code-static">using { User, managed } from '@sap/cds/common';
+extend managed with {
+  ChangeNotes : Composition of many {
+    key timestamp : DateTime;
+    author : User;
+    note : String(1000);
+  }
+}</pre>
+        <h3 id="extension-logic">Extension Logic</h3>
+        <p>"Everyone can add event handlers to every service", and service owners can declare business events as explicit extension points:</p>
+<pre class="code-static">const ReviewsService = await cds.connect.to('ReviewsService')
+ReviewsService.after ('CREATE', 'Reviews', req => {
+  // do something in addition...
+})</pre>
+        <h3 id="extensible-framework">Extensible Framework</h3>
+        <p>"Every active thing is a Service", the framework's included:</p>
+<pre class="code-static">cds.db .before ('*', req => {
+  console.log (req.event, req.target.name)
+})</pre>
+        <h3 id="calesi">The Calesi Pattern</h3>
+        <p>"'Calesi' stands for CAP-level Service Interfaces": platform services wrapped behind CAP service interfaces, with mocks for development and configuration presets per profile, as <a href="../key-features/">Key Features</a> plays.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#intrinsic-extensibility" rel="noopener">Intrinsic Extensibility</a></p>
+        <div class="next-topics">
+          <a href="../key-features/"><strong>Key Features</strong><span>Mocks in development, real services in production</span></a>
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>before, on and after in depth</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#map">The page at a glance</a></li>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#overview">Concepts Overview</a></li>
+        <li><a href="#domain-models">Domain Models</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#data">Data</a></li>
+        <li><a href="#querying">Querying</a></li>
+        <li><a href="#agnostic">Agnostic by Design</a></li>
+        <li><a href="#extensibility">Intrinsic Extensibility</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

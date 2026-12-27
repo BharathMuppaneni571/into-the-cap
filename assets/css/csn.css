@@ -1,0 +1,14 @@
+/* Schema Notation (CSN): one actor-flow stage (assets/js/flow.js). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
+
+/* an end that is not a database (a terminal, a model, the platform): a plain box */
+.flow .fl-db.gs-box { border-radius: 16px; padding-top: 12px; }
+.flow .fl-db.gs-box::before { display: none; }
+
+/* a table wider than its card scrolls sideways; lit cells are kept in view */
+.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.flow.gs-nowrap .fl-table td, .flow.gs-nowrap .fl-table th { white-space: nowrap; }
+
