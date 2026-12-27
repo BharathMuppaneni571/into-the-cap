@@ -1,61 +1,584 @@
-<!doctype html>
-<html lang="en" data-root="../../">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cds.spawn and background jobs (Into the CAP)</title>
-<meta name="description" content="cds.spawn and background jobs in CAP Node.js. In progress.">
-<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cds.spawn in CAP</title>
+<meta name="claude:search" content="An interactive explainer of cds.spawn in SAP CAP Node.js, built from the capire documentation. A timer fires, each run opens its own root transaction, reads an Outbox table, sends mails and deletes the rows, while the matching line of code lights up in yellow. People switch between no option, after and every, make a run fail, stop the job, and compare timing and context.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="../../assets/css/site.css">
-<script type="module" src="../../assets/js/site.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1330);--ink:light-dark(#14213d,#e8ecff);--soft:light-dark(#4a5677,#aab3d6);--line:light-dark(#d9def0,#2a3466);--panel:light-dark(#e9eeff,#18204a);--cob:light-dark(#2443d6,#2f4fe8);--hi:#ffd23f;--ok:#1f9d6b;--bad:#d64545;--eo:cubic-bezier(.23,1,.32,1);--eio:cubic-bezier(.77,0,.175,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(36px,5.2vw,52px);letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.015em}
+h3{font-size:20px;line-height:1.2}
+p{margin:0}a{color:inherit;text-underline-offset:3px}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid transparent;padding:0 16px;font-weight:500;transition:transform 160ms var(--eo),background-color 160ms ease}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+.scroll,pre{overflow-x:auto}
+
+/* top */
+.top{padding-block:28px 26px}
+.top p.lede{font-size:19px;color:var(--soft);max-width:62ch;margin-top:14px}
+.crumb{font-size:15px;color:var(--soft);margin-bottom:18px}
+.crumb a{color:var(--soft)}
+
+/* stage */
+.stage{background:var(--cob);color:#fff;padding-block:22px 26px}
+.stage .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.stage .grid{grid-template-columns:minmax(0,1fr)}}
+.viz{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.16);border-radius:18px;overflow:hidden}
+.gl{position:relative;min-height:300px;touch-action:pan-y}.gl canvas{display:block}.nogl{padding:40px 24px;color:#dfe5ff}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.ctl button{background:rgb(255 255 255/.12);color:#fff;border-color:rgb(255 255 255/.22)}
+@media(hover:hover) and (pointer:fine){.ctl button:hover:not(:disabled){background:rgb(255 255 255/.2)}}
+.ctl button.main{background:#fff;color:#14213d}
+.ctl .sp{flex:1}
+.seg{display:inline-flex;background:rgb(0 0 0/.18);border-radius:12px;padding:3px;gap:2px}
+.seg button{background:transparent;border:0;min-height:40px;padding:0 12px;color:#dfe5ff}
+.seg button[aria-pressed=true]{background:#fff;color:#14213d}
+.opt{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px;font-size:15px;color:#dfe5ff}
+.opt label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+.opt input[type=checkbox]{width:20px;height:20px;accent-color:var(--hi)}
+.opt select{background:rgb(0 0 0/.2);border:1px solid rgb(255 255 255/.25);border-radius:8px;min-height:40px;padding:0 8px;font-size:16px}
+.opt select option{color:#14213d}
+.note{font-size:14px;color:#c9d2ff;margin-top:10px}
+
+.code{background:#0f1736;border-radius:18px;overflow:hidden;border:1px solid rgb(255 255 255/.12)}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:14px;color:#aab3d6;border-bottom:1px solid rgb(255 255 255/.08)}
+.code .bar button{min-height:32px;padding:0 10px;font-size:13px;background:rgb(255 255 255/.08);color:#dfe5ff}
+.code pre{margin:0;padding:12px 0;font:13.5px/1.7 "JetBrains Mono",ui-monospace,monospace;color:#d6dcf7}
+.code .ln{display:block;padding:0 16px 0 12px;border-left:3px solid transparent;white-space:pre;transition:background-color 200ms ease,color 200ms ease}
+.code .ln.on{background:var(--hi);color:#14213d;border-left-color:#14213d}
+.code .ln.on .c,.code .ln.on .s,.code .ln.on .k{color:#14213d}
+.k{color:#9fb4ff}.s{color:#ffd9a0}.c{color:#7f8bb8}
+.say{padding:12px 16px 14px;border-top:1px solid rgb(255 255 255/.08);font-size:15px;color:#fff;min-height:74px}
+.say b{color:var(--hi);font-weight:500}
+.log{list-style:none;margin:0;padding:0 16px 14px;font:13px/1.6 "JetBrains Mono",monospace;max-height:132px;overflow:auto;color:#aab3d6}
+.log li{display:flex;gap:10px}
+.log .ev{font-weight:600}
+.log .succeeded{color:#6be3ad}.log .failed{color:#ff8c8c}.log .done{color:#dfe5ff}
+
+/* sections */
+section.blk{padding-block:56px 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px;align-items:start;margin-top:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.prose p+p{margin-top:12px}
+.prose{max-width:62ch}
+.quote{border-left:4px solid var(--cob);padding:6px 0 6px 16px;margin-top:16px;color:var(--soft)}
+.src{font-size:14px;color:var(--soft);margin-top:14px}
+
+.ctx{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:center}
+@media(max-width:560px){.ctx{grid-template-columns:minmax(0,1fr)}.ctx .arw{transform:rotate(90deg);justify-self:center}}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.card h3{font-size:16px;margin-bottom:10px}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;font:14px/1.5 "JetBrains Mono",monospace}
+.kv dt{color:var(--soft)}.kv dd{margin:0}
+.kv dd.chg{background:var(--hi);color:#14213d;border-radius:4px;padding:0 4px;justify-self:start}
+.arw{font-size:28px;text-align:center;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{background:var(--panel);border-color:var(--line);font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+.tl{margin-top:18px}
+.tl .row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}
+.tl .lab{font-size:15px}
+.tl .lab code{display:block;color:var(--soft);font-size:12.5px}
+.track{position:relative;height:44px;background:var(--panel);border-radius:10px;overflow:hidden}
+.track .run{position:absolute;height:12px;border-radius:6px;background:var(--cob)}
+.track .run.ov{background:var(--bad)}
+.track .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
+.track .stop{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--bad)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:6px 0 0 calc(9.5em + 12px)}
+.sl{display:flex;flex-wrap:wrap;gap:14px 26px;margin-top:6px}
+.sl label{display:grid;gap:2px;font-size:15px}
+.sl input[type=range]{width:min(260px,70vw);accent-color:var(--cob);height:32px}
+.sl output{font-weight:700}
+.ovmsg{margin-top:12px;font-size:15px;min-height:1.5em}
+
+.know{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:26px 36px}
+.know li{border-top:2px solid var(--ink);padding-top:12px}
+.know h3{margin-bottom:6px}
+.know p{color:var(--soft);font-size:16px}
+.know .tag{display:inline-block;font-size:13px;margin-top:8px;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+
+.alt{margin-top:22px;display:grid;gap:0}
+.alt .r{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
+@media(max-width:700px){.alt .r{grid-template-columns:minmax(0,1fr)}}
+.alt pre{margin:8px 0 0;background:var(--panel);border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace}
+footer{margin-top:64px;border-top:1px solid var(--line);padding-block:22px 40px;font-size:14px;color:var(--soft)}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+/* svg */
+.lbl{font:500 13px "Schibsted Grotesk",sans-serif;fill:#dfe5ff}
+.big{font:700 15px "Schibsted Grotesk",sans-serif;fill:#fff}
+.mono{font:12px "JetBrains Mono",monospace;fill:#dfe5ff}
+.dim{opacity:.35;transition:opacity 300ms ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap">
-    <a class="brand" href="../../">Into the CAP</a>
-    <div class="header-actions">
-      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
-      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
-      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
-    </div>
-  </div>
+<header class="top in">
+  <div class="crumb"><a href="../../">Into the CAP</a> / <a href="https://cap.cloud.sap/docs/node.js/cds-tx">capire: Transactions</a> / cds.spawn()</div>
+  <h1>cds.spawn() runs a job in the background, in its own transaction</h1>
+  <p class="lede">The docs: it “runs the given function as detached continuation in a specified event context”. Press play and watch one job, built from the docs’ own Outbox example, fire on a timer. The yellow line is the code that is running right now.</p>
 </header>
-<dialog class="search-dialog" aria-label="Search">
-  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="search" role="search">
-    <label for="dq">Search the CAP library</label>
-    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
-    <p role="status" class="visually-hidden"></p>
-    <ul class="results"></ul>
-  </div>
-</dialog>
 
-<main id="main">
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Transactions</span></nav>
-    <header class="topic-head">
-      <code class="pkg">cds.spawn</code>
-      <h1>cds.spawn and background jobs</h1>
-      <p class="lead">This page is being built. Until it's ready, capire's Transactions page covers <code>cds.spawn</code>.</p>
-      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-tx" rel="noopener">capire, Node.js, Transactions</a></p>
-    </header>
-    <div class="next-topics">
-      <a href="../event-handlers/"><strong>Event handlers</strong><span>srv.on, before, after</span></a>
-      <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>From query to CQN to SQL</span></a>
-    </div>
+<section class="stage" aria-label="Animated cds.spawn job">
+ <div class="in grid">
+  <div>
+   <div class="viz">
+    <div id="gl" class="gl" role="img" aria-label="3D stage: a timer starts each run, the run reads the Outbox table, sends the mails to the mail server and deletes the sent rows."></div>
+   </div>
+   <div class="ctl" role="group" aria-label="Playback">
+    <button id="play" class="main">Play</button>
+    <button id="step">Step</button>
+    <button id="reset">Start over</button>
+    <span class="sp"></span>
+    <button id="stopJob">clearInterval(job.timer)</button>
+   </div>
+   <div class="opt">
+    <span class="seg" role="group" aria-label="Timing option">
+     <button data-mode="none" aria-pressed="false">no option</button>
+     <button data-mode="after" aria-pressed="false">after</button>
+     <button data-mode="every" aria-pressed="true">every</button>
+    </span>
+    <label>ms <select id="ms"><option>500</option><option selected>1000</option><option>3000</option></select></label>
+    <label><input type="checkbox" id="fail"> MailServer.send throws on the next run</label>
+    <label><input type="checkbox" id="add" checked> app keeps adding mails</label>
+   </div>
+   <p class="note">Simplified: time is slowed down so you can follow each run, and the rows and mails are sample data. Drag across the stage to tilt it.</p>
   </div>
 
+  <div class="code" aria-live="off">
+   <div class="bar"><span>srv/mailer.js</span><button id="copy">Copy</button></div>
+   <pre id="pre"></pre>
+   <div class="say" id="say" aria-live="polite">Press play to start the job.</div>
+   <ul class="log" id="log" aria-label="Events from job"></ul>
+  </div>
+ </div>
+</section>
+
+<main>
+<section class="blk in" id="context">
+ <h2>Each run gets a fresh context and transaction</h2>
+ <div class="two">
+  <div class="prose">
+   <p>cds.spawn does not join the transaction of the code that called it. For every run it builds a new root transaction with <code>cds.tx()</code>, makes it the run’s <code>cds.context</code>, and passes it to your function as <code>tx</code>.</p>
+   <p>The new context copies everything from the caller’s <code>cds.context</code> except <code>timestamp</code>, “especially user and tenant”. Any value you put in the options wins, because options are “the same as the ctx argument for cds.tx()”.</p>
+   <p class="quote">“Think of it as if each run happens in an own thread with own context, with automatic transaction management.”</p>
+   <p class="src">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-tx">capire, cds.spawn()</a></p>
+  </div>
+  <div>
+   <div class="chips" role="group" aria-label="Options passed to cds.spawn">
+    <button data-ctx="none" aria-pressed="true">{ every: 1000 }</button>
+    <button data-ctx="priv" aria-pressed="false">{ user: cds.User.privileged, every: 1000 }</button>
+    <button data-ctx="t0" aria-pressed="false">{ tenant:'t0', every: 1000 }</button>
+   </div>
+   <div class="ctx">
+    <div class="card"><h3>Caller’s cds.context</h3><dl class="kv" id="kvA"></dl></div>
+    <div class="arw" aria-hidden="true">→</div>
+    <div class="card"><h3>Context inside each run</h3><dl class="kv" id="kvB"></dl></div>
+   </div>
+   <p class="src">Sample user and tenant. Yellow marks what differs from the caller.</p>
+  </div>
+ </div>
+</section>
+
+<section class="blk in" id="timing">
+ <h2>No option, after, or every</h2>
+ <div class="two">
+  <div class="prose">
+   <p>The docs map the options straight onto Node.js timers. With neither option, the job runs once with <code>setImmediate(fn)</code>. <code>after: n</code> uses <code>setTimeout(fn,n)</code> and runs once. <code>every: n</code> uses <code>setInterval(fn,n)</code> and repeats.</p>
+   <p><code>job.timer</code> holds what <code>setTimeout</code> or <code>setInterval</code> returned, so you can stop a regular job with <code>clearInterval(job.timer)</code>.</p>
+   <p>Make a run take longer than the interval and watch the runs pile up. That isn’t written in the CAP docs; it is how <code>setInterval</code> behaves, since it doesn’t wait for the previous run to finish.</p>
+  </div>
+  <div>
+   <div class="sl">
+    <label>Interval or delay <output id="oN">1000 ms</output><input type="range" id="rN" min="250" max="2500" step="250" value="1000"></label>
+    <label>How long one run takes <output id="oD">400 ms</output><input type="range" id="rD" min="100" max="3000" step="100" value="400"></label>
+    <label>Stop at <output id="oS">7 s</output><input type="range" id="rS" min="2" max="10" step="1" value="7"></label>
+   </div>
+   <div class="tl" id="tl"></div>
+   <div class="axis"><span>0 s</span><span>5 s</span><span>10 s</span></div>
+   <p class="ovmsg" id="ovmsg"></p>
+  </div>
+ </div>
+</section>
+
+<section class="blk in" id="know">
+ <h2>Four things to get right</h2>
+ <ul class="know">
+  <li><h3>Await everything inside the job</h3><p>“All asynchronous operations inside the callback function must be awaited. Otherwise, transaction handling does not work properly.”</p><span class="tag">From the docs</span></li>
+  <li><h3>One run, one transaction</h3><p>If the function throws, that run’s transaction is rolled back and <code>failed</code> fires. The next run starts clean with its own transaction. Try the “throws” box above.</p><span class="tag">From the docs</span></li>
+  <li><h3>Listen to the result</h3><p>cds.spawn returns an event emitter. Register handlers for <code>succeeded</code>, <code>failed</code> and <code>done</code>.</p><span class="tag">From the docs</span></li>
+  <li><h3>It lives in your app process</h3><p>The timer is a plain Node.js timer, so every running instance of the app starts its own copy, and a restart forgets it until your code calls cds.spawn again.</p><span class="tag">Follows from Node.js timers, not stated in capire</span></li>
+ </ul>
+</section>
+
+<section class="blk in" id="more">
+ <h2>When cds.spawn isn’t enough</h2>
+ <div class="alt">
+  <div class="r"><h3>srv.schedule() (alpha)</h3><div><p>A shortcut for <code>cds.queued(srv).send()</code> with optional <code>after</code> and <code>every</code>. Messages go through the persistent queue, a database table, so they are retried on failure. With <code>every</code> it repeats one hour after each processing.</p><pre>await srv.schedule('someEvent', { some: 'message' }).after('1h')
+await srv.schedule('someEvent', { some: 'message' }).every('1h')</pre><p class="src"><a href="https://cap.cloud.sap/docs/node.js/queue">capire, Queueing with cds.queued</a></p></div></div>
+  <div class="r"><h3>cds.queued(srv)</h3><div><p>Defers <code>emit</code> and <code>send</code> until the current transaction commits, then retries failed messages with growing delays up to <code>maxAttempts</code> (default 20).</p><p class="src"><a href="https://cap.cloud.sap/docs/node.js/queue">capire, Queueing with cds.queued</a></p></div></div>
+  <div class="r"><h3>SAP BTP Job Scheduling Service</h3><div><p>A separate BTP service, not part of CAP. It calls an endpoint of your deployed app on a schedule, including cron expressions, from outside the app.</p></div></div>
+ </div>
+</section>
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
-    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
-  </div>
-</footer>
+<footer><div class="in"><span>Into the CAP, an unofficial learning aid built from <a href="https://cap.cloud.sap/docs/node.js/cds-tx">capire</a>. Based on CAP release October 2026 (@sap/cds 10.2).</span><a href="../../">Back to all topics</a></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS='http://www.w3.org/2000/svg';
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ---------- code ---------- */
+const state={mode:'every',ms:1000};
+function codeLines(){
+ const opt=state.mode==='every'?`, every: ${state.ms} /* ms */`:state.mode==='after'?`, after: ${state.ms} /* ms */`:'';
+ const stop=state.mode==='after'?'clearTimeout (job.timer)':'clearInterval (job.timer) <c>// stops the background job loop</c>';
+ return [
+  ['spawn',`<k>let</k> job = cds.spawn ({ tenant:<s>'t0'</s>${opt} }, <k>async</k> (tx) => {`],
+  ['select',`  <k>const</k> mails = <k>await</k> SELECT.from(<s>'Outbox'</s>)`],
+  ['send',`  <k>await</k> MailServer.send(mails)`],
+  ['delete',"  <k>await</k> DELETE.from(<s>'Outbox'</s>).where (<s>`ID in ${mails.map(m => m.ID)}`</s>)"],
+  ['end','})'],
+  ['',''],
+  ['succeeded',`job.on(<s>'succeeded'</s>, ()=>console.log(<s>'succeeded'</s>))`],
+  ['failed',`job.on(<s>'failed'</s>, ()=>console.log(<s>'failed'</s>))`],
+  ['done',`job.on(<s>'done'</s>, ()=>console.log(<s>'done'</s>))`],
+  ['',''],
+  ['stop',stop]
+ ];
+}
+function renderCode(){
+ const L=codeLines();
+ $('#pre').innerHTML=L.map(([id,h])=>`<span class="ln" data-id="${id}">${h.replace(/<k>/g,'<span class="k">').replace(/<s>/g,'<span class="s">').replace(/<c>/g,'<span class="c">').replace(/<\/[ksc]>/g,'</span>')||' '}</span>`).join('');
+ $('#copy').dataset.txt=$('#pre').innerText;
+}
+function hl(...ids){$$('#pre .ln').forEach(e=>e.classList.toggle('on',ids.includes(e.dataset.id)))}
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#pre').innerText);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy',1400)}catch(e){$('#copy').textContent='Copy failed'}};
+
+/* ---------- 3D stage ---------- */
+const EO=t=>1-Math.pow(1-t,4), EIO=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2, LIN=t=>t;
+const C={yellow:0xffd23f,ink:0x14213d,row:0xeef1ff,cob:0x2443d6,green:0x2ecc8f,red:0xff6b6b,glass:0xffffff};
+let speed=1, T=0, last=performance.now(), playing=false, stepping=false, gen=0;
+const tw=[], waits=[];
+const running=()=>playing||stepping;
+function tween(o,to,ms,ease=EIO,upd){
+ return new Promise(r=>{const from={};for(const k in to)from[k]=o[k];
+  const d=RM?0:ms/speed; if(d===0){Object.assign(o,to);upd&&upd(1);return r()}
+  tw.push({o,from,to,t0:T,d,ease,upd,r,g:gen})});
+}
+function wait(ms){return new Promise(r=>{if(RM&&playing)ms=Math.min(ms,500);waits.push({at:T+ms/speed,r,g:gen})})}
+let gateR=null;
+function beat(ms){ if(playing)return wait(ms); stepping=false; return new Promise(r=>gateR=r) }
+function tick(now){
+ const dt=Math.min(64,now-last); last=now; if(running())T+=dt;
+ for(let i=tw.length-1;i>=0;i--){const a=tw[i]; if(a.g!==gen){tw.splice(i,1);a.r();continue}
+  const p=Math.min(1,(T-a.t0)/a.d), e=a.ease(p);
+  for(const k in a.to)a.o[k]=a.from[k]+(a.to[k]-a.from[k])*e; a.upd&&a.upd(e);
+  if(p>=1){tw.splice(i,1);a.r()}}
+ for(let i=waits.length-1;i>=0;i--){const w=waits[i]; if(w.g!==gen||T>=w.at){waits.splice(i,1);w.r()}}
+ if(gl)render(now);
+ requestAnimationFrame(tick);
+}
+
+/* scene */
+let gl=false, renderer, scene, camera, R={};
+const host=$('#gl');
+function label(lines,{w=512,h=128,size=44,color='#ffffff',bg=null,scale=2.6,align='center'}={}){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
+ const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
+ const draw=(ls,c=color,b=bg)=>{x.clearRect(0,0,w,h);if(b){x.fillStyle=b;x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,22):x.rect(4,4,w-8,h-8);x.fill()}
+  x.fillStyle=c;x.textAlign=align;x.textBaseline='middle';const n=ls.length;
+  ls.forEach((t,i)=>{const big=i===0;x.font=`${big?700:400} ${big?size:size*.72}px ${big?'"Schibsted Grotesk"':'"JetBrains Mono"'},sans-serif`;
+   x.fillText(t,align==='center'?w/2:24,h/2+(i-(n-1)/2)*size*1.05)});tex.needsUpdate=true};
+ draw(lines);
+ const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});const s=new THREE.Sprite(m);
+ s.scale.set(scale,scale*h/w,1);s.userData.draw=draw;return s;
+}
+function plane(lines,w,h,{size=40,color='#14213d',cw=512}={}){
+ const ch=Math.round(cw*h/w),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const x=cv.getContext('2d');
+ const tex=new THREE.CanvasTexture(cv);
+ const draw=(ls,c=color)=>{x.clearRect(0,0,cw,ch);x.fillStyle=c;x.textBaseline='middle';x.font=`500 ${size}px "JetBrains Mono",monospace`;
+  ls.forEach((t,i)=>x.fillText(t,20+i*cw*.28,ch/2));tex.needsUpdate=true};draw(lines);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.userData.draw=draw;return m;
+}
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05,...o});
+
+const TIMER=new THREE.Vector3(-5.2,1.75,-.4), TABLE=new THREE.Vector3(.4,0,.6), TOWER=new THREE.Vector3(5.2,0,-.2);
+const P={start:[-3.3,1.4,-.2],table:[.4,1.55,.2],tower:[3.55,1.6,-.2]};
+
+function initGL(){
+ try{ if(!window.THREE)throw 0;
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ }catch(e){host.innerHTML='<p class="nogl">This browser can’t draw the 3D stage, but the code and narration still step through every run.</p>';return}
+ gl=true;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-hidden','true');
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(32,1.6,.1,100);
+ scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a2a8a,.85));
+ const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(-4,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-9,right:9,top:6,bottom:-6,near:1,far:30});sun.shadow.radius=6;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,24),new THREE.ShadowMaterial({opacity:.28}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ // floor grid of dots
+ const dots=new THREE.Points(new THREE.BufferGeometry().setFromPoints([...Array(26*12)].map((_,i)=>new THREE.Vector3(-13+(i%26),0.01,-5+Math.floor(i/26)))),new THREE.PointsMaterial({color:0xffffff,size:.05,transparent:true,opacity:.35}));scene.add(dots);
+
+ // timer ring: 24 segments
+ R.timer=new THREE.Group();R.timer.position.copy(TIMER);scene.add(R.timer);
+ R.segs=[...Array(24)].map((_,i)=>{const a=Math.PI/2-i/24*Math.PI*2;const m=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,.22),std(0xffffff,{transparent:true,opacity:.28}));
+  m.position.set(Math.cos(a)*1.15,Math.sin(a)*1.15,0);m.rotation.z=a;m.castShadow=true;R.timer.add(m);return m});
+ R.tCore=label(['every','1000 ms'],{size:46,scale:2});R.timer.add(R.tCore);
+ R.tFn=label(['setInterval(fn, 1000)'],{size:34,scale:2.8,h:80});R.tFn.position.set(0,-1.75,0);R.timer.add(R.tFn);
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.75-1.15),std(0xffffff,{transparent:true,opacity:.4}));post.position.set(0,-1.45,0);R.timer.add(post);
+
+ // caller
+ R.caller=new THREE.Mesh(new THREE.BoxGeometry(2.2,.5,1.1),std(0x3a58e6));R.caller.position.set(-5.2,.25,3);R.caller.castShadow=true;scene.add(R.caller);
+ const cl=label(['cds.context','caller · own tx'],{size:40,scale:2.3});cl.position.set(0,.9,0);R.caller.add(cl);
+ const dash=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5.2,.6,2.4),new THREE.Vector3(-4.3,1.2,.6)]),new THREE.LineDashedMaterial({color:0xc9d2ff,dashSize:.14,gapSize:.12}));dash.computeLineDistances();scene.add(dash);
+ const cp=label(['user, tenant copied'],{size:30,scale:2.2,h:70,color:'#c9d2ff'});cp.position.set(-3.2,1.05,2.05);scene.add(cp);
+
+ // outbox table
+ R.table=new THREE.Group();R.table.position.copy(TABLE);scene.add(R.table);
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(3.8,.36,4.6),std(0x1b33b0));slab.position.y=.18;slab.receiveShadow=true;slab.castShadow=true;R.table.add(slab);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(3.4,.12,.5),std(0x0f1d6e));head.position.set(0,.42,-1.85);R.table.add(head);
+ const hp=plane(['ID','to'],3.2,.46,{color:'#c9d2ff',size:34});hp.position.set(0,.49,-1.85);R.table.add(hp);
+ const tl=label(['Outbox'],{size:52,scale:2,h:96});tl.position.set(0,1.15,-2.55);R.table.add(tl);
+ R.rowsG=new THREE.Group();R.table.add(R.rowsG);
+
+ // mail server tower
+ R.tower=new THREE.Group();R.tower.position.copy(TOWER);scene.add(R.tower);
+ const tb=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.8,1.7),std(0xf4f6ff));tb.position.y=1.4;tb.castShadow=true;tb.receiveShadow=true;R.tower.add(tb);
+ const slot=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.05),std(C.ink));slot.position.set(0,2.05,.86);R.tower.add(slot);
+ R.towerTop=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,1.7),std(C.yellow,{emissive:C.yellow,emissiveIntensity:.0}));R.towerTop.position.y=2.87;R.tower.add(R.towerTop);
+ R.tLabel=label(['MailServer','0 sent'],{size:44,scale:2.3});R.tLabel.position.set(0,3.7,0);R.tower.add(R.tLabel);
+
+ // run capsule
+ R.cap=new THREE.Group();scene.add(R.cap);R.cap.visible=false;
+ R.capMat=std(C.yellow,{emissive:C.yellow,emissiveIntensity:.25});
+ R.capBox=new THREE.Mesh(new THREE.BoxGeometry(1.5,.75,.9),R.capMat);R.capBox.castShadow=true;R.cap.add(R.capBox);
+ R.capLabel=label(['run 1','new root tx'],{size:46,scale:2.4,color:'#14213d',bg:'rgba(255,210,63,.96)'});R.capLabel.position.set(0,1.05,0);R.cap.add(R.capLabel);
+ R.fly=new THREE.Group();scene.add(R.fly);
+
+ // pointer sway
+ R.look={x:0,y:0,tx:0,ty:0};
+ host.addEventListener('pointermove',e=>{const b=host.getBoundingClientRect();R.look.tx=((e.clientX-b.left)/b.width-.5);R.look.ty=((e.clientY-b.top)/b.height-.5)});
+ host.addEventListener('pointerleave',()=>{R.look.tx=0;R.look.ty=0});
+ const ro=new ResizeObserver(size);ro.observe(host);size();
+ // pause drawing when off screen
+ new IntersectionObserver(es=>{R.visible=es[0].isIntersecting}).observe(host);R.visible=true;
+}
+function size(){ if(!gl)return; const w=host.clientWidth,h=Math.max(300,Math.min(560,w*.66));renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix();
+ R.dist=w/h<1.2?27:w/h<1.5?22:19.5 }
+function render(now){
+ if(!R.visible)return;
+ const L=R.look;L.x+=(L.tx-L.x)*.06;L.y+=(L.ty-L.y)*.06; const idle=RM?0:Math.sin(now/4200)*.04;
+ const a=-.18+L.x*.22+idle, d=R.dist||19.5;
+ camera.position.set(Math.sin(a)*d,8.2-L.y*1.6,Math.cos(a)*d);camera.lookAt(0,.9,.3);
+ if(R.cap.visible&&!RM)R.capBox.position.y=Math.sin(now/380)*.05;
+ renderer.render(scene,camera);
+}
+
+/* scene actions (no-ops without WebGL) */
+function ringTo(p){ if(!gl)return; const n=Math.round(p*24); R.segs.forEach((m,i)=>{const on=i<n;m.material.color.setHex(on?C.yellow:0xffffff);m.material.opacity=on?1:.28;m.material.emissive&&m.material.emissive.setHex(on?0x7a5a00:0)}) }
+function timerText(){ if(!gl)return; R.tCore.userData.draw(state.mode==='none'?['once','no delay']:[state.mode,state.ms+' ms']);
+ R.tFn.userData.draw([state.mode==='none'?'setImmediate(fn)':state.mode==='after'?`setTimeout(fn, ${state.ms})`:`setInterval(fn, ${state.ms})`]) }
+function timerDim(on){ if(!gl)return; R.timer.traverse(o=>{if(o.material){if(o.userData.op==null)o.userData.op=o.material.opacity;o.material.transparent=true;o.material.opacity=on?.15:o.userData.op}}); if(!on)ringTo(0) }
+function capLabel(a,b,bg){ if(gl)R.capLabel.userData.draw([a,b],'#14213d',bg) }
+function capColor(hex){ if(!gl)return; R.capMat.color.setHex(hex);R.capMat.emissive.setHex(hex) }
+const capPos=()=>gl?R.cap.position:{x:0,y:0,z:0};
+function capTo(k,ms=900){ const [x,y,z]=P[k]; return tween(capPos(),{x,y,z},ms,EIO) }
+
+let rows=[], nextId=1, sent=0;
+const people=['ada@','bo@','cy@','dee@','eli@','fay@','gus@','hal@'];
+const rowZ=i=>-1.25+i*.62;
+function makeRow(r){
+ const g=new THREE.Group();const mat=std(C.row,{transparent:true,opacity:1});
+ const b=new THREE.Mesh(new THREE.BoxGeometry(3.3,.16,.5),mat);b.castShadow=true;g.add(b);
+ const t=plane([String(r.id),people[(r.id-1)%people.length]+'mail'],3.1,.46,{size:34});t.position.y=.09;g.add(t);
+ g.userData={mat,t};return g;
+}
+function addMail(){
+ if(rows.length>=6)return; const r={id:nextId++}; rows.push(r); const i=rows.length-1;
+ if(!gl)return; r.g=makeRow(r); r.g.position.set(0,2.4,rowZ(i)); r.g.userData.mat.opacity=0; R.rowsG.add(r.g);
+ tween(r.g.position,{y:.46},650,EO); tween(r.g.userData.mat,{opacity:1},300,EO);
+}
+function hot(on){ rows.forEach(r=>{r.hot=on; if(r.g){r.g.userData.mat.color.setHex(on?C.yellow:C.row);r.g.userData.mat.emissive.setHex(on?0x5a4300:0)}}) }
+async function removeRows(ids){
+ const gone=rows.filter(r=>ids.includes(r.id)); rows=rows.filter(r=>!ids.includes(r.id));
+ if(!gl)return;
+ await Promise.all(gone.map((r,k)=>wait(k*60).then(()=>Promise.all([tween(r.g.position,{y:1.6},420,EO),tween(r.g.userData.mat,{opacity:0},420,EO)])).then(()=>R.rowsG.remove(r.g))));
+ await Promise.all(rows.map((r,i)=>tween(r.g.position,{z:rowZ(i)},420,EIO)));
+}
+function copiesToCap(n){ // small yellow cards fly from rows up into the capsule
+ if(!gl)return Promise.resolve();
+ return Promise.all(rows.slice(0,n).map((r,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.36),std(C.yellow,{transparent:true}));
+  const s=new THREE.Vector3();r.g.getWorldPosition(s);m.position.copy(s);R.fly.add(m);const e=R.cap.position.clone();const o={t:0};
+  return wait(k*70).then(()=>tween(o,{t:1},560,EIO,()=>{const t=o.t;m.position.set(s.x+(e.x-s.x)*t,s.y+(e.y-s.y)*t+Math.sin(t*Math.PI)*1.1,s.z+(e.z-s.z)*t);m.material.opacity=1-t*.6;m.rotation.y=t*2})).then(()=>R.fly.remove(m))}));
+}
+function envelopes(n){
+ if(!gl)return Promise.resolve();
+ return Promise.all([...Array(Math.min(n,5))].map((_,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.32,.06),std(0xffffff));m.castShadow=true;
+  const s=R.cap.position.clone(),e=new THREE.Vector3(TOWER.x,2.05,TOWER.z+.9);m.position.copy(s);R.fly.add(m);const o={t:0};
+  return wait(k*130).then(()=>tween(o,{t:1},700,EIO,()=>{const t=o.t;m.position.set(s.x+(e.x-s.x)*t,s.y+(e.y-s.y)*t+Math.sin(t*Math.PI)*1.4,s.z+(e.z-s.z)*t);m.rotation.z=Math.sin(t*Math.PI)*.5;m.scale.setScalar(1-t*.55)})).then(()=>R.fly.remove(m))}));
+}
+async function flashTower(){ if(!gl)return; const o={v:0}; await tween(o,{v:1},240,EO,()=>R.towerTop.material.emissiveIntensity=o.v*.9); await tween(o,{v:0},500,EO,()=>R.towerTop.material.emissiveIntensity=o.v*.9) }
+async function shake(){ if(!gl)return; const x=R.cap.position.x; for(const d of[.18,-.16,.12,-.08,0])await tween(R.cap.position,{x:x+d},70,LIN) }
+async function capIn(){ if(!gl)return; const [x,y,z]=P.start; R.cap.position.set(TIMER.x+.8,TIMER.y,TIMER.z); R.cap.scale.setScalar(.6); R.cap.visible=true;
+ await Promise.all([tween(R.cap.position,{x,y,z},700,EO),tween(R.cap.scale,{x:1,y:1,z:1},700,EO)]) }
+async function capOut(){ if(!gl)return; await tween(R.cap.scale,{x:.4,y:.4,z:.4},320,EO); R.cap.visible=false; R.cap.scale.setScalar(1) }
+
+/* ---------- the job ---------- */
+let runN=0, stopped=false, ranOnce=false, started=false;
+const say=t=>$('#say').innerHTML=t;
+function log(ev,txt){const li=document.createElement('li');li.innerHTML=`<span class="ev ${ev}">${ev}</span><span>${txt}</span>`;$('#log').prepend(li)}
+async function ringFill(ms){
+ if(state.mode==='none'){ringTo(1);return}
+ const o={p:0};await tween(o,{p:1},ms,LIN,()=>ringTo(o.p));
+}
+async function oneRun(){
+ const g=gen; runN++; const ok=()=>g===gen;
+ hl('spawn');
+ say(state.mode==='none'?'With no option the job is queued with <b>setImmediate(fn)</b> and runs once.':state.mode==='after'?`<b>setTimeout(fn, ${state.ms})</b>: the job waits ${state.ms} ms, then runs once.`:`<b>setInterval(fn, ${state.ms})</b>: every ${state.ms} ms the timer starts a new run.`);
+ await ringFill(1500); if(!ok())return;
+ capLabel('run '+runN,'new root tx'); capColor(C.yellow);
+ await capIn(); if(!ok())return;
+ say(`Run ${runN} starts. cds.tx() opens a <b>new root transaction</b>, makes it cds.context and passes it in as <b>tx</b>. User and tenant are copied from the caller, and the option <b>tenant:'t0'</b> overrides the tenant.`);
+ await beat(1500); if(!ok())return;
+ hl('select'); say('<b>SELECT.from(\'Outbox\')</b> reads every row, inside this run’s own transaction.');
+ await capTo('table'); if(!ok())return;
+ hot(true); const picked=rows.map(r=>r.id);
+ await copiesToCap(picked.length); if(!ok())return;
+ capLabel('run '+runN, picked.length+' mails read');
+ await beat(1100); if(!ok())return;
+ const fail=$('#fail').checked;
+ hl('send'); say(fail?'<b>MailServer.send(mails)</b> throws an error.':'<b>MailServer.send(mails)</b> hands the mails to the mail server.');
+ await capTo('tower'); if(!ok())return;
+ if(fail){
+  capColor(C.red); capLabel('run '+runN,'send threw','rgba(255,140,140,.97)');
+  await shake(); if(!ok())return;
+  await beat(900); if(!ok())return;
+  hot(false);
+  hl('failed'); say('The error ends the run. Its transaction is <b>rolled back</b>, so nothing is deleted and the rows wait in Outbox for the next run. <b>failed</b> fires, then <b>done</b>.');
+  capLabel('run '+runN,'rolled back','rgba(255,140,140,.97)');
+  log('failed','run '+runN+' · rolled back'); await beat(1300); if(!ok())return;
+  hl('done'); log('done','run '+runN); $('#fail').checked=false;
+ } else {
+  await envelopes(picked.length); if(!ok())return;
+  sent+=picked.length; if(gl)R.tLabel.userData.draw(['MailServer',sent+' sent']); flashTower();
+  await beat(800); if(!ok())return;
+  hl('delete'); say('<b>DELETE</b> removes exactly the rows this run read, by their IDs.');
+  await capTo('table'); if(!ok())return;
+  await removeRows(picked); if(!ok())return;
+  await beat(700); if(!ok())return;
+  hl('end'); capColor(C.green); capLabel('run '+runN,'commit','rgba(120,235,185,.97)');
+  say('The function returns, so the transaction <b>commits</b> on its own.');
+  if(gl){await tween(R.cap.scale,{x:1.12,y:1.12,z:1.12},160,EO);await tween(R.cap.scale,{x:1,y:1,z:1},260,EO)}
+  await beat(900); if(!ok())return;
+  hl('succeeded'); log('succeeded','run '+runN+' · '+picked.length+' sent'); say('The job’s event emitter fires <b>succeeded</b>, then <b>done</b>.');
+  await beat(900); if(!ok())return;
+  hl('done'); log('done','run '+runN);
+ }
+ await capOut(); ringTo(0);
+ await beat(500);
+}
+async function loop(){
+ const g=gen;
+ while(g===gen){
+  if(stopped){say(`The job is stopped. ${state.mode==='after'?'clearTimeout':'clearInterval'} cancelled <b>job.timer</b>, so no new runs start.`);hl('stop');setPlaying(false);break}
+  if(state.mode!=='every'&&ranOnce){say(`That was the only run: <b>${state.mode==='none'?'setImmediate':'setTimeout'}</b> fires once. Pick <b>every</b> to repeat.`);hl('');setPlaying(false);break}
+  if($('#add').checked&&rows.length<3){addMail();await wait(160);addMail()}
+  ranOnce=true; await oneRun();
+ }
+ if(g===gen)started=false;
+}
+function setPlaying(p){playing=p;$('#play').textContent=p?'Pause':'Play';$('#play').setAttribute('aria-pressed',p);if(p&&gateR){const r=gateR;gateR=null;r()}}
+function ensure(){if(!started){started=true;loop()}}
+$('#play').onclick=()=>{setPlaying(!playing);ensure()};
+$('#step').onclick=()=>{setPlaying(false);stepping=true;if(gateR){const r=gateR;gateR=null;r()}ensure()};
+$('#stopJob').onclick=()=>{stopped=true;$('#stopJob').disabled=true;timerDim(true);log('done','timer cleared');if(!started)say('Stopped before it ran.')};
+function reset(){
+ gen++; if(gateR){gateR();gateR=null} playing=false;stepping=false;started=false;stopped=false;ranOnce=false;runN=0;sent=0;
+ $('#play').textContent='Play';$('#log').innerHTML='';
+ $('#stopJob').disabled=state.mode==='none';$('#stopJob').textContent=state.mode==='after'?'clearTimeout(job.timer)':'clearInterval(job.timer)';
+ if(gl){R.cap.visible=false;R.fly.clear();R.rowsG.clear();R.tLabel.userData.draw(['MailServer','0 sent']);timerDim(false)}
+ rows=[];nextId=1;timerText();ringTo(0);
+ renderCode();hl('');say('Press play to start the job, or step through it.');
+}
+async function seed(){ const g=gen; for(let i=0;i<3;i++){ if(g!==gen)return; addMail(); playing||(stepping=true); await wait(140) } stepping=false }
+$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));state.mode=b.dataset.mode;reset();seed()});
+$('#ms').onchange=e=>{state.ms=+e.target.value;reset();seed()};
+$('#reset').onclick=()=>{reset();seed()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,button'))return;if(e.key==='ArrowRight'){e.preventDefault();$('#step').click()}if(e.key===' '){e.preventDefault();$('#play').click()}});
+
+/* intro: the stage builds itself, then the job starts on its own */
+async function intro(){
+ if(gl&&!RM){
+  const parts=[R.table,R.tower,R.timer,R.caller]; parts.forEach(p=>{p.userData.y=p.position.y;p.position.y-=3;p.scale.setScalar(.85)});
+  stepping=true;
+  await Promise.all(parts.map((p,i)=>wait(i*110).then(()=>Promise.all([tween(p.position,{y:p.userData.y},900,EO),tween(p.scale,{x:1,y:1,z:1},900,EO)]))));
+  stepping=false;
+ }
+ await seed();
+ if(!RM){ setPlaying(true); ensure() }
+}
+(document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('700 40px "Schibsted Grotesk"'),document.fonts.load('400 30px "JetBrains Mono"')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{
+ initGL(); reset(); requestAnimationFrame(t=>{last=t;tick(t)}); intro();
+});
+
+/* ---------- context ---------- */
+const base={user:"'alice'",tenant:"'t1'",timestamp:'10:00:00.000',tx:'caller’s'};
+function ctx(k){
+ const b={...base};
+ const o={user:b.user,tenant:b.tenant,timestamp:'new per run',tx:'new root tx'};
+ if(k==='priv')o.user='cds.User.privileged';
+ if(k==='t0')o.tenant="'t0'";
+ const row=(obj,cmp)=>Object.entries(obj).map(([a,v])=>`<dt>${a}</dt><dd class="${cmp&&cmp[a]!==v?'chg':''}">${esc(v)}</dd>`).join('');
+ $('#kvA').innerHTML=row(b);$('#kvB').innerHTML=row(o,b);
+}
+$$('.chips button').forEach(b=>b.onclick=()=>{$$('.chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));ctx(b.dataset.ctx)});
+ctx('none');
+
+/* ---------- timeline ---------- */
+function tl(){
+ const n=+$('#rN').value,d=+$('#rD').value,s=+$('#rS').value*1000,T=10000;
+ $('#oN').textContent=n+' ms';$('#oD').textContent=d+' ms';$('#oS').textContent=s/1000+' s';
+ const pc=v=>(v/T*100).toFixed(2)+'%';
+ const mk=(starts,stopAt)=>{let lanes=[],html='';
+  starts.forEach(t=>{let l=lanes.findIndex(e=>e<=t);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=t+d;
+   html+=`<span class="tick" style="left:${pc(t)}"></span><span class="run ${l>0?'ov':''}" style="left:${pc(t)};width:${pc(Math.min(d,T-t))};top:${4+Math.min(l,2)*13}px"></span>`});
+  if(stopAt!=null)html+=`<span class="stop" style="left:${pc(stopAt)}" title="cleared"></span>`;
+  return {html,lanes:lanes.length}};
+ const ev=[];for(let t=n;t<T;t+=n){if(t>s)break;ev.push(t)}
+ const rowsT=[
+  ['no option','setImmediate(fn)',mk([0])],
+  ['after: '+n,`setTimeout(fn,${n})`,mk([n])],
+  ['every: '+n,`setInterval(fn,${n})`,mk(ev,s)]
+ ];
+ $('#tl').innerHTML=rowsT.map(([a,b,m])=>`<div class="row"><div class="lab">${a}<code>${b}</code></div><div class="track" role="img" aria-label="${a}: ${m.lanes>1?'runs overlap':'runs do not overlap'}">${m.html}</div></div>`).join('');
+ const ov=rowsT[2][2].lanes;
+ $('#ovmsg').innerHTML=ov>1?`<b>Runs overlap.</b> Each run takes ${d} ms but a new one starts every ${n} ms, so up to ${ov} run at once (red).`:`Each run finishes before the next one starts. The dashed line is <code>clearInterval(job.timer)</code>.`;
+}
+['#rN','#rD','#rS'].forEach(s=>$(s).oninput=tl);tl();
+}
+</script>
 </body>
 </html>
