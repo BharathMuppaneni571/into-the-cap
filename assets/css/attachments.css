@@ -1,0 +1,12 @@
+/* Scene: Attachments. Only used by topics/attachments/.
+   The stage is the shared actor flow (flow.css). */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
+#at-flow .fl-st-name { overflow-wrap: anywhere; }
+#at-flow .fl-table td, #at-flow .fl-table th { white-space: nowrap; }
+#at-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
+#at-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+#at-flow .fl-table td s { display: block; }
+#at-flow .fl-table th, #at-flow .fl-table td { padding-left: 6px; padding-right: 6px; }
+#at-flow.fl-col .fl-card-body { font-size: 12px; }

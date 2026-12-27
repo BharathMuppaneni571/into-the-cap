@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attachments (Into the CAP)</title>
+<meta name="description" content="Upload a file with the CAP Attachments plugin, watch the malware scan set its status, and see why only clean attachments can be downloaded, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/attachments.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAttachments } from '../../assets/js/scenes/attachments.js';
+  mountAttachments(document.getElementById('at-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Attachments</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/attachments</code>
+      <h1>Attachments</h1>
+      <p class="lead">The Attachments plugin enables efficient management of file attachments within your applications. Add a composition of the predefined aspect <code>Attachments</code> to an entity, and the plugin handles uploads and downloads, scans uploaded files for malware, and adds an interactive list of attachments to your Fiori UIs.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">capire, Plugins, Attachments</a>, with details from the <a href="https://github.com/cap-js/attachments#readme" rel="noopener">plugin README</a> that capire links to. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="at-stage" aria-labelledby="at-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="at-h">Upload a file, watch it get scanned, then try to download it</h2>
+          <p>Pick what happens. The yellow card is the request or the content on the move; the row in <code>Incidents.attachments</code> shows the metadata and the scan status.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="at-ch-l">What happens</span>
+          <div class="flow-choices" id="at-choices" role="group" aria-labelledby="at-ch-l">
+            <button type="button" data-sc="upload" aria-pressed="true">Upload in development</button>
+            <button type="button" data-sc="download" aria-pressed="false">Download a clean file</button>
+            <button type="button" data-sc="infected" aria-pressed="false">Production: malware found</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="at-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="at-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the uploads use the plugin's non-draft sequence of two requests; a Fiori UI uploads in edit mode and stores the file on save. The table shows four of the attachment's elements, and the content column stands for <code>content</code> in development and for <code>url</code> with an object store. Scanning is shown before the response for readability; the IDs, the SQL and the response codes are illustrative.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="usage">
+        <h2>Using the plugin</h2>
+        <p>Add the package to your project:</p>
+<pre class="code-static">npm add @cap-js/attachments</pre>
+        <p>Then add a composition of the predefined aspect <code>Attachments</code> to your entity:</p>
+<pre class="code-static">using { Attachments } from '@cap-js/attachments';
+entity Incidents { ...
+  attachments: Composition of many Attachments
+}</pre>
+        <p>That's all you need to automatically add an interactive list of attachments to your Fiori UIs. For a Fiori elements UI, the README notes that the entity needs to be draft-enabled with <code>@odata.draft.enabled</code>. You can also extend an existing entity in the <code>srv</code> module with <code>extend my.Incidents with { attachments: Composition of many Attachments; }</code>, or allow a single attachment with the type <code>Attachment</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a></p>
+      </section>
+
+      <section id="features">
+        <h2>Features</h2>
+        <ul>
+          <li>Pre-defined type <code>Attachments</code> to use in entity definitions</li>
+          <li>Automatic handling of all upload and download operations</li>
+          <li>Automatic malware scanning for uploaded files</li>
+          <li>(Automatic) Fiori Annotations for Upload Controls</li>
+          <li>Streaming and piping to avoid memory overloads</li>
+          <li>Support for different storage backends</li>
+          <li>Support for Multitenancy</li>
+        </ul>
+        <p>The attachment's metadata includes <code>filename</code>, <code>mimeType</code> (default <code>application/octet-stream</code>), <code>status</code> (default <code>Unscanned</code>) and <code>lastScan</code>, plus <code>note</code> and the <code>cuid</code> and <code>managed</code> elements. Because <code>Attachments</code> is a standard composition, you can query the metadata with cds.ql, for example <code>SELECT.from(Attachments).where({ up__ID: incidentID })</code>; the binary content is excluded by default.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a>. Plugin README: <a href="https://github.com/cap-js/attachments#querying-attachments-programmatically" rel="noopener">Querying Attachments Programmatically</a></p>
+      </section>
+
+      <section id="storage">
+        <h2>Storage targets</h2>
+        <p>By default, attachments are stored in the database: when testing locally, the plugin operates without a dedicated storage target. To integrate with cloud storage such as AWS S3, Azure Blob Storage or Google Cloud Storage through SAP BTP's Object Store service, use the <code>@cap-js/attachments</code> package with an object store binding. With a dedicated storage target, the attachment is saved there and only a reference to the file including metadata is kept in the database. For a hybrid setup, bind the object store with <code>cds bind</code> and run <code>cds watch --profile hybrid</code>.</p>
+        <p>For multitenant applications, add <code>@cap-js/attachments</code> to the dependencies of both the app and <code>mtx/sidecar/package.json</code>. By default, the plugin creates its own object store instance for each tenant during subscription and deletes it when the tenant unsubscribes; a shared instance can be configured with <code>"objectStore": { "kind": "shared" }</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments</a>. Plugin README: <a href="https://github.com/cap-js/attachments#storage-targets" rel="noopener">Storage Targets</a>, <a href="https://github.com/cap-js/attachments#multitenancy" rel="noopener">Multitenancy</a></p>
+      </section>
+
+      <section id="malware-scanning">
+        <h2>Malware scanning</h2>
+        <p>The plugin uses SAP Malware Scanning Service to scan attachments. Malware scanning is enabled by default; configure it with:</p>
+<pre class="code-static">{
+  "cds": {
+    "attachments": {
+      "scan": true
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Status</th><th>From the README</th></tr></thead>
+          <tbody>
+            <tr><td><code>Unscanned</code></td><td>Attachment is still unscanned.</td></tr>
+            <tr><td><code>Scanning</code></td><td>Immediately after upload, the attachment is marked as Scanning.</td></tr>
+            <tr><td><code>Clean</code></td><td>Only attachments with the status Clean are accessible.</td></tr>
+            <tr><td><code>Infected</code></td><td>The attachment is infected.</td></tr>
+            <tr><td><code>Failed</code></td><td>Scanning failed.</td></tr>
+          </tbody>
+        </table>
+        <p>If no malware scanner is available and scanning isn't disabled, the upload fails. Attachments are rescanned when the last scan is older than <code>scanExpiryMs</code>, 3 days by default. The attachment service emits <code>AttachmentDownloadRejected</code>, <code>AttachmentSizeExceeded</code> and <code>AttachmentUploadRejected</code>; with <code>@cap-js/audit-logging</code> as a dependency, they are logged as security events.</p>
+<pre class="code-static">const attachments = await cds.connect.to("attachments")
+attachments.on("AttachmentDownloadRejected", (msg) => {})</pre>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#malware-scanner" rel="noopener">Malware Scanner</a>, <a href="https://github.com/cap-js/attachments#audit-logging" rel="noopener">Audit logging</a></p>
+      </section>
+
+      <section id="restrictions">
+        <h2>Size and type restrictions</h2>
+        <p>Limit the file size with <code>@Validation.Maximum</code> on the content (the default is 400MB), and the allowed types with <code>@Core.AcceptableMediaTypes</code>:</p>
+<pre class="code-static">annotate Incidents.attachments with {
+  content @Validation.Maximum : '20MB';
+}</pre>
+        <p>Without a draft-enabled entity, upload in two requests: a POST creates the attachment metadata and returns its ID, then a PUT uploads the file content using the ID.</p>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js/attachments#specify-the-maximum-file-size" rel="noopener">Specify the maximum file size</a>, <a href="https://github.com/cap-js/attachments#non-draft-upload" rel="noopener">Non-Draft Upload</a></p>
+        <div class="next-topics">
+          <a href="../audit-logging/"><strong>Audit Logging</strong><span>Where rejected downloads end up</span></a>
+          <a href="../odata-v2-adapter/"><strong>OData V2 Adapter</strong><span>Another plugin from capire's list</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#usage">Using the plugin</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#storage">Storage targets</a></li>
+        <li><a href="#malware-scanning">Malware scanning</a></li>
+        <li><a href="#restrictions">Size and type restrictions</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

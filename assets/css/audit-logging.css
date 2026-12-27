@@ -1,0 +1,9 @@
+/* Scene: Audit Logging. Only used by topics/audit-logging/.
+   The stage is the shared actor flow (flow.css), with the outbox table under Customers. */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
+#al-flow .fl-table td s { display: block; }
+#al-flow .fl-table th, #al-flow .fl-table td { padding-left: 6px; padding-right: 6px; }
+#al-flow .fl-st-code { overflow-wrap: anywhere; }
+#al-flow.fl-col .fl-card-body { font-size: 12px; }

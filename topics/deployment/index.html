@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deployment (Into the CAP)</title>
+<meta name="description" content="Follow a CAP Node.js project through cds add, cds build, mbt build and cf deploy into a Cloud Foundry space, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/deployment.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountDeployment } from '../../assets/js/scenes/deployment.js';
+  mountDeployment(document.getElementById('dp-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Deployment</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds up</code>
+      <h1>Deployment</h1>
+      <p class="lead">After completing the functional implementation of your CAP application, you finally deploy it to the cloud for production: prepare for production once, freeze your dependencies, then build, assemble and deploy. This page follows capire's guide to deploying a CAP Node.js application to SAP BTP, Cloud Foundry environment.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/deploy/" rel="noopener">capire, Guides, Deployment</a>: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf" rel="noopener">Deploy to Cloud Foundry</a> and <a href="https://cap.cloud.sap/docs/guides/deploy/build" rel="noopener">Customizing cds build</a>. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="dp-stage" aria-labelledby="dp-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="dp-h">From your project to build output to your Cloud Foundry space</h2>
+          <p>Pick a command. The yellow card is what each tool produces; white cards are the output it leaves behind, and the table is what lands in your space.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="dp-ch-l">Run</span>
+          <div class="flow-choices" id="dp-choices" role="group" aria-labelledby="dp-ch-l">
+            <button type="button" data-sc="prepare" aria-pressed="false">Prepare once: <code>cds add</code></button>
+            <button type="button" data-sc="build" aria-pressed="false"><code>cds build --production</code></button>
+            <button type="button" data-sc="up" aria-pressed="true"><code>cds up</code></button>
+            <button type="button" data-sc="overlay" aria-pressed="false"><code>cds up --overlay</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="dp-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Command and artifacts</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Log output</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="dp-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the space table shows three of the modules and resources from <code>mta.yaml</code>; the HDI deployer and any UI modules aren't shown, and the HDI container's kind is abbreviated. File lists are cut short. capire says only that <code>cds up</code> passes the extension descriptor on; the picture doesn't show which tool applies it.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="deployment-options">
+        <h2>Deployment options</h2>
+        <p>capire's deployment guides cover:</p>
+        <ul>
+          <li><a href="https://cap.cloud.sap/docs/guides/deploy/to-cf" rel="noopener">Deploy to Cloud Foundry</a>, followed on this page</li>
+          <li><a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma" rel="noopener">Deploy to Kyma/K8s</a></li>
+          <li><a href="https://cap.cloud.sap/docs/guides/deploy/cicd" rel="noopener">Deploy with CI/CD</a>, to automate the steps after a first ad-hoc deployment</li>
+          <li><a href="https://cap.cloud.sap/docs/guides/deploy/microservices" rel="noopener">Microservice Architectures</a></li>
+          <li><a href="../multitenancy/">Multi-tenant SaaS Apps</a> and the <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs" rel="noopener">MTX Services Reference</a></li>
+          <li><a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Monitoring / Health Checks</a></li>
+          <li><a href="#customizing-cds-build">Custom Build Tasks</a></li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/" rel="noopener">Deployment</a></p>
+      </section>
+
+      <section id="prerequisites">
+        <h2>Prerequisites</h2>
+        <p>The guide starts from a new project:</p>
+<pre class="code-static">cds init bookshop --nodejs --add sample
+cd bookshop</pre>
+        <p>In addition, you need:</p>
+        <ol>
+          <li><strong>SAP BTP with SAP HANA Cloud up and running:</strong> access to SAP BTP, an SAP HANA Cloud database running in your subaccount and mapped to the target Cloud Foundry org and space, an entitlement for the <code>hdi-shared</code> service plan, and a Cloud Foundry space. Starting the database takes several minutes; in trial accounts, you start it every day.</li>
+          <li><strong>The latest <code>@sap/cds-dk</code></strong> installed globally, and the latest <code>@sap/cds</code> in your project.</li>
+          <li><strong>The Cloud MTA Build Tool</strong>: <code>npm i -g mbt</code>. On Windows, GNU Make is required in addition.</li>
+          <li><strong>The Cloud Foundry CLI</strong>, version 8 or higher, with the <code>multiapps</code> and <code>html5-plugin</code> plugins.</li>
+        </ol>
+<pre class="code-static">npm -g outdated       #> check whether @sap/cds-dk is listed
+npm i -g @sap/cds-dk  #> if necessary
+
+cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org
+cf install-plugin -f multiapps
+cf install-plugin -f html5-plugin</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#prerequisites" rel="noopener">Prerequisites</a></p>
+      </section>
+
+      <section id="prepare-for-production">
+        <h2>Prepare for production</h2>
+        <p>If you followed CAP's grow-as-you-go approach, you've developed your application with an in-memory database and basic (mocked) authentication. In the cloud, you typically use production-grade services like SAP HANA and authentication providers. The <code>cds add &lt;facets&gt;</code> command ensures required services are configured correctly and their dependencies are added to your <code>package.json</code>.</p>
+        <table>
+          <thead><tr><th>Step</th><th>Command</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td>1. SAP HANA database</td><td><code>cds add hana</code></td><td>Use an SAP HANA Cloud database for production, instead of SQLite.</td></tr>
+            <tr><td>2. Authorization and authentication</td><td><code>cds add xsuaa</code></td><td>Configures XSUAA-based authentication and generates <code>xs-security.json</code>. Rerun <code>cds compile --to xsuaa</code> whenever your authorization annotations change.</td></tr>
+            <tr><td>3. Remote service consumption</td><td><code>npm add @sap-cloud-sdk/connectivity</code>, <code>…/http-client</code>, <code>…/resilience</code></td><td>Only if you need full SAP BTP Destination service support including on-premise connectivity; CAP's native fetch client supports BTP destinations without SAP Cloud SDK.</td></tr>
+            <tr><td>4. MTA-based deployment</td><td><code>cds add mta</code></td><td>Modules and services are configured in an <code>mta.yaml</code> deployment descriptor, used by the Cloud MTA Build Tool.</td></tr>
+            <tr><td>5. User interfaces</td><td><code>cds add portal</code> or <code>cds add app-frontend</code></td><td>SAP Cloud Portal with the HTML5 Application Repository for multitenant apps; SAP BTP Application Frontend (beta) for single-tenant apps. <code>cds add portal</code> also adds an App Router configuration.</td></tr>
+            <tr><td>6. Optional: multitenancy</td><td><code>cds add multitenancy</code></td><td>To enable multitenancy for production.</td></tr>
+          </tbody>
+        </table>
+        <p><code>cds add xsuaa</code> adds a service instance named <code>bookshop-auth</code> of type <code>xsuaa</code> (plan <code>application</code>) and binds the app to it:</p>
+<pre class="code-static">modules:
+  - name: bookshop-srv
+    # [...]
+    requires:
+      - name: bookshop-auth
+
+resources:
+  - name: bookshop-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json</pre>
+        <p>These steps are required only once in a project's lifetime. With that done, you can repeatedly deploy the application.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#prepare-for-production" rel="noopener">Prepare for Production</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#adding-xsuaa" rel="noopener">Adding XSUAA</a></p>
+      </section>
+
+      <section id="build-and-deploy">
+        <h2>Build and deploy</h2>
+        <p>Log in to Cloud Foundry and target the space you want to deploy to. If your project already includes a <code>package-lock.json</code>, freeze your updated dependencies. Then build and deploy:</p>
+<pre class="code-static">cf login --sso  # to log on with SAP Universal ID
+cf target
+
+npm install --package-lock-only
+
+cds up</pre>
+        <p>Essentially, <code>cds up</code> automates these steps:</p>
+<pre class="code-static"># Installing app dependencies, e.g.
+npm i app/browse
+npm i app/admin-books
+
+# If project is monorepo
+ln -sf ../package-lock.json
+
+# If project is multitenant
+npm i --package-lock-only --prefix mtx/sidecar
+
+# If package-lock.json doesn't exist
+npm i --package-lock-only
+
+# Final assembly and deployment...
+mbt build -t gen --mtar mta.tar
+cf deploy gen/mta.tar -f</pre>
+        <p><code>cds build</code> already runs as part of <code>mbt build</code>. Run it standalone with <code>cds build --production</code> to inspect what is generated for production. The process can take some minutes and finally logs:</p>
+<pre class="code-static">Application "bookshop" started and available at
+"[org]-[space]-bookshop.&lt;landscape-domain&gt;.com"</pre>
+        <p>This URL is the entry point of your application, the App Router. For multitenant applications, subscribe a tenant first; the app is then accessible via a tenant-specific App Router URL. The default index page and the SAP Fiori preview are meant only for the development profile and aren't available in the cloud.</p>
+        <h3 id="inspect-apps">Inspect apps in BTP cockpit</h3>
+        <p>The Applications section of your SAP BTP cockpit shows the deployed apps. To access the admin APIs, assign the role collection CAP creates by default, <code>admin-&lt;org&gt;-&lt;space&gt;</code>, to your user.</p>
+        <h3 id="mta-extensions">Use MTA extensions with cds up</h3>
+        <p>Pass an MTA extension descriptor to <code>cds up</code> using <code>--overlay</code>, to keep landscape-specific deployment settings outside your base <code>mta.yaml</code>:</p>
+<pre class="code-static">cds up --overlay .deploy/eu10-prod.mtaext</pre>
+<pre class="code-static">_schema-version: 3.3.0
+ID: bookshop-eu10-prod
+extends: bookshop
+
+modules:
+  - name: bookshop-srv
+    parameters:
+      instances: 2</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#build-and-deploy" rel="noopener">Build and Deploy</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#use-mta-extensions-with-cds-up" rel="noopener">Use MTA Extensions with cds up</a></p>
+      </section>
+
+      <section id="freeze-dependencies">
+        <h2>Staying up-to-date</h2>
+        <p>Deployed applications should freeze all their dependencies, including transient ones. On first execution, <code>cds up</code> creates a <code>package-lock.json</code> file for all application modules. Update dependencies regularly to consume bug fixes and avoid security vulnerabilities; capire recommends Dependabot, Renovate or similar tools to update them one by one.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#freeze-dependencies" rel="noopener">Staying Up-to-date</a></p>
+      </section>
+
+      <section id="customizing-cds-build">
+        <h2>Customizing cds build</h2>
+        <p><code>cds build</code> runs build tasks on your project to prepare it for deployment. Build tasks compile source files, typically CDS sources, and create required artifacts, for example EDMX files or SAP HANA design-time artifacts. For a full production build, this command should be enough for most projects:</p>
+<pre class="code-static">cds build --production</pre>
+        <p>Build tasks are derived from the CDS configuration and project context. By default, CDS models are resolved from <code>db/</code>, <code>srv/</code> and <code>app/</code>, from <code>fts/</code> with feature toggles, from the models of required services such as MTX-related services, and from an explicit <code>src</code> folder configured in the build task.</p>
+        <h3 id="build-task-types">Build task types</h3>
+        <table>
+          <thead><tr><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>hana</code></td><td>SAP HANA Development Infrastructure (HDI) artifacts</td></tr>
+            <tr><td><code>nodejs</code></td><td>Node.js applications</td></tr>
+            <tr><td><code>mtx-sidecar</code></td><td>MTX-enabled projects with sidecar architecture</td></tr>
+            <tr><td><code>mtx</code></td><td>MTX-enabled projects without sidecar architecture (Node.js only)</td></tr>
+            <tr><td><code>mtx-extension</code></td><td>MTX extension project (<code>extension.tgz</code>), required for extension activation using <code>cds push</code></td></tr>
+          </tbody>
+        </table>
+        <p>If custom build tasks are configured, those properties have precedence. To configure the <code>src</code> folder and keep the default models, don't define the <code>model</code> option:</p>
+<pre class="code-static">{ "cds": {
+  "build": {
+   "target": "gen",
+   "tasks": [
+     { "for": "nodejs", "src": "srv" }
+    ]
+  }
+}}</pre>
+        <p>Build tasks take the properties <code>src</code>, <code>dest</code> and <code>options</code> (with <code>model</code>). Provide additional integrations with a build plugin:</p>
+<pre class="code-static">// cds-plugin.js
+const cds = require('@sap/cds')
+cds.build?.register?.('my-plugin',
+  class extends cds.build.Plugin {
+    async build() { /* ... */ }
+  }
+)</pre>
+        <h3 id="build-target-folder">Build target folder</h3>
+        <p>Node.js projects use <code>./gen</code> below the project root by default; change it with <code>cds.build.target</code>. Relevant source files from <code>db</code> or <code>srv</code> are copied into it, which makes it self-contained and ready for deployment. Project files like <code>.cdsrc.json</code> or <code>.npmrc</code> in the root or <code>srv</code> folder are copied into <code>gen/srv</code>, with files from <code>srv</code> taking precedence. <code>node_modules</code> is not copied, and for security reasons neither are <code>default-env.json</code> and <code>.env</code>. Run <code>cds env --profile production</code> in <code>gen/srv</code> to see the configuration used in production.</p>
+        <p>With <code>--ws-pack</code> (beta), <code>cds build</code> creates a tarball in <code>gen/srv</code> for each npm workspace dependency with a <code>*</code> version, so it can be deployed without publishing it to an npm registry first.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/build" rel="noopener">Customizing cds build</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#running-cds-build" rel="noopener">Running cds build for SAP HANA</a></p>
+        <div class="next-topics">
+          <a href="../multitenancy/"><strong>Multitenancy</strong><span>Subscribe tenants after deploying</span></a>
+          <a href="../audit-logging/"><strong>Audit Logging</strong><span>Bind SAP Audit Log Service in production</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#deployment-options">Deployment options</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#prepare-for-production">Prepare for production</a></li>
+        <li><a href="#build-and-deploy">Build and deploy</a></li>
+        <li><a href="#freeze-dependencies">Staying up-to-date</a></li>
+        <li><a href="#customizing-cds-build">Customizing cds build</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

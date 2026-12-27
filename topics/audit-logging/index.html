@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Logging (Into the CAP)</title>
+<meta name="description" content="Change personal data and follow the audit log message from @cap-js/audit-logging through the transactional outbox to the console or SAP Audit Log Service, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/audit-logging.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAuditLogging } from '../../assets/js/scenes/audit-logging.js';
+  mountAuditLogging(document.getElementById('al-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>Audit Logging</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/audit-logging</code>
+      <h1>Audit Logging</h1>
+      <p class="lead">The <code>@cap-js/audit-logging</code> plugin provides out-of-the-box support for automatic audit logging of data privacy-related events, in particular changes to personal data and reads of sensitive data. All you need is <code>@PersonalData</code> annotations on the respective entities and fields.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#audit-logging" rel="noopener">capire, Plugins, Audit Logging</a> and <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging" rel="noopener">Guides, Security, Audit Logging</a>. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="al-stage" aria-labelledby="al-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="al-h">Change personal data, then follow the audit log message through the outbox</h2>
+          <p>Pick a request. The yellow card is the request, then the log message; watch it wait in <code>cds.outbox.Messages</code> until the transaction commits.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="al-ch-l">Request</span>
+          <div class="flow-choices" id="al-choices" role="group" aria-labelledby="al-ch-l">
+            <button type="button" data-sc="patch" aria-pressed="true">PATCH personal data</button>
+            <button type="button" data-sc="read" aria-pressed="false">Read sensitive data</button>
+            <button type="button" data-sc="rollback" aria-pressed="false">PATCH, then rollback</button>
+            <button type="button" data-sc="prod" aria-pressed="false">PATCH in production</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="al-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response and delivery</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="al-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the customer row shows four of its elements, the credit card number is hidden, and the outbox table two of its columns. The SQL, the read request and the response codes are illustrative, and the console card shortens capire's log output. The picture doesn't show which internal layer reads the old values.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="annotate-personal-data">
+        <h2>Annotate personal data</h2>
+        <p>First identify entities and elements (potentially) holding personal data using <code>@PersonalData</code> annotations. capire uses the Incidents Management reference sample app:</p>
+<pre class="code-static">annotate my.Customers with @PersonalData : {
+  DataSubjectRole : 'Customer',
+  EntitySemantics : 'DataSubject'
+} {
+  ID           @PersonalData.FieldSemantics: 'DataSubjectID';
+  firstName    @PersonalData.IsPotentiallyPersonal;
+  lastName     @PersonalData.IsPotentiallyPersonal;
+  email        @PersonalData.IsPotentiallyPersonal;
+  phone        @PersonalData.IsPotentiallyPersonal;
+  dateOfBirth  @PersonalData.IsPotentiallyPersonal;
+  creditCardNo @PersonalData.IsPotentiallySensitive;
+};</pre>
+        <p>Entity-level annotations mark data subjects, data subject details or other related objects; key-level annotations mark primary keys and references to data subjects; field-level annotations mark elements containing personal data.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#annotate-personal-data" rel="noopener">Annotate Personal Data</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-annotations" rel="noopener">Annotating Personal Data</a></p>
+      </section>
+
+      <section id="setup">
+        <h2>Add the plugin</h2>
+<pre class="code-static">npm add @cap-js/audit-logging</pre>
+        <p>The plugin sets <code>cds.requires.audit-log: true</code>, which activates the effective <code>audit-log</code> configuration via presets:</p>
+<pre class="code-static">{
+  "audit-log": {
+    "handle": ["READ", "WRITE"],
+    "outbox": true,
+    "[development]": { "kind": "audit-log-to-console" },
+    "[hybrid]": { "kind": "audit-log-to-restv2" },
+    "[production]": { "kind": "audit-log-to-restv2" }
+  },
+  "kinds": {
+    "audit-log-to-console": {
+      "impl": "@cap-js/audit-logging/srv/log2console"
+    },
+    "audit-log-to-restv2": {
+      "impl": "@cap-js/audit-logging/srv/log2restv2",
+      "vcap": { "label": "auditlog" }
+    }
+  }
+}</pre>
+        <table>
+          <thead><tr><th>Option</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>impl</code></td><td>The service implementation to use.</td></tr>
+            <tr><td><code>outbox</code></td><td>Whether to use transactional outbox or not.</td></tr>
+            <tr><td><code>handle</code></td><td>Which events (<code>READ</code> and/or <code>WRITE</code>) to intercept and generate log messages from.</td></tr>
+          </tbody>
+        </table>
+        <p>Use <code>cds env requires.audit-log</code>, optionally with <code>--profile production</code>, to see the effective configuration.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#setup" rel="noopener">Add the Plugin</a></p>
+      </section>
+
+      <section id="test-drive-locally">
+        <h2>Test-drive locally</h2>
+        <p>Start the server with <code>cds watch</code> and send an update request that changes personal data:</p>
+<pre class="code-static">PATCH http://localhost:4004/admin/Customers(2b87f6ca-28a2-41d6-8c69-ccf16aa6389d) HTTP/1.1
+Authorization: Basic alice:in-wonderland
+Content-Type: application/json
+
+{
+  "firstName": "Jane",
+  "lastName": "Doe"
+}</pre>
+        <p>The audit logs appear in the server's console output:</p>
+<pre class="code-static">{
+  data_subject: {
+    id: { ID: '2b87f6ca-28a2-41d6-8c69-ccf16aa6389d' },
+    role: 'Customer',
+    type: 'AdminService.Customers'
+  },
+  object: {
+    type: 'AdminService.Customers',
+    id: { ID: '2b87f6ca-28a2-41d6-8c69-ccf16aa6389d' }
+  },
+  attributes: [
+    { name: 'firstName', old: 'Sunny', new: 'Jane' },
+    { name: 'lastName', old: 'Sunshine', new: 'Doe' }
+  ],
+  uuid: '5cddbc91-8edf-4ba2-989b-87869d94070d',
+  tenant: 't1',
+  user: 'alice',
+  time: 2024-02-08T09:21:45.021Z
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#test-drive-locally" rel="noopener">Test-drive Locally</a></p>
+      </section>
+
+      <section id="sap-audit-log-service">
+        <h2>Use SAP Audit Log Service</h2>
+        <p>In production, audit logs go to SAP Audit Log Service. In addition to the general deployment steps:</p>
+        <ol>
+          <li>In your space, create a service instance of SAP Audit Log Service (<code>auditlog</code>) with plan <code>premium</code>.</li>
+          <li>Add the service instance as an existing resource to your <code>mta.yaml</code> and bind it to your application in its <code>requires</code> section:</li>
+        </ol>
+<pre class="code-static">resources:
+- name: my-auditlog-service
+  type: org.cloudfoundry.existing-service</pre>
+        <p>To access audit logs, create an instance of <code>auditlog-management</code> to retrieve them via REST API, or use the SAP Audit Log Viewer. In multitenant apps, Audit Log is one of the SaaS dependencies you activate with <code>"audit-log": true</code> in <code>mtx/sidecar/package.json</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#use-sap-audit-log-service" rel="noopener">Use SAP Audit Log Service</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a></p>
+      </section>
+
+      <section id="generic-audit-logging">
+        <h2>Generic audit logging</h2>
+        <p>For all defined services, the generic audit logging implementation does the following:</p>
+        <ul>
+          <li>Intercept all write operations potentially involving personal data.</li>
+          <li>Intercept all read operations potentially involving sensitive data.</li>
+          <li>Determine the affected fields containing personal data, if any.</li>
+          <li>Construct log messages, and send them to the connected audit log service.</li>
+          <li>All emitted log messages are sent through the transactional outbox.</li>
+          <li>Apply resiliency mechanisms like retry with exponential backoff, and more.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#generic-audit-logging" rel="noopener">Generic Audit Logging</a></p>
+      </section>
+
+      <section id="custom-audit-logging">
+        <h2>Custom audit logging</h2>
+        <p>Applications can also log custom events with custom data using the programmatic API. The Audit Log Service API is implemented as a CAP service:</p>
+<pre class="code-static">const audit = await cds.connect.to('audit-log')
+await audit.log('Foo', { bar: 'baz' })</pre>
+        <p>The service declares the generic <code>log</code> operation and four pre-defined event payloads: <code>SensitiveDataRead</code>, <code>PersonalDataModified</code>, <code>ConfigurationModified</code> and <code>SecurityEvent</code>. The common fields <code>uuid</code>, <code>tenant</code>, <code>user</code> and <code>time</code> are filled in automatically.</p>
+<pre class="code-static">await audit.log ('PersonalDataModified', {
+  data_subject: {
+    type: 'sap.capire.bookshop.Customers',
+    id: { ID: '1923bd11-b1d6-47b6-a91b-732e755fa976' },
+    role: 'Customer',
+  },
+  object: {
+    type: 'sap.capire.bookshop.Customers',
+    id: { ID: '1923bd11-b1d6-47b6-a91b-732e755fa976' }
+  },
+  attributes: [
+    { name: 'emailAddress', old: 'foo@example.com', new: 'bar@example.com' }
+  ]
+})</pre>
+        <p>Custom implementations extend <code>AuditLogService</code> and are configured in <code>cds.requires.audit-log.impl</code>:</p>
+<pre class="code-static">const { AuditLogService } = require('@cap-js/audit-logging')
+class MyAuditLogService extends AuditLogService {
+  async init() {
+    this.on('*', function (req) {
+      const { event, data } = req
+      console.log(`[my-audit-log] - ${event}:`, data)
+    })
+    return super.init()
+  }
+}
+module.exports = MyAuditLogService</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-audit-logging" rel="noopener">Custom Audit Logging</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-implementation" rel="noopener">Custom Implementation</a></p>
+      </section>
+
+      <section id="transactional-outbox">
+        <h2>Transactional outbox</h2>
+        <p>By default, all log messages are sent through a transactional outbox: when sent, they are first stored in a local outbox table, which acts like a queue for outbound messages. Only when requests are fully and successfully processed are they forwarded to the audit log service. This gives:</p>
+        <ul>
+          <li><strong>Guaranteed delivery</strong>, even if the audit log service should be down for a longer time period.</li>
+          <li><strong>Asynchronous delivery</strong>: the main thread doesn't wait for requests being sent and processed by the audit log service.</li>
+          <li><strong>No false log messages</strong>: messages are forwarded for successfully committed requests and skipped in case of rollbacks.</li>
+        </ul>
+        <p>You can opt out with <code>cds.audit-log.[development].outbox = false</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#transactional-outbox" rel="noopener">Transactional Outbox</a></p>
+        <div class="next-topics">
+          <a href="../cds-queued/"><strong>Queueing with cds.queued</strong><span>The queue behind the outbox</span></a>
+          <a href="../attachments/"><strong>Attachments</strong><span>Logs rejected downloads as security events</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#annotate-personal-data">Annotate personal data</a></li>
+        <li><a href="#setup">Add the plugin</a></li>
+        <li><a href="#test-drive-locally">Test-drive locally</a></li>
+        <li><a href="#sap-audit-log-service">SAP Audit Log Service</a></li>
+        <li><a href="#generic-audit-logging">Generic audit logging</a></li>
+        <li><a href="#custom-audit-logging">Custom audit logging</a></li>
+        <li><a href="#transactional-outbox">Transactional outbox</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

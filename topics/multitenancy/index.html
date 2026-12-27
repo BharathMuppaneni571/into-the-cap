@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multitenancy (Into the CAP)</title>
+<meta name="description" content="Subscribe tenants with @sap/cds-mtxs and watch requests from tenant t1 and t2 land in separate tenant databases, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/multitenancy.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountMultitenancy } from '../../assets/js/scenes/multitenancy.js';
+  mountMultitenancy(document.getElementById('mt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Multitenancy</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/cds-mtxs</code>
+      <h1>Deploy Multitenant SaaS Applications</h1>
+      <p class="lead">CAP has built-in support for multitenancy with the <code>@sap/cds-mtxs</code> package. Multitenancy is the ability to serve multiple tenants through single clusters of microservice instances, while strictly isolating the tenants' data. In contrast to single-tenant mode, applications wait for tenants to subscribe before serving any end-user requests.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/multitenancy/" rel="noopener">capire, Guides, Deploy Multitenant SaaS Applications</a>, with details from the <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs" rel="noopener">MTX Services Reference</a>. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="mt-stage" aria-labelledby="mt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="mt-h">Subscribe tenants, then watch each request land in its own tenant database</h2>
+          <p>capire's local test drive, step by step. Run a command from your terminal, or send a request as alice (tenant <code>t1</code>) or erin (tenant <code>t2</code>). The yellow card is what travels; the two tables are the two tenant databases.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="mt-ch-l">Try</span>
+          <div class="flow-choices" id="mt-choices" role="group" aria-labelledby="mt-ch-l">
+            <button type="button" data-sc="subscribe" aria-pressed="true"><code>cds subscribe t2</code></button>
+            <button type="button" data-sc="alice" aria-pressed="false">alice (t1) edits a title</button>
+            <button type="button" data-sc="erin" aria-pressed="false">erin (t2) reads the same book</button>
+            <button type="button" data-sc="upgrade" aria-pressed="false"><code>cds upgrade t1</code></button>
+            <button type="button" data-sc="unsubscribe" aria-pressed="false"><code>cds unsubscribe t2</code></button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="mt-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now, and the tenant database it reaches</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="mt-code"></div>
+        </div>
+      </div>
+      <p class="simplified">this is the local setup from capire's test drive, where each tenant gets its own SQLite file. In the cloud, the MTX services create an SAP HANA HDI container per tenant through Service Manager. Each table shows three books and two columns; the SQL, the save request of the Fiori app and the added CSV entry are illustrative, and the picture doesn't show which internal layer picks the tenant's database.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="enable-multitenancy">
+        <h2>Enable multitenancy</h2>
+        <p>Enable multitenancy for your CAP application using <code>cds add</code>, followed by an <code>npm install</code>:</p>
+<pre class="code-static">cds add multitenancy
+npm install</pre>
+        <p>For a Node.js project, <code>cds add multitenancy</code>:</p>
+        <ol>
+          <li>Adds the package dependency <code>@sap/cds-mtxs</code> to your project.</li>
+          <li>Adds this configuration to your <code>package.json</code> to enable multitenancy with sidecar:</li>
+        </ol>
+<pre class="code-static">{
+  "cds": {
+    "profile": "with-mtx-sidecar",
+    "requires": {
+      "[production]": {
+        "multitenancy": true
+      },
+      "[with-mtx]": {
+        "multitenancy": true
+      }
+    }
+  }
+}</pre>
+        <ol start="3">
+          <li>Adds a sidecar subproject at <code>mtx/sidecar</code> with its own <code>package.json</code>, which depends on <code>@cap-js/hana</code>, <code>@sap/cds</code>, <code>@sap/cds-mtxs</code> and <code>@sap/xssec</code>, starts with <code>cds-serve</code> and uses the profile <code>mtx-sidecar</code>.</li>
+          <li>If necessary, modifies deployment descriptors such as <code>mta.yaml</code> for Cloud Foundry and Helm charts for Kyma.</li>
+        </ol>
+        <p>The profiles <code>with-mtx-sidecar</code> and <code>mtx-sidecar</code> activate pre-defined configuration presets. In development, both use SQLite with <code>schema_evolution: 'auto'</code>; in production, SAP HANA with <code>'deploy-format': 'hdbtable'</code> and the <code>service-manager</code> binding. The sidecar serves <code>cds.xt.SaasProvisioningService</code>, <code>cds.xt.DeploymentService</code> and <code>cds.xt.ExtensibilityService</code>, and listens on port 4005 in development. You can always inspect the effective configuration with <code>cds env</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#enable-multitenancy" rel="noopener">Enable Multitenancy</a></p>
+      </section>
+
+      <section id="test-drive-locally">
+        <h2>Test-drive locally</h2>
+        <p>Before deploying to the cloud, you can test-drive common SaaS operations with your app locally, including SaaS startup, subscribing tenants, and upgrading tenants.</p>
+        <h3 id="start-mtx-sidecar">1. Start MTX sidecar</h3>
+        <p>In a first terminal, start the MTX sidecar process:</p>
+<pre class="code-static">cds watch mtx/sidecar</pre>
+        <p>The log shows the MTX services being served; most interesting for multitenancy are the <code>ModelProviderService</code> and the <code>DeploymentService</code>. A <code>t0</code> tenant is deployed, which the MTX services use for book-keeping tasks. Then the server waits for tenant subscriptions, listening on port 4005 by default in development mode.</p>
+<pre class="code-static">[cds] - serving cds.xt.ModelProviderService { path: '/-/cds/model-provider' }
+[cds] - serving cds.xt.DeploymentService { path: '/-/cds/deployment' }
+[cds] - serving cds.xt.SaasProvisioningService { path: '/-/cds/saas-provisioning' }
+[mtx|t0] - (re-)deploying SQLite database for tenant: t0
+[cds] - server listening on { url: 'http://localhost:4005' }</pre>
+        <h3 id="launch-the-app-server">2. Launch the app server</h3>
+        <p>In a second terminal, start the main CAP application server. It automatically uses a persistent database shared with the MTX sidecar instead of an in-memory one.</p>
+<pre class="code-static">cds watch --with-mtx</pre>
+        <h3 id="subscribe-tenants">3. Subscribe tenants</h3>
+        <p>In the third terminal, subscribe and unsubscribe tenants:</p>
+<pre class="code-static">cds subscribe t1 --to http://localhost:4005
+cds subscribe t2 --to http://localhost:4005
+
+cds unsubscribe t1 --from http://localhost:4005
+cds unsubscribe t2 --from http://localhost:4005</pre>
+        <p>Behind the scenes, <code>cds subscribe</code> sends an HTTP request to the MTX sidecar's <code>SaasProvisioningService</code>. A programmatic call from a CAP Node.js client looks like this:</p>
+<pre class="code-static">const ds = await cds.connect.to ('cds.xt.SaasProvisioningService')
+await ds.subscribe('t1')</pre>
+        <p>Upon receiving a subscription request, the sidecar creates a new persistent tenant database per tenant, hence keeping tenant data isolated.</p>
+        <h3 id="test-via-the-ui">4. Test via the app's UI</h3>
+        <p>Open the Manage Books app at <code>http://localhost:4004/#Books-manage</code> and log in with <code>alice</code>. Edit the title of Wuthering Heights and save. You've changed data in one tenant. In a private browser window, log in as <code>erin</code>: the title is still Wuthering Heights. The server log shows the tenant of each request, such as <code>[odata|t1]</code> and <code>[odata|t2]</code>.</p>
+        <p>The <code>mocked</code> authentication strategy, used by default with <code>cds watch</code>, has pre-defined users:</p>
+        <table>
+          <thead><tr><th>User</th><th>Tenant</th><th>Roles</th></tr></thead>
+          <tbody>
+            <tr><td><code>alice</code></td><td><code>t1</code></td><td><code>admin</code></td></tr>
+            <tr><td><code>bob</code></td><td><code>t1</code></td><td><code>cds.ExtensionDeveloper</code></td></tr>
+            <tr><td><code>carol</code></td><td><code>t1</code></td><td><code>admin</code>, <code>cds.ExtensionDeveloper</code></td></tr>
+            <tr><td><code>dave</code></td><td><code>t1</code></td><td><code>admin</code></td></tr>
+            <tr><td><code>erin</code></td><td><code>t2</code></td><td><code>admin</code>, <code>cds.ExtensionDeveloper</code></td></tr>
+            <tr><td><code>yves</code></td><td></td><td><code>internal-user</code></td></tr>
+          </tbody>
+        </table>
+        <p>You can add or override users or tenants in your <code>package.json</code>:</p>
+<pre class="code-static">"cds":{
+ "requires": {
+   "auth": {
+     "users": {
+       "u2": { "tenant": "t2" },
+       "u3": { "tenant": "t3" }
+     }
+   }
+ }
+}</pre>
+        <h3 id="upgrade-your-tenant">5. Upgrade your tenant</h3>
+        <p>When deploying new versions of your app, you also need to upgrade your tenants' databases. After adding entries to <code>db/data/sap.capire.bookshop-Books.csv</code>, upgrade tenant <code>t1</code>:</p>
+<pre class="code-static">cds upgrade t1 --at http://localhost:4005 -u yves:</pre>
+<pre class="code-static">const ds = await cds.connect.to('cds.xt.DeploymentService')
+await ds.upgrade('t1')</pre>
+        <p>The added entries are visible for alice, but still missing for erin, as <code>t2</code> has not yet been upgraded. With SQLite, an upgrade drops and creates a new tenant-specific database, which means all data is lost; with SAP HANA, the delta is determined and applied without any data loss.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#test-drive-locally" rel="noopener">Test-Drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#deploymentservice" rel="noopener">DeploymentService</a></p>
+      </section>
+
+      <section id="deploy-to-cloud">
+        <h2>Deploy to cloud</h2>
+        <p>Prepare your application for production, once, then deploy it:</p>
+<pre class="code-static">cds add hana,xsuaa  # add required production services
+cds add portal      # as an option to serve UIs, if any
+cds add mta         # to enable MTA based deployments
+
+cds up</pre>
+        <p>For manual setups that don't run <code>cds-mtx upgrade *</code> as a Cloud Foundry hook (as set up by <code>cds add multitenancy</code>), deploy the MTX sidecar with a single instance for the initial rollout, so that the metadata container <code>t0</code> stays unique.</p>
+        <h3 id="subscribe-via-btp-cockpit">Subscribe via BTP cockpit</h3>
+        <p>Create a BTP subaccount in the same region as the provider subaccount. In the subscriber account, go to Instances and Subscriptions, select Create, pick the app and its only plan, default. On Cloud Foundry, create and map a route for the subscriber before you open the app:</p>
+<pre class="code-static">cf map-route ‹app› ‹paasDomain› --hostname ‹subscriberSubdomain›-‹saasAppName›</pre>
+        <p>The hostname must not exceed 63 characters.</p>
+        <h3 id="update-database-schema">Update database schema</h3>
+        <p>For CAP Node.js applications, update the schema of a multitenant application with the <code>cds-mtx upgrade</code> command, the MTX sidecar API, a Cloud Foundry hook, a Cloud Foundry task or a Kubernetes job:</p>
+<pre class="code-static">cd mtx/sidecar
+cds-mtx upgrade t1 # single tenants
+cds-mtx upgrade \* # all tenants</pre>
+<pre class="code-static">POST /-/cds/saas-provisioning/upgrade HTTP/1.1
+Content-Type: application/json
+
+{ "tenants": ["t1"] }</pre>
+<pre class="code-static">cf run-task ‹app› --name "upgrade-all" --command "cds-mtx upgrade '*'"</pre>
+        <h3 id="hybrid">Test-drive in hybrid setup</h3>
+        <p>Bind the SaaS app and the MTX sidecar to the cloud services of a Cloud Foundry deployment with <code>cds bind</code>, build with <code>cds build --production</code>, then run both with <code>--profile hybrid</code>:</p>
+<pre class="code-static">cds bind -a bookshop-srv
+cd mtx/sidecar
+cds bind -a bookshop-mtx
+
+cds watch mtx/sidecar --profile hybrid
+cds watch --profile hybrid</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#deploy-to-cloud" rel="noopener">Deploy to Cloud</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#update-database-schema" rel="noopener">Update Database Schema</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#test-drive-in-hybrid-setup" rel="noopener">Test-Drive in Hybrid Setup</a></p>
+      </section>
+
+      <section id="saas-dependencies">
+        <h2>SaaS dependencies</h2>
+        <p>Some of the xsuaa-based services your application consumes need to be registered as reuse services to work in multitenant environments, for example Audit Log, Event Mesh, Destination, HTML5 Application Repository and Cloud Portal. In CAP Node.js, activate them in <code>cds.requires</code>:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "audit-log": true,
+    "connectivity": true,
+    "destinations": true,
+    "html5-repo": true,
+    "portal": true
+  }
+}</pre>
+        <p>For other services, add a <code>subscriptionDependency</code> entry. It names the property of <code>cds.requires['my-service'].credentials</code> that holds the desired <code>xsappname</code>:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "my-service": {
+      "subscriptionDependency": "xsappname"
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a></p>
+      </section>
+
+      <section id="custom-handlers">
+        <h2>Adding custom handlers</h2>
+        <p>MTX services are implemented as standard CAP services, so you can add custom handlers to their lifecycle events in a <code>server.js</code> in the <code>mtx/sidecar/</code> folder:</p>
+<pre class="code-static">cds.on('served', () => {
+  const { 'cds.xt.DeploymentService': ds } = cds.services
+  ds.before('subscribe', async (req) => {
+    // HDI container credentials are not yet available here
+    const { tenant } = req.data
+  })
+  ds.before('upgrade', async (req) => {
+    // HDI container credentials are not yet available here
+    const { tenant } = req.data
+  })
+  ds.after('deploy', async (result, req) => {
+    const { container } = req.data.options
+    const { tenant } = req.data
+    ...
+  })
+  ds.after('unsubscribe', async (result, req) => {
+    const { container } = req.data.options
+    const { tenant } = req.data
+  })
+})</pre>
+        <p>In SAP BTP scenarios, <code>subscribe</code> can be triggered multiple times for the same tenant, so custom handlers for <code>subscribe</code> must be idempotent.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#adding-custom-handlers" rel="noopener">Adding Custom Handlers</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#subscribe-tenant" rel="noopener">subscribe (tenant)</a></p>
+      </section>
+
+      <section id="about-saas-applications">
+        <h2>About SaaS applications and sidecars</h2>
+        <p>SaaS solutions are deployed once by a SaaS provider and then used by multiple SaaS customers subscribing to the software. They register with the SAP BTP SaaS Provisioning service to handle <code>subscribe</code> and <code>unsubscribe</code> events. Databases or other tenant-specific resources aren't created upon deployment, but upon subscription per tenant. When a user subscribes:</p>
+        <ol>
+          <li>The SaaS Provisioning Service sends a <code>subscribe</code> event to the CAP application.</li>
+          <li>The CAP application delegates the request to the MTX services.</li>
+          <li>The MTX services use Service Manager to create the database tenant.</li>
+          <li>The CAP Application connects to this tenant at runtime using Service Manager.</li>
+        </ol>
+        <p>The SaaS operations <code>subscribe</code> and <code>upgrade</code> tend to be resource-intensive, so capire recommends offloading them onto a separate microservice, the MTX sidecar in <code>./mtx/sidecar</code>, which you can scale independently of your main app servers. For Node.js projects, you can also run the MTX services embedded in the main app.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#about-saas-applications" rel="noopener">About SaaS Applications</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#about-sidecar-setups" rel="noopener">About Sidecar Setups</a></p>
+        <div class="next-topics">
+          <a href="../deployment/"><strong>Deployment</strong><span>cds build, mbt build and cf deploy</span></a>
+          <a href="../audit-logging/"><strong>Audit Logging</strong><span>A SaaS dependency you activate per tenant</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#enable-multitenancy">Enable multitenancy</a></li>
+        <li><a href="#test-drive-locally">Test-drive locally</a></li>
+        <li><a href="#deploy-to-cloud">Deploy to cloud</a></li>
+        <li><a href="#saas-dependencies">SaaS dependencies</a></li>
+        <li><a href="#custom-handlers">Custom handlers</a></li>
+        <li><a href="#about-saas-applications">SaaS and sidecars</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OData V2 Adapter (Into the CAP)</title>
+<meta name="description" content="Watch the OData V2 adapter for CDS convert a V2 request into an OData V4 service call and the V4 response back into V2, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/flow.css">
+<link rel="stylesheet" href="../../assets/css/odata-v2-adapter.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountOdataV2 } from '../../assets/js/scenes/odata-v2-adapter.js';
+  mountOdataV2(document.getElementById('v2-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Plugins</a><span aria-hidden="true">/</span><span>OData V2 Adapter</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js-community/odata-v2-adapter</code>
+      <h1>OData V2 Adapter</h1>
+      <p class="lead">The CDS OData V2 Adapter is a protocol adapter that allows you to expose your services as OData V2 services. For Node.js, it is provided through the <code>@cap-js-community/odata-v2-adapter</code> plugin, which converts incoming OData V2 requests to CDS OData V4 service calls and responses back.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#odata-v2-proxy" rel="noopener">capire, Plugins, OData V2 Adapter</a> and <a href="https://cap.cloud.sap/docs/guides/protocols/odata#v2-support" rel="noopener">OData APIs, V2 Support</a>, with options from the <a href="https://github.com/cap-js-community/odata-v2-adapter#readme" rel="noopener">plugin README</a> that capire links to. Node.js only.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="v2-stage" aria-labelledby="v2-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="v2-h">A V2 request goes in, a V4 call reaches your service, and the answer goes back as V2</h2>
+          <p>Pick a request. The yellow card shows the request or response at each stop: watch the adapter rewrite it on the way in and on the way out.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="v2-ch-l">Request</span>
+          <div class="flow-choices" id="v2-choices" role="group" aria-labelledby="v2-ch-l">
+            <button type="button" data-sc="list" aria-pressed="true">V2: <code>$inlinecount</code></button>
+            <button type="button" data-sc="filter" aria-pressed="false">V2: <code>substringof</code> filter</button>
+            <button type="button" data-sc="key" aria-pressed="false">V2: one book by key</button>
+            <button type="button" data-sc="v4" aria-pressed="false">V4 client, no adapter</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="v2-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Running now</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="v2-code"></div>
+        </div>
+      </div>
+      <p class="simplified">URLs are shown without host, responses are cut short with …, and V2's <code>__metadata</code> is folded. The translated V4 queries and the SQL are illustrative: capire says only that the adapter converts V2 requests to V4 service calls and responses back; the mappings shown are the standard OData V2 and V4 equivalents.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="when-to-use">
+        <h2>When to use it</h2>
+        <p>While CAP defaults to OData V4, the latest protocol version, older projects may need to fall back to OData V2, for example to keep using existing V2-based UIs.</p>
+        <blockquote><p>OData V2 is deprecated. Use OData V2 only if you need to support existing UIs or if you need to use specific controls that don't work with V4 yet, such as tree tables (<code>sap.ui.table.TreeTable</code>).</p></blockquote>
+        <p>For Java, the OData V2 adapter is built in; this page covers the Node.js plugin.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#odata-v2-proxy" rel="noopener">OData V2 Adapter</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#v2-support" rel="noopener">V2 Support</a></p>
+      </section>
+
+      <section id="enable">
+        <h2>Enabling OData V2 in Node.js apps</h2>
+        <p>CAP Node.js supports serving the OData V2 protocol through the OData V2 adapter for CDS, which translates between the OData V2 and V4 protocols.</p>
+        <ol>
+          <li>Add the adapter package to your project:
+<pre class="code-static">npm add @cap-js-community/odata-v2-adapter</pre></li>
+          <li>Access OData V2 services at <code>http://localhost:4004/odata/v2/${path}</code>.</li>
+          <li>Access OData V4 services at <code>http://localhost:4004/odata/v4/${path}</code>, as before.</li>
+        </ol>
+        <p>For example, to read the service metadata of <code>CatalogService</code>:</p>
+<pre class="code-static">@path:'/browse'
+service CatalogService { ... }</pre>
+<pre class="code-static">GET http://localhost:4004/odata/v2/browse/$metadata   # OData V2
+GET http://localhost:4004/odata/v4/browse/$metadata   # OData V4</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#odata-v2-adapter-node" rel="noopener">Enabling OData V2 via CDS OData V2 Adapter in Node.js Apps</a></p>
+      </section>
+
+      <section id="type-mapping">
+        <h2>Type mapping differences</h2>
+        <p>Most CDS types map to the same EDM types in both versions. capire lists these OData V2 differences:</p>
+        <table>
+          <thead><tr><th>CDS type</th><th>OData V2</th></tr></thead>
+          <tbody>
+            <tr><td><code>Date</code></td><td><code>Edm.DateTime</code> with <code>sap:display-format="Date"</code></td></tr>
+            <tr><td><code>Time</code></td><td><code>Edm.Time</code></td></tr>
+            <tr><td><code>Map</code></td><td>not supported</td></tr>
+          </tbody>
+        </table>
+        <p>Back ends and SAP Fiori UIs understand or expect OData V4 annotations, and you should use those rather than the OData V2 SAP extensions. If necessary, CDS automatically translates OData V4 annotations to OData V2 SAP extensions when you invoke it with <code>v2</code> as the OData version.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#type-mapping" rel="noopener">Mapping of CDS Types</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#sap-annotations" rel="noopener">sap: Annotations</a></p>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <p>The plugin's README documents its options. You set them in the project configuration under <code>cds.cov2ap</code>, or as environment variables such as <code>CDS_COV2AP_PATH</code>. A selection, with the README's defaults:</p>
+        <table>
+          <thead><tr><th>Option</th><th>Default</th><th>From the README</th></tr></thead>
+          <tbody>
+            <tr><td><code>path</code></td><td><code>'odata/v2'</code></td><td>Path under which the service is reachable.</td></tr>
+            <tr><td><code>targetPath</code></td><td><code>'odata/v4'</code></td><td>Target path to which is redirected.</td></tr>
+            <tr><td><code>plugin</code></td><td><code>true</code></td><td>The adapter is instantiated as part of the CDS plugin.</td></tr>
+            <tr><td><code>build</code></td><td><code>true</code></td><td>In a plugin scenario, a build step is registered to prepare the OData V2 metadata.</td></tr>
+            <tr><td><code>returnCollectionNested</code></td><td><code>true</code></td><td>Collection of entity types is returned nested into a results section.</td></tr>
+            <tr><td><code>caseInsensitive</code></td><td><code>false</code></td><td>Transforms search functions, such as <code>substringof</code>, <code>startswith</code> and <code>endswith</code>, to a case-insensitive variant.</td></tr>
+            <tr><td><code>isoDate</code></td><td><code>false</code></td><td>Use ISO 8601 format for type <code>cds.Date</code> (<code>Edm.DateTime</code>).</td></tr>
+            <tr><td><code>fileUploadSizeLimit</code></td><td><code>10485760</code></td><td>File upload size limit in bytes (10 MB) for <code>multipart/form-data</code> requests.</td></tr>
+          </tbody>
+        </table>
+        <p>With <code>cds.log.levels.cov2ap</code> set to <code>"debug"</code>, the adapter logs the V2 client request, the V4 proxy request, the V4 proxy response and the V2 client response.</p>
+        <p class="on-capire">Plugin README: <a href="https://github.com/cap-js-community/odata-v2-adapter#options" rel="noopener">Options</a>, <a href="https://github.com/cap-js-community/odata-v2-adapter#logging" rel="noopener">Logging</a>. On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#v2-support" rel="noopener">V2 Support</a></p>
+        <div class="next-topics">
+          <a href="../protocols/"><strong>Protocols</strong><span>OData V4 and the other protocols CAP serves</span></a>
+          <a href="../attachments/"><strong>Attachments</strong><span>Another plugin from capire's list</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#when-to-use">When to use it</a></li>
+        <li><a href="#enable">Enabling OData V2</a></li>
+        <li><a href="#type-mapping">Type mapping</a></li>
+        <li><a href="#options">Options</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

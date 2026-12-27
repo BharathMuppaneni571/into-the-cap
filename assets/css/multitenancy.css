@@ -1,0 +1,13 @@
+/* Scene: Multitenancy. Only used by topics/multitenancy/.
+   The stage is the shared actor flow (flow.css), with a second tenant table in the database. */
+.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
+.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
+.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
+#mt-flow .fl-st-name { overflow-wrap: anywhere; }
+#mt-flow .fl-table-name code { white-space: pre; }
+#mt-flow .fl-db .fl-table + .fl-table { margin-top: -2px; }
+#mt-flow .fl-table.mt-target { box-shadow: 0 0 0 3px var(--hi); }
+.flow.fl-row#mt-flow .fl-db .fl-table { order: 2; }
+#mt-flow .fl-st-name { font-size: 14px; }
+#mt-flow .fl-table table { table-layout: fixed; }
+#mt-flow .fl-table th:first-child { width: 4.6em; }
