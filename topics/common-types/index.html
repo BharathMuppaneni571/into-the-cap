@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Types and Aspects (@sap/cds/common): Into the CAP</title>
+<meta name="description" content="cuid, managed, temporal, Country, Currency, Language and CodeList from @sap/cds/common, shown step by step, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCommonTypes } from '../../assets/js/scenes/common-types.js';
+  import { mountReuseTypes } from '../../assets/js/scenes/reuse-types.js';
+  mountCommonTypes(document.getElementById('ct-stage'));
+  mountReuseTypes(document.getElementById('rt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Common Types and Aspects</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/cds/common</code>
+      <h1>Common Types and Aspects</h1>
+      <p class="lead">CDS ships with a prebuilt model <code>@sap/cds/common</code> that provides common types and aspects for reuse.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/common" rel="noopener">capire, CDS, Common Types and Aspects</a>, with managed data from <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Domain Modeling</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ct-stage" aria-labelledby="ct-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ct-h">From aspects to a table row</h2>
+          <p>Name an entity and pick aspects. Then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <label for="ct-entity">Entity name</label>
+          <input id="ct-entity" type="text" value="Books" spellcheck="false" autocomplete="off" aria-describedby="ct-entity-hint">
+          <div class="hint" id="ct-entity-hint" aria-live="polite"></div>
+        </div>
+        <fieldset class="field toggles-field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Aspects from @sap/cds/common</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" name="ct-aspect" value="cuid" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>cuid</label>
+            <label class="toggle"><input type="checkbox" name="ct-aspect" value="managed" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>managed</label>
+            <label class="toggle"><input type="checkbox" name="ct-aspect" value="temporal"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>temporal</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="ct-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="ct-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the table is drawn as a picture of one row, and the requests use capire's short notation instead of full OData URLs. Users alice and bob stand in for whoever the authentication middleware reports.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="why-use-sap-cds-common">
+        <h2>Why use @sap/cds/common?</h2>
+        <p>capire recommends using <code>@sap/cds/common</code> for these reasons:</p>
+        <ul>
+          <li>Concise and comprehensible models</li>
+          <li>Foster interoperability between all applications</li>
+          <li>Proven best practices captured from real applications</li>
+          <li>Streamlined data models with minimal entry barriers</li>
+          <li>Optimized implementations and runtime performance</li>
+          <li>Automatic support for localized code lists and value helps</li>
+          <li>Extensibility using Aspects</li>
+          <li>Verticalization through third-party extension packages</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common" rel="noopener">Why use @sap/cds/common?</a></p>
+      </section>
+
+      <section id="common-reuse-aspects">
+        <h2>Common reuse aspects</h2>
+        <p><code>@sap/cds/common</code> defines the following aspects for use in your entity definitions.</p>
+
+        <h3 id="aspect-cuid">Aspect cuid</h3>
+        <p>Use <code>cuid</code> as a convenient shortcut, to add canonical, universally unique primary keys to your entity definitions. These examples are equivalent:</p>
+<pre class="code-static">entity Foo : cuid {...}</pre>
+<pre class="code-static">entity Foo {
+  key ID : UUID;
+  [...]
+}</pre>
+        <blockquote><p>The service provider runtimes automatically fill in UUID-typed keys like these with auto-generated UUIDs.</p></blockquote>
+        <p>capire's domain modeling guide adds: don't interpret UUIDs. The only assumption required and allowed is that they're unique, so they can be used for lookups and compared by equality.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-cuid" rel="noopener">Aspect cuid</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#prefer-canonic-keys" rel="noopener">Prefer canonic keys</a></p>
+
+        <h3 id="aspect-managed">Aspect managed</h3>
+        <p>Use <code>managed</code> to add four elements to capture created by/at and latest modified by/at management information.</p>
+<pre class="code-static">entity Foo : managed {...}
+
+createdAt  : Timestamp @cds.on.insert : $now;
+createdBy  : User      @cds.on.insert : $user;
+modifiedAt : Timestamp @cds.on.insert : $now  @cds.on.update : $now;
+modifiedBy : User      @cds.on.insert : $user @cds.on.update : $user;</pre>
+        <blockquote><p><code>modifiedAt</code> and <code>modifiedBy</code> are set whenever the respective row was modified, that means, also during <code>CREATE</code> operations.</p></blockquote>
+        <p>The annotations <code>@cds.on.insert/update</code> are handled in generic service providers so to fill in those fields automatically. In the shipped model, <code>User</code> is declared as <code>type User : String(255)</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-managed" rel="noopener">Aspect managed</a></p>
+
+        <h3 id="aspect-temporal">Aspect temporal</h3>
+        <p>This aspect basically adds two canonical elements, <code>validFrom</code> and <code>validTo</code>, to an entity. It also adds a tag annotation that connects the CDS compiler's and runtime's built-in support for temporal data, which covers date-effective records and time slices, including time travel.</p>
+<pre class="code-static">entity Contract : temporal {...}
+
+aspect temporal {
+  validFrom : Timestamp @cds.valid.from;
+  validTo   : Timestamp @cds.valid.to;
+}</pre>
+        <p>READ requests without a temporal query parameter return data valid as of now. Writing temporal data must be done in custom handlers, which is why the stage above leaves both columns empty.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-temporal" rel="noopener">Aspect temporal</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data" rel="noopener">Temporal Data</a></p>
+      </section>
+
+      <section id="managed-data">
+        <h2>Managed data</h2>
+        <p>Use the annotations <code>@cds.on.insert</code> and <code>@cds.on.update</code> to signify elements to be auto-filled by the generic handlers upon insert and update. These rules apply:</p>
+        <ul>
+          <li>Data cannot be filled in from external clients: payloads are cleansed.</li>
+          <li>Data can be filled in from custom handlers or from .csv files.</li>
+        </ul>
+        <p>Note the difference to defaults. Given this model:</p>
+<pre class="code-static">entity Foo { //...
+  managed   : Timestamp @cds.on.insert: $now;
+  defaulted : Timestamp default $now;
+}</pre>
+        <p>Both behave identically for database-level INSERTs, but differ for CREATE requests on higher-level service providers: values for <code>managed</code> in the request payload are ignored, while provided values for <code>default</code> are written to the database.</p>
+        <blockquote><p>Managed data fields are filled in automatically and are write-protected for external clients.</p></blockquote>
+        <p>Limitation: in case of UPSERT operations, the handlers for <code>@cds.on.update</code> are executed, but not the ones for <code>@cds.on.insert</code>.</p>
+
+        <h3 id="pseudo-variables">Pseudo variables</h3>
+        <table>
+          <thead><tr><th>Variable</th><th>Resolved as</th></tr></thead>
+          <tbody>
+            <tr><td><code>$now</code></td><td>The current server time (in UTC)</td></tr>
+            <tr><td><code>$user</code></td><td>The current user's ID as obtained from the authentication middleware</td></tr>
+            <tr><td><code>$user.&lt;attr&gt;</code></td><td>The value of the respective attribute of the current user</td></tr>
+            <tr><td><code>$uuid</code></td><td>A version 4 UUID</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Managed Data</a></p>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#why-use-sap-cds-common">Why use @sap/cds/common?</a></li>
+        <li><a href="#common-reuse-aspects">Common reuse aspects</a></li>
+        <li><a href="#managed-data">Managed data</a></li>
+        <li><a href="#common-reuse-types">Common reuse types</a></li>
+        <li><a href="#common-code-lists">Common code lists</a></li>
+        <li><a href="#localized-data">Aspects for localized data</a></li>
+        <li><a href="#more-on-capire">More on capire</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <section class="stage" id="rt-stage" aria-labelledby="rt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="rt-h">From a reuse type to a foreign key</h2>
+          <p>Pick a reuse type and follow it from the model to the SQL tables.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="rt-type-l">Reuse type</span>
+          <div class="seg" id="rt-type" role="group" aria-labelledby="rt-type-l">
+            <button type="button" data-type="Country" aria-pressed="true">Country</button>
+            <button type="button" data-type="Currency" aria-pressed="false">Currency</button>
+            <button type="button" data-type="Language" aria-pressed="false">Language</button>
+            <button type="button" data-type="Timezone" aria-pressed="false">Timezone</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="rt-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="rt-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">capire shows the Addresses example with Country. Currency, Language and Timezone apply the same rule ("It's the same as for Country") with their own key types.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="common-reuse-types">
+        <h2>Common reuse types</h2>
+        <p><code>@sap/cds/common</code> provides predefined easy-to-use types for Countries, Currencies, and Languages. Use these types in all applications to foster interoperability.</p>
+        <h3 id="type-country">Type Country</h3>
+        <p>The reuse type <code>Country</code> is defined as a simple managed association to the code list for countries:</p>
+<pre class="code-static">type Country : Association to sap.common.Countries;</pre>
+<pre class="code-static">using { Country } from '@sap/cds/common';
+entity Addresses {
+  street  : String;
+  town    : String;
+  country : Country; //> using reuse type
+}</pre>
+        <p>The code lists define a key element <code>code</code>, which results in a foreign key column <code>country_code</code> in your SQL table for Addresses:</p>
+<pre class="code-static">CREATE TABLE Addresses (
+  street NVARCHAR(5000),
+  town NVARCHAR(5000),
+  country_code NVARCHAR(3) -- foreign key
+);</pre>
+        <h3 id="type-currency">Type Currency</h3>
+<pre class="code-static">type Currency : Association to sap.common.Currencies;</pre>
+        <h3 id="type-language">Type Language</h3>
+<pre class="code-static">type Language : Association to sap.common.Languages;</pre>
+        <h3 id="type-timezone">Type Timezone</h3>
+<pre class="code-static">type Timezone : Association to sap.common.Timezones;</pre>
+        <p>For each of these, it's the same as for <code>Country</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#common-reuse-types" rel="noopener">Common Reuse Types</a></p>
+      </section>
+
+      <section id="common-code-lists">
+        <h2>Common code lists</h2>
+        <h3 id="aspect-codelist">Aspect CodeList</h3>
+        <p>This is the base definition for the code list entities in <code>@sap/cds/common</code>. It can also be used for your own code lists. capire shows it as:</p>
+<pre class="code-static">aspect sap.common.CodeList {
+  name  : localized String(111);
+  descr : localized String(1111);
+}</pre>
+        <p>The model shipped with <code>@sap/cds</code> 10.2 declares <code>String(255)</code> and <code>String(1000)</code> here, which matches the SQL that capire shows below.</p>
+        <table>
+          <thead><tr><th>Entity</th><th>Key <code>code</code></th><th>Notes from capire</th></tr></thead>
+          <tbody>
+            <tr id="entity-countries"><td><code>Countries</code></td><td>ISO 3166-1 two-letter alpha codes, for example <code>'GB'</code></td><td>Defined as <code>String(3)</code> to allow you to fill in three-letter codes, if needed.</td></tr>
+            <tr id="entity-currencies"><td><code>Currencies</code></td><td>ISO 4217 three-letter alpha codes, for example <code>'USD'</code></td><td>Adds <code>symbol : String(5)</code> for common currency symbols and <code>minorUnit : Int16</code> for minor unit fractions, for example 0 or 2.</td></tr>
+            <tr id="entity-languages"><td><code>Languages</code></td><td>POSIX locales as defined in ISO/IEC 15897, for example <code>'en_GB'</code></td><td>Key type <code>sap.common.Locale : String(14)</code>.</td></tr>
+            <tr id="entity-timezones"><td><code>Timezones</code></td><td>Area/Location, as in the IANA time zone database, for example <code>Europe/Berlin</code></td><td></td></tr>
+          </tbody>
+        </table>
+        <h3 id="sql-persistence">SQL persistence</h3>
+        <p>The resulting SQL persistence of the <code>Countries</code> code list, with the ones for <code>Currencies</code> and <code>Languages</code> alike:</p>
+<pre class="code-static">-- the basic code list table
+CREATE TABLE sap_common_Countries (
+  name NVARCHAR(255),
+  descr NVARCHAR(1000),
+  code NVARCHAR(3),
+  PRIMARY KEY(code)
+);</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-codelist" rel="noopener">Aspect CodeList</a>, <a href="https://cap.cloud.sap/docs/cds/common#entity-countries" rel="noopener">Entity Countries</a></p>
+      </section>
+
+      <section id="localized-data">
+        <h2>Aspects for localized data</h2>
+        <p>Localized elements are unfolded into <code>.texts</code> entities that use <code>sap.common.TextsAspect</code>, keyed by <code>locale : sap.common.Locale</code>. capire also shows the generated <code>_texts</code> table and a view that reads localized texts with automatic fallback.</p>
+<pre class="code-static">aspect sap.common.TextsAspect {
+  key locale: sap.common.Locale;
+}
+type sap.common.Locale : String(14) @title: '{i18n>LanguageCode}';</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-textsaspect" rel="noopener">Aspect TextsAspect</a></p>
+      </section>
+
+      <section id="more-on-capire">
+        <h2>More on capire</h2>
+        <p>These parts of the page aren't drawn here yet: providing initial data (CSV files, translated texts, the <code>@sap/cds-common-content</code> package) and adapting code lists to your needs (detailed ISO fields, protecting entries, different foreign keys, mapping to SAP S/4HANA or ABAP table signatures, your own code lists, code lists with validity).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#providing-initial-data" rel="noopener">Providing Initial Data</a>, <a href="https://cap.cloud.sap/docs/cds/common#adapting-to-your-needs" rel="noopener">Adapting to Your Needs</a></p>
+        <div class="next-topics">
+          <a href="../event-handlers/"><strong>Event handlers</strong><span>Where generic and custom handlers run</span></a>
+          <a href="../providing-services/"><strong>Define Provided Services</strong><span>Exposing Books, minus createdBy</span></a>
+        </div>
+      </section>
+    </article>
+    <div></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -14,13 +14,17 @@ function highlight(line, lang) {
   // comments first: split off
   let code = line, comment = '';
   const cIdx = lang === 'sql' ? line.indexOf('--') : line.search(/\/\/|\/\*/);
-  if (cIdx >= 0 && !/['"`][^'"`]*$/.test(line.slice(0, cIdx))) {
+  const before = line.slice(0, Math.max(cIdx, 0));
+  const even = (ch) => (before.split(ch).length - 1) % 2 === 0;
+  if (cIdx >= 0 && even("'") && even('"') && even('`')) {
     code = line.slice(0, cIdx);
     comment = line.slice(cIdx);
   }
   // protect strings
   const parts = [];
-  const re = /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`)/g;
+  const re = (lang === 'cds' || lang === 'http')
+    ? /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|@[\w.]+)/g
+    : /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`)/g;
   let last = 0, m;
   while ((m = re.exec(code))) {
     parts.push({ t: code.slice(last, m.index) });
@@ -30,9 +34,8 @@ function highlight(line, lang) {
   parts.push({ t: code.slice(last) });
   const kw = KW[lang];
   const out = parts.map((p) => {
-    if (p.s) return `<span class="tk-s">${esc(p.s)}</span>`;
+    if (p.s) return p.s[0] === '@' ? `<span class="tk-a">${esc(p.s)}</span>` : `<span class="tk-s">${esc(p.s)}</span>`;
     let h = esc(p.t);
-    if (lang === 'cds' || lang === 'http') h = h.replace(/(@[\w.]+)/g, '<span class="tk-a">$1</span>');
     if (kw) h = h.replace(kw, '<span class="tk-k">$1</span>');
     return h;
   }).join('');

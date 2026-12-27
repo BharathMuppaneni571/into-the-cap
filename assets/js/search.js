@@ -29,10 +29,17 @@ export function search(query) {
     const s = Math.max(
       score(q, e.t) * 1.4,
       score(q, e.a || '') * 0.9,
-      score(q, e.d || '') * 0.6,
-      score(q, e.topic || '') * 0.5
+      (e.d || '').toLowerCase().includes(q) ? 40 + q.length : -1,
+      (e.topic || '').toLowerCase().includes(q) ? 30 + q.length : -1
     );
-    return { e, s: s - (e.soon ? 6 : 0) };
+    let w = -1;
+    const words = q.split(' ');
+    if (words.length > 1) {
+      const hay = [e.t, e.a || '', e.d || '', e.topic || ''].join(' ');
+      const low = hay.toLowerCase(); const parts = words.map((x) => (low.includes(x) ? 40 + x.length : -1));
+      if (parts.every((p) => p > 0)) w = parts.reduce((a, b) => a + b, 0) * 0.8;
+    }
+    return { e, s: Math.max(s, w) - (e.soon ? 6 : 0) };
   }).filter((r) => r.s > q.length * 1.2).sort((a, b) => b.s - a.s).slice(0, 10).map((r) => r.e);
 }
 
