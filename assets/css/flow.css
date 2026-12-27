@@ -466,3 +466,5 @@ button.fl-st-head { background: none; padding: 0; }
 .fl-pill.is-rest { border: 2px solid var(--ground); padding: 6px 11px; box-shadow: 0 8px 18px -8px rgba(8, 14, 48, .55); }
 @media (prefers-reduced-motion: reduce) { .fl-w.is-cur { animation: none; } .flow.fl-snake .fl-station, .flow.fl-snake .fl-actor { transition: none; } }
 .flow-legend .sw.on { width: 14px; height: 14px; border: 0; border-radius: 4px; background: var(--cobalt); }
+.flow.fl-snake .fl-station.is-failed { background: color-mix(in srgb, #D64545 8%, var(--card)); border-color: color-mix(in srgb, #D64545 60%, var(--card)); }
+.flow.fl-snake .fl-station.is-failed .fl-st-ic, .flow.fl-snake .fl-station.is-failed .fl-st-note { color: #D64545; }

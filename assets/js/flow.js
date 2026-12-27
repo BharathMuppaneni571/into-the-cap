@@ -781,6 +781,8 @@ export class Flow {
       el.classList.toggle('is-dim', (state.dim || []).includes(a.id));
     });
     h.querySelectorAll('.fl-station').forEach((s) => s.classList.toggle('is-on', !!holder?.station && s.dataset.station === state.at && !s.classList.contains('is-skipped')));
+    // the block that turned the request away stays red while its error goes back
+    h.querySelectorAll('.fl-station').forEach((s) => s.classList.toggle('is-failed', failed && s.dataset.station === this.directFrom));
     // tables
     this.actors.filter((a) => a.kind === 'db').forEach((a) => this.renderTable(a, state.tables?.[a.id]));
     this.schedule();
