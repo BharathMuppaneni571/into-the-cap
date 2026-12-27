@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conceptual Definition Language (CDL) (Into the CAP)</title>
+<meta name="description" content="CDL, the human-readable language for CDS models, compiled to CSN step by step, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cdl.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdl } from '../../assets/js/scenes/cdl.js';
+  mountCdl(document.getElementById('cdl-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Definition Language (CDL)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">.cds files</code>
+      <h1>Conceptual Definition Language (CDL)</h1>
+      <p class="lead">The <em>Conceptual Definition Language (CDL)</em> is a human-readable language for defining CDS models. Sources are commonly provided in files with <code>.cds</code> extensions and get compiled into CSN representations.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cdl" rel="noopener">capire, CDS, Conceptual Definition Language (CDL)</a>, with <a href="https://cap.cloud.sap/docs/cds/csn" rel="noopener">Core Schema Notation (CSN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cdl-stage" aria-labelledby="cdl-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cdl-h">From CDL to CSN</h2>
+          <p>Change the namespace or one element of Books, then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <label for="cdl-ns">Namespace</label>
+          <input id="cdl-ns" class="cdl-wide" type="text" value="capire.bookshop" spellcheck="false" autocomplete="off" aria-describedby="cdl-ns-hint">
+          <div class="hint" id="cdl-ns-hint" aria-live="polite"></div>
+        </div>
+        <div class="field">
+          <label for="cdl-el">Element of Books</label>
+          <input id="cdl-el" type="text" value="title" spellcheck="false" autocomplete="off" aria-describedby="cdl-el-hint">
+          <div class="hint" id="cdl-el-hint" aria-live="polite"></div>
+        </div>
+        <div class="field">
+          <label for="cdl-type">Type</label>
+          <select id="cdl-type">
+            <option selected>String(111)</option><option>String</option><option>Integer</option><option>Decimal(10,3)</option>
+            <option>UUID</option><option>Boolean</option><option>Date</option><option>Timestamp</option><option>LargeString</option>
+          </select>
+          <div class="hint"></div>
+        </div>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Modifiers</legend>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" name="cdl-flag" value="key"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>key</label>
+            <label class="toggle"><input type="checkbox" name="cdl-flag" value="notnull" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>not null</label>
+            <label class="toggle"><input type="checkbox" name="cdl-flag" value="virtual"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span>virtual</label>
+          </div>
+          <div class="hint"></div>
+        </fieldset>
+      </div>
+      <div class="stage-grid">
+        <div id="cdl-code"></div>
+        <div class="stage-visual">
+          <div class="cdl-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the CSN is written in capire's plain JavaScript notation, as in the examples of the CSN page. The compiler adds more, for example the foreign keys of managed associations and the inferred elements of the projection.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="keywords-identifiers">
+        <h2>Keywords and identifiers</h2>
+        <p><em>Keywords</em> in CDL are used to prelude statements, such as imports and namespace directives as well as entity and type declarations. <em>Identifiers</em> are used to refer to definitions.</p>
+<pre class="code-static">namespace capire.bookshop;
+using { managed, cuid } from '@sap/cds/common';
+aspect primary : managed, cuid {}
+
+entity Books : primary {
+  title  : String;
+  author : Association to Authors;
+}
+
+entity Authors : primary {
+  name   : String;
+}</pre>
+        <p>Keywords are <em>case-insensitive</em>, but are most commonly used in lowercase notation. Identifiers are <em>case-significant</em>, that is, <code>Foo</code> and <code>foo</code> would identify different things. Identifiers have to comply to <code>/^[$A-Za-z_]\w*$/</code> or be enclosed in <code>![</code>...<code>]</code>:</p>
+<pre class="code-static">type ![Delimited Identifier] : String;</pre>
+        <blockquote><p>Delimited identifiers in general, but in particular non-ASCII characters, should be avoided as much as possible, for reasons of interoperability.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#keywords-identifiers" rel="noopener">Keywords &amp; Identifiers</a>. The built-in types have <a href="../builtin-types/">their own page here</a>.</p>
+      </section>
+
+      <section id="literals">
+        <h2>Literals</h2>
+        <p>The following literals can be used in CDL (mostly as in JavaScript, Java, and SQL):</p>
+<pre class="code-static">true , false , null        // as in all common languages
+11 , 2.4 , 1e3 , 1.23e-11  // for numbers
+'A string''s literal'      // for strings
+`A string\n paragraph`     // for strings with escape sequences
+{ foo:'boo', bar:'car' }   // for records
+[ 1, 'two', {three:4} ]    // for arrays</pre>
+        <p>In addition, type-keyword-prefixed strings can be used for date and time literals: <code>date'2016-11-24'</code>, <code>time'16:11:32'</code>, <code>timestamp'2016-11-24T12:34:56.789Z'</code>. Use string literals enclosed in single or triple backticks for multiline strings; for string literals inside triple backticks, indentation is stripped and tagging is possible.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#literals" rel="noopener">Literals</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#multiline-literals" rel="noopener">Multiline String Literals</a></p>
+      </section>
+
+      <section id="using">
+        <h2>Model imports</h2>
+        <h3 id="the-using-directive">The using directive</h3>
+        <p>Using directives allow you to import definitions from other CDS models. You optionally can specify local aliases to be used subsequently. You can import single definitions as well as several ones with a common namespace prefix.</p>
+<pre class="code-static">using foo.bar.scoped.Bar from './contexts';
+using foo.bar.scoped.nested from './contexts';
+using foo.bar.scoped.nested as animal from './contexts';
+
+entity Car : Bar {}            //> : foo.bar.scoped.Bar
+entity Moo : nested.Zoo {}     //> : foo.bar.scoped.nested.Zoo
+entity Zoo : animal.Zoo {}     //> : foo.bar.scoped.nested.Zoo</pre>
+        <p>Multiple named imports through ES6-like deconstructors:</p>
+<pre class="code-static">using { Foo as Moo, sub.Bar } from './base-model';
+entity Boo : Moo { /*...*/ }
+entity Car : Bar { /*...*/ }</pre>
+        <blockquote><p>All definitions of the model provided after <code>from</code> are imported, no matter which names are specified before <code>from</code>. The purpose of these names is only to make global names accessible locally.</p></blockquote>
+        <h3 id="model-resolution">Model resolution</h3>
+        <p>Imports in <code>cds</code> work very much like <code>require</code> in Node.js and <code>import</code>s in ES6, reusing Node's module loading mechanisms:</p>
+        <ul>
+          <li>Names starting with <code>./</code> or <code>../</code> are resolved relative to the current model.</li>
+          <li>Names starting with <code>/</code> are resolved absolute to the file system.</li>
+          <li>Names starting with neither <code>.</code> nor <code>/</code>, such as <code>@sap/cds/common</code>, are fetched for in <code>node_modules</code> folders: files having <code>.cds</code>, <code>.csn</code>, or <code>.json</code> as suffixes, appended in order, or folders, from either the file set in <code>cds.main</code> in the folder's <code>package.json</code> or an <code>index.&lt;cds|csn|json&gt;</code> file.</li>
+        </ul>
+        <p>To allow for loading from precompiled <code>.json</code> files, capire recommends to omit <code>.cds</code> suffixes in import statements. In CSN, the <code>requires</code> property is the equivalent of the <code>using</code> directive.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#using" rel="noopener">The using Directive</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#model-resolution" rel="noopener">Model Resolution</a>, <a href="https://cap.cloud.sap/docs/cds/csn#imports" rel="noopener">CSN Imports</a></p>
+      </section>
+
+      <section id="namespaces">
+        <h2>Namespaces</h2>
+        <p>To prefix the names of all subsequent definitions, place a <code>namespace</code> directive at the top of a model. A namespace is not an object of its own. There is no corresponding definition in CSN. Use <code>contexts</code> for nested namespace sections:</p>
+<pre class="code-static">namespace foo.bar;
+entity Foo {}           //> foo.bar.Foo
+context scoped {
+  entity Bar : Foo {}   //> foo.bar.scoped.Bar
+  context nested {
+    entity Zoo {}       //> foo.bar.scoped.nested.Zoo
+  }
+}</pre>
+        <p>A model ultimately is a collection of definitions with unique, fully qualified names. The model above compiles to this CSN:</p>
+<pre class="code-static">{"definitions":{
+  "foo.bar.Foo": { "kind": "entity" },
+  "foo.bar.scoped": { "kind": "context" },
+  "foo.bar.scoped.Bar": { "kind": "entity",
+    "includes": [ "foo.bar.Foo" ]
+  },
+  "foo.bar.scoped.nested": { "kind": "context" },
+  "foo.bar.scoped.nested.Zoo": { "kind": "entity" }
+}}</pre>
+        <p>You can also define types and entities with other definitions' names as prefixes, as in <code>entity Foo.Bar {}</code>, which becomes <code>foo.bar.Foo.Bar</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#namespaces" rel="noopener">Namespaces</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#scoped-names" rel="noopener">Scoped Definitions</a></p>
+      </section>
+
+      <section id="comments">
+        <h2>Comments</h2>
+        <p>CDL supports line-end, block comments, and <em>doc</em> comments as in Java and JavaScript: <code>// line-end comment</code>, <code>/* block comment */</code>, <code>/** doc comment */</code>. A multi-line comment of the form <code>/** … */</code> at an annotation position is considered a doc comment. Its text is stored in CSN in the property <code>doc</code>. Doc comments are not propagated. When generating OData EDM(X), doc comments are translated to the annotation <code>@Core.Description</code>. In CAP Node.js, doc comments need to be switched on with <code>cds compile foo.cds --docs</code> or <code>cds.compile(..., { docs: true })</code>; in CAP Java they are automatically enabled.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#comments" rel="noopener">Comments</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#doc-comments" rel="noopener">Doc Comments</a></p>
+      </section>
+
+      <section id="entities">
+        <h2>Entities and type definitions</h2>
+        <h3 id="entity-definitions">Entity definitions</h3>
+        <p>Entities are structured types with named and typed elements, representing sets of (persisted) data that can be read and manipulated using usual CRUD operations. They usually contain one or more designated primary key elements:</p>
+<pre class="code-static">define entity Employees {
+  key ID : Integer;
+  name : String;
+  jobTitle : String;
+}</pre>
+        <p>The <code>define</code> keyword is optional, that means <code>define entity Foo</code> is equal to <code>entity Foo</code>.</p>
+        <h3 id="type-definitions">Type definitions</h3>
+        <p>Custom-defined types can be simple, that is, derived from one of the predefined types, structured types or associations.</p>
+<pre class="code-static">define type User : String(111);
+define type Amount {
+  value : Decimal(10,3);
+  currency : Currency;
+}
+define type Currency : Association to Currencies;</pre>
+        <h3 id="structured-types">Structured types</h3>
+        <p>Elements can use named struct types, like <code>price : Amount</code>, or anonymous inline struct types, like <code>price : { value : Decimal(10,3); currency : Currency; }</code>. You can also declare structured types based on other definitions using the <code>projection on</code> syntax; only the effective signature of the projection is relevant.</p>
+        <h3 id="arrayed-types">Arrayed types</h3>
+        <p>Prefix a type specification with <code>array of</code> or <code>many</code> to signify array types, as in <code>entity Foo { emails: many String; }</code>. When deployed to SQL databases, such fields are mapped to LargeString columns and the data is stored denormalized as JSON array. With OData V4, arrayed types are rendered as <code>Collection</code> in the EDM(X). Filter expressions, instance-based authorization and search are not supported on arrayed elements.</p>
+        <h3 id="virtual-elements">Virtual elements</h3>
+        <p>An element definition can be prefixed with modifier keyword <code>virtual</code>. This keyword indicates that this element isn't added to persistent artifacts, that is, tables or views in SQL databases. Virtual elements are part of OData metadata. By default, virtual elements are annotated with <code>@Core.Computed: true</code>, are not writable for the client and will be silently ignored.</p>
+        <h3 id="default-values">Default values, type references, constraints, enums</h3>
+<pre class="code-static">entity Foo {
+  bar : String default 'bar';
+  boo : Integer default 1;
+}
+entity Authors {
+  firstname : String(100);
+   lastname : type of firstname; // has type "String(100)"
+}
+entity Employees {
+  name : String(111) not null;
+}
+type Gender : String enum { male; female; non_binary = 'non-binary'; }</pre>
+        <p>To enforce your enum values during runtime, use the <code>@assert.range</code> annotation.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#entities" rel="noopener">Entity Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#types" rel="noopener">Type Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements" rel="noopener">Virtual Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#enums" rel="noopener">Enums</a></p>
+      </section>
+
+      <section id="views">
+        <h2>Views and projections</h2>
+        <p>Use <code>as select from</code> or <code>as projection on</code> to derive new entities from existing ones by projections, very much like views in SQL. The entity signature is inferred from the projection.</p>
+<pre class="code-static">entity Foo1 as select from Bar; //> implicit {*}
+entity Foo2 as select from Employees { * };
+entity Foo as projection on Bar {...}</pre>
+        <p>Currently, the restrictions of <code>as projection on</code> compared to <code>as select from</code> are: no explicit, manual <code>JOINs</code>, no explicit, manual <code>UNIONs</code>, and no sub selects in from clauses.</p>
+        <p>By default views inherit all properties and annotations from their primary underlying base entity. Each element inherits all properties from the respective base element, except the <code>key</code> property, which is only inherited if no explicit <code>key</code> is set in the query and all key elements of the primary base entity and of explicitly joined entities are selected. CAP does not enforce uniqueness for key elements of a view or projection.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#views" rel="noopener">Views &amp; Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-inferred-signatures" rel="noopener">Views with Inferred Signatures</a></p>
+      </section>
+
+      <section id="more-on-capire">
+        <h2>More on capire</h2>
+        <p>The CDL page also covers calculated elements, views with parameters, runtime views, associations and compositions, annotations, aspects with <code>extend</code> and <code>annotate</code>, and services with actions, functions and events. They aren't drawn on this page yet.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#aspects" rel="noopener">Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#services" rel="noopener">Services</a></p>
+        <div class="next-topics">
+          <a href="../cql/"><strong>Query Language (CQL)</strong><span>Path expressions unfold into joins</span></a>
+          <a href="../builtin-types/"><strong>Core / Built-in Types</strong><span>One type, mapped to SQL and OData</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#keywords-identifiers">Keywords and identifiers</a></li>
+        <li><a href="#literals">Literals</a></li>
+        <li><a href="#using">Model imports</a></li>
+        <li><a href="#namespaces">Namespaces</a></li>
+        <li><a href="#comments">Comments</a></li>
+        <li><a href="#entities">Entities and types</a></li>
+        <li><a href="#views">Views and projections</a></li>
+        <li><a href="#more-on-capire">More on capire</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

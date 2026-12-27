@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Query Language (CQL) (Into the CAP)</title>
+<meta name="description" content="CQL path expressions, infix filters and nested projections unfolding into SQL joins step by step, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cql.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCql } from '../../assets/js/scenes/cql.js';
+  mountCql(document.getElementById('cql-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Query Language (CQL)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CQL</code>
+      <h1>Query Language (CQL)</h1>
+      <p class="lead">CDS Query Language (CQL) is based on standard SQL, which it enhances by postfix projections, nested expands and inlines, a smart <code>*</code> selector, path expressions with infix filters, CDL-style casts, enums and query-local associations.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cql" rel="noopener">capire, CDS, Query Language (CQL)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cql-stage" aria-labelledby="cql-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cql-h">A path expression unfolds</h2>
+          <p>Pick one of capire's queries and follow each path segment into the plain SQL.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cql-q-l">Query</span>
+          <div class="seg" id="cql-q" role="group" aria-labelledby="cql-q-l">
+            <button type="button" data-q="select" aria-pressed="true">In select</button>
+            <button type="button" data-q="deep" aria-pressed="false">Several hops</button>
+            <button type="button" data-q="where" aria-pressed="false">In where</button>
+            <button type="button" data-q="infix" aria-pressed="false">Infix filter</button>
+            <button type="button" data-q="from" aria-pressed="false">In from</button>
+            <button type="button" data-q="exists" aria-pressed="false">Exists</button>
+            <button type="button" data-q="inline" aria-pressed="false">Nested inline</button>
+          </div>
+        </div>
+        <div class="field" id="cql-val-field" hidden>
+          <label for="cql-val" id="cql-val-l">Value</label>
+          <input id="cql-val" class="cql-wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="cql-val-hint">
+          <div class="hint" id="cql-val-hint" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="cql-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="cql-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">capire lists the queries and their plain SQL counterparts but not the model behind them; the schema.cds tab is an assumed model with the associations they navigate. Typed values are inserted into the query and SQL as literals, the way capire writes them.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="postfix-projections">
+        <h2>Postfix projections</h2>
+        <p>CQL allows to put projections, that means, the <code>SELECT</code> clause, behind the <code>FROM</code> clause enclosed in curly braces. For example, the following are equivalent:</p>
+<pre class="code-static">SELECT name, address.street from Authors</pre>
+<pre class="code-static">SELECT from Authors { name, address.street }</pre>
+        <h3 id="nested-expands">Nested expands (beta)</h3>
+        <p>Postfix projections can be appended to any column referring to a struct element or an association and hence be nested. This allows expand results along associations and hence read deeply structured documents:</p>
+<pre class="code-static">SELECT from Authors {
+   name, address { street, town { name, country }}
+};</pre>
+        <p>This actually executes three correlated queries to authors, addresses, and towns and returns a structured result set:</p>
+<pre class="code-static">results = [
+  {
+    name: 'Victor Hugo',
+    address: {
+      street: '6 Place des Vosges', town: {
+        name: 'Paris',
+        country: 'France'
+      }
+    }
+  }, {
+    name: 'Emily Brontë', …
+  }, …
+]</pre>
+        <blockquote><p>Nested Expands following <em>to-many</em> associations are not supported.</p></blockquote>
+        <p>An alias can be provided for the struct element or association preceding the postfix projection, as in <code>address as residence { street, town as city { name, country }}</code>. Nested expands can contain expressions, and can define new structures that aren't present in the data source; then an alias is mandatory and is placed behind the <code>{…}</code>:</p>
+<pre class="code-static">SELECT from Books {
+   title,
+   author { name, dateOfDeath - dateOfBirth as age },
+   { stock as number, stock * price as value } as stock
+};</pre>
+        <h3 id="nested-inlines">Nested inlines (beta)</h3>
+        <p>Put a <code>.</code> before the opening brace to <strong>inline</strong> the target elements and avoid writing lengthy lists of paths to read several elements from the same target:</p>
+<pre class="code-static">SELECT from Authors {
+   name, address.{ street, town.{ name, country }}
+};</pre>
+        <p>… is equivalent to:</p>
+<pre class="code-static">SELECT from Authors {
+  name,
+  address.street,
+  address.town.name,
+  address.town.country
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#postfix-projections" rel="noopener">Postfix Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-expands" rel="noopener">Nested Expands</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-inlines" rel="noopener">Nested Inlines</a></p>
+      </section>
+
+      <section id="smart-selector">
+        <h2>Smart * selector</h2>
+        <p>Within postfix projections, the <code>*</code> operator queries are handled slightly different than in plain SQL select clauses. In <code>SELECT from Books { *, author.name as author }</code>, explicitly defined columns following an <code>*</code> replace equally named columns that have been inferred before.</p>
+        <h3 id="excluding-clause">Excluding clause</h3>
+        <p>Use the <code>excluding</code> clause in combination with <code>SELECT *</code> to select all elements except for the ones listed in the exclude list, as in <code>SELECT from Books { * } excluding { author }</code>. The effect is about late materialization of signatures and staying open to late extensions:</p>
+<pre class="code-static">entity Foo { foo : String; bar : String; car : String; }
+entity Bar as select from Foo excluding { bar };
+entity Boo as select from Foo { foo, car };</pre>
+        <p>After a consumer adds <code>extend Foo with { boo : String; }</code>, <code>SELECT * from Bar</code> returns <code>{ foo, car, boo }</code> while <code>SELECT * from Boo</code> still returns <code>{ foo, car }</code>. In nested expands and inlines, <code>*</code> following an association selects all elements of the association target.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#smart-selector" rel="noopener">Smart * Selector</a></p>
+      </section>
+
+      <section id="path-expressions">
+        <h2>Path expressions</h2>
+        <p>Use path expressions to navigate along associations and/or struct elements in any of the SQL clauses: in <code>from</code> clauses (<code>SELECT from Authors[name='Emily Brontë'].books;</code>), in <code>select</code> clauses (<code>SELECT title, author.name from Books;</code>) and in <code>where</code> clauses (<code>SELECT from Books where author.name='Emily Brontë'</code>). The same is valid for <code>group by</code>, <code>having</code>, and <code>order by</code>.</p>
+        <h3 id="path-expressions-in-from-clauses">In from clauses</h3>
+        <p>Path expressions in from clauses allow to fetch only those entries from a target entity, which are associated to a parent entity. They unfold to <em>SEMI JOINS</em> in plain SQL queries.</p>
+        <h3 id="path-expressions-in-all-other-clauses">In all other clauses</h3>
+        <p>Path expressions in all other clauses are very much like standard SQL's column expressions with table aliases as single prefixes. CQL essentially extends the standard behavior to paths with multiple prefixes, each resolving to a table alias from a corresponding <code>LEFT OUTER JOIN</code>.</p>
+        <blockquote><p>All column references get qualified: in contrast to plain SQL joins there's no risk of ambiguous or conflicting column names.</p></blockquote>
+        <h3 id="with-infix-filters">With infix filters</h3>
+        <p>Append infix filters to associations in path expressions to narrow the resulting joins. If an infix filter effectively reduces the cardinality of a to-many association to one, make this explicit with <code>books[1: favorite=true].title</code>. The <code>:1</code> syntax in the filter has no effect on the result; it is only an information by the developer.</p>
+        <h3 id="exists-predicate">Exists predicate</h3>
+        <p>Use a filtered path expression to test if any element of the associated collection matches the given filter, as in <code>SELECT FROM Authors {name} WHERE EXISTS books[stock = 11]</code>. Exists predicates can be nested, and a path with several associations is rewritten as nested exists predicates:</p>
+<pre class="code-static">SELECT FROM Authors { name }
+    WHERE EXISTS books[year = 2000].pages[wordcount > 1000]</pre>
+        <blockquote><p>Paths <em>inside</em> the filter are not yet supported.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#path-expressions" rel="noopener">Path Expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cql#with-infix-filters" rel="noopener">With Infix Filters</a>, <a href="https://cap.cloud.sap/docs/cds/cql#exists-predicate" rel="noopener">Exists Predicate</a></p>
+      </section>
+
+      <section id="casts-in-cdl">
+        <h2>Casts in CDL</h2>
+        <p>SQL casts produce SQL casts when rendered into SQL, CDL casts do not:</p>
+<pre class="code-static">// standard SQL
+SELECT price, cast (price+1 as Integer) as pr from Books;
+// CDL-style
+SELECT from Books { price, price+1 as pr : Integer };</pre>
+        <p>Use SQL casts when you actually want a cast in SQL. CDL casts are useful for expressions such as <code>price+1</code> as the compiler does not deduce types. You don't need a CDL cast if you already use a SQL cast.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#casts-in-cdl" rel="noopener">Casts in CDL</a></p>
+      </section>
+
+      <section id="use-enums">
+        <h2>Enums and query-local associations</h2>
+        <p>In queries, you can use enum symbols, such as <code>#open</code>, instead of the respective literals in places where the corresponding type can be deduced. Use the <code>mixin...into</code> clause to logically add unmanaged associations to the source of the query; this is only supported in postfix notation:</p>
+<pre class="code-static">SELECT from Books mixin {
+  localized : Association to LocalizedBooks on localized.ID = ID;
+} into {
+  ID, localized.title
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#use-enums" rel="noopener">Use enums</a>, <a href="https://cap.cloud.sap/docs/cds/cql#association-definitions" rel="noopener">Association Definitions</a></p>
+        <div class="next-topics">
+          <a href="../cxl/"><strong>CDS Expression Language (CXL)</strong><span>An expression parsed into CXN</span></a>
+          <a href="../cds-ql/"><strong>Querying in JavaScript</strong><span>cds.ql builds the same queries in code</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#postfix-projections">Postfix projections</a></li>
+        <li><a href="#smart-selector">Smart * selector</a></li>
+        <li><a href="#path-expressions">Path expressions</a></li>
+        <li><a href="#casts-in-cdl">Casts in CDL</a></li>
+        <li><a href="#use-enums">Enums and associations</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

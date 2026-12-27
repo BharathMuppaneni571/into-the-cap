@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Expression Language (CXL) (Into the CAP)</title>
+<meta name="description" content="CXL expressions parsed into their CXN tree node by node, with operators, paths, infix filters and functions, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/cxl.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCxl } from '../../assets/js/scenes/cxl.js';
+  mountCxl(document.getElementById('cxl-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Expression Language (CXL)</span></nav>
+    <header class="topic-head">
+      <code class="pkg">CXL</code>
+      <h1>CDS Expression Language (CXL)</h1>
+      <p class="lead">The CDS Expression Language (<code>CXL</code>) is a language to express calculations, conditions, and other expressions in the context of CDS models and queries. <code>CXL</code> is based on the SQL expression language, so many syntax elements from SQL are also available in <code>CXL</code>.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/cxl" rel="noopener">capire, CDS, CDS Expression Language (CXL)</a>, with <a href="https://cap.cloud.sap/docs/cds/cxn" rel="noopener">Expression Notation (CXN)</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cxl-stage" aria-labelledby="cxl-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cxl-h">From an expression to its CXN tree</h2>
+          <p>Type an expression or pick one of capire's examples, then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field cxl-field">
+          <label for="cxl-expr">Expression</label>
+          <input id="cxl-expr" class="cxl-input" type="text" value="x&lt;9 and (y=1 or z=2)" spellcheck="false" autocomplete="off" aria-describedby="cxl-hint">
+          <div class="hint" id="cxl-hint" aria-live="polite"></div>
+        </div>
+        <div class="field cxl-presets-field">
+          <span class="legend" id="cxl-presets-l">capire's examples</span>
+          <div class="cxl-presets" id="cxl-presets" role="group" aria-labelledby="cxl-presets-l">
+            <button type="button" data-x="x&lt;9 and (y=1 or z=2)" aria-pressed="true">x&lt;9 and (y=1 or z=2)</button>
+            <button type="button" data-x="exists books[year = 2000]" aria-pressed="false">exists books[year = 2000]</button>
+            <button type="button" data-x="x&lt;10 ? y : z" aria-pressed="false">x&lt;10 ? y : z</button>
+            <button type="button" data-x="foo[9].bar" aria-pressed="false">foo[9].bar</button>
+            <button type="button" data-x="count(*)" aria-pressed="false">count(*)</button>
+            <button type="button" data-x="(1, 2, 3)" aria-pressed="false">(1, 2, 3)</button>
+            <button type="button" data-x="date'2023-04-15'" aria-pressed="false">date'2023-04-15'</button>
+            <button type="button" data-x="substring(title, 1, 3)" aria-pressed="false">substring(title, 1, 3)</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="cxl-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="cxl-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">this page parses a subset of CXL in your browser instead of calling <code>cds.parse.expr</code>: references, infix filters, literals, operators, functions, lists, parameters and the ternary operator, but no subqueries or window functions. For capire's examples the result equals capire's; for other input it follows the same rules but wasn't checked against the compiler.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="preliminaries">
+        <h2>Preliminaries</h2>
+        <p><code>CXL</code> can be used in various places:</p>
+        <ul>
+          <li>In CQL queries created at runtime via respective language bindings, such as the <code>cds.ql</code> template tag API in JavaScript, or the fluent API variants.</li>
+          <li>In CDL views and projections, as well as in on-conditions of unmanaged associations, in calculated elements, and in annotations.</li>
+        </ul>
+        <blockquote><p>Expressions in CAP are materialized in the context of queries. No matter where <code>CXL</code> is used, it always manifests in queries. For example, a calculated element defined in an entity will be resolved to the respective calculation in the generated query when the entity is queried.</p></blockquote>
+        <p>To try the samples yourself, capire suggests a sample app and a repl session:</p>
+<pre class="code-static">cds init bookshop --nodejs --add sample && cd bookshop
+cds repl --run .</pre>
+<pre class="code-static">> await cds.ql`SELECT from Books { title }`</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#preliminaries" rel="noopener">Preliminaries</a>, <a href="https://cap.cloud.sap/docs/cds/cxl#trying-it-with-cds-repl" rel="noopener">Trying it with cds repl</a></p>
+      </section>
+
+      <section id="expr">
+        <h2>Expressions (expr)</h2>
+        <p>An expression can hold various elements, such as references, literals, function calls, operators, and more. A few examples, in the context of a select list:</p>
+<pre class="code-static">select from Books {
+  42                     as answer,         // literal
+  title,                                    // element reference
+  price * quantity       as totalPrice,     // binary operator
+  substring(title, 1, 3) as shortTitle,     // function call
+  author.name            as authorName,     // path expression
+  chapters[number &lt; 3]   as earlyChapters,  // ref with infix filter
+  exists chapters        as hasChapters,    // exists
+  count(chapters)        as chapterCount,   // aggregate function
+}</pre>
+        <h3 id="in-calculated-elements">In calculated elements</h3>
+<pre class="code-static">extend Books with {
+  total = price * stock;
+}</pre>
+        <h3 id="in-annotations">In annotations</h3>
+        <p>Annotations can contain expressions as their value. The meaning and effect of the expression depend on the specific annotation being used. For example, the <code>@assert</code> annotation lets us declaratively define input validation constraints:</p>
+<pre class="code-static">annotate AdminService.Books:stock with @assert: (case
+  when stock &lt; 0 then 'Enter a positive number'
+end);</pre>
+        <p>Upon insert, the expression is evaluated against the updated data; inserting <code>stock: -2</code> fails with status 400, code <code>ASSERT</code>, target <code>stock</code> and the message <code>Enter a positive number</code>.</p>
+        <h3 id="in-queries">In queries</h3>
+<pre class="code-static">SELECT from Books {
+  title,
+  stock,
+  price,
+  price * stock as total
+} where price > 10</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#expr" rel="noopener">Expressions (expr)</a></p>
+      </section>
+
+      <section id="ref">
+        <h2>Path expressions (ref)</h2>
+        <p>A <code>ref</code> (short for reference) is used to refer to an element within the model. It can be used to navigate along path segments. Such a navigation is often referred to as a <strong>path expression</strong>:</p>
+<pre class="code-static">element
+struct.element
+assoc.element
+assoc[filter].element
+assoc[filter].struct.assoc.element</pre>
+        <p>Leaf elements, as opposed to associations and structured elements, represent scalar values, such as strings, numbers, dates, as well as the array and map types. They typically manifest as columns in database tables.</p>
+        <blockquote><p>When navigating along a to-many association to a leaf element, the result is flattened. Use expand to read to-many associations as structured result.</p></blockquote>
+        <p>Path expressions can also be used after the <code>exists</code> keyword to check whether the set referenced by the path is empty, as in <code>SELECT from Authors { name } where exists books</code>. When writing annotation expressions, it's often important to ensure that the result yields a single value for each entry in the annotated entity; to achieve this, use the exists predicate.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#ref" rel="noopener">Path Expressions (ref)</a></p>
+      </section>
+
+      <section id="infix-filters">
+        <h2>Infix filters</h2>
+        <p>An infix filter condition is an expression that is applied to a path segment of a path expression. This allows you to filter the target of an association based on certain criteria:</p>
+<pre class="code-static">SELECT from Authors { name }
+  where exists books[stock > 100]
+
+SELECT from Books[price > 19.99]:author { name }
+
+SELECT from Books { title, author[age &lt; 40].name as author }</pre>
+        <p>You can also use the infix filter notation to derive another more specific association from an existing one:</p>
+<pre class="code-static">entity Authors {
+  books        : Association to many Books on books.author = $self;
+  cheapBooks   = books[price &lt; 19.99]; // based on `books` association
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#infix-filters" rel="noopener">Infix Filters</a></p>
+      </section>
+
+      <section id="xpr">
+        <h2>Operators (xpr)</h2>
+        <p>CXL supports all the standard SQL operators as well as a few additional ones. The guaranteed supported operators in CXL:</p>
+        <table>
+          <thead><tr><th>Operator</th><th>Description</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>||</code></td><td>String concatenation.</td><td><code>'Hello ' || world</code></td></tr>
+            <tr><td><code>*</code>, <code>/</code>, <code>%</code></td><td>Multiplication, division, and modulo.</td><td><code>price * quantity</code></td></tr>
+            <tr><td><code>+</code>, <code>-</code></td><td>Addition and subtraction.</td><td><code>price + tax</code></td></tr>
+            <tr><td><code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code></td><td>Comparison.</td><td><code>price &lt; 100</code></td></tr>
+            <tr><td><code>=</code>, <code>==</code>, <code>!=</code>, <code>&lt;&gt;</code></td><td>Equality.</td><td><code>price == 100</code></td></tr>
+            <tr><td><code>is null</code>, <code>is not null</code></td><td>Null checks (postfix).</td><td><code>price is null</code></td></tr>
+            <tr><td><code>like</code>, <code>not like</code></td><td>Pattern matching.</td><td><code>name like 'A%'</code></td></tr>
+            <tr><td><code>between</code>-<code>and</code></td><td>Range checking.</td><td><code>x between 1 and 10</code></td></tr>
+            <tr><td><code>case</code>-<code>when</code>-<code>then</code></td><td>Case checking.</td><td><code>case when 1 then 2 end</code></td></tr>
+            <tr><td><code>exists</code>, <code>not exists</code></td><td>Existence checking (prefix).</td><td><code>name like 'A%'</code></td></tr>
+            <tr><td><code>and</code>, <code>or</code></td><td>Logical operators.</td><td><code>x&gt;1 or y&lt;2</code></td></tr>
+          </tbody>
+        </table>
+        <p>In addition to standard SQL's <code>=</code> and <code>&lt;&gt;</code> operators, CXL also supports <code>==</code> and <code>!=</code> as bivalent variants, as opposed to the trivalent semantics of <code>=</code> and <code>&lt;&gt;</code> when it comes to null handling. In addition to the standard SQL <code>case when then</code> expression, CXL also supports the ternary <code>?:</code> operator as a more concise syntax for simple case expressions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#xpr" rel="noopener">Operators (xpr)</a></p>
+      </section>
+
+      <section id="func">
+        <h2>Functions and literals</h2>
+        <p>CAP supports a set of portable functions that can be used in all expressions. The CAP compiler, and the CAP runtimes, automatically translate these functions to database-specific native equivalents, allowing you to use the same functions across different databases.</p>
+        <p>Literal values represent constant data embedded directly in an expression. They are independent of model elements and evaluate to the same value:</p>
+<pre class="code-static">> cds.parse.expr ` 42 `
+{ val: 42 }
+> cds.parse.expr ` 'Hello World' `
+{ val: 'Hello World' }
+> cds.parse.expr ` Date'2026-01-01' `
+{ val: '2026-01-01', literal: 'date' }
+> cds.parse.expr ` TimeStamp'2026-01-14T10:30:00Z' `
+{ val: '2026-01-14T10:30:00Z', literal: 'timestamp' }</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxl#func" rel="noopener">Functions (func)</a>, <a href="https://cap.cloud.sap/docs/cds/cxl#val" rel="noopener">Literals (val)</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#portable-functions" rel="noopener">Portable Functions</a></p>
+      </section>
+
+      <section id="cxn">
+        <h2>Expression Notation (CXN)</h2>
+        <p>Parsed expressions are represented as plain JavaScript objects, one of:</p>
+<pre class="code-static">expr = // one of...
+  val    |   // literal values
+  ref    |   // references or functions
+  xpr    |   // operator expressions
+  func   |   // function calls
+  list   |   // lists/tupels
+  param  |   // binding parameters
+  sym    |   // enum symbol
+  SELECT     // subqueries</pre>
+        <p>CQN intentionally doesn't aim to <em>understand</em> the individual operators and related expressions. It captures them as arbitrary sequences, in the same lexical structure and order they're written in the source. This 'ignorance' allows it to stay open to any kind of operators and keywords. As an exception to that rule, CDS supports the ternary conditional operator on source level, but immediately converts it to the corresponding CASE expression:</p>
+<pre class="code-static">> cds.parse.expr(`x&lt;10 ? y : z`)  ==
+{xpr:['case', 'when', {ref:['x']}, '&lt;', {val:10},
+      'then', {ref:['y']}, 'else', {ref:['z']}, 'end']}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cxn" rel="noopener">Expression Notation (CXN)</a></p>
+        <div class="next-topics">
+          <a href="../cql/"><strong>Query Language (CQL)</strong><span>Where path expressions become joins</span></a>
+          <a href="../annotations/"><strong>Common Annotations</strong><span>@assert and friends, switched on and off</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#preliminaries">Preliminaries</a></li>
+        <li><a href="#expr">Expressions (expr)</a></li>
+        <li><a href="#ref">Path expressions (ref)</a></li>
+        <li><a href="#infix-filters">Infix filters</a></li>
+        <li><a href="#xpr">Operators (xpr)</a></li>
+        <li><a href="#func">Functions and literals</a></li>
+        <li><a href="#cxn">Expression Notation (CXN)</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

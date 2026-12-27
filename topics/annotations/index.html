@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Annotations (Into the CAP)</title>
+<meta name="description" content="The common annotations supported by the CDS compiler and runtimes, with @mandatory, @readonly, @assert, @cds.on.insert and @cds.persistence switched on and off, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/annotations.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountAnnotations } from '../../assets/js/scenes/annotations.js';
+  mountAnnotations(document.getElementById('an-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Common Annotations</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@title, @readonly, @mandatory, …</code>
+      <h1>Common Annotations</h1>
+      <p class="lead">A reference and glossary of common annotations intrinsically supported by the CDS compiler and runtimes.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/annotations" rel="noopener">capire, CDS, Common Annotations</a>, with <a href="https://cap.cloud.sap/docs/guides/services/constraints" rel="noopener">Declarative Constraints</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Managed Data</a> and <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#customizing-options" rel="noopener">CDL Compilation to Database-Specific DDLs</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="an-stage" aria-labelledby="an-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="an-h">Switch an annotation on and off</h2>
+          <p>Pick an annotation, change the input, and compare the effect with and without it.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="an-pick-l">Annotation</span>
+          <div class="seg" id="an-pick" role="group" aria-labelledby="an-pick-l">
+            <button type="button" data-a="mandatory" aria-pressed="true">@mandatory</button>
+            <button type="button" data-a="readonly" aria-pressed="false">@readonly</button>
+            <button type="button" data-a="range" aria-pressed="false">@assert.range</button>
+            <button type="button" data-a="format" aria-pressed="false">@assert.format</button>
+            <button type="button" data-a="oninsert" aria-pressed="false">@cds.on.insert</button>
+            <button type="button" data-a="persist" aria-pressed="false">@cds.persistence</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend">On or off</span>
+          <label class="toggle"><input type="checkbox" id="an-on" checked><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5"/></svg></span><span id="an-on-label">@mandatory applied</span></label>
+        </div>
+        <div class="field" id="an-var-field" hidden>
+          <span class="legend" id="an-var-l">Variant</span>
+          <div class="seg" id="an-var" role="group" aria-labelledby="an-var-l"></div>
+        </div>
+        <div class="field" id="an-val-field">
+          <label for="an-val" id="an-val-l">Value</label>
+          <input id="an-val" class="an-wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="an-val-hint">
+          <div class="hint" id="an-val-hint" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="an-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="an-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">capire gives no code sample for <code>@readonly</code>, so its model here is a variant of capire's <code>@mandatory</code> sample. Rejections show no error text, since capire documents none for these checks. The <code>@assert.format</code> check uses JavaScript's RegExp test on the input. Requests use capire's short notation.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <p>Learn more about the syntax of annotations on the <a href="../cdl/#more-on-capire">CDL page</a> and in <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">capire's Annotations section</a>.</p>
+      <section id="general-purpose">
+        <h2>General purpose</h2>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Alternatives</th></tr></thead>
+          <tbody>
+            <tr id="title"><td><code>@title</code></td><td><code>@Common.Label</code></td></tr>
+            <tr id="description"><td><code>@description</code></td><td><code>@Core.Description</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/annotations#general-purpose" rel="noopener">General Purpose</a></p>
+      </section>
+
+      <section id="access-control">
+        <h2>Access control</h2>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="restrict"><td><code>@restrict</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/security/authorization#restrict-annotation" rel="noopener">Authorization</a></td></tr>
+            <tr id="requires"><td><code>@requires</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/security/authorization#requires" rel="noopener">Authorization</a></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="input-validation">
+        <h2>Input validation</h2>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="readonly"><td><code>@readonly</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#readonly" rel="noopener">Input Validation</a></td></tr>
+            <tr id="mandatory"><td><code>@mandatory</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#mandatory" rel="noopener">Input Validation</a></td></tr>
+            <tr id="assert-target"><td><code>@assert.target</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#asserttarget" rel="noopener">Input Validation</a></td></tr>
+            <tr id="assert-format"><td><code>@assert.format</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#assertformat" rel="noopener">Input Validation</a></td></tr>
+            <tr id="assert-range"><td><code>@assert.range</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#assertrange" rel="noopener">Input Validation</a></td></tr>
+          </tbody>
+        </table>
+        <h3 id="what-they-do">What the stage shows, from Declarative Constraints</h3>
+        <ul>
+          <li><code>@mandatory</code>: elements marked with it are checked for missing and empty input and respective requests are rejected. It also adds <code>Common.FieldControl</code> with <code>Mandatory</code> to the EDMX.</li>
+          <li><code>@readonly</code>: elements annotated with it, as well as calculated elements, are protected against write operations; values in CREATE or UPDATE operations are silently ignored. Do not use it on keys. Static <code>@readonly</code> adds <code>Common.FieldControl</code> with <code>ReadOnly</code>.</li>
+          <li><code>@assert.range</code>: <code>[ min, max ]</code> ranges for elements with ordinal types, closed by default; parentheses exclude a bound and <code>_</code> means infinity. For <code>enum</code> elements, <code>true</code> restricts all input to the defined enum values.</li>
+          <li><code>@assert.format</code>: a regular expression string that all string input must match.</li>
+          <li><code>@assert.target</code>: checks whether the target entity referenced by a managed to-one association exists for a given input; it validates user input and is not meant to ensure referential integrity.</li>
+        </ul>
+<pre class="code-static">entity Foo {
+  bar : Integer  @assert.range: [ 0, 3 ];
+  boo : Decimal  @assert.range: [ 2.1, 10.25 ];
+  car : DateTime @assert.range: ['2018-10-31', '2019-01-15'];
+  zoo : String   @assert.range enum { high; medium; low; };
+}</pre>
+        <p>The annotations <code>@assert.range</code>, <code>@assert.format</code>, and <code>@mandatory</code> also support custom error messages through <code>@&lt;anno&gt;.message</code>, for example <code>@assert.format.message: 'Provide a valid email address'</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/annotations#input-validation" rel="noopener">Input Validation</a>, <a href="https://cap.cloud.sap/docs/guides/services/constraints#input-validation" rel="noopener">Declarative Constraints</a></p>
+      </section>
+
+      <section id="services-apis">
+        <h2>Services and APIs</h2>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="path"><td><code>@path</code></td><td>see <a href="https://cap.cloud.sap/docs/cds/cdl#service-definitions" rel="noopener">Services</a></td></tr>
+            <tr id="impl"><td><code>@impl</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/integration/reuse-and-compose#reuse-code" rel="noopener">Reuse &amp; Compose</a></td></tr>
+            <tr id="odata-etag"><td><code>@odata.etag</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#etag" rel="noopener">Providing Services</a></td></tr>
+            <tr id="cds-autoexpose"><td><code>@cds.autoexpose</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/providing-services#auto-exposed-entities" rel="noopener">Providing Services</a></td></tr>
+            <tr id="cds-api-ignore"><td><code>@cds.api.ignore</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#omitting-elements-from-apis" rel="noopener">OData</a></td></tr>
+            <tr id="cds-query-limit"><td><code>@cds.query.limit</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#annotation-cds-query-limit" rel="noopener">Providing Services</a></td></tr>
+            <tr id="cds-localized"><td><code>@cds.localized</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#read-operations" rel="noopener">Localized Data</a></td></tr>
+            <tr id="cds-valid"><td><code>@cds.valid.from/to</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#using-annotations-cdsvalidfromto" rel="noopener">Temporal Data</a></td></tr>
+            <tr id="cds-search"><td><code>@cds.search</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Search Capabilities</a></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="persistence">
+        <h2>Persistence</h2>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="cds-persistence-exists"><td><code>@cds.persistence.exists</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#cdspersistenceexists" rel="noopener">Generating DDL Files</a></td></tr>
+            <tr id="cds-persistence-table"><td><code>@cds.persistence.table</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#cdspersistencetable" rel="noopener">Generating DDL Files</a></td></tr>
+            <tr id="cds-persistence-skip"><td><code>@cds.persistence.skip</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#cdspersistenceskip" rel="noopener">Generating DDL Files</a></td></tr>
+            <tr id="cds-persistence-mock"><td><code>@cds.persistence.mock</code></td><td><code>false</code> excludes this entity from automatic mocking</td></tr>
+            <tr id="cds-on-insert"><td><code>@cds.on.insert</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Providing Services</a></td></tr>
+            <tr id="cds-on-update"><td><code>@cds.on.update</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/providing-services" rel="noopener">Providing Services</a></td></tr>
+            <tr id="sql-prepend"><td><code>@sql.prepend</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#sqlprepend--append" rel="noopener">Generating DDL Files</a></td></tr>
+            <tr id="sql-append"><td><code>@sql.append</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#sqlprepend--append" rel="noopener">Generating DDL Files</a></td></tr>
+          </tbody>
+        </table>
+        <h3 id="persistence-effects">What the stage shows</h3>
+        <ul>
+          <li><code>@cds.persistence.skip</code>: the entity is skipped from generated DDL scripts, and also no SQL views are generated on top of it.</li>
+          <li><code>@cds.persistence.exists</code>: the entity is skipped from generated DDL scripts; in contrast to <code>skip</code>, a database table or view is expected to exist, so SQL views on top are generated.</li>
+          <li><code>@cds.persistence.table</code>: on a view entity, creates a table with the effective signature of the view definition instead of an SQL view. Parts not relevant for the signature, such as <code>where</code>, <code>group by</code>, <code>having</code>, <code>order by</code>, or <code>limit</code>, are ignored.</li>
+          <li><code>@cds.on.insert</code> and <code>@cds.on.update</code>: elements to be auto-filled by the generic handlers upon insert and update. Data cannot be filled in from external clients, payloads are cleansed. Compared to <code>default</code>, both behave identically for database-level INSERTs, but differ for CREATE requests on higher-level service providers: values for managed elements in the request payload are ignored, while provided values for defaults are written to the database. In case of UPSERT operations, the handlers for <code>@cds.on.update</code> are executed, but not the ones for <code>@cds.on.insert</code>.</li>
+          <li><code>@sql.prepend</code> and <code>@sql.append</code> add native SQL clauses before or after the generated SQL output, inserted as-is without any validation; <code>@sql.prepend</code> is only supported for entities translating to tables.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/annotations#persistence" rel="noopener">Persistence</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#customizing-options" rel="noopener">Customizing Options</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#managed-data" rel="noopener">Managed Data</a></p>
+      </section>
+
+      <section id="odata">
+        <h2>OData</h2>
+        <p>Shortcuts:</p>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="valuelist-entity"><td><code>@ValueList.entity</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/domain/" rel="noopener">Domain Modeling</a></td></tr>
+            <tr id="odata-type"><td><code>@odata.Type</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">OData</a></td></tr>
+            <tr id="odata-maxlength"><td><code>@odata.MaxLength</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">OData</a></td></tr>
+            <tr id="odata-precision"><td><code>@odata.Precision</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">OData</a></td></tr>
+            <tr id="odata-scale"><td><code>@odata.Scale</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">OData</a></td></tr>
+            <tr id="odata-singleton"><td><code>@odata.singleton</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/protocols/odata#singletons" rel="noopener">OData</a></td></tr>
+          </tbody>
+        </table>
+        <p>Intrinsically supported OData annotations:</p>
+        <table class="an-tbl">
+          <thead><tr><th>Annotation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr id="core-computed"><td><code>@Core.Computed</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#readonly" rel="noopener">Providing Services</a></td></tr>
+            <tr id="core-immutable"><td><code>@Core.Immutable</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/constraints#readonly" rel="noopener">Providing Services</a></td></tr>
+            <tr id="core-mediatype"><td><code>@Core.MediaType</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/media-data" rel="noopener">Media Data</a></td></tr>
+            <tr id="core-ismediatype"><td><code>@Core.IsMediaType</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/media-data" rel="noopener">Media Data</a></td></tr>
+            <tr id="core-isurl"><td><code>@Core.IsUrl</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/media-data" rel="noopener">Media Data</a></td></tr>
+            <tr id="capabilities"><td><code>@Capabilities...</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/uis/fiori" rel="noopener">Fiori</a></td></tr>
+          </tbody>
+        </table>
+        <p>The same as for <code>@readonly</code> applies for fields with the OData annotations <code>@FieldControl.ReadOnly</code> (static), <code>@Core.Computed</code>, or <code>@Core.Immutable</code> (the latter only on UPDATEs).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/annotations#odata" rel="noopener">OData</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#annotations" rel="noopener">OData Annotations in CDS</a></p>
+        <div class="next-topics">
+          <a href="../cxl/"><strong>CDS Expression Language (CXL)</strong><span>The expressions inside @assert</span></a>
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>managed: @cds.on.insert at work</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#general-purpose">General purpose</a></li>
+        <li><a href="#access-control">Access control</a></li>
+        <li><a href="#input-validation">Input validation</a></li>
+        <li><a href="#services-apis">Services and APIs</a></li>
+        <li><a href="#persistence">Persistence</a></li>
+        <li><a href="#odata">OData</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

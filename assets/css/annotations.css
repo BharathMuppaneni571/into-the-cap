@@ -1,0 +1,45 @@
+/* Scene: Common Annotations */
+.stage-form .field .toggle { display: inline-flex; margin-bottom: 0; }
+#an-val-field[hidden], #an-var-field[hidden] { display: none; }
+.field input[type="text"].an-wide { width: 240px; max-width: 100%; }
+.an-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.an-client { display: grid; gap: 8px; align-content: start; padding: 12px; }
+.an-client .chip { justify-self: start; }
+.an-label { font-size: 13px; color: var(--on-cobalt-muted); }
+.an-runtime { display: grid; gap: 8px; align-content: start; padding: 12px; }
+.an-runtime .card-title { flex-wrap: wrap; }
+.an-anno { font-family: var(--mono); color: var(--code-annot) !important; border-radius: 4px; padding: 0 4px; }
+.an-anno:empty { display: none; }
+.an-anno.is-active { background: var(--hi); color: var(--hi-ink) !important; }
+.an-check .chip, .an-payload .chip { display: inline-block; }
+.an-payload .struck { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .55; }
+.an-idle { font-size: 13px; color: var(--muted); }
+.an-client .an-idle, .an-db .an-idle, .an-meta .an-idle { color: var(--on-cobalt-muted); }
+.an-none { font-weight: 500; }
+.an-verdict:empty { display: none; }
+.an-verdict .outcome { background: var(--panel); }
+.an-out { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 10px; }
+.an-db, .an-meta { display: grid; gap: 6px; align-content: start; }
+.an-table { min-height: 44px; }
+.an-table table { width: 100%; border-collapse: collapse; background: var(--ground); color: var(--ink); border-radius: 8px; overflow: hidden; font: 400 12.5px/1.4 var(--mono); }
+.an-table th, .an-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.an-table th { background: var(--panel); font-weight: 700; }
+.an-table td em { color: var(--muted); }
+.an-table td.is-active { background: var(--hi); color: var(--hi-ink); }
+.an-table td.is-active em { color: var(--hi-ink); }
+.an-meta-chip { font-size: 12.5px; }
+.an-ddl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.an-ddl li { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); transition: opacity 220ms var(--ease-out); }
+.an-ddl li code { font: 400 13px/1.45 var(--mono); overflow-wrap: anywhere; background: none; padding: 0; }
+.an-status { font-size: 13px; color: var(--muted); }
+.an-ddl li[data-s="skipped"] code { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+.an-ddl li[data-s="added"] { border-color: var(--ok); }
+.an-ddl li[data-s="added"] .an-status::before { content: "+ "; }
+.an-ddl li.is-pending { opacity: .3; }
+.an-ddl li.is-pending .an-status { visibility: hidden; }
+.an-ddl li.is-active { background: var(--hi); border-color: var(--hi); }
+.an-ddl li.is-active code, .an-ddl li.is-active .an-status { color: var(--hi-ink); }
+@media (max-width: 760px) { .an-flow, .an-out { grid-template-columns: 1fr; } }
+.simplified code { background: rgba(255, 255, 255, .16); color: inherit; }
+.doc .an-tbl tr:target td { background: var(--hi); color: var(--hi-ink); }
+.doc .an-tbl td:first-child { white-space: nowrap; }

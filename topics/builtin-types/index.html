@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core / Built-in Types (Into the CAP)</title>
+<meta name="description" content="The CDS built-in types with their CSN, ANSI SQL, database-specific and OData mappings, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/builtin-types.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountBuiltinTypes } from '../../assets/js/scenes/builtin-types.js';
+  mountBuiltinTypes(document.getElementById('bt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">CDS</a><span aria-hidden="true">/</span><span>Core / Built-in Types</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.String, cds.Integer, …</code>
+      <h1>Core / Built-in Types</h1>
+      <p class="lead">A brief overview of the predefined types shipped with CDS, and their most common mapping to ANSI SQL types when deployed to a relational database (concrete mappings to specific databases may differ).</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/cds/types" rel="noopener">capire, CDS, Core / Built-in Types</a>, with <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#types-native-types" rel="noopener">Types ⇒ Native Types</a> and <a href="https://cap.cloud.sap/docs/guides/protocols/odata#type-mapping" rel="noopener">Mapping of CDS Types</a> (OData).</p>
+    </header>
+  </div>
+
+  <section class="stage" id="bt-stage" aria-labelledby="bt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="bt-h">One type, four representations</h2>
+          <p>Pick a type, its parameters and a database. Then play, or step with the arrow keys.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <label for="bt-type">CDS type</label>
+          <select id="bt-type">
+            <option>UUID</option>
+            <option>Boolean</option>
+            <option>Integer</option>
+            <option>Int16</option>
+            <option>Int32</option>
+            <option>Int64</option>
+            <option>UInt8</option>
+            <option>Decimal</option>
+            <option>Double</option>
+            <option>Date</option>
+            <option>Time</option>
+            <option>DateTime</option>
+            <option>Timestamp</option>
+            <option selected>String</option>
+            <option>Binary</option>
+            <option>Vector</option>
+            <option>LargeBinary</option>
+            <option>LargeString</option>
+            <option>Map</option>
+          </select>
+          <div class="hint"></div>
+        </div>
+        <div id="bt-params"></div>
+        <div class="field">
+          <span class="legend" id="bt-db-l">Database</span>
+          <div class="seg" id="bt-db" role="group" aria-labelledby="bt-db-l">
+            <button type="button" data-db="hana" aria-pressed="true">SAP HANA</button>
+            <button type="button" data-db="sqlite" aria-pressed="false">SQLite</button>
+            <button type="button" data-db="h2" aria-pressed="false">H2</button>
+            <button type="button" data-db="pg" aria-pressed="false">PostgreSQL</button>
+          </div>
+          <div class="hint"></div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="bt-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div id="bt-code"></div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">the element is always called <code>bar</code> in an entity <code>Foo</code>, as in capire's DDL examples. The $metadata tab shows only the EDM type.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="built-in-types">
+        <h2>Built-in types</h2>
+        <p>The built-in types in CDS, their most common mapping to ANSI SQL types (from the Core / Built-in Types page) and their mapping to the OData V4 EDM type system (from the OData guide):</p>
+        <table class="bt-table">
+          <thead><tr><th>CDS type</th><th>Remarks</th><th>ANSI SQL</th><th>OData V4</th></tr></thead>
+          <tbody>
+            <tr id="type-uuid"><td><code>UUID</code></td><td><a href="https://tools.ietf.org/html/rfc4122" rel="noopener">RFC 4122</a>-compliant UUIDs</td><td><em>NVARCHAR(36)</em></td><td>Edm.Guid (1)</td></tr>
+            <tr id="type-boolean"><td><code>Boolean</code></td><td>Values: <code>true</code>, <code>false</code>, <code>null</code>, <code>0</code>, <code>1</code></td><td><em>BOOLEAN</em></td><td>Edm.Boolean</td></tr>
+            <tr id="type-integer"><td><code>Integer</code></td><td>Same as <code>Int32</code> by default</td><td><em>INTEGER</em></td><td>Edm.Int32</td></tr>
+            <tr id="type-int16"><td><code>Int16</code></td><td>Signed 16-bit integer, range [ -2<sup>15</sup> ... +2<sup>15</sup> )</td><td><em>SMALLINT</em></td><td>Edm.Int16</td></tr>
+            <tr id="type-int32"><td><code>Int32</code></td><td>Signed 32-bit integer, range [ -2<sup>31</sup> ... +2<sup>31</sup> )</td><td><em>INTEGER</em></td><td>Edm.Int32</td></tr>
+            <tr id="type-int64"><td><code>Int64</code></td><td>Signed 64-bit integer, range [ -2<sup>63</sup> ... +2<sup>63</sup> )</td><td><em>BIGINT</em></td><td>Edm.Int64</td></tr>
+            <tr id="type-uint8"><td><code>UInt8</code></td><td>Unsigned 8-bit integer, range [ 0 ... 255 ]</td><td><em>TINYINT</em></td><td>Edm.Byte</td></tr>
+            <tr id="type-decimal"><td><code>Decimal(p,s)</code></td><td>Decimal with precision <code>p</code> and scale <code>s</code></td><td><em>DECIMAL</em></td><td>Edm.Decimal</td></tr>
+            <tr id="type-double"><td><code>Double</code></td><td>Floating point with binary mantissa</td><td><em>DOUBLE</em></td><td>Edm.Double</td></tr>
+            <tr id="type-date"><td><code>Date</code></td><td>for example, <code>2022-12-31</code></td><td><em>DATE</em></td><td>Edm.Date</td></tr>
+            <tr id="type-time"><td><code>Time</code></td><td>for example, <code>23:59:59</code></td><td><em>TIME</em></td><td>Edm.TimeOfDay</td></tr>
+            <tr id="type-datetime"><td><code>DateTime</code></td><td><em>sec</em> precision</td><td><em>TIMESTAMP</em></td><td>Edm.DateTimeOffset</td></tr>
+            <tr id="type-timestamp"><td><code>Timestamp</code></td><td><em>µs</em> precision, with up to 7 fractional digits</td><td><em>TIMESTAMP</em></td><td>Edm.DateTimeOffset with Precision="7"</td></tr>
+            <tr id="type-string"><td><code>String(length)</code></td><td>Default <em>length</em>: 255; on HANA: 5000</td><td><em>NVARCHAR</em></td><td>Edm.String</td></tr>
+            <tr id="type-binary"><td><code>Binary(length)</code></td><td>Default <em>length</em>: 255; on HANA: 5000</td><td><em>VARBINARY</em></td><td>Edm.Binary</td></tr>
+            <tr id="type-vector"><td><code>Vector(dimension)</code></td><td>for Vector Embeddings, see the note below</td><td><em>(DB-specific)</em></td><td>not supported (2)</td></tr>
+            <tr id="type-largebinary"><td><code>LargeBinary</code></td><td>Unlimited binary data, usually streamed at runtime</td><td><em>BLOB</em></td><td>Edm.Binary</td></tr>
+            <tr id="type-largestring"><td><code>LargeString</code></td><td>Unlimited textual data, usually streamed at runtime</td><td><em>NCLOB</em></td><td>Edm.String</td></tr>
+            <tr id="type-map"><td><code>Map</code></td><td>Mapped to <em>NCLOB</em> for HANA.</td><td><em>JSON type</em></td><td>represented as an empty, open complex type</td></tr>
+          </tbody>
+        </table>
+        <p>(1) Mapping can be changed with, for example, <code>@odata.Type='Edm.String'</code>. (2) Type <code>cds.Vector</code> must not appear in an OData service. The OData table also lists <code>Integer64</code>, mapped to <em>Edm.Int64</em>.</p>
+        <p>OData V2 has the following differences: <code>Date</code> maps to <em>Edm.DateTime</em> with <code>sap:display-format="Date"</code>, <code>Time</code> to <em>Edm.Time</em>, and <code>Map</code> is not supported.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/types" rel="noopener">Core / Built-in Types</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#type-mapping" rel="noopener">Mapping of CDS Types</a></p>
+      </section>
+
+      <section id="default-string-lengths">
+        <h2>Default string lengths</h2>
+        <p>Lengths can be omitted, in which case default lengths are used. While this is usual in initial phases of a project, productive apps should always use explicitly defined lengths. The respective default lengths are configurable through the config options <code>cds.cdsc.defaultStringLength = 255</code> and <code>cds.cdsc.defaultBinaryLength = 255</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/types" rel="noopener">Default String Lengths</a></p>
+      </section>
+
+      <section id="vector-embeddings">
+        <h2>Vector embeddings</h2>
+        <p>The <code>Vector</code> type stores vector embeddings. Requires SAP HANA Cloud QRC 1/2024, or later, <code>@sap/cds</code> v9.9+, and CAP Java v4.9+ to use with H2 or SQLite.</p>
+        <blockquote><p>Consider using <em>Attachments</em>, as provided through the CAP Attachments plugins, instead of <code>LargeBinary</code> types for user-generated content like documents, images, etc.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/types#vector-embeddings" rel="noopener">Vector Embeddings</a>, <a href="https://cap.cloud.sap/docs/plugins/#attachments" rel="noopener">Attachments plugins</a></p>
+      </section>
+
+      <section id="native-types">
+        <h2>Database-specific types</h2>
+        <p>CDS types are mapped to database-specific SQL types based on the target database dialect:</p>
+        <table>
+          <thead><tr><th>CDS type</th><th>SAP HANA</th><th>SQLite</th><th>H2</th><th>PostgreSQL</th></tr></thead>
+          <tbody>
+            <tr><td><code>UUID</code></td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td><td>NVARCHAR(36)</td></tr>
+            <tr><td><code>String</code></td><td>NVARCHAR(5e3)</td><td>NVARCHAR(255)</td><td>NVARCHAR(255)</td><td>NVARCHAR(255)</td></tr>
+            <tr><td><code>String (n)</code></td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td><td>NVARCHAR(n)</td></tr>
+            <tr><td><code>Boolean</code></td><td>BOOLEAN</td><td>BOOLEAN</td><td>BOOLEAN</td><td>BOOLEAN</td></tr>
+            <tr><td><code>Integer</code></td><td>INTEGER</td><td>INTEGER</td><td>INTEGER</td><td>INTEGER</td></tr>
+            <tr><td><code>Int16</code></td><td>SMALLINT</td><td>SMALLINT</td><td>SMALLINT</td><td>SMALLINT</td></tr>
+            <tr><td><code>Int32</code></td><td>INTEGER</td><td>INTEGER</td><td>INTEGER</td><td>INTEGER</td></tr>
+            <tr><td><code>Int64</code></td><td>BIGINT</td><td>BIGINT</td><td>BIGINT</td><td>BIGINT</td></tr>
+            <tr><td><code>UInt8</code></td><td>TINYINT</td><td>TINYINT</td><td>SMALLINT</td><td>SMALLINT</td></tr>
+            <tr><td><code>Decimal (p,s)</code></td><td>DECIMAL(p,s)</td><td>REAL_DECIMAL(p,s)</td><td>DECIMAL(p,s)</td><td>DECIMAL(p,s)</td></tr>
+            <tr><td><code>Decimal</code></td><td>DECIMAL</td><td>REAL_DECIMAL</td><td>DECFLOAT</td><td>DECIMAL</td></tr>
+            <tr><td><code>Double</code></td><td>DOUBLE</td><td>DOUBLE</td><td>DOUBLE</td><td>FLOAT8</td></tr>
+            <tr><td><code>DateTime</code></td><td>SECONDDATE</td><td>DATETIME_TEXT</td><td>TIMESTAMP(0)</td><td>TIMESTAMP</td></tr>
+            <tr><td><code>Date</code></td><td>DATE</td><td>DATE_TEXT</td><td>DATE</td><td>DATE</td></tr>
+            <tr><td><code>Time</code></td><td>TIME</td><td>TIME_TEXT</td><td>TIME</td><td>TIME</td></tr>
+            <tr><td><code>Timestamp</code></td><td>TIMESTAMP</td><td>TIMESTAMP_TEXT</td><td>TIMESTAMP(7)</td><td>TIMESTAMP</td></tr>
+            <tr><td><code>Binary</code></td><td>VARBINARY(5e3)</td><td>BINARY_BLOB(5e3)</td><td>VARBINARY(5e3)</td><td>BYTEA</td></tr>
+            <tr><td><code>Binary (n)</code></td><td>VARBINARY(n)</td><td>BINARY_BLOB(n)</td><td>VARBINARY(n)</td><td>BYTEA</td></tr>
+            <tr><td><code>LargeBinary</code></td><td>BLOB</td><td>BLOB</td><td>BIN. LARGE OBJ.</td><td>BYTEA</td></tr>
+            <tr><td><code>LargeString</code></td><td>NCLOB</td><td>NCLOB</td><td>NCLOB</td><td>TEXT</td></tr>
+            <tr><td><code>Map</code></td><td>NCLOB</td><td>JSON_TEXT</td><td>JSON</td><td>JSONB</td></tr>
+            <tr><td><code>Vector</code></td><td>REAL_VECTOR</td><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p>Custom-defined types based on built-in CDS types are mapped according to their underlying base type:</p>
+<pre class="code-static">entity Foo { bar : Text(44); }
+type Text : String(111);</pre>
+<pre class="code-static">CREATE TABLE Foo ( bar NVARCHAR(44) );</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cdl-to-ddl#types-native-types" rel="noopener">Types ⇒ Native Types</a></p>
+      </section>
+
+      <section id="override-type-mapping">
+        <h2>Overriding the OData type mapping</h2>
+        <p>Use the annotation <code>@odata.Type</code> first to override standard type mappings, then additionally define <code>@odata {MaxLength, Precision, Scale, SRID}</code>. <code>@odata.Type</code> is effective on scalar CDS types only and the value must be a valid OData (EDM) primitive type for the specified protocol version. A prominent use case is <code>UUID</code>:</p>
+<pre class="code-static">entity Books {
+  key ID : UUID @odata.Type:'Edm.String';
+  // ...
+}</pre>
+        <blockquote><p>This annotation affects the client-side facing API only. No automatic data modification occurs behind the scenes, such as rounding, truncation, or conversion.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#override-type-mapping" rel="noopener">Overriding Type Mapping</a>. More reuse types: <a href="../common-types/">Common Types and Aspects</a>.</p>
+        <div class="next-topics">
+          <a href="../cdl/"><strong>Conceptual Definition Language (CDL)</strong><span>Where these types are used</span></a>
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>Country, Currency, cuid, managed</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#built-in-types">Built-in types</a></li>
+        <li><a href="#default-string-lengths">Default string lengths</a></li>
+        <li><a href="#vector-embeddings">Vector embeddings</a></li>
+        <li><a href="#native-types">Database-specific types</a></li>
+        <li><a href="#override-type-mapping">Overriding the OData mapping</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
