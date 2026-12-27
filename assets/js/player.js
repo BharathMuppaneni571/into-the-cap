@@ -39,7 +39,7 @@ export class Player {
         <span class="player-text"></span>
       </div>
       <div class="player-dots" role="group" aria-label="Jump to step"></div>
-      <p class="kbd-hint">Arrow keys step through while the stage has focus. Space plays and pauses.</p>`;
+      <p class="kbd-hint">Keyboard: arrow keys step, Space plays and pauses.</p>`;
     this.el = {
       count: host.querySelector('.player-count'),
       text: host.querySelector('.player-text'),

@@ -96,7 +96,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; 
 a:hover { text-decoration-thickness: 2px; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.stage :focus-visible { outline-color: var(--hi); }
+.stage :focus-visible { outline-color: #FFFFFF; }
 
 h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 h1 { font-size: clamp(36px, 6vw, 52px); line-height: 1.05; letter-spacing: -0.025em; }
@@ -311,7 +311,8 @@ p code, li code, td code, .inline-code {
 .toggle .box svg { width: 12px; height: 12px; opacity: 0; }
 .toggle:has(input:checked) { background: var(--ground); color: var(--ink); border-color: var(--ground); }
 .toggle:has(input:checked) .box svg { opacity: 1; }
-.toggle:has(input:focus-visible) { outline: 3px solid var(--hi); outline-offset: 2px; }
+.toggle:has(input:focus-visible) { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+.toggle { max-width: 100%; }
 .seg { display: inline-flex; border: 1px solid var(--on-cobalt-rule); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
 .seg button {
   -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--on-cobalt);
@@ -441,7 +442,7 @@ p code, li code, td code, .inline-code {
 .ct-aspects { display: grid; grid-template-columns: 0.8fr 1.6fr 1.1fr; gap: 10px; }
 .ct-aspect { display: grid; gap: 6px; align-content: start; padding: 12px; }
 .ct-aspect .chip { font-size: 12px; }
-.ct-aspect.is-off { opacity: .45; }
+.ct-aspect.is-off { opacity: .6; }
 .ct-mid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: 10px; }
 .ct-entity { display: grid; gap: 5px; align-content: start; padding: 12px; }
 .erow { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -495,10 +496,10 @@ p code, li code, td code, .inline-code {
 /* ---------- Scene: reuse types */
 .rt-row { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 12px; align-items: center; }
 .rt-entity, .rt-list { display: grid; gap: 6px; }
-.rt-type, .rt-list { opacity: .35; transition: opacity 300ms var(--ease-out); }
+.rt-type, .rt-list { opacity: .55; transition: opacity 300ms var(--ease-out); }
 .rt-type.is-shown, .rt-list.is-shown { opacity: 1; }
 .rt-type .chip { font-size: 12px; }
-.rt-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; opacity: .3; transition: opacity 300ms var(--ease-out); }
+.rt-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; opacity: .55; transition: opacity 300ms var(--ease-out); }
 .rt-tables.is-shown { opacity: 1; }
 .rt-table ul { list-style: none; margin: 0; padding: 0; background: var(--ground); color: var(--ink); border-radius: 10px; overflow: hidden; font: 400 12px/1.4 var(--mono); }
 .rt-table li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
@@ -510,8 +511,10 @@ p code, li code, td code, .inline-code {
 @media (max-width: 760px) { .rt-row, .rt-tables { grid-template-columns: 1fr; } }
 
 /* ---------- Scene: event handlers */
-.eh-codes { display: grid; gap: 12px; min-width: 0; }
-.eh-codes .code-file { max-height: 340px; font-size: 12.5px; }
+.stage-grid.eh-grid { grid-template-columns: minmax(0, 1fr); }
+.eh-codes { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+.eh-codes .code-file { max-height: 300px; font-size: 12.5px; }
+@media (max-width: 860px) { .eh-codes { grid-template-columns: minmax(0, 1fr); } }
 .eh-flow { display: grid; grid-template-columns: 0.85fr 1fr 1.25fr 1fr 0.9fr; gap: 8px; align-items: stretch; }
 .eh-col { border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .eh-client, .eh-response { border: 1px dashed var(--on-cobalt-rule); }
@@ -534,7 +537,8 @@ p code, li code, td code, .inline-code {
 .eh-db { margin-top: auto; border-top: 1px solid var(--on-cobalt-rule); padding-top: 8px; font-size: 12px; color: var(--on-cobalt-muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .eh-request { font-size: 12px; justify-self: start; }
 .slot { min-height: 26px; display: flex; align-items: center; }
-.eh-card .slot { min-height: 0; position: absolute; right: 6px; top: 6px; }
+.eh-card { padding-right: 52px; }
+.eh-card .slot { min-height: 0; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
 .req-badge { display: inline-block; font: 700 12px/1 var(--mono); padding: 6px 9px; border-radius: 6px; background: var(--hi); color: var(--hi-ink); }
 .eh-outcome { min-height: 32px; }
 .eh-outcome .outcome { font-size: 13px; }
@@ -571,7 +575,7 @@ p code, li code, td code, .inline-code {
 .ql-node.is-landing { opacity: 0; }
 .ql-down { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .ql-sql, .ql-res { transition: opacity 240ms var(--ease-out); min-width: 0; }
-.ql-sql.is-dim, .ql-res.is-dim { opacity: .55; }
+.ql-sql.is-dim, .ql-res.is-dim { opacity: .8; }
 .ql-sqltext { margin: 0 0 8px; font: 400 13px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
 .ql-sqltext .is-active, .ql-params .is-active { background: var(--hi); color: var(--hi-ink); border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ql-params code { font-size: 12.5px; background: none; padding: 0; }
@@ -588,7 +592,7 @@ p code, li code, td code, .inline-code {
 .ps-domain .chip, .ps-entity .chip { font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
 .ps-from { color: var(--muted); }
 .chip.is-active .ps-from { color: var(--hi-ink); }
-.ps-service { border: 1px solid var(--on-cobalt-rule); border-radius: var(--radius); padding: 12px; opacity: .35; transition: opacity 300ms var(--ease-out); }
+.ps-service { border: 1px solid var(--on-cobalt-rule); border-radius: var(--radius); padding: 12px; opacity: .55; transition: opacity 300ms var(--ease-out); }
 .ps-service.is-shown { opacity: 1; }
 .ps-svc-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .ps-svc-head code { font-weight: 700; }
