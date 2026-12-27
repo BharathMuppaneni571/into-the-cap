@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event handlers: srv.on, before, after (Into the CAP)</title>
+<meta name="description" content="Follow a request through the before, on and after phases of a CAP Node.js service, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountEventHandlers } from '../../assets/js/scenes/event-handlers.js';
+  mountEventHandlers(document.getElementById('eh-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Node.js</a><span aria-hidden="true">/</span><span>Event handlers</span></nav>
+    <header class="topic-head">
+      <code class="pkg">cds.Service</code>
+      <h1>srv.on, before, after()</h1>
+      <p class="lead">Methods <code>.on</code>, <code>.before</code> and <code>.after</code> refer to corresponding phases during request processing: <code>.on</code> handlers fulfill requests, <code>.before</code> handlers run before them, for example to validate inbound data, and <code>.after</code> handlers run after them, for example to enrich outbound data.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after" rel="noopener">capire, Node.js, Class cds.Service</a>, with <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">cds.Request</a> and the <a href="https://cap.cloud.sap/docs/guides/services/custom-code" rel="noopener">Event Handlers</a> guide.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="eh-stage" aria-labelledby="eh-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="eh-h">One request, three phases</h2>
+          <p>Pick a request and watch where it goes. Both code panels follow along.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="eh-sc-l">Request</span>
+          <div class="seg" id="eh-scenario" role="group" aria-labelledby="eh-sc-l">
+            <button type="button" data-sc="read" aria-pressed="true">READ Books</button>
+            <button type="button" data-sc="invalid" aria-pressed="false">UPDATE, stock -1</button>
+            <button type="button" data-sc="anonymous" aria-pressed="false">Not authenticated</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-visual">
+          <div class="eh-body"></div>
+          <div class="travel-layer" aria-hidden="true"></div>
+        </div>
+        <div class="eh-codes">
+          <div id="eh-impl"></div>
+          <div id="eh-handle"></div>
+        </div>
+      </div>
+      <div data-player></div>
+      <p class="simplified">one handler per phase and three sample books. Requests use capire's short notation instead of full OData URLs, and "generic handler" stands for the default handlers that serve CRUD requests.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="srv-on-before-after">
+        <h2>srv.on, before, after()</h2>
+        <p>Handlers are registered for an event, optionally an entity, and a handler function:</p>
+<pre class="code-static">this.on ('READ',[Books,Authors], req => {...})
+this.after ('READ',Books, books => {...})
+this.after ('each',Books, book => {...})
+this.before (['CREATE','UPDATE'],Books, req => {...})</pre>
+        <p>capire's Event Handlers guide puts it this way:</p>
+        <ul>
+          <li><code>on</code> handlers run instead of the generic/default handlers.</li>
+          <li><code>before</code> handlers run before the <code>on</code> handlers.</li>
+          <li><code>after</code> handlers run after the <code>on</code> handlers, and get the result set as input.</li>
+          <li><code>on</code> handlers form an interceptor stack: the topmost handler getting called by the framework. The implementation of this handler is in control whether to delegate to default handlers down the stack or not.</li>
+          <li><code>before</code> and <code>after</code> handlers are listeners: all registered listeners are invoked in parallel. If one vetoes or throws an error, the request fails.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-before-after" rel="noopener">srv.on, before, after()</a>, <a href="https://cap.cloud.sap/docs/guides/services/custom-code" rel="noopener">Hooks: on, before, after</a></p>
+      </section>
+
+      <section id="srv-before-request">
+        <h2>srv.before (request)</h2>
+<pre class="code-static">function srv.before (event, entity?, handler: (req))</pre>
+        <p>Use this to register handlers that run before the <code>.on</code> handlers, frequently used for validating user input. The handler receives a single argument <code>req</code>, an instance of <code>cds.Request</code>.</p>
+<pre class="code-static">this.before ('UPDATE',Books, req => {
+  const { stock } = req.data
+  if (stock &lt; 0) req.error `${{ stock }} must be >= ${0}`
+})
+this.before ('submitOrder', req => {
+  const { quantity } = req.data
+  if (quantity > 11) req.error `${{ quantity }} must not exceed ${11}`
+})</pre>
+        <p><code>req.error()</code> collects errors in <code>req.errors</code>. If there are any after the before phase, the request is aborted with an error response.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-before-request" rel="noopener">srv.before (request)</a></p>
+      </section>
+
+      <section id="srv-on-request">
+        <h2>srv.on (request)</h2>
+<pre class="code-static">function srv.on (event, entity?, handler: (req, next))</pre>
+        <p>Handlers receive <code>req</code>, a <code>cds.Request</code> with all request data, and <code>next</code>, which passes control down the interceptor stack.</p>
+<pre class="code-static">const { Books, Authors } = this.entities
+this.on ('READ',[Books,Authors], req => req.target.data)
+this.on ('UPDATE',Books, req => {
+  let [ ID ] = req.params
+  return Object.assign (Books.data[ID], req.data)
+})</pre>
+        <h3 id="interceptor-stack">Interceptor stack with next()</h3>
+        <p><code>.on</code> handlers for requests are executed in sequence on a first-come-first-serve basis. Each can call <code>next()</code> to hand over to the next one, or stop the chain by not calling it:</p>
+<pre class="code-static">// Authorization check -> shadowing all other handlers registered below
+this.on ('*', function authorize (req,next) {
+  if (!req.user.is('authenticated-user')) return req.reject('FORBIDDEN')
+  else return next()
+})</pre>
+        <p>capire notes such checks could also be placed in <code>.before</code> handlers. If you need to register a handler that has to run before the existing ones, use <code>srv.prepend()</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-request" rel="noopener">srv.on (request)</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-prepend" rel="noopener">srv.prepend()</a></p>
+      </section>
+
+      <section id="srv-after-request">
+        <h2>srv.after (request)</h2>
+<pre class="code-static">function srv.after (event, entity?, handler: (results, req))</pre>
+        <p><code>results</code> are the outcomes of the <code>.on</code> handler which ran before; <code>req</code> is the <code>cds.Request</code>.</p>
+<pre class="code-static">this.after ('READ', Books, books => {
+  for (let b of books) if (b.stock > 111) b.discount = '11%'
+})
+this.after ('each', Books, book => {
+  if (book.stock > 111) book.discount = '11%'
+})</pre>
+        <p>Handlers registered for <code>'each'</code> run once per entry of <code>READ</code> results. They must be synchronous, because they run in a <code>.forEach()</code> loop. You can register async <code>.after</code> handlers, but all of them are executed in parallel, which can lead to race conditions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-after-request" rel="noopener">srv.after (request)</a></p>
+      </section>
+
+      <section id="srv-handle-event">
+        <h2>srv.handle (event)</h2>
+        <p>capire describes how a service handles an event with this pseudocode, which the stage above follows line by line:</p>
+<pre class="code-static">// before phase
+await Promise.all (matching .before handlers)
+if (req.errors) throw req.reject()
+// on phase
+await (event.reply //> synchronous?
+    ? Promise.seq (matching .on handlers) // for synchronous requests
+    : Promise.all (matching .on handlers) // for asynchronous events
+)
+if (req.errors) throw req.reject()
+// after phase
+await Promise.all (matching .after handlers)
+if (req.errors) throw req.reject()
+return req.results</pre>
+        <ul>
+          <li><code>before</code> handlers are always executed concurrently.</li>
+          <li><code>on</code> handlers are executed sequentially for <code>cds.Request</code> instances, and concurrently for <code>cds.Event</code> instances.</li>
+          <li><code>after</code> handlers are always executed concurrently.</li>
+        </ul>
+        <p>Event handlers registered with <code>srv.on (event)</code> are listeners, not interceptors: they all run concurrently, without <code>next</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-handle-event" rel="noopener">srv.handle (event)</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-event" rel="noopener">srv.on (event)</a></p>
+      </section>
+
+      <section id="req">
+        <h2>The req object</h2>
+        <p>Request handlers receive a <code>cds.Request</code>, which extends <code>cds.Event</code> and inherits from <code>cds.EventContext</code>. A selection, in capire's words:</p>
+        <table>
+          <thead><tr><th>Property or method</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>req.event</code></td><td>The name of the incoming event</td></tr>
+            <tr><td><code>req.data</code></td><td>Contains the event data</td></tr>
+            <tr><td><code>req.target</code></td><td>Refers to the current request's target entity definition, if any</td></tr>
+            <tr><td><code>req.params</code></td><td>Provides access to parameters in URL paths</td></tr>
+            <tr><td><code>req.query</code></td><td>Captures the incoming request as a CQN query</td></tr>
+            <tr><td><code>req.subject</code></td><td>Acts as a pointer to the instances targeted by the request</td></tr>
+            <tr><td><code>req.user</code></td><td>The current user, an instance of <code>cds.User</code> as identified and verified by the authentication strategy</td></tr>
+            <tr><td><code>req.timestamp</code></td><td>A constant timestamp for the current request being processed</td></tr>
+            <tr><td><code>req.reply(results)</code></td><td>Stores the given argument in <code>req.results</code>, which is subsequently sent back to the client</td></tr>
+            <tr><td><code>req.error()</code></td><td>Constructs and records an error with the given arguments</td></tr>
+            <tr><td><code>req.reject()</code></td><td>Constructs and throws an error with the given arguments, which is then sent back to the client in an error response</td></tr>
+            <tr><td><code>req.warn()</code>, <code>req.info()</code>, <code>req.notify()</code></td><td>Record messages to be sent back to the client</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">Class cds.Request</a></p>
+        <div class="next-topics">
+          <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>What the generic handler sends to the database</span></a>
+          <a href="../common-types/"><strong>Common Types and Aspects</strong><span>Values the generic handlers fill in for you</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#srv-on-before-after">srv.on, before, after()</a></li>
+        <li><a href="#srv-before-request">srv.before (request)</a></li>
+        <li><a href="#srv-on-request">srv.on (request)</a></li>
+        <li><a href="#srv-after-request">srv.after (request)</a></li>
+        <li><a href="#srv-handle-event">srv.handle (event)</a></li>
+        <li><a href="#req">The req object</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
