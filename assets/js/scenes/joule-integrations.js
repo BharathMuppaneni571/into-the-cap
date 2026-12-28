@@ -19,42 +19,42 @@ const SF = `${G}integration-with-sap-successfactors`;
 const NAME = { pub: 'SAP S/4HANA Cloud Public Edition', pce: 'SAP S/4HANA Cloud Private Edition', sf: 'SAP SuccessFactors' };
 const HREF = { pub: PUB, pce: PCE, sf: SF };
 
-// [step as SAP lists it, where it is done (station)]
+// [step as SAP lists it, short name, where it is done] in SAP's order
 const STEPS = {
   pub: [
-    ['Expose the SAP Fiori Launchpad Content to SAP BTP', 'content'],
-    ['Configure Trust to the Identity Authentication Tenant', 'sec'],
-    ['Configure User Attributes for Joule from the Identity Directory', 'auth'],
-    ['Register the SAP S/4HANA Cloud Public Edition System', 'sys'],
-    ['Create SAP Build Work Zone Application and Instance', 'wz'],
-    ['Run the Joule Booster', 'boost'],
-    ['Configure Identity Provisioning Service', 'prov'],
-    ['Configure Trusted Domain in SAP BTP', 'sec'],
-    ['Configure Trusted Domains in Identity Authentication', 'auth'],
-    ['Maintain Custom Content Security Policy', 'prod'],
-    ['Enable the Joule Icon on SAP Fiori Launchpad', 'access'],
-    ['Set Up Document Grounding', 'ground'],
+    ['Expose the SAP Fiori Launchpad Content to SAP BTP', 'Expose launchpad content', 'in the product'],
+    ['Configure Trust to the Identity Authentication Tenant', 'Configure trust', 'SAP BTP'],
+    ['Configure User Attributes for Joule from the Identity Directory', 'User attributes', 'Cloud Identity'],
+    ['Register the SAP S/4HANA Cloud Public Edition System', 'Register the system', 'SAP BTP'],
+    ['Create SAP Build Work Zone Application and Instance', 'Work Zone app and instance', 'SAP BTP'],
+    ['Run the Joule Booster', 'Joule booster', 'SAP BTP'],
+    ['Configure Identity Provisioning Service', 'Identity Provisioning', 'Cloud Identity'],
+    ['Configure Trusted Domain in SAP BTP', 'Trusted domain', 'SAP BTP'],
+    ['Configure Trusted Domains in Identity Authentication', 'Trusted domains', 'Cloud Identity'],
+    ['Maintain Custom Content Security Policy', 'Content security policy', 'in the product'],
+    ['Enable the Joule Icon on SAP Fiori Launchpad', 'Joule icon', 'in the product'],
+    ['Set Up Document Grounding', 'Document grounding', 'SAP BTP'],
   ],
   pce: [
-    ['Configure Trust to the Identity Authentication Tenant', 'sec'],
-    ['Configure Trusted Domain in SAP BTP', 'sec'],
-    ['Configure User Attributes for Joule from the Identity Directory', 'auth'],
-    ['Configure Trusted Domains in Identity Authentication', 'auth'],
-    ['Set Up SAP S/4HANA Cloud Private Edition as a Content Provider', 'content'],
-    ['Expose SAP Fiori Launchpad Content to SAP BTP', 'content'],
-    ['SAP Build Work Zone and SAP Start', 'wz'],
-    ['Run the Joule Booster', 'boost'],
-    ['Configure Destinations', 'dest'],
-    ['Configure Identity Provisioning Service', 'prov'],
-    ['Configure and Activate Joule Plug-In in a Target Mapping', 'prod'],
+    ['Configure Trust to the Identity Authentication Tenant', 'Configure trust', 'SAP BTP'],
+    ['Configure Trusted Domain in SAP BTP', 'Trusted domain', 'SAP BTP'],
+    ['Configure User Attributes for Joule from the Identity Directory', 'User attributes', 'Cloud Identity'],
+    ['Configure Trusted Domains in Identity Authentication', 'Trusted domains', 'Cloud Identity'],
+    ['Set Up SAP S/4HANA Cloud Private Edition as a Content Provider', 'Content provider', 'in the product'],
+    ['Expose SAP Fiori Launchpad Content to SAP BTP', 'Expose launchpad content', 'in the product'],
+    ['SAP Build Work Zone and SAP Start', 'Work Zone and SAP Start', 'SAP BTP'],
+    ['Run the Joule Booster', 'Joule booster', 'SAP BTP'],
+    ['Configure Destinations', 'Destinations', 'SAP BTP'],
+    ['Configure Identity Provisioning Service', 'Identity Provisioning', 'Cloud Identity'],
+    ['Configure and Activate Joule Plug-In in a Target Mapping', 'Joule plug-in', 'in the product'],
   ],
   sf: [
-    ['Register an SAP SuccessFactors System in a Global Account in SAP BTP', 'sys'],
-    ['Run the Joule Booster', 'boost'],
-    ['Integrating SAP SuccessFactors Work Zone with SAP SuccessFactors Using Unified Customer Landscape', 'wz'],
-    ['Configure Identity Provisioning Service', 'prov'],
-    ['Setting Up Joule in SAP SuccessFactors Mobile', 'prod'],
-    ['Grant Permission to Users', 'access'],
+    ['Register an SAP SuccessFactors System in a Global Account in SAP BTP', 'Register the system', 'SAP BTP'],
+    ['Run the Joule Booster', 'Joule booster', 'SAP BTP'],
+    ['Integrating SAP SuccessFactors Work Zone with SAP SuccessFactors Using Unified Customer Landscape', 'SuccessFactors Work Zone', 'SAP BTP'],
+    ['Configure Identity Provisioning Service', 'Identity Provisioning', 'Cloud Identity'],
+    ['Setting Up Joule in SAP SuccessFactors Mobile', 'Joule in Mobile', 'in the product'],
+    ['Grant Permission to Users', 'Grant permission', 'in the product'],
   ],
 };
 
@@ -63,82 +63,38 @@ const listing = (k) => `# Integration with ${NAME[k]}
 
 ${STEPS[k].map(([s], i) => `${String(i + 1).padStart(2)}. ${s}`).join('\n')}`;
 
-const ALL_ST = ['content', 'prod', 'access', 'sec', 'sys', 'wz', 'boost', 'dest', 'ground', 'auth', 'prov'];
+// what SAP says about a step, where its page says more than the title
+const EXTRA = (k, s) => ({
+  'Run the Joule Booster': k === 'pub' ? 'It also enables the communication scenario SAP_COM_0882 in the background.' : k === 'sf' ? 'Afterwards, the destinations LPS_SFSF_rt, LPS_SFSF_dt and SFSF_SSO are managed on the backend and do not appear under Connectivity, Destinations.' : 'SAP S/4HANA PCE is selected in the Select Capabilities step.',
+  'Configure Destinations': 'With a single system, you can map its custom name to the destination S4HANA_PCE_SSO in the Joule Admin Center.',
+  'Set Up Document Grounding': 'Conversational search can then use documents uploaded to the Joule service.',
+  'Configure User Attributes for Joule from the Identity Directory': 'The SAML attributes email, Email_verified, family_name, given_name, groups and user_uuid must be present.',
+}[s]);
 
-const ACTORS = [
-  { id: 'user', kind: 'user', title: 'You', sub: 'administrator', outCaption: 'Integrates', inCaption: 'Joule in the product', grow: 1, min: 180,
-    info: { what: 'The administrator who provisions and configures Joule before users can access it.',
-      like: 'The person who connects a new appliance to every room that needs it.',
-      capire: 'As an administrator, you must provision and configure Joule before your users can access it.', href: SF } },
-  { id: 'sol', kind: 'service', title: 'Your SAP solution', sub: 'the product', grow: 2.4,
-    info: { what: 'The SAP product Joule is integrated with. Some steps are done in the product itself.',
-      like: 'The room the appliance goes into.',
-      capire: 'These steps comprise the Joule-specific and product-specific prerequisites and depend on your initial system setup.', href: PUB },
-    stations: [
-      { id: 'content', title: 'Launchpad content', code: 'content provider', does: 'Exposes apps to SAP BTP',
-        info: { what: 'The product exposes its SAP Fiori launchpad content to SAP BTP, so SAP Build Work Zone can consume it for navigation.',
-          like: 'Handing over the floor plan.',
-          capire: 'The content needs to be exposed by the SAP product (source system) and consumed by SAP Build Work Zone (target system).', href: `${G}prerequisites` } },
-      { id: 'prod', title: 'Product settings', code: 'CSP, plug-in, mobile', does: 'Product-specific setup',
-        info: { what: 'Product-specific steps: a custom content security policy in S/4HANA Cloud Public Edition, the Joule plug-in in a target mapping in Private Edition, Joule in SAP SuccessFactors Mobile.',
-          like: 'Fitting the socket in each room.',
-          capire: 'This section describes the steps to enable the Joule Communication Scenario on your SAP S/4HANA Cloud Private Edition instance and integrate Joule Web Client plugin in your SAP Fiori Launchpad, allowing your users to interact with Joule.', href: PCE } },
-      { id: 'access', title: 'Joule for users', code: 'icon, permissions', does: 'Users can open Joule',
-        info: { what: 'The last product step: the Joule icon on the SAP Fiori launchpad, or permissions for users in SAP SuccessFactors.',
-          like: 'Switching the light on and handing out keys.',
-          capire: 'Enable the Joule Icon on SAP Fiori Launchpad. Grant Permission to Users.', href: OV } },
-    ] },
-  { id: 'btp', kind: 'service', title: 'SAP BTP', sub: 'global account, subaccount', grow: 3,
-    info: { what: 'Your SAP BTP global account and the Joule subaccount, where trust, systems, SAP Build Work Zone and the booster live.',
-      like: 'The building\'s control room.',
-      capire: 'You must first set up the technical environment, such as the SAP BTP with the entitlements for Joule and SAP Build Work Zone, standard edition (foundation/standard plan).', href: PUB },
-    stations: [
-      { id: 'sec', title: 'Trust and domains', code: 'Security', does: 'Trust, trusted domain',
-        info: { what: 'Trust to the Identity Authentication tenant, and the trusted domain in SAP BTP.',
-          like: 'Which ID cards and which addresses the building accepts.',
-          capire: 'For single-sign on to work, the domain of the Identity Authentication tenant must be same as the corresponding SAP system trust setup.', href: `${G}configure-trust-to-identity-authentication-tenant` } },
-      { id: 'sys', title: 'System Landscape', code: 'register system', does: 'Makes the product visible',
-        info: { what: 'Registering the product as a system. The booster shows only SAP solutions that are registered as systems.',
-          like: 'Putting the room on the building map.',
-          capire: 'The SAP Solutions which are registered as Systems are visible in the Booster for selection.', href: `${G}run-booster` } },
-      { id: 'wz', title: 'SAP Build Work Zone', code: 'navigation', does: 'Navigation for Joule',
-        info: { what: 'Joule uses the navigation service of SAP Build Work Zone to resolve intent-based navigation targets. It can interact with one Work Zone instance.',
-          like: 'The building directory.',
-          capire: 'Joule uses the navigation service component of SAP Build Work Zone, standard edition to resolve intent based navigation targets and configure additional content providers.', href: `${G}prerequisites` } },
-      { id: 'boost', title: 'Joule booster', code: 'Setting Up Joule', does: 'Provisions, creates formation',
-        info: { what: 'The booster provisions Joule and creates the Joule formation. For S/4HANA Cloud Public Edition it also enables the communication scenario SAP_COM_0882 in the background.',
-          like: 'The installation wizard.',
-          capire: 'You run the Joule booster that - among other settings - enables the Joule Integration communication scenario SAP_COM_0882 in the background.', href: PUB } },
-      { id: 'dest', title: 'Destinations', code: 'Connectivity', does: 'Connections to the product',
-        info: { what: 'For S/4HANA Cloud Private Edition you configure destinations. With a single system you can map its custom name to the destination S4HANA_PCE_SSO in the Joule Admin Center.',
-          like: 'The phone numbers of the rooms.',
-          capire: 'For System Type sap.s4pce select Custom Destination, then the destination S4HANA_PCE_SSO.', href: PCE } },
-      { id: 'ground', title: 'Document grounding', code: 'informational', does: 'Your documents for search',
-        info: { what: 'The last step for S/4HANA Cloud Public Edition. With it, conversational search can use documents uploaded to the Joule service.',
-          like: 'Stocking the library with your own handbooks.',
-          capire: 'An informational capability (Conversational search) helps you retrieve necessary information from the SAP Help Portal or documents uploaded to the Joule service if you\'ve Set Up Document Grounding.', href: 'https://help.sap.com/docs/joule/capabilities-guide/about-this-document' } },
-    ] },
-  { id: 'ias', kind: 'service', title: 'Cloud Identity', sub: 'one tenant for all', grow: 1.6,
-    info: { what: 'SAP Cloud Identity Services. Joule and every integrated product use the same tenant.',
-      like: 'The one ID card office.',
-      capire: 'Joule uses the Identity Authentication for user login and Identity Provisioning service to handle provisioning of identities and their authorizations to various business applications.', href: `${G}prerequisites` },
-    stations: [
-      { id: 'auth', title: 'Identity Authentication', code: 'attributes, domains', does: 'Login for Joule',
-        info: { what: 'User attributes for Joule, and trusted domains in Identity Authentication.',
-          like: 'What the ID card shows, and where it is valid.',
-          capire: 'Make sure that the following SAML assertion attributes are present: email, Email_verified, family_name, given_name, groups, user_uuid.', href: `${G}configure-user-attributes-from-identity-directory` } },
-      { id: 'prov', title: 'Identity Provisioning', code: 'IPS', does: 'Identities and authorizations',
-        info: { what: 'Identity Provisioning handles provisioning of identities and their authorizations to the business applications, such as SAP SuccessFactors, the Identity Authentication tenant and SAP Build Work Zone.',
-          like: 'Sending each room the list of who may come in.',
-          capire: 'Joule uses the Identity Authentication for user login and Identity Provisioning service to handle provisioning of identities and their authorizations to various business applications (SAP SuccessFactors, Identity Authentication Service Tenant, SAP Build Work Zone).', href: `${G}prerequisites` } },
-    ] },
-  { id: 'db', kind: 'db', title: 'Integration steps', sub: 'in SAP\'s order', grow: 1.8, min: 290, inCaption: 'Step', outCaption: 'Done',
-    info: { what: 'The integration steps for the chosen product, in the order the SAP Help Portal lists them.',
-      like: 'The installation checklist.',
-      capire: 'You are guided through the integration steps with instructions.', href: OV },
-    table: { name: 'steps', key: 'n', columns: ['n', 'step'], rows: [],
-      info: { what: 'One row per step.', like: 'A checklist.' } } },
-];
+const sid = (k, i) => `${k}${i + 1}`;
+
+function actorsFor(k) {
+  return [
+    { id: 'user', kind: 'user', title: 'You', sub: 'administrator', outCaption: 'Integrates', inCaption: 'Joule in the product', grow: 1, min: 180,
+      info: { what: 'The administrator who provisions and configures Joule before users can access it.',
+        like: 'The person who connects a new appliance to every room that needs it.',
+        capire: 'As an administrator, you must provision and configure Joule before your users can access it.', href: SF } },
+    { id: 'steps', kind: 'service', title: 'Steps', sub: `${NAME[k]}, in SAP's order`, grow: 6,
+      info: { what: `The integration steps SAP lists for ${NAME[k]}, one block per step, in order. The small line in each block says where the step is done.`,
+        like: 'The installation checklist, ticked off one by one.',
+        capire: 'These steps comprise the Joule-specific and product-specific prerequisites and depend on your initial system setup.', href: HREF[k] },
+      stations: STEPS[k].map(([full, short, where], i) => ({ id: sid(k, i), title: `${i + 1}. ${short}`, code: where, does: '',
+        info: { what: `Step ${i + 1}: ${full}.${EXTRA(k, full) ? ` ${EXTRA(k, full)}` : ''}`,
+          like: 'One line of the checklist.',
+          capire: full, href: HREF[k] } })) },
+    { id: 'db', kind: 'db', title: 'Integration steps', sub: 'in SAP\'s order', grow: 1.8, min: 290, inCaption: 'Step', outCaption: 'Done',
+      info: { what: 'The integration steps for the chosen product, in the order the SAP Help Portal lists them.',
+        like: 'The installation checklist.',
+        capire: 'You are guided through the integration steps with instructions.', href: OV },
+      table: { name: 'steps', key: 'n', columns: ['n', 'step'], rows: [],
+        info: { what: 'One row per step.', like: 'A checklist.' } } },
+  ];
+}
 
 const rowsFor = (k) => STEPS[k].map(([s], i) => ({ n: i + 1, step: s }));
 const wrap = (s) => {
@@ -152,34 +108,30 @@ function simulate(o) {
   if (o.managed && o.product !== 'sf') throw new LabError(`The ${NAME[o.product]} integration page lists customer-managed steps. For SAP-managed provisioning, SAP handles the technical setup; pick SAP SuccessFactors to see both approaches.`);
   const k = o.product;
   const rows = rowsFor(k);
+  const ids = STEPS[k].map((x, i) => sid(k, i));
   const steps = [];
   if (o.managed) {
-    steps.push({ at: 'user', token: { title: 'SAP-managed', meta: NAME.sf, pill: 'request', lines: ['SAP handles the', 'technical setup', 'and integrations'] }, dim: ALL_ST, tables: { db: { rows, struck: rows.map((r) => r.n) } }, file: 'list', code: [],
+    steps.push({ at: 'user', token: { title: 'SAP-managed', meta: NAME.sf, pill: 'request', lines: ['SAP handles the', 'technical setup', 'and integrations'] }, dim: ids, tables: { db: { rows, struck: rows.map((r) => r.n) } }, file: 'list', code: [],
       cap: 'SAP-managed provisioning: an onboarding experience where SAP handles the technical setup and integrations.', simple: 'SAP wires it up for you.' });
-    steps.push({ at: 'user:back', route: 'direct', token: { title: 'Joule', meta: 'SAP-managed', pill: 'Joule', lines: ['no customer-managed', 'steps for you'] }, dim: ALL_ST, tables: { db: { rows, struck: rows.map((r) => r.n) } }, file: 'list', code: [],
+    steps.push({ at: 'user:back', route: 'direct', token: { title: 'Joule', meta: 'SAP-managed', pill: 'Joule', lines: ['no customer-managed', 'steps for you'] }, dim: ids, tables: { db: { rows, struck: rows.map((r) => r.n) } }, file: 'list', code: [],
       cap: 'The customer-managed steps in the checklist are not yours to do. SAP-managed provisioning is also required for Joule Work.', simple: 'The checklist is crossed out: SAP does it.' });
-    return { steps, outcome: 'SAP-managed: SAP handles the setup', tone: 'ok' };
+    return { steps, outcome: 'SAP-managed: SAP handles the setup', tone: 'ok', product: k };
   }
-  steps.push({ at: 'user', token: { title: 'integrate', meta: NAME[k], pill: 'start', lines: [`${STEPS[k].length} steps,`, 'in SAP\'s order'] }, tables: { db: { rows } }, file: 'list', code: [`# Integration with`],
+  steps.push({ at: 'user', token: { title: 'integrate', meta: NAME[k], pill: 'start', lines: [`${STEPS[k].length} steps,`, 'in SAP\'s order'] }, tables: { db: { rows } }, file: 'list', code: ['# Integration with'],
     cap: `You integrate Joule with ${NAME[k]}. SAP lists ${STEPS[k].length} steps, after the customer-managed provisioning prerequisites.`, simple: 'You start the checklist.' });
-  const notes = {};
-  STEPS[k].forEach(([s, st], i) => {
-    notes[st] = `Step ${STEPS[k].map((x, j) => (j <= i && x[1] === st ? j + 1 : null)).filter(Boolean).join(', ')}`;
-    const extra = {
-      'Run the Joule Booster': k === 'pub' ? 'It also enables the communication scenario SAP_COM_0882 in the background.' : k === 'sf' ? 'Afterwards, the destinations LPS_SFSF_rt, LPS_SFSF_dt and SFSF_SSO are managed on the backend and do not appear under Connectivity, Destinations.' : 'SAP S/4HANA PCE is selected in the Select Capabilities step.',
-      'Configure Destinations': 'With a single system, you can map its custom name to the destination S4HANA_PCE_SSO in the Joule Admin Center.',
-      'Set Up Document Grounding': 'Conversational search can then use documents uploaded to the Joule service.',
-    }[s];
-    steps.push({ at: st, route: 'direct', token: { title: `step ${i + 1}`, meta: `of ${STEPS[k].length}`, pill: `step ${i + 1}`, lines: wrap(s) }, notes: { ...notes },
-      dim: ALL_ST.filter((x) => !STEPS[k].some((y) => y[1] === x)), active: [st],
-      tables: { db: { rows, hi: [i + 1], fresh: [] } }, file: 'list', code: [`${String(i + 1).padStart(2)}. `],
+  STEPS[k].forEach(([s, , where], i) => {
+    const notes = Object.fromEntries(ids.slice(0, i).map((id) => [id, 'Done']));
+    const extra = EXTRA(k, s);
+    steps.push({ at: ids[i], token: { title: `step ${i + 1}`, meta: where, pill: `step ${i + 1}`, lines: wrap(s) }, notes: { ...notes, [ids[i]]: 'Now' },
+      tables: { db: { rows, hi: [i + 1], struck: [] } }, file: 'list', code: [`${String(i + 1).padStart(2)}. `],
       cap: `Step ${i + 1}: ${s}.${extra ? ` ${extra}` : ''}`, simple: `Step ${i + 1} of ${STEPS[k].length}.` });
   });
-  steps.push({ at: 'db', token: { title: 'checklist', meta: NAME[k], pill: 'done', lines: [`all ${STEPS[k].length} steps`, 'in order'] }, notes: { ...notes }, dim: ALL_ST.filter((x) => !STEPS[k].some((y) => y[1] === x)), tables: { db: { rows, hi: rows.map((r) => r.n) } }, file: 'list', code: [],
+  const all = Object.fromEntries(ids.map((id) => [id, 'Done']));
+  steps.push({ at: 'db', token: { title: 'checklist', meta: NAME[k], pill: 'done', lines: [`all ${STEPS[k].length} steps`, 'in order'] }, notes: all, tables: { db: { rows, hi: rows.map((r) => r.n) } }, file: 'list', code: [],
     cap: 'Every step is done, in the order SAP lists them.', simple: 'The checklist is complete.' });
-  steps.push({ at: 'user:back', token: { title: 'Joule', meta: NAME[k], pill: 'Joule', lines: k === 'sf' ? ['users with permission', 'can use Joule'] : ['the Joule icon on', 'SAP Fiori launchpad'] }, notes: { ...notes }, dim: ALL_ST.filter((x) => !STEPS[k].some((y) => y[1] === x)), tables: { db: { rows } }, file: 'list', code: [],
+  steps.push({ at: 'user:back', route: 'direct', token: { title: 'Joule', meta: NAME[k], pill: 'Joule', lines: k === 'sf' ? ['users with permission', 'can use Joule'] : ['the Joule icon on', 'SAP Fiori launchpad'] }, notes: all, tables: { db: { rows } }, file: 'list', code: [],
     cap: `Joule is integrated with ${NAME[k]}.`, simple: 'People can use Joule in their product.' });
-  return { steps, outcome: `${STEPS[k].length} steps: ${NAME[k]}`, tone: 'ok' };
+  return { steps, outcome: `${STEPS[k].length} steps: ${NAME[k]}`, tone: 'ok', product: k };
 }
 
 const DEF = { product: 'pub', managed: false };
@@ -193,13 +145,26 @@ const PRESETS = [
 
 export function mountJouleIntegrations(stage) {
   const choices = stage.querySelector('#ji-choices');
-  const flow = new Flow(stage.querySelector('#ji-flow'), { actors: ACTORS, label: 'Integration steps for Joule, by where each is done' });
   const code = codePanel(stage.querySelector('#ji-code'), [
     { id: 'list', label: 'Integration steps', lang: 'yaml', code: listing('pub') },
   ], { label: 'The integration steps, as the SAP Help Portal lists them' });
-  const S = Object.fromEntries(Object.entries(SC).map(([k, v]) => [k, simulate(v).steps]));
+  // one block per step, so the flow needs its own blocks for each product
+  let flow = null, shown = null;
+  function useProduct(k, extra = []) {
+    if (shown === k && flow) { if (extra.length) flow.reserve([...simulate({ product: k, managed: false }).steps, ...extra]); return; }
+    if (flow) flow.ro?.disconnect();
+    const old = stage.querySelector('#ji-flow');
+    const host = document.createElement('div');
+    host.id = 'ji-flow';
+    old.replaceWith(host);
+    flow = new Flow(host, { actors: actorsFor(k), label: `Integration steps for Joule with ${NAME[k]}` });
+    flow.reserve([...simulate({ product: k, managed: false }).steps, ...extra]);
+    shown = k;
+    code.setCode('list', listing(k));
+  }
+  const S = Object.fromEntries(Object.entries(SC).map(([key, v]) => [key, simulate(v).steps]));
   let steps = S.pub;
-  flow.reserve(Object.values(S).flat());
+  useProduct('pub');
   async function render(i, { animate, direction, isCurrent }) {
     const st = steps[i];
     flow.settle();
@@ -212,8 +177,8 @@ export function mountJouleIntegrations(stage) {
     const b = e.target.closest('button[data-sc]');
     if (!b) return;
     choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    useProduct(SC[b.dataset.sc].product);
     steps = S[b.dataset.sc];
-    code.setCode('list', listing(b.dataset.sc));
     flow.state = null;
     player.setSteps(caps());
     if (!reducedMotion()) player.play();
@@ -239,9 +204,8 @@ export function mountJouleIntegrations(stage) {
     run: (v) => simulate(v),
     onRun(r, v) {
       choices.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-      code.setCode('list', listing(v.product));
+      useProduct(v.product, r.steps);
       steps = r.steps;
-      flow.reserve([...Object.values(S).flat(), ...r.steps]);
       flow.state = null;
       player.setSteps(caps());
       if (!reducedMotion()) player.play();
