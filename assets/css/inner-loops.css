@@ -1,8 +1,0 @@
-/* Scene: Inner-Loop Development. Only used by topics/inner-loops/. The stage is the shared actor flow (flow.css). */
-.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
-.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
-.doc p code, .doc td code, .doc li code, .topic-head .lead code { overflow-wrap: anywhere; }
-.il-flow .fl-table td, .il-flow .fl-table th { padding-left: 6px; padding-right: 6px; white-space: nowrap; }
-.il-flow .fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
-.il-flow .fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
-.doc .table-scroll { overflow-x: auto; }

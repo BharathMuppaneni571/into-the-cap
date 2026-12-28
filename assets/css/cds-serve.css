@@ -1,7 +1,0 @@
-/* Scene: cds.serve(). Only used by topics/cds-serve/.
-   The stage is the shared actor flow (flow.css); the express app is drawn as a plain box, not a database. */
-.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
-.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
-#sv-stage .fl-db { border-radius: 16px; padding-top: 12px; }
-#sv-stage .fl-db::before { display: none; }
-#sv-stage .fl-table td { white-space: nowrap; }

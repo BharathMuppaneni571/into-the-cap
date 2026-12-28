@@ -1,3 +1,0 @@
-/* Scene: Declarative Constraints. Only used by topics/constraints/.
-   The stage is the shared actor flow (flow.css). */
-#cn-stage .fl-table td + td { white-space: nowrap; }

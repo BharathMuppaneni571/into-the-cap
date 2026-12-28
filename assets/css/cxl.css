@@ -1,5 +1,0 @@
-/* Scene: CDS Expression Language (CXL). The stage uses the shared actor flow (flow.css). */
-.field input[type="text"].cxl-input { width: min(420px, 100%); font-family: var(--mono); }
-.cxl-field { flex: 1 1 320px; min-width: 0; }
-.cxl-presets-field { flex: 1 1 100%; }
-.simplified code { background: rgba(255, 255, 255, .16); color: inherit; }

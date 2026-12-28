@@ -1,4 +1,0 @@
-/* Scene: Custom Actions and Functions. Only used by topics/actions-functions/.
-   The stage is the shared actor flow (flow.css); nothing extra is needed beyond
-   letting the two pickers sit on separate rows. */
-#af-stage .stage-form { row-gap: 18px; }

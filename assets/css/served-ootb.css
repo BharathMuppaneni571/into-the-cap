@@ -1,5 +1,0 @@
-/* Generic Service Providers: actor-flow stage (assets/js/flow.js) */
-.field.is-off { opacity: .6; }
-.oo-reqflow .fl-table th, .oo-reqflow .fl-table td { white-space: nowrap; }
-.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
-.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }

@@ -686,3 +686,1360 @@ button.gloss code { cursor: inherit; }
 .project-pieces pre { margin: 0; padding: 12px; border-radius: 10px; background: var(--panel); font: 13.5px/1.55 var(--mono); overflow-x: auto; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 .project-pieces p { font-size: 15px; margin: 6px 0 0; }
 .is-touring .player.is-docked .player-buttons { display: none; }
+
+/* ================= Actor flow, labs and quizzes (used on every topic page) ================= */
+/* Actor flow (assets/js/flow.js): user, service stations, database with a real table.
+   Yellow is only the token that is moving or running now, the trail it draws,
+   rows it touches, and the ring on the station that runs. */
+
+.flow { position: relative; isolation: isolate; --slot-h: 96px; --fl-actor-bg: var(--card); --fl-actor-bg-on: color-mix(in srgb, var(--cobalt) 5%, var(--card)); --fl-station-bg: color-mix(in srgb, var(--panel) 55%, var(--card)); }
+.fl-wires, .fl-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.fl-wires { z-index: 1; }
+.fl-fx { z-index: 6; }
+.fl-trail { position: absolute; inset: 0; overflow: visible; }
+.fl-wire { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; opacity: .75; }
+.fl-wire-out { stroke-dasharray: 8 6; stroke-width: 3; opacity: .9; }
+.fl-arrow { fill: var(--wire); }
+.fl-trail-path { fill: none; stroke: var(--cobalt); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+.fl-grid { position: relative; }
+.flow.fl-row .fl-grid { display: grid; grid-template-columns: var(--fl-cols); column-gap: 44px; align-items: stretch; }
+.flow.fl-col .fl-grid { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
+
+/* actors */
+.fl-actor {
+  min-width: 0; display: flex; flex-direction: column; gap: 12px;
+  padding: 12px; border-radius: 16px;
+  background: var(--fl-actor-bg); border: 1px solid var(--rule);
+}
+.fl-head, .fl-slotwrap, .fl-station, .fl-table, .fl-lane-spacer { position: relative; z-index: 2; }
+.fl-head { display: flex; align-items: center; gap: 10px; min-height: 36px; align-self: flex-start; max-width: 100%; padding-right: 8px; border-radius: 8px; background: var(--fl-actor-bg); }
+.fl-actor.is-active .fl-head { background: var(--fl-actor-bg-on); }
+.fl-icon { width: 32px; height: 32px; flex: none; color: var(--cobalt); }
+.fl-icon svg { width: 32px; height: 32px; }
+.fl-name { display: grid; min-width: 0; line-height: 1.2; }
+.fl-name strong { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.fl-service .fl-name strong { font-family: var(--mono); font-size: 16px; font-variant-ligatures: none; }
+.fl-name small { font-size: 13px; color: var(--on-cobalt-muted); font-family: var(--mono); overflow-wrap: anywhere; font-variant-ligatures: none; }
+.fl-actor.is-active { border-color: var(--cobalt); background: var(--fl-actor-bg-on); }
+
+.fl-slotwrap { display: grid; gap: 6px; align-content: start; }
+.fl-slotcap { font-size: 13px; line-height: 1.2; color: var(--on-cobalt-muted); justify-self: start; background: var(--fl-actor-bg); padding: 1px 6px 1px 0; border-radius: 4px; }
+
+/* slots: where a token parks */
+.fl-slot {
+  min-height: var(--slot-h); border-radius: 10px; display: flex; flex-direction: column; justify-content: center;
+  border: 1.5px dashed var(--rule);
+}
+.fl-slot.is-filled { border-color: transparent; }
+.fl-station .fl-slot { border-color: transparent; background: transparent; }
+.fl-station .fl-slot.is-filled { border-color: transparent; background: transparent; }
+
+/* cards: the yellow token and the white records it leaves behind */
+.fl-card { border-radius: 9px; padding: 8px 10px 9px; min-width: 0; }
+.fl-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 4px; }
+.fl-card-title { font: 700 14px/1.25 var(--font); }
+.fl-card-meta { font: 500 13px/1.25 var(--mono); font-variant-ligatures: none; opacity: .82; }
+.fl-card-body { font: 400 13px/1.42 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.fl-card-body > span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 3px; margin: 0 -3px; border-radius: 3px; }
+.fl-card-body b { font-weight: 500; opacity: .72; }
+.fl-card-body.is-tree > span { padding-left: calc(3px + 2ch); text-indent: -2ch; }
+.fl-token { background: var(--hi); color: var(--hi-ink); box-shadow: 0 10px 22px -8px rgba(8, 14, 48, .55); }
+.fl-token .fl-card-body > span.em { background: rgba(20, 33, 61, .13); font-weight: 700; }
+.fl-ghost { background: var(--ground); color: var(--ink); border: 1px solid var(--rule); }
+.fl-ghost .fl-card-meta, .fl-ghost .fl-card-title { color: var(--muted); }
+.fl-ghost .fl-card-body > span.em { background: var(--panel); }
+
+.fl-pill {
+  position: absolute; left: 0; top: 0; z-index: 7;
+  font: 700 13px/1 var(--mono); font-variant-ligatures: none; white-space: nowrap;
+  padding: 8px 11px; border-radius: 999px; background: var(--hi); color: var(--hi-ink);
+  box-shadow: 0 8px 20px rgba(8, 14, 48, .4); will-change: transform;
+}
+
+/* service and its stations */
+.fl-lanes { position: relative; }
+.fl-station {
+  min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  background: var(--fl-station-bg); color: var(--ink); border-radius: 12px; padding: 9px; border: 1px solid var(--rule);
+  transition: opacity 240ms var(--ease-out), box-shadow 200ms var(--ease-out), background-color 200ms ease;
+}
+.fl-st-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 40px; align-content: flex-start; }
+.fl-st-name { font: 700 15px/1.2 var(--mono); font-variant-ligatures: none; }
+.fl-st-code { font: 400 13px/1.3 var(--mono); color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; font-variant-ligatures: none; }
+.fl-st-note { flex-basis: 100%; font: 500 13px/1.3 var(--font); color: var(--muted); }
+.fl-station.is-active { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 9%, var(--card)); box-shadow: 0 0 0 2px var(--cobalt), 0 12px 26px -14px rgba(8, 14, 48, .45); }
+.fl-station.is-active .fl-st-note { color: var(--ink); }
+.fl-station.is-dim { opacity: .62; }
+.fl-station.is-dim .fl-st-note { color: var(--ink); }
+.fl-lane-spacer { min-height: var(--slot-h); }
+
+/* database: a cylinder with a real table inside */
+.fl-db { border-radius: 50% 50% 18px 18px / 16px 16px 18px 18px; padding-top: 40px; }
+.fl-db::before {
+  content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--rule); background: var(--card); pointer-events: none;
+}
+.fl-db { position: relative; }
+.fl-table { background: var(--ground); color: var(--ink); border-radius: 10px; overflow: hidden; border: 1px solid var(--rule); }
+.fl-table-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+.fl-table-name code { font: 700 14px/1.2 var(--mono); color: var(--ink); background: none; padding: 0; }
+.fl-table table { width: 100%; border-collapse: collapse; font: 400 13px/1.3 var(--mono); font-variant-ligatures: none; }
+.fl-table th { text-align: left; font-weight: 500; color: var(--muted); background: var(--panel); padding: 6px 8px; white-space: nowrap; }
+.fl-table td { padding: 6px 8px; border-top: 1px solid var(--rule); overflow-wrap: normal; vertical-align: top; transition: background-color 200ms ease; }
+.fl-table td s { color: var(--muted); font-size: 13px; }
+.fl-table tr.is-hi td, .fl-table tr.is-fresh td, .fl-table td.is-hi { background: var(--hi); color: var(--hi-ink); }
+.fl-table tr.is-hi td s, .fl-table td.is-hi s { color: var(--hi-ink); opacity: .7; }
+.fl-table tr.is-struck td { text-decoration: line-through; text-decoration-thickness: 2px; background: var(--hi); color: var(--hi-ink); }
+.fl-table tr.fl-empty td { color: var(--muted); font-family: var(--font); padding: 12px 10px; }
+
+/* row layout: actors left to right, request wire on top, response wire below */
+.flow.fl-row .fl-ends { display: flex; flex-direction: column; gap: 22px; }
+.flow.fl-row .fl-lanes { display: flex; flex-direction: column; gap: 22px; }
+.flow.fl-row .fl-lane-in, .flow.fl-row .fl-lane-out { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto auto; gap: 8px 16px; }
+.flow.fl-row .fl-station { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.flow.fl-row .fl-lane-spacer { grid-row: span 2; align-self: end; }
+.flow.fl-row .fl-lane-out { direction: rtl; }
+.flow.fl-row .fl-lane-out > * { direction: ltr; }
+.flow.fl-row .fl-db-slots { display: contents; }
+.flow.fl-row .fl-db .fl-slotwrap { order: 1; }
+.flow.fl-row .fl-db .fl-table { order: 2; }
+.flow.fl-row .fl-db .fl-slotwrap.fl-out { order: 3; }
+
+/* column layout (phones): one block per row, full width. Requests run down the rail on the
+   left, responses run up the rail on the right. Empty slots fold away, so the screen only
+   shows blocks and the card that is moving. */
+.fl-st-num, .fl-st-lane { display: none; }
+.flow.fl-col { --fl-rail: 11px; }
+.flow.fl-col .fl-grid { row-gap: 28px; }
+.flow.fl-col .fl-actor { padding: 12px 24px 16px; gap: 10px; }
+.flow.fl-col .fl-head { min-height: 40px; }
+.flow.fl-col .fl-name strong { font-size: 18px; }
+.flow.fl-col .fl-service .fl-name strong { font-size: 17px; }
+.flow.fl-col .fl-name small { font-size: 14px; color: var(--muted); }
+.flow.fl-col .fl-ends, .flow.fl-col .fl-lanes { display: flex; flex-direction: column; gap: 12px; }
+.flow.fl-col .fl-lane-in { display: flex; flex-direction: column; gap: 12px; }
+.flow.fl-col .fl-lane-out { display: flex; flex-direction: column-reverse; gap: 12px; }
+.flow.fl-col .fl-lane-out:empty, .flow.fl-col .fl-lane-spacer { display: none; }
+.flow.fl-col .fl-db { padding-top: 40px; }
+.flow.fl-col .fl-db-slots { display: contents; }
+.flow.fl-col .fl-db .fl-slotwrap { order: 1; }
+.flow.fl-col .fl-db .fl-table { order: 2; }
+.flow.fl-col .fl-db .fl-slotwrap.fl-out { order: 3; }
+.flow.fl-col .fl-slotwrap { gap: 8px; }
+.flow.fl-col .fl-slotcap { font-size: 15px; font-weight: 500; color: var(--on-cobalt); }
+.flow.fl-col .fl-slot { min-height: 0; border: 0; }
+.flow.fl-col .fl-slot:not(.is-filled) { display: none; }
+.flow.fl-col .fl-station { padding: 12px 14px; gap: 10px; border-left: 5px solid var(--rule); }
+.flow.fl-col .fl-station.is-active { border-left-color: var(--cobalt); }
+.flow.fl-col .fl-station.is-dim { opacity: .7; }
+.flow.fl-col .fl-st-head { min-height: 0; gap: 4px 10px; align-items: center; }
+.flow.fl-col .fl-st-num {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--rule); color: var(--ink); font: 700 14px/1 var(--font);
+}
+.flow.fl-col .fl-station.is-active .fl-st-num { background: var(--cobalt); color: #fff; }
+.flow.fl-col .fl-st-name { font-size: 18px; }
+.flow.fl-col .fl-st-code { flex-basis: 100%; font-size: 15px; color: var(--ink); opacity: .78; }
+.flow.fl-col .fl-station[data-lane="out"] .fl-st-lane { display: block; flex-basis: 100%; order: -1; font: 600 13px/1.2 var(--font); color: var(--muted); }
+.flow.fl-col .fl-st-note { font-size: 15px; color: var(--ink); }
+.flow.fl-col .fl-card { padding: 10px 12px 11px; }
+.flow.fl-col .fl-card-title { font-size: 16px; }
+.flow.fl-col .fl-card-meta { font-size: 14px; }
+.flow.fl-col .fl-card-body { font-size: 14px; line-height: 1.45; }
+.flow.fl-col .fl-table-name { font-size: 14px; }
+.flow.fl-col .fl-table-name code { font-size: 15px; }
+.flow.fl-col .fl-table table { font-size: 14px; }
+.flow.fl-col .fl-table th, .flow.fl-col .fl-table td { padding: 8px 9px; }
+.flow.fl-col .fl-wire { stroke-width: 2.5; }
+.flow.fl-col .fl-wire-out { stroke-width: 3; }
+.flow.fl-col .fl-pill { font-size: 14px; padding: 9px 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-station { transition: none; }
+}
+
+/* a stage built around a flow: flow on top, then caption and code */
+.flow-stage { display: grid; gap: 18px; }
+.flow-under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; align-items: start; }
+.flow-under .player { margin-top: 0; }
+.flow-under .code-file { max-height: 340px; }
+@media (max-width: 900px) { .flow-under { grid-template-columns: minmax(0, 1fr); } }
+.flow-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.flow-choices button {
+  -webkit-appearance: none; appearance: none; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--on-cobalt-rule); background: transparent; color: var(--on-cobalt);
+  font: 500 15px/1.2 var(--font); text-align: left; transition: transform 160ms var(--ease-out);
+}
+.flow-choices button code { font-size: 14px; background: none; padding: 0; font-variant-ligatures: none; }
+@media (hover: hover) and (pointer: fine) { .flow-choices button:hover { background: var(--panel); } }
+.flow-choices button:active { transform: scale(.97); }
+.flow-choices button { background: var(--card); }
+.flow-choices button[aria-pressed="true"] { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--on-cobalt-muted); }
+.flow-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.flow-legend .sw { width: 26px; height: 0; border-top: 2px solid var(--wire); }
+.flow-legend .sw.dash { border-top: 3px dashed var(--wire); }
+.flow-legend .sw.tok { width: 14px; height: 14px; border: 0; border-radius: 4px; background: var(--hi); }
+
+/* lab: manual controls above a flow (assets/js/lab.js) */
+.lab-box { margin: 0 0 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+.lab-box > summary {
+  list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+  padding: 14px 44px 14px 16px; position: relative; min-height: 52px;
+}
+.lab-box > summary::-webkit-details-marker { display: none; }
+.lab-box > summary::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 10px; height: 10px; margin-top: -7px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 200ms var(--ease-out);
+}
+.lab-box[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.lab-sum-t { font: 700 17px/1.3 var(--font); }
+.lab-sum-s { font-size: 14px; color: var(--on-cobalt-muted); }
+.lab-body { padding: 0 16px 16px; }
+.lab { display: grid; gap: 14px; }
+.lab-title { font-size: 16px; margin: 0; }
+.lab-intro { margin: 4px 0 0; font-size: 15px; color: var(--on-cobalt-muted); }
+.lab-head .lab-title { display: none; }
+.lab-presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lab-presets-l { font-size: 14px; color: var(--on-cobalt-muted); margin-right: 2px; }
+.lab button {
+  -webkit-appearance: none; appearance: none; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--on-cobalt-rule); background: transparent; color: var(--on-cobalt);
+  font: 500 15px/1.2 var(--font); text-align: left; transition: transform 160ms var(--ease-out);
+}
+.lab button code { font-size: 14px; background: none; padding: 0; font-variant-ligatures: none; }
+@media (hover: hover) and (pointer: fine) { .lab button:hover { background: var(--panel); } }
+.lab button:active { transform: scale(.97); }
+.lab .lab-run { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); font-weight: 700; padding: 0 20px; }
+@media (hover: hover) and (pointer: fine) { .lab .lab-run:hover { background: var(--hi); filter: brightness(1.05); } }
+.lab-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+.lab-field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lab-field.is-wide { grid-column: 1 / -1; }
+.lab-field > label { font-size: 14px; color: var(--on-cobalt-muted); }
+.lab-field > label code { background: none; padding: 0; color: var(--on-cobalt); }
+.lab-field input, .lab-field select, .lab-field textarea {
+  width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--rule); background: var(--ground); color: var(--ink);
+  font: 400 15px/1.45 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; padding: 9px 11px;
+}
+.lab-field textarea { resize: vertical; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.lab-field select { font-family: var(--font); }
+.lab-field input:focus-visible, .lab-field select:focus-visible, .lab-field textarea:focus-visible { outline: 3px solid var(--hi); outline-offset: 1px; }
+.lab-hint { font-size: 13px; color: var(--on-cobalt-muted); }
+.lab-toggle { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.35; cursor: pointer; padding: 10px 0; grid-column: 1 / -1; }
+.lab-toggle input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--hi); }
+.lab-toggle code { background: var(--panel); padding: 0 .3em; border-radius: 4px; color: var(--ink); }
+.lab-toggle + .lab-hint { grid-column: 1 / -1; margin-top: -8px; padding-left: 30px; }
+.lab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.lab-out:empty { display: none; }
+.lab-msg { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--stage-bg); color: var(--ink); font-size: 15px; line-height: 1.45; border-left: 5px solid var(--ok); }
+.lab-msg.is-fail { border-left-color: var(--err); }
+.lab-msg.is-error { border-left-color: var(--err); }
+.lab-msg code { background: var(--panel); color: var(--ink); padding: 0 .3em; border-radius: 4px; }
+.lab-outcome { font: 700 15px/1.3 var(--mono); margin-right: 6px; }
+.lab-checks { background: var(--ground); color: var(--ink); border-radius: 12px; padding: 12px 14px; border: 1px solid var(--rule); }
+.lab-checks-sum { margin: 0 0 8px; font-weight: 700; }
+.lab-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lab-checklist li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); }
+.lab-checklist li:first-child { border-top: 0; }
+.lab-mark { font-weight: 700; color: var(--ok); text-align: center; }
+.lab-checklist li.is-miss .lab-mark { color: var(--err); }
+.lab-check-t { display: grid; gap: 2px; font-size: 15px; }
+.lab-check-t code { background: var(--panel); padding: 0 .3em; border-radius: 4px; }
+.lab-check-t span { font-size: 14px; color: var(--muted); font-family: var(--mono); overflow-wrap: anywhere; }
+.lab-checklist button { border-color: var(--rule); color: var(--ink); min-height: 40px; }
+@media (hover: hover) and (pointer: fine) { .lab-checklist button:hover { background: var(--panel); } }
+.lab-sim { margin: 0; font-size: 13px; color: var(--on-cobalt-muted); }
+@media (prefers-reduced-motion: reduce) { .lab button, .lab-box > summary::after { transition: none; } }
+
+/* tap a block for details */
+.fl-tap {
+  -webkit-appearance: none; appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  border: 0; margin: 0; width: 100%;
+}
+button.fl-head { background: var(--fl-actor-bg); width: auto; }
+button.fl-st-head { background: none; padding: 0; }
+.fl-table-btn { display: inline-flex; align-items: center; gap: 8px; background: none; padding: 0; width: auto; min-height: 32px; }
+.fl-more {
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
+  font: italic 700 13px/1 Georgia, serif; border: 1.5px solid currentColor; opacity: .75; margin-left: auto;
+}
+.fl-head .fl-more { margin-left: 6px; }
+.fl-table-btn .fl-more { margin-left: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .fl-tap:hover .fl-more { opacity: 1; background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
+}
+.fl-tap:focus-visible { outline: 3px solid var(--hi); outline-offset: 3px; border-radius: 8px; }
+.fl-station .fl-tap:focus-visible { outline-color: var(--cobalt); }
+.fl-hint {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--rule); font-size: 15px; line-height: 1.4;
+}
+.fl-hint > span:nth-child(2) { flex: 1; }
+.fl-hint .fl-more { margin: 0; opacity: 1; }
+.fl-hint button {
+  -webkit-appearance: none; appearance: none; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; flex: none;
+  border: 0; background: var(--cobalt); color: #fff; font: 600 14px/1 var(--font);
+}
+
+/* the detail panel: a sheet from the bottom on phones, a card in the middle on wide screens */
+.fl-info { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: min(560px, calc(100vw - 24px)); width: 100%; max-height: calc(100dvh - 24px); overflow: visible; }
+.fl-info::backdrop { background: rgba(8, 14, 48, .55); }
+.fl-info[open] { animation: fl-info-in 240ms var(--ease-out); }
+@keyframes fl-info-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+.fl-info-card { background: var(--ground); border-radius: 18px; padding: 18px 18px 20px; max-height: calc(100dvh - 24px); overflow: auto; box-shadow: 0 24px 60px -20px rgba(8, 14, 48, .6); display: grid; gap: 14px; }
+.fl-info-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fl-info-head h2 { margin: 0; font: 700 22px/1.2 var(--mono); font-variant-ligatures: none; }
+.fl-info-head code { display: block; margin-top: 4px; font: 400 15px/1.35 var(--mono); color: var(--muted); background: none; padding: 0; font-variant-ligatures: none; }
+.fl-info-x {
+  -webkit-appearance: none; appearance: none; flex: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--ground); color: var(--ink); font: 400 26px/1 var(--font);
+}
+.fl-info-now { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--hi); color: var(--hi-ink); font-size: 15px; }
+.fl-info-now span { font-weight: 700; margin-right: 4px; }
+.fl-info-sec h3 { margin: 0 0 4px; font: 600 13px/1.3 var(--font); color: var(--muted); }
+.fl-info-sec p { margin: 0; font-size: 17px; line-height: 1.5; }
+.fl-info-sec.is-like p { padding-left: 12px; border-left: 4px solid var(--cobalt); }
+.fl-info-sec.is-quote blockquote { margin: 0; padding: 10px 12px; background: var(--panel); border-radius: 10px; font-size: 16px; line-height: 1.5; }
+.fl-info-sec code, .fl-info-sec blockquote code { background: var(--panel); padding: 0 .3em; border-radius: 4px; font-variant-ligatures: none; }
+.fl-info-sec.is-quote blockquote code { background: var(--ground); }
+.fl-info-code { margin: 0; padding: 12px; border-radius: 10px; background: #14213D; color: #E8ECFF; font: 400 14px/1.55 var(--mono); overflow-x: auto; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.fl-info-code code { background: none; color: inherit; padding: 0; }
+.fl-info-link { font-weight: 600; justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) {
+  .fl-info { margin: auto 0 0; max-width: 100vw; width: 100vw; }
+  .fl-info-card { border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .fl-info[open] { animation: none; } }
+.lab, .fl-info, .fl-hint { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+/* wide layout: the info mark sits on the head's corner so narrow actor names don't wrap */
+.flow.fl-row .fl-head.fl-tap { position: relative; padding-right: 22px; }
+.flow.fl-row .fl-head.fl-tap > .fl-more { position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg); }
+
+/* skipped: a handler that doesn't match this event fades out, with the reason as its note */
+.fl-station.is-skipped { opacity: .55; background: transparent; border-style: dashed; box-shadow: none; }
+.fl-station.is-skipped .fl-st-note { color: var(--ink); font-weight: 600; }
+.fl-pill { border: 1px solid rgba(20, 33, 61, .25); }
+.lab .lab-run { color: var(--hi-ink); }
+/* the info mark sits in the station's top corner */
+.fl-st-head.fl-tap { position: relative; padding-right: 30px; }
+.fl-st-head.fl-tap > .fl-more { position: absolute; top: 0; right: 0; margin: 0; }
+.flow.fl-col .fl-st-head.fl-tap > .fl-more { top: 2px; }
+/* one plain sentence per station, and what already happened there */
+.fl-st-does { flex-basis: 100%; font: 400 14px/1.35 var(--font); color: var(--muted); }
+.flow.fl-col .fl-st-does { font-size: 15px; }
+.fl-station.is-done .fl-st-note::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+
+/* lab: challenges and compare */
+.lab-sub { margin: 0 0 8px; font: 600 14px/1.3 var(--font); color: var(--muted); }
+.lab-challenges ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lab-challenges button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 12px; background: var(--ground); }
+.lab-ch-t { font-weight: 600; }
+.lab-ch-s { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; }
+.lab-ch-s:not(:empty):is([data-ch-state]) { padding: 2px 8px; border-radius: 999px; background: var(--panel); }
+.lab-goal { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--cobalt); background: color-mix(in srgb, var(--cobalt) 6%, var(--card)); display: grid; gap: 8px; }
+.lab-goal p { margin: 0; font-size: 15px; line-height: 1.45; }
+.lab-goal code { background: var(--panel); padding: 0 .3em; border-radius: 4px; }
+.lab-goal-state.is-ok strong { color: var(--ok); }
+.lab-goal-state.is-fail strong { color: var(--err); }
+.lab-goal-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab-compare { border: 1px solid var(--rule); border-radius: 12px; padding: 12px; background: var(--ground); display: grid; gap: 10px; }
+.lab-cmp-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.lab-cmp-scroll { overflow-x: auto; }
+.lab-cmp { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; min-width: 320px; }
+.lab-cmp th, .lab-cmp td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--rule); }
+.lab-cmp thead th { border-top: 0; font-weight: 500; }
+.lab-cmp thead th span { display: block; font-size: 13px; color: var(--muted); }
+.lab-cmp thead th strong { display: block; font: 700 14px/1.3 var(--mono); margin-top: 2px; overflow-wrap: anywhere; }
+.lab-cmp thead strong.is-ok { color: var(--ok); }
+.lab-cmp thead strong.is-fail { color: var(--err); }
+.lab-cmp tbody th { color: var(--muted); font-weight: 600; width: 1.8em; }
+.lab-cmp tr.is-diff td { background: color-mix(in srgb, var(--hi) 22%, var(--ground)); }
+.lab-cmp-note { margin: 0; font-size: 13px; color: var(--muted); }
+/* on wide screens a flow that doesn't fit one row is stacked in a readable column */
+@media (min-width: 821px) { .flow.fl-col { max-width: 760px; margin-inline: auto; } }
+
+/* ===== Zigzag layout (wide screens): who starts it on top beside the card,
+   steps run in rows of three, left to right then right to left, the database
+   spans the bottom. Blue marks the block running now; yellow is the data moving. ===== */
+.fl-st-ic { display: none; }
+.fl-end-cap { display: none; }
+.fl-now { display: none; }
+@media (hover: hover) and (pointer: fine) { .fl-tap .fl-more { opacity: 0; transition: opacity 160ms ease; } .fl-tap:hover .fl-more, .fl-tap:focus-visible .fl-more { opacity: 1; } }
+
+.flow.fl-snake { --fl-on: var(--cobalt); --fl-fail: #D64545; --fl-node: color-mix(in srgb, var(--panel) 70%, var(--card)); padding-left: 40px; }
+.flow.fl-snake .fl-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 56px; row-gap: 68px; align-items: start; padding-top: 4px; }
+.flow.fl-snake .fl-service, .flow.fl-snake .fl-lanes, .flow.fl-snake .fl-lane { display: contents; }
+.flow.fl-snake .fl-lane-spacer { display: none; }
+.flow.fl-snake .fl-slot, .flow.fl-snake .fl-slotwrap, .flow.fl-snake .fl-ends, .flow.fl-snake .fl-db-slots, .flow.fl-snake .fl-st-num { display: none; }
+.flow.fl-snake .fl-wires { z-index: 0; }
+.fl-lane-bg { fill: color-mix(in srgb, var(--cobalt) 4.5%, transparent); stroke: color-mix(in srgb, var(--cobalt) 16%, transparent); stroke-width: 1; }
+
+/* the service's name sits on its lane */
+.flow.fl-snake .fl-service > .fl-head { position: absolute; z-index: 3; min-height: 0; padding: 2px 8px; gap: 6px; background: transparent; border-radius: 8px; }
+.flow.fl-snake .fl-service > .fl-head .fl-icon, .flow.fl-snake .fl-service > .fl-head .fl-icon svg { width: 18px; height: 18px; }
+.flow.fl-snake .fl-service > .fl-head { white-space: nowrap; max-width: none; }
+.flow.fl-snake .fl-service > .fl-head .fl-name { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.flow.fl-snake .fl-service > .fl-head .fl-name strong, .flow.fl-snake .fl-service > .fl-head .fl-name small { overflow-wrap: normal; }
+.flow.fl-snake .fl-service > .fl-head .fl-name strong { font: 700 13px/1.2 var(--font); color: var(--cobalt); }
+.flow.fl-snake .fl-service > .fl-head .fl-name small { font-size: 12px; }
+
+/* blocks: compact, the whole block is the button */
+.flow.fl-snake .fl-station, .flow.fl-snake .fl-actor:not(.fl-service) { position: relative; z-index: 2; border: 2px solid transparent; background: var(--fl-node); border-radius: 16px; transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease, opacity 240ms ease, transform 300ms var(--ease-out), box-shadow 300ms ease; }
+.flow.fl-snake .fl-station { padding: 12px 14px; gap: 0; }
+.flow.fl-snake .fl-st-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-items: center; min-height: 0; width: 100%; text-align: left; }
+.flow.fl-snake .fl-st-ic { display: grid; grid-row: span 3; align-self: start; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ground); color: var(--cobalt); }
+.flow.fl-snake .fl-st-ic svg { width: 21px; height: 21px; }
+.flow.fl-snake .fl-st-name { font-size: 16px; grid-column: 2; }
+.flow.fl-snake .fl-st-code { grid-column: 2; }
+.flow.fl-snake .fl-st-does { grid-column: 2; font-size: 14px; }
+.flow.fl-snake .fl-st-lane { grid-column: 2; }
+.flow.fl-snake .fl-st-note { grid-column: 1 / -1; margin-top: 6px; font-weight: 600; color: var(--ink); }
+.flow.fl-snake .fl-st-head .fl-more { position: absolute; top: 8px; right: 8px; }
+.flow.fl-snake .fl-actor:not(.fl-service):not(.fl-db) { padding: 12px 14px; gap: 0; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head { background: transparent; padding-right: 22px; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--ground); display: grid; place-items: center; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-icon svg { width: 24px; height: 24px; }
+.flow.fl-snake .fl-actor:not(.fl-service) > .fl-head .fl-more { position: absolute; top: 8px; right: 8px; }
+.flow.fl-snake .fl-end-cap { display: block; margin: 2px 0 0 50px; font-size: 14px; color: var(--muted); }
+
+/* the block running now is the one strong thing */
+.flow.fl-snake .fl-station.is-on, .flow.fl-snake .fl-actor.is-on:not(.fl-db) { background: var(--fl-on); color: #fff; border-color: var(--fl-on); transform: scale(1.03); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--fl-on) 80%, transparent); }
+.flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does, .flow.fl-snake .fl-station.is-on .fl-st-note, .flow.fl-snake .fl-station.is-on .fl-st-lane,
+.flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name small, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-end-cap, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-name strong, .flow.fl-snake .fl-actor.is-on:not(.fl-db) .fl-more { color: #fff; }
+.flow.fl-snake .fl-station.is-on .fl-st-code, .flow.fl-snake .fl-station.is-on .fl-st-does { opacity: .88; }
+.flow.fl-snake .fl-station.is-on .fl-st-ic, .flow.fl-snake .fl-actor.is-on:not(.fl-service):not(.fl-db) > .fl-head .fl-icon { background: rgba(255, 255, 255, .16); color: #fff; }
+.flow.fl-snake .fl-station.is-active:not(.is-on) { box-shadow: 0 0 0 2px var(--fl-on); background: color-mix(in srgb, var(--fl-on) 8%, var(--card)); }
+.flow.fl-snake .fl-station.is-done { background: color-mix(in srgb, var(--fl-node) 50%, var(--card)); }
+/* skipped: dashed and faded, the card passes by */
+.flow.fl-snake .fl-station.is-skipped { background: transparent; border: 2px dashed var(--rule); opacity: .6; transform: none; box-shadow: none; }
+.flow.fl-snake .fl-station.is-skipped .fl-st-note { color: var(--muted); }
+/* never reached after a rejection */
+.flow.fl-snake .fl-station.is-dim, .flow.fl-snake .fl-actor.is-dim { opacity: .34; filter: grayscale(1); }
+.flow.fl-snake .fl-actor.is-on.is-fail { background: var(--fl-on); }
+
+/* the database across the bottom */
+.flow.fl-snake .fl-db { padding: 40px 18px 18px; background: var(--fl-node); border-color: transparent; }
+.flow.fl-snake .fl-db::before { background: color-mix(in srgb, var(--fl-node) 60%, var(--ground)); border-color: var(--rule); }
+.flow.fl-snake .fl-db.is-on { border-color: var(--fl-on); box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--fl-on) 70%, transparent); }
+.flow.fl-snake .fl-db > .fl-head { margin-bottom: 10px; }
+.flow.fl-snake .fl-table td, .flow.fl-snake .fl-table th { padding: 8px 12px; }
+
+/* the card panel: what the yellow card holds right now */
+.flow.fl-snake .fl-now { display: grid; gap: 12px; position: relative; z-index: 2; align-self: start; max-width: 680px; }
+.fl-now-cap { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink); }
+.fl-now-cap:empty { display: none; }
+.fl-now-n { display: block; font: 600 13px/1.4 var(--mono); color: var(--muted); margin-bottom: 2px; }
+.fl-now-cap code { font-size: .9em; }
+.flow.fl-snake .fl-now .fl-token { box-shadow: 0 10px 26px -14px rgba(8, 14, 48, .5); }
+.flow.fl-snake .fl-now .fl-card-body { font-size: 14px; }
+.flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .62); color: #0B6B45; font-weight: 700; }
+:root[data-theme="dark"] .flow.fl-snake .fl-now .fl-card-body > span.em { background: rgba(255, 255, 255, .7); }
+.flow.fl-snake .fl-now.is-fail .fl-token { background: color-mix(in srgb, var(--fl-fail) 14%, var(--card)); color: var(--ink); box-shadow: inset 0 0 0 2px var(--fl-fail); }
+.flow.fl-snake .fl-now.is-fail .fl-card-title { color: var(--fl-fail); }
+
+/* wires: faint until travelled, blue once travelled, marching while travelled now */
+.fl-w { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fl-w.is-faint { stroke: var(--wire); stroke-width: 2; opacity: .32; }
+.fl-w.is-done { stroke: var(--cobalt); stroke-width: 3; }
+.fl-w.is-cur { stroke: var(--cobalt); stroke-width: 3.5; stroke-dasharray: 10 8; animation: fl-march .9s linear infinite; }
+.fl-w-back.is-faint { stroke-dasharray: 2 7; stroke-width: 2.5; }
+.fl-w-back.is-done { stroke: var(--ok); stroke-dasharray: 2 7; stroke-width: 3; }
+.fl-w.is-fail { stroke: #D64545; stroke-dasharray: 2 7; stroke-width: 3; }
+.fl-mk-faint { fill: var(--wire); opacity: .5; }
+.fl-mk-done { fill: var(--cobalt); }
+.fl-mk-fail { fill: #D64545; }
+@keyframes fl-march { to { stroke-dashoffset: -18; } }
+.flow.fl-snake .fl-trail-path { stroke: var(--hi); stroke-width: 7; opacity: .9; }
+.fl-trail-path.is-fail { stroke: #D64545; }
+.fl-pill.is-fail { background: #D64545; color: #fff; }
+.fl-pill.is-rest { border: 2px solid var(--ground); padding: 6px 11px; box-shadow: 0 8px 18px -8px rgba(8, 14, 48, .55); }
+@media (prefers-reduced-motion: reduce) { .fl-w.is-cur { animation: none; } .flow.fl-snake .fl-station, .flow.fl-snake .fl-actor { transition: none; } }
+.flow-legend .sw.on { width: 14px; height: 14px; border: 0; border-radius: 4px; background: var(--cobalt); }
+.flow.fl-snake .fl-station.is-failed { background: color-mix(in srgb, #D64545 8%, var(--card)); border-color: color-mix(in srgb, #D64545 60%, var(--card)); }
+.flow.fl-snake .fl-station.is-failed .fl-st-ic, .flow.fl-snake .fl-station.is-failed .fl-st-note { color: #D64545; }
+
+/* ================= Page-specific styles =================
+   Each block below applies to one page only: <html data-topic="slug"> on that page.
+   :where() keeps the added scope at zero specificity, so these rules weigh the same
+   as when they lived in their own file. Change shared colours, type and spacing in
+   the variables at the top of this file. */
+
+/* ---- learn ---- */
+:where(html[data-topic="learn"]) .learn h2 {margin: 40px 0 12px; font-size: 24px;}
+:where(html[data-topic="learn"]) .learn-stats {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px;}
+:where(html[data-topic="learn"]) .stat {border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px;}
+:where(html[data-topic="learn"]) .stat strong {font-size: 34px; line-height: 1.1;}
+:where(html[data-topic="learn"]) .stat strong span {font-size: 18px; font-weight: 500; color: var(--muted);}
+:where(html[data-topic="learn"]) .stat > span {font-size: 15px; color: var(--muted);}
+:where(html[data-topic="learn"]) .learn-bar {grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--panel); overflow: hidden;}
+:where(html[data-topic="learn"]) .learn-bar span {display: block; height: 100%; background: var(--ok); border-radius: inherit;}
+:where(html[data-topic="learn"]) .learn-continue {display: grid; gap: 2px; margin-top: 16px; padding: 16px 18px; border-radius: 14px; background: var(--cobalt); color: #fff; text-decoration: none; max-width: 520px;}
+:where(html[data-topic="learn"]) .learn-continue span {font-size: 14px; opacity: .85;}
+:where(html[data-topic="learn"]) .learn-continue strong {font-size: 22px;}
+:where(html[data-topic="learn"]) .learn-continue small {font-size: 14px; opacity: .85;}
+:where(html[data-topic="learn"]) .learn-key {list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 0 0 14px; font-size: 14px; color: var(--muted);}
+:where(html[data-topic="learn"]) .learn-key li {display: inline-flex; align-items: center; gap: 8px;}
+:where(html[data-topic="learn"]) .k, :where(html[data-topic="learn"]) .learn-dot {width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--rule); background: var(--ground); flex: none;}
+:where(html[data-topic="learn"]) .k-started, :where(html[data-topic="learn"]) .is-started .learn-dot {border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 30%, var(--ground));}
+:where(html[data-topic="learn"]) .k-done, :where(html[data-topic="learn"]) .is-done .learn-dot {border-color: var(--ok); background: var(--ok);}
+:where(html[data-topic="learn"]) .learn-map {list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;}
+:where(html[data-topic="learn"]) .learn-stage {border: 1px solid var(--rule); border-radius: 14px; padding: 14px;}
+:where(html[data-topic="learn"]) .learn-stage h3 {display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 17px;}
+:where(html[data-topic="learn"]) .learn-stage h3 small {margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 500;}
+:where(html[data-topic="learn"]) .learn-stage-n {display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--panel); font-size: 14px;}
+:where(html[data-topic="learn"]) .learn-stage ol {list-style: none; margin: 0; padding: 0; display: grid; gap: 2px;}
+:where(html[data-topic="learn"]) .learn-topic {display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 15px;}
+@media (hover: hover) and (pointer: fine) {
+:where(html[data-topic="learn"]) .learn-topic:hover {background: var(--panel);}
+}
+:where(html[data-topic="learn"]) .learn-topic.is-done {color: var(--muted);}
+:where(html[data-topic="learn"]) .learn-badges {list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;}
+:where(html[data-topic="learn"]) .badge {display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px dashed var(--rule); border-radius: 12px; color: var(--muted);}
+:where(html[data-topic="learn"]) .badge strong {display: block; font-size: 15px;}
+:where(html[data-topic="learn"]) .badge small {display: block; font-size: 13px;}
+:where(html[data-topic="learn"]) .badge-mark {font-size: 22px; flex: none;}
+:where(html[data-topic="learn"]) .badge.is-got {border-style: solid; border-color: var(--ok); color: var(--ink);}
+:where(html[data-topic="learn"]) .badge.is-got .badge-mark {color: var(--ok);}
+:where(html[data-topic="learn"]) .learn-reset {margin: 40px 0 0; padding-top: 20px; border-top: 1px solid var(--rule);}
+:where(html[data-topic="learn"]) .learn-reset p {color: var(--muted); font-size: 15px;}
+@media (max-width: 560px) {
+:where(html[data-topic="learn"]) .learn-stats {grid-template-columns: 1fr 1fr;}
+:where(html[data-topic="learn"]) .stat strong {font-size: 28px;}
+}
+
+/* ---- cds-spawn ---- */
+/* The cds.spawn page keeps its own original design. The reset below turns the
+   shared component rules off for this one page; its own rules then follow. */
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) :where(body, body :not(svg, svg *)), html[data-topic="cds-spawn"]:not(#\#):not(#\#) :where(body :not(svg *))::before, html[data-topic="cds-spawn"]:not(#\#):not(#\#) :where(body :not(svg *))::after {all: revert}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) [hidden] {display: none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) svg {max-width: none}
+:root:where([data-topic="cds-spawn"]) {--bg:var(--ground);--soft:var(--muted);--line:var(--rule);--cob:var(--cobalt);--bad:var(--err);--eo:var(--ease-out);--eio:var(--ease-travel)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) * {box-sizing:border-box;min-width:0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) body {margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) h1, html[data-topic="cds-spawn"]:not(#\#):not(#\#) h2, html[data-topic="cds-spawn"]:not(#\#):not(#\#) h3 {line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) h1 {font-size:clamp(36px,5.2vw,52px);letter-spacing:-.02em}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) h2 {font-size:clamp(28px,3.4vw,40px);letter-spacing:-.015em}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) h3 {font-size:20px;line-height:1.2}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) p {margin:0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) a {color:inherit;text-underline-offset:3px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) code {font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .in {max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) :focus-visible {outline:3px solid var(--hi);outline-offset:2px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) button, html[data-topic="cds-spawn"]:not(#\#):not(#\#) select, html[data-topic="cds-spawn"]:not(#\#):not(#\#) input {font:inherit;color:inherit}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) button {cursor:pointer;min-height:44px;border-radius:10px;border:1px solid transparent;padding:0 16px;font-weight:500;transition:transform 160ms var(--eo),background-color 160ms ease}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) button:active {transform:scale(.97)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) button:disabled {opacity:.45;cursor:default}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .scroll, html[data-topic="cds-spawn"]:not(#\#):not(#\#) pre {overflow-x:auto}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .top {padding-block:28px 26px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .top p.lede {font-size:19px;color:var(--soft);max-width:62ch;margin-top:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .crumb {font-size:15px;color:var(--soft);margin-bottom:18px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .crumb a {color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .stage {background:var(--cob);color:#fff;padding-block:22px 26px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .stage .grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .stage .grid {grid-template-columns:minmax(0,1fr)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .viz {background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.16);border-radius:18px;overflow:hidden}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .gl {position:relative}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .gl svg {display:block;width:100%;height:auto}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .nogl {padding:40px 24px;color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ov {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl {font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;position:absolute;left:0;top:0;white-space:nowrap;text-align:center;transform:translate(-50%,-50%);transition:opacity 200ms ease}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl b {display:block;font:700 15px/1.15 "Schibsted Grotesk",sans-serif;color:#fff;text-shadow:0 1px 2px rgb(10 20 80/.55)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl small {display:block;font:500 12px/1.35 "JetBrains Mono",monospace;color:#dfe5ff;text-shadow:0 1px 2px rgb(10 20 80/.55)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.big b {font-size:19px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.code b {font:600 12.5px "JetBrains Mono",monospace;color:#ffd23f}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.faint b {font:500 12px "Schibsted Grotesk",sans-serif;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.pill {padding:5px 11px 6px;border-radius:9px;box-shadow:0 6px 18px rgb(10 20 80/.35)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.pill b, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.pill small {color:#14213d;text-shadow:none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.row {display:flex;gap:14px;padding:0 12px;font:600 12px "JetBrains Mono",monospace;color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.row span:first-child {min-width:1.6em;text-align:start}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.hdr {color:#c9d2ff}
+@media(max-width:640px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl b {font-size:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.big b {font-size:19px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl small {font-size:13px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.row {font-size:13.5px;gap:12px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.code b {font-size:13px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl.faint b {font-size:14px;color:#fff}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctl {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctl button {background:rgb(255 255 255/.12);color:#fff;border-color:rgb(255 255 255/.22)}
+@media(hover:hover) and (pointer:fine) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctl button:hover:not(:disabled) {background:rgb(255 255 255/.2)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctl button.main {background:#fff;color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctl .sp {flex:1}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .seg {display:inline-flex;background:rgb(0 0 0/.18);border-radius:12px;padding:3px;gap:2px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .seg button {background:transparent;border:0;min-height:40px;padding:0 12px;color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .seg button[aria-pressed=true] {background:#fff;color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .opt {display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px;font-size:15px;color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .opt label {display:inline-flex;gap:8px;align-items:center;min-height:44px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .opt input[type=checkbox] {width:20px;height:20px;accent-color:var(--hi)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .opt select {background:rgb(0 0 0/.2);border:1px solid rgb(255 255 255/.25);border-radius:8px;min-height:40px;padding:0 8px;font-size:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .opt select option {color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .note {font-size:14px;color:#c9d2ff;margin-top:10px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code {background:#0f1736;border-radius:18px;overflow:hidden;border:1px solid rgb(255 255 255/.12)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .bar {display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:14px;color:#aab3d6;border-bottom:1px solid rgb(255 255 255/.08)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .bar button {min-height:32px;padding:0 10px;font-size:13px;background:rgb(255 255 255/.08);color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code pre {font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;margin:0;padding:12px 0;font:13.5px/1.7 "JetBrains Mono",ui-monospace,monospace;color:#d6dcf7}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .ln {display:block;padding:0 16px 0 12px;border-left:3px solid transparent;white-space:pre;transition:background-color 200ms ease,color 200ms ease}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .ln.on {background:var(--hi);color:#14213d;border-left-color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .ln.on .c, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .ln.on .s, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .code .ln.on .k {color:#14213d}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .k {color:#9fb4ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .s {color:#ffd9a0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .c {color:#7f8bb8}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .say {padding:12px 16px 14px;border-top:1px solid rgb(255 255 255/.08);font-size:15px;color:#fff;min-height:74px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .say b {color:var(--hi);font-weight:500}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log {list-style:none;margin:0;padding:0 16px 14px;font:13px/1.6 "JetBrains Mono",monospace;max-height:132px;overflow:auto;color:#aab3d6}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log li {display:flex;gap:10px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log .ev {font-weight:600}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log .succeeded {color:#6be3ad}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log .failed {color:#ff8c8c}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .log .done {color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) section.blk {padding-block:56px 8px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .two {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px;align-items:start;margin-top:22px}
+@media(max-width:860px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .two {grid-template-columns:minmax(0,1fr)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .prose p+p {margin-top:12px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .prose {max-width:62ch}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quote {border-left:4px solid var(--cob);padding:6px 0 6px 16px;margin-top:16px;color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .src {font-size:14px;color:var(--soft);margin-top:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctx {display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:center}
+@media(max-width:560px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctx {grid-template-columns:minmax(0,1fr)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ctx .arw {transform:rotate(90deg);justify-self:center}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .card {background:var(--panel);border-radius:14px;padding:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .card h3 {font-size:16px;margin-bottom:10px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .kv {display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;font:14px/1.5 "JetBrains Mono",monospace}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .kv dt {color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .kv dd {margin:0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .kv dd.chg {background:var(--hi);color:#14213d;border-radius:4px;padding:0 4px;justify-self:start}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .arw {font-size:28px;text-align:center;color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .chips {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .chips button {background:var(--panel);border-color:var(--line);font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .chips button[aria-pressed=true] {background:var(--ink);color:var(--bg)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .tl {margin-top:18px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .tl .row {display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .tl .lab {font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .tl .lab code {display:block;color:var(--soft);font-size:12.5px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .track {position:relative;height:44px;background:var(--panel);border-radius:10px;overflow:hidden}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .track .run {position:absolute;height:12px;border-radius:6px;background:var(--cob)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .track .run.ov {background:var(--bad)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .track .tick {position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .track .stop {position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--bad)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .axis {display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:6px 0 0 calc(9.5em + 12px)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .sl {display:flex;flex-wrap:wrap;gap:14px 26px;margin-top:6px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .sl label {display:grid;gap:2px;font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .sl input[type=range] {width:min(260px,70vw);accent-color:var(--cob);height:32px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .sl output {font-weight:700}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ovmsg {margin-top:12px;font-size:15px;min-height:1.5em}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .know {list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:26px 36px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .know li {border-top:2px solid var(--ink);padding-top:12px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .know h3 {margin-bottom:6px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .know p {color:var(--soft);font-size:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .know .tag {display:inline-block;font-size:13px;margin-top:8px;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .alt {margin-top:22px;display:grid;gap:0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .alt .r {display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
+@media(max-width:700px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .alt .r {grid-template-columns:minmax(0,1fr)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .alt pre {margin:8px 0 0;background:var(--panel);border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto;max-width:100%}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) footer {margin-top:64px;border-top:1px solid var(--line);padding-block:22px 40px;font-size:14px;color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) footer .in {display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lbl {font:500 13px "Schibsted Grotesk",sans-serif;fill:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .big {font:700 15px "Schibsted Grotesk",sans-serif;fill:#fff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .mono {font:12px "JetBrains Mono",monospace;fill:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .dim {opacity:.35;transition:opacity 300ms ease}
+@media (prefers-reduced-motion:reduce) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) *, html[data-topic="cds-spawn"]:not(#\#):not(#\#) *::before, html[data-topic="cds-spawn"]:not(#\#):not(#\#) *::after {transition:none!important;animation:none!important}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) pre, html[data-topic="cds-spawn"]:not(#\#):not(#\#) code, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ln, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .hl {font-variant-ligatures:no-common-ligatures no-contextual!important;font-feature-settings:"liga" 0,"calt" 0,"clig" 0!important}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ov .hot {position:absolute;pointer-events:auto;background:transparent;border:0;border-radius:14px;min-height:0;padding:0;cursor:pointer}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ov .hot span {position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;background:rgb(255 255 255/.92);color:#2443d6;font:italic 700 13px/22px Georgia,serif;text-align:center;box-shadow:0 2px 6px rgb(10 20 80/.35)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ov .hot:focus-visible {outline:3px solid var(--hi);outline-offset:2px}
+@media(hover:hover) and (pointer:fine) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .ov .hot:hover {background:rgb(255 255 255/.08)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi {border:0;padding:0;border-radius:18px;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--ink)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi::backdrop {background:rgb(8 16 50/.55)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi-card {position:relative;padding:22px 22px 20px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi-x {position:absolute;right:12px;top:12px;width:44px;padding:0;border-color:var(--line);background:transparent;font-size:24px;line-height:1}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi h2 {font-size:24px;margin:0 52px 12px 0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi h3 {font-size:14px;color:var(--soft);margin:14px 0 4px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi p {font-size:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi .like {border-left:4px solid var(--cob);padding-left:12px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi blockquote {margin:0;background:var(--panel);border-radius:10px;padding:10px 12px;font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi pre {margin:14px 0 0;background:#0f1736;color:#d6dcf7;border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi a {display:inline-block;margin-top:16px;font-weight:700}
+@media(max-width:640px) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi {margin:auto auto 0;border-radius:18px 18px 0 0;max-width:100vw}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .simple-sw {display:flex;gap:8px;align-items:center;min-height:44px;padding:0 16px;font-size:14px;color:#dfe5ff;border-top:1px solid rgb(255 255 255/.08)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .simple-sw input {width:18px;height:18px;accent-color:var(--hi)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .labwrap {margin-top:20px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-box {border:1px solid rgb(255 255 255/.22);border-radius:14px;background:rgb(255 255 255/.06)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-box>summary {display:grid;gap:2px;padding:14px 48px 14px 16px;cursor:pointer;list-style:none;position:relative;min-height:44px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-box>summary::-webkit-details-marker {display:none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-box>summary::after {content:"";position:absolute;right:20px;top:50%;width:10px;height:10px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-70%) rotate(45deg);transition:transform 200ms var(--eo)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-box[open]>summary::after {transform:translateY(-30%) rotate(-135deg)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-sum-t {font:700 17px/1.3 "Schibsted Grotesk",sans-serif}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-sum-s {font-size:14px;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-body {padding:0 16px 16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab {display:grid;gap:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-head .lab-title {display:none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-intro {margin:0;font-size:15px;color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-presets {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-presets-l {font-size:14px;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab button {background:transparent;color:#fff;border-color:rgb(255 255 255/.35);font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab button code {font-size:14px}
+@media(hover:hover) and (pointer:fine) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab button:hover {background:rgb(255 255 255/.12)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab .lab-run {background:var(--hi);color:#14213d;border-color:var(--hi);font-weight:700;padding:0 20px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-fields {display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field {display:grid;gap:6px;align-content:start}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field>label {font-size:14px;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field input, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field select, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field textarea {min-height:44px;border-radius:10px;border:1px solid rgb(255 255 255/.3);background:#fff;color:#14213d;padding:0 12px;font:15px "JetBrains Mono",monospace}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-field select {font-family:"Schibsted Grotesk",sans-serif}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-hint {font-size:13px;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-toggle {display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.35;cursor:pointer;padding:10px 0;grid-column:1/-1}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-toggle input {width:20px;height:20px;margin:0;flex:none;accent-color:var(--hi)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-toggle code {background:rgb(255 255 255/.16);padding:0 .3em;border-radius:4px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-out:empty {display:none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-msg {margin:0;padding:12px 14px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;border-left:5px solid var(--ok)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-msg.is-fail, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-msg.is-error {border-left-color:var(--bad)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-outcome {font:700 14px/1.4 "JetBrains Mono",monospace;margin-right:6px;overflow-wrap:anywhere}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checks {background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checks-sum {margin:0 0 8px;font-weight:700}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checklist {list-style:none;margin:0;padding:0;display:grid;gap:2px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checklist li {display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checklist li:first-child {border-top:0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-mark {font-weight:700;color:var(--ok);text-align:center}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checklist li.is-miss .lab-mark {color:var(--bad)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-check-t {display:grid;gap:2px;font-size:15px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-check-t span {font-size:13px;color:var(--soft);font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-checklist button {color:var(--ink);border-color:var(--line);min-height:40px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-sim {margin:0;font-size:13px;color:#c9d2ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-plan {margin:14px 0 0;padding:14px 16px 14px 36px;background:#0f1736;border-radius:14px;display:grid;gap:8px;font-size:15px;color:#dfe5ff}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab-plan code {color:var(--hi)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz {border-top:2px solid var(--ink);padding-top:28px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-intro {color:var(--soft);margin:6px 0 18px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-list {list-style:none;margin:0;padding:0;display:grid;gap:22px;counter-reset:q}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-q {counter-increment:q}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-ask {font-weight:700;margin:0 0 10px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-ask::before {content:counter(q) ". ";color:var(--cob)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-opts {display:flex;flex-wrap:wrap;gap:8px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-opts button {background:var(--bg);border-color:var(--line);text-align:start}
+@media(hover:hover) and (pointer:fine) {
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-opts button:hover {background:var(--panel)}
+}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-opts button.is-right {background:color-mix(in srgb,var(--ok) 18%,var(--bg));border-color:var(--ok)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-opts button.is-wrong {background:color-mix(in srgb,var(--bad) 14%,var(--bg));border-color:var(--bad)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-why {margin:10px 0 0;font-size:16px}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-why:empty, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-score:empty {display:none}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-score {font-weight:700;margin:22px 0 0}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz-more {margin-top:14px;font-size:15px;color:var(--soft)}
+html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .quiz, html[data-topic="cds-spawn"]:not(#\#):not(#\#) .spi {font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* ---- actions-functions ---- */
+:where(html[data-topic="actions-functions"]) #af-stage .stage-form {row-gap: 18px;}
+
+/* ---- annotations ---- */
+:where(html[data-topic="annotations"]) .simplified code {background: rgba(255, 255, 255, .16); color: inherit;}
+:where(html[data-topic="annotations"]) .doc .an-tbl tr:target td {background: var(--hi); color: var(--hi-ink);}
+:where(html[data-topic="annotations"]) .doc .an-tbl td:first-child {white-space: nowrap;}
+
+/* ---- application-service ---- */
+:where(html[data-topic="application-service"]) .stage-head p code, :where(html[data-topic="application-service"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="application-service"]) .topic-head code, :where(html[data-topic="application-service"]) .doc code, :where(html[data-topic="application-service"]) .code-static, :where(html[data-topic="application-service"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="application-service"]) .doc p code, :where(html[data-topic="application-service"]) .doc td code, :where(html[data-topic="application-service"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="application-service"]) #as-flow:not(.fl-col) .fl-st-name {font-size: 14px; hyphens: manual; min-width: 0; max-width: 100%;}
+
+/* ---- aspects ---- */
+:where(html[data-topic="aspects"]) .stage-form .field .toggle {display: inline-flex; margin-bottom: 0;}
+:where(html[data-topic="aspects"]) .simplified code {background: rgba(255, 255, 255, .16); color: inherit;}
+:where(html[data-topic="aspects"]) .flow-oneway .fl-wire-out, :where(html[data-topic="aspects"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="aspects"]) .flow-oneway.fl-row .fl-slotwrap.fl-out {display: none;}
+:where(html[data-topic="aspects"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="aspects"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="aspects"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="aspects"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="aspects"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="aspects"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="aspects"]) .stage-form .field label.toggle {display: inline-flex; font-size: 15px; color: var(--on-cobalt); margin: 0;}
+:where(html[data-topic="aspects"]) .stage-form .field label.toggle:has(input:checked) {color: var(--ink);}
+
+/* ---- associations ---- */
+:where(html[data-topic="associations"]) .as-reqflow .fl-db .as-extra {order: 2;}
+:where(html[data-topic="associations"]) .as-reqflow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="associations"]) .flow .fl-table th.is-hi {background: var(--hi); color: var(--hi-ink);}
+:where(html[data-topic="associations"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="associations"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="associations"]) .flow-choices button:active {transform: scale(.97);}
+
+/* ---- attachments ---- */
+:where(html[data-topic="attachments"]) .stage-head p code, :where(html[data-topic="attachments"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="attachments"]) .topic-head code, :where(html[data-topic="attachments"]) .doc code, :where(html[data-topic="attachments"]) .code-static, :where(html[data-topic="attachments"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="attachments"]) .doc p code, :where(html[data-topic="attachments"]) .doc td code, :where(html[data-topic="attachments"]) .doc li code, :where(html[data-topic="attachments"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="attachments"]) #at-flow .fl-st-name {overflow-wrap: anywhere;}
+:where(html[data-topic="attachments"]) #at-flow .fl-table td, :where(html[data-topic="attachments"]) #at-flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="attachments"]) #at-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="attachments"]) #at-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="attachments"]) #at-flow .fl-table td s {display: block;}
+:where(html[data-topic="attachments"]) #at-flow .fl-table th, :where(html[data-topic="attachments"]) #at-flow .fl-table td {padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="attachments"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="attachments"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- audit-logging ---- */
+:where(html[data-topic="audit-logging"]) .stage-head p code, :where(html[data-topic="audit-logging"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="audit-logging"]) .topic-head code, :where(html[data-topic="audit-logging"]) .doc code, :where(html[data-topic="audit-logging"]) .code-static, :where(html[data-topic="audit-logging"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="audit-logging"]) .doc p code, :where(html[data-topic="audit-logging"]) .doc td code, :where(html[data-topic="audit-logging"]) .doc li code, :where(html[data-topic="audit-logging"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="audit-logging"]) #al-flow .fl-table td s {display: block;}
+:where(html[data-topic="audit-logging"]) #al-flow .fl-table th, :where(html[data-topic="audit-logging"]) #al-flow .fl-table td {padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="audit-logging"]) #al-flow .fl-st-code {overflow-wrap: anywhere;}
+:where(html[data-topic="audit-logging"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="audit-logging"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="audit-logging"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- bookshop ---- */
+:where(html[data-topic="bookshop"]) .stage-head p code, :where(html[data-topic="bookshop"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="bookshop"]) .topic-head code, :where(html[data-topic="bookshop"]) .doc code, :where(html[data-topic="bookshop"]) .code-static, :where(html[data-topic="bookshop"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="bookshop"]) .doc p code, :where(html[data-topic="bookshop"]) .doc td code, :where(html[data-topic="bookshop"]) .doc li code, :where(html[data-topic="bookshop"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="bookshop"]) .flow .fl-db.gs-box {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="bookshop"]) .flow .fl-db.gs-box::before {display: none;}
+:where(html[data-topic="bookshop"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="bookshop"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="bookshop"]) .flow.gs-nowrap .fl-table td, :where(html[data-topic="bookshop"]) .flow.gs-nowrap .fl-table th {white-space: nowrap;}
+:where(html[data-topic="bookshop"]) .gs-map {list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; counter-reset: gs;}
+:where(html[data-topic="bookshop"]) .gs-map li {counter-increment: gs; min-width: 0;}
+:where(html[data-topic="bookshop"]) .gs-map a {box-sizing: border-box; height: 100%; min-height: 44px; display: grid; grid-template-columns: 2.2ch minmax(0, 1fr); column-gap: 10px; align-content: start; padding: 13px 15px; border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: transform 160ms var(--ease-out);}
+:where(html[data-topic="bookshop"]) .gs-map a::before {content: counter(gs); grid-row: span 3; font: 500 14px/1.45 var(--mono); color: var(--muted);}
+:where(html[data-topic="bookshop"]) .gs-map a:hover {border-color: var(--rule);}
+:where(html[data-topic="bookshop"]) .gs-map a:active {transform: scale(.98);}
+:where(html[data-topic="bookshop"]) .gs-map strong {font-size: 16px; line-height: 1.35; font-weight: 700;}
+:where(html[data-topic="bookshop"]) .gs-map span {font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 3px;}
+:where(html[data-topic="bookshop"]) .gs-map .gs-shown {font-style: normal; justify-self: start; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 9px; background: var(--ground);}
+:where(html[data-topic="bookshop"]) .gs-map-note {font-size: 15px; color: var(--muted); max-width: 70ch;}
+
+/* ---- builtin-types ---- */
+:where(html[data-topic="builtin-types"]) .stage-form .field .toggle {display: inline-flex; margin-bottom: 0;}
+:where(html[data-topic="builtin-types"]) #bt-params {display: contents;}
+:where(html[data-topic="builtin-types"]) .field select {height: 44px; padding: 0 36px 0 12px; font: 500 16px/1 var(--mono); color: var(--ink);
+  background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2314213D' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
+  border: 0; border-radius: 8px; -webkit-appearance: none; appearance: none; min-width: 180px; max-width: 100%;}
+:root:where([data-topic="builtin-types"])[data-theme="dark"] .field select {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E8ECFF' stroke-width='1.8'/%3E%3C/svg%3E");}
+@media (prefers-color-scheme: dark) {
+:root:where([data-topic="builtin-types"]):not([data-theme="light"]) .field select {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E8ECFF' stroke-width='1.8'/%3E%3C/svg%3E");}
+}
+:where(html[data-topic="builtin-types"]) .field input.bt-num {width: 110px;}
+:where(html[data-topic="builtin-types"]) .field input.bt-num:disabled {opacity: .5;}
+:where(html[data-topic="builtin-types"]) .simplified code {background: rgba(255, 255, 255, .16); color: inherit;}
+:where(html[data-topic="builtin-types"]) .doc .bt-table td:first-child {white-space: nowrap;}
+:where(html[data-topic="builtin-types"]) .doc .bt-table tr:target td {background: var(--hi); color: var(--hi-ink);}
+:where(html[data-topic="builtin-types"]) .flow-oneway .fl-wire-out, :where(html[data-topic="builtin-types"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="builtin-types"]) .flow-oneway.fl-row .fl-slotwrap.fl-out {display: none;}
+:where(html[data-topic="builtin-types"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="builtin-types"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="builtin-types"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="builtin-types"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="builtin-types"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="builtin-types"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+
+/* ---- cdl ---- */
+:where(html[data-topic="cdl"]) .stage-form .field .toggle {display: inline-flex; margin-bottom: 0;}
+:where(html[data-topic="cdl"]) .field select {height: 44px; padding: 0 36px 0 12px; font: 500 16px/1 var(--mono); color: var(--ink);
+  background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2314213D' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
+  border: 0; border-radius: 8px; -webkit-appearance: none; appearance: none; max-width: 100%;}
+:root:where([data-topic="cdl"])[data-theme="dark"] .field select {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E8ECFF' stroke-width='1.8'/%3E%3C/svg%3E");}
+@media (prefers-color-scheme: dark) {
+:root:where([data-topic="cdl"]):not([data-theme="light"]) .field select {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E8ECFF' stroke-width='1.8'/%3E%3C/svg%3E");}
+}
+:where(html[data-topic="cdl"]) .field input[type="text"].cdl-wide {width: 220px; max-width: 100%;}
+:where(html[data-topic="cdl"]) .simplified code {background: rgba(255, 255, 255, .16); color: inherit;}
+:where(html[data-topic="cdl"]) .flow-oneway .fl-wire-out, :where(html[data-topic="cdl"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="cdl"]) .flow-oneway.fl-row .fl-slotwrap.fl-out {display: none;}
+:where(html[data-topic="cdl"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="cdl"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="cdl"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="cdl"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="cdl"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="cdl"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+
+/* ---- cds-bind ---- */
+:where(html[data-topic="cds-bind"]) .stage-head p code, :where(html[data-topic="cds-bind"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-bind"]) .topic-head code, :where(html[data-topic="cds-bind"]) .doc code, :where(html[data-topic="cds-bind"]) .code-static, :where(html[data-topic="cds-bind"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-bind"]) .doc p code, :where(html[data-topic="cds-bind"]) .doc td code, :where(html[data-topic="cds-bind"]) .doc li code, :where(html[data-topic="cds-bind"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="cds-bind"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="cds-bind"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="cds-bind"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="cds-bind"]) .flow .fl-table td, :where(html[data-topic="cds-bind"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="cds-bind"]) .flow .fl-table th, :where(html[data-topic="cds-bind"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="cds-bind"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="cds-bind"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-bind"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="cds-bind"]) .flow-oneway .fl-wire-out, :where(html[data-topic="cds-bind"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="cds-bind"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="cds-bind"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="cds-bind"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="cds-bind"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="cds-bind"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="cds-bind"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="cds-bind"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="cds-bind"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="cds-bind"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="cds-bind"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="cds-bind"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="cds-bind"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="cds-bind"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- cds-cli ---- */
+:where(html[data-topic="cds-cli"]) .stage-head p code, :where(html[data-topic="cds-cli"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-cli"]) .topic-head code, :where(html[data-topic="cds-cli"]) .doc code, :where(html[data-topic="cds-cli"]) .code-static, :where(html[data-topic="cds-cli"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-cli"]) .doc p code, :where(html[data-topic="cds-cli"]) .doc td code, :where(html[data-topic="cds-cli"]) .doc li code, :where(html[data-topic="cds-cli"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="cds-cli"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="cds-cli"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="cds-cli"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="cds-cli"]) .flow .fl-table td, :where(html[data-topic="cds-cli"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="cds-cli"]) .flow .fl-table th, :where(html[data-topic="cds-cli"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="cds-cli"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="cds-cli"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-cli"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="cds-cli"]) .flow-oneway .fl-wire-out, :where(html[data-topic="cds-cli"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="cds-cli"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="cds-cli"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="cds-cli"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="cds-cli"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="cds-cli"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="cds-cli"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="cds-cli"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="cds-cli"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="cds-cli"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="cds-cli"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="cds-cli"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="cds-cli"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="cds-cli"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- cds-connect ---- */
+:where(html[data-topic="cds-connect"]) .stage-head p code, :where(html[data-topic="cds-connect"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-connect"]) .topic-head code, :where(html[data-topic="cds-connect"]) .doc code, :where(html[data-topic="cds-connect"]) .code-static, :where(html[data-topic="cds-connect"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-connect"]) #cn-stage .fl-db {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-connect"]) #cn-stage .fl-db::before {display: none;}
+
+/* ---- cds-log ---- */
+:where(html[data-topic="cds-log"]) .stage-head p code, :where(html[data-topic="cds-log"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-log"]) .topic-head code, :where(html[data-topic="cds-log"]) .doc code, :where(html[data-topic="cds-log"]) .code-static, :where(html[data-topic="cds-log"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-log"]) .doc p code, :where(html[data-topic="cds-log"]) .doc td code, :where(html[data-topic="cds-log"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="cds-log"]) .field[hidden] {display: none;}
+:where(html[data-topic="cds-log"]) #lg-flow .fl-db.lg-console {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-log"]) #lg-flow .fl-db.lg-console::before {display: none;}
+:where(html[data-topic="cds-log"]) #lg-flow .lg-console .fl-table td {font-size: 13px;}
+:where(html[data-topic="cds-log"]) .flow-oneway .fl-wire-out, :where(html[data-topic="cds-log"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="cds-log"]) .flow-oneway.fl-row .fl-slotwrap.fl-out {display: none;}
+:where(html[data-topic="cds-log"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="cds-log"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="cds-log"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="cds-log"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="cds-log"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="cds-log"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+
+/* ---- cds-ql ---- */
+:where(html[data-topic="cds-ql"]) .ql-opts {display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;}
+:where(html[data-topic="cds-ql"]) .ql-where {display: inline-flex; align-items: center; gap: 8px; font: 500 15px/1 var(--mono);}
+:where(html[data-topic="cds-ql"]) .ql-where[hidden] {display: none;}
+:where(html[data-topic="cds-ql"]) .ql-where label {margin: 0; color: var(--on-cobalt); font: 500 15px/1 var(--mono);}
+:where(html[data-topic="cds-ql"]) .ql-where select, :where(html[data-topic="cds-ql"]) .ql-where input {height: 44px; border: 0; border-radius: 8px; padding: 0 10px; font: 500 16px/1 var(--mono); color: var(--ink); background: var(--ground);}
+:where(html[data-topic="cds-ql"]) .ql-where input {width: 92px;}
+:where(html[data-topic="cds-ql"]) .ql-fixed {margin: 0; font-size: 15px; color: var(--on-cobalt-muted); min-height: 44px; display: flex; align-items: center;}
+
+/* ---- cds-queued ---- */
+:where(html[data-topic="cds-queued"]) .stage-head p code, :where(html[data-topic="cds-queued"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+
+/* ---- cds-serve ---- */
+:where(html[data-topic="cds-serve"]) .stage-head p code, :where(html[data-topic="cds-serve"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-serve"]) .topic-head code, :where(html[data-topic="cds-serve"]) .doc code, :where(html[data-topic="cds-serve"]) .code-static, :where(html[data-topic="cds-serve"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-serve"]) #sv-stage .fl-db {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-serve"]) #sv-stage .fl-db::before {display: none;}
+:where(html[data-topic="cds-serve"]) #sv-stage .fl-table td {white-space: nowrap;}
+
+/* ---- cds-typer ---- */
+:where(html[data-topic="cds-typer"]) .stage-head p code, :where(html[data-topic="cds-typer"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="cds-typer"]) .topic-head code, :where(html[data-topic="cds-typer"]) .doc code, :where(html[data-topic="cds-typer"]) .code-static, :where(html[data-topic="cds-typer"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="cds-typer"]) .doc p code, :where(html[data-topic="cds-typer"]) .doc td code, :where(html[data-topic="cds-typer"]) .doc li code, :where(html[data-topic="cds-typer"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="cds-typer"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="cds-typer"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="cds-typer"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="cds-typer"]) .flow .fl-table td, :where(html[data-topic="cds-typer"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="cds-typer"]) .flow .fl-table th, :where(html[data-topic="cds-typer"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="cds-typer"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="cds-typer"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="cds-typer"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="cds-typer"]) .flow-oneway .fl-wire-out, :where(html[data-topic="cds-typer"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="cds-typer"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="cds-typer"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="cds-typer"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="cds-typer"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="cds-typer"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="cds-typer"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="cds-typer"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="cds-typer"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="cds-typer"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="cds-typer"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="cds-typer"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="cds-typer"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="cds-typer"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- change-tracking ---- */
+:where(html[data-topic="change-tracking"]) .stage-head p code, :where(html[data-topic="change-tracking"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="change-tracking"]) .topic-head code, :where(html[data-topic="change-tracking"]) .doc code, :where(html[data-topic="change-tracking"]) .code-static, :where(html[data-topic="change-tracking"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="change-tracking"]) .doc p code, :where(html[data-topic="change-tracking"]) .doc td code, :where(html[data-topic="change-tracking"]) .doc li code, :where(html[data-topic="change-tracking"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="change-tracking"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="change-tracking"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="change-tracking"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="change-tracking"]) .flow .fl-table td, :where(html[data-topic="change-tracking"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="change-tracking"]) .flow .fl-table th, :where(html[data-topic="change-tracking"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="change-tracking"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="change-tracking"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="change-tracking"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="change-tracking"]) .flow-oneway .fl-wire-out, :where(html[data-topic="change-tracking"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="change-tracking"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="change-tracking"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="change-tracking"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="change-tracking"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="change-tracking"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="change-tracking"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="change-tracking"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="change-tracking"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="change-tracking"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="change-tracking"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="change-tracking"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="change-tracking"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="change-tracking"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- common-types ---- */
+:where(html[data-topic="common-types"]) .ct-reqflow .fl-table td s {display: block;}
+:where(html[data-topic="common-types"]) .ct-reqflow .fl-table td, :where(html[data-topic="common-types"]) .ct-reqflow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="common-types"]) .flow-choices button:disabled {opacity: .45; cursor: not-allowed;}
+:where(html[data-topic="common-types"]) .flow-choices button:disabled:active {transform: none;}
+:where(html[data-topic="common-types"]) .flow .fl-db .ct-codelist {order: 2;}
+:where(html[data-topic="common-types"]) .flow .fl-table th.is-hi {background: var(--hi); color: var(--hi-ink);}
+:where(html[data-topic="common-types"]) .ct-reqflow .fl-table th, :where(html[data-topic="common-types"]) .ct-reqflow .fl-table td {padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="common-types"]) .flow.fl-row.ct-reqflow .fl-grid {column-gap: 30px;}
+:where(html[data-topic="common-types"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="common-types"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- constraints ---- */
+:where(html[data-topic="constraints"]) #cn-stage .fl-table td + td {white-space: nowrap;}
+
+/* ---- core-concepts ---- */
+:where(html[data-topic="core-concepts"]) .stage-head p code, :where(html[data-topic="core-concepts"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="core-concepts"]) .topic-head code, :where(html[data-topic="core-concepts"]) .doc code, :where(html[data-topic="core-concepts"]) .code-static, :where(html[data-topic="core-concepts"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="core-concepts"]) .doc p code, :where(html[data-topic="core-concepts"]) .doc td code, :where(html[data-topic="core-concepts"]) .doc li code, :where(html[data-topic="core-concepts"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="core-concepts"]) .flow .fl-db.gs-box {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="core-concepts"]) .flow .fl-db.gs-box::before {display: none;}
+:where(html[data-topic="core-concepts"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="core-concepts"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="core-concepts"]) .flow.gs-nowrap .fl-table td, :where(html[data-topic="core-concepts"]) .flow.gs-nowrap .fl-table th {white-space: nowrap;}
+:where(html[data-topic="core-concepts"]) .gs-map {list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; counter-reset: gs;}
+:where(html[data-topic="core-concepts"]) .gs-map li {counter-increment: gs; min-width: 0;}
+:where(html[data-topic="core-concepts"]) .gs-map a {box-sizing: border-box; height: 100%; min-height: 44px; display: grid; grid-template-columns: 2.2ch minmax(0, 1fr); column-gap: 10px; align-content: start; padding: 13px 15px; border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: transform 160ms var(--ease-out);}
+:where(html[data-topic="core-concepts"]) .gs-map a::before {content: counter(gs); grid-row: span 3; font: 500 14px/1.45 var(--mono); color: var(--muted);}
+:where(html[data-topic="core-concepts"]) .gs-map a:hover {border-color: var(--rule);}
+:where(html[data-topic="core-concepts"]) .gs-map a:active {transform: scale(.98);}
+:where(html[data-topic="core-concepts"]) .gs-map strong {font-size: 16px; line-height: 1.35; font-weight: 700;}
+:where(html[data-topic="core-concepts"]) .gs-map span {font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 3px;}
+:where(html[data-topic="core-concepts"]) .gs-map .gs-shown {font-style: normal; justify-self: start; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 9px; background: var(--ground);}
+:where(html[data-topic="core-concepts"]) .gs-map-note {font-size: 15px; color: var(--muted); max-width: 70ch;}
+
+/* ---- cql ---- */
+:where(html[data-topic="cql"]) .field input[type="text"].cql-wide {width: 240px; max-width: 100%;}
+:where(html[data-topic="cql"]) #cql-val-field[hidden] {display: none;}
+
+/* ---- csn ---- */
+:where(html[data-topic="csn"]) .stage-head p code, :where(html[data-topic="csn"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="csn"]) .topic-head code, :where(html[data-topic="csn"]) .doc code, :where(html[data-topic="csn"]) .code-static, :where(html[data-topic="csn"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="csn"]) .doc p code, :where(html[data-topic="csn"]) .doc td code, :where(html[data-topic="csn"]) .doc li code, :where(html[data-topic="csn"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="csn"]) .flow .fl-db.gs-box {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="csn"]) .flow .fl-db.gs-box::before {display: none;}
+:where(html[data-topic="csn"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="csn"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="csn"]) .flow.gs-nowrap .fl-table td, :where(html[data-topic="csn"]) .flow.gs-nowrap .fl-table th {white-space: nowrap;}
+
+/* ---- cxl ---- */
+:where(html[data-topic="cxl"]) .field input[type="text"].cxl-input {width: min(420px, 100%); font-family: var(--mono);}
+:where(html[data-topic="cxl"]) .cxl-field {flex: 1 1 320px; min-width: 0;}
+:where(html[data-topic="cxl"]) .cxl-presets-field {flex: 1 1 100%;}
+:where(html[data-topic="cxl"]) .simplified code {background: rgba(255, 255, 255, .16); color: inherit;}
+
+/* ---- data-federation ---- */
+:where(html[data-topic="data-federation"]) .stage-head p code, :where(html[data-topic="data-federation"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="data-federation"]) .topic-head code, :where(html[data-topic="data-federation"]) .doc code, :where(html[data-topic="data-federation"]) .code-static, :where(html[data-topic="data-federation"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="data-federation"]) .doc p code, :where(html[data-topic="data-federation"]) .doc td code, :where(html[data-topic="data-federation"]) .doc li code, :where(html[data-topic="data-federation"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="data-federation"]) .df-flow .fl-table td, :where(html[data-topic="data-federation"]) .df-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="data-federation"]) .df-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="data-federation"]) .df-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="data-federation"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- database-service ---- */
+:where(html[data-topic="database-service"]) .stage-head p code, :where(html[data-topic="database-service"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="database-service"]) .topic-head code, :where(html[data-topic="database-service"]) .doc code, :where(html[data-topic="database-service"]) .code-static, :where(html[data-topic="database-service"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="database-service"]) .doc p code, :where(html[data-topic="database-service"]) .doc td code, :where(html[data-topic="database-service"]) .topic-head .lead code {overflow-wrap: anywhere;}
+
+/* ---- databases ---- */
+:where(html[data-topic="databases"]) .stage-head p code, :where(html[data-topic="databases"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="databases"]) .topic-head code, :where(html[data-topic="databases"]) .doc code, :where(html[data-topic="databases"]) .code-static, :where(html[data-topic="databases"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="databases"]) .doc p code, :where(html[data-topic="databases"]) .doc td code, :where(html[data-topic="databases"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="databases"]) .db-flow .fl-table td, :where(html[data-topic="databases"]) .db-flow .fl-table th {white-space: nowrap; padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="databases"]) .db-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="databases"]) .db-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="databases"]) .flow.fl-row.db-flow .fl-grid {column-gap: 34px;}
+:where(html[data-topic="databases"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="databases"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- deployment ---- */
+:where(html[data-topic="deployment"]) .stage-head p code, :where(html[data-topic="deployment"]) .stage .simplified code, :where(html[data-topic="deployment"]) .flow-choices button code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="deployment"]) .flow-choices button[aria-pressed="true"] code {background: none;}
+:where(html[data-topic="deployment"]) .topic-head code, :where(html[data-topic="deployment"]) .doc code, :where(html[data-topic="deployment"]) .code-static, :where(html[data-topic="deployment"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="deployment"]) .doc p code, :where(html[data-topic="deployment"]) .doc td code, :where(html[data-topic="deployment"]) .doc li code, :where(html[data-topic="deployment"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-db.dp-space {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-db.dp-space::before {display: none;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-table td, :where(html[data-topic="deployment"]) #dp-flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-table td s {display: block;}
+:where(html[data-topic="deployment"]) #dp-flow .fl-table th, :where(html[data-topic="deployment"]) #dp-flow .fl-table td {padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="deployment"]) #dp-flow.fl-row .fl-station .fl-card-body {font-size: 12px;}
+:where(html[data-topic="deployment"]) #dp-flow.fl-row .fl-table table {font-size: 12px;}
+:where(html[data-topic="deployment"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="deployment"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- domain-entities ---- */
+:where(html[data-topic="domain-entities"]) .de-reqflow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="domain-entities"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="domain-entities"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- editors-ides ---- */
+:where(html[data-topic="editors-ides"]) .stage-head p code, :where(html[data-topic="editors-ides"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="editors-ides"]) .topic-head code, :where(html[data-topic="editors-ides"]) .doc code, :where(html[data-topic="editors-ides"]) .code-static, :where(html[data-topic="editors-ides"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="editors-ides"]) .doc p code, :where(html[data-topic="editors-ides"]) .doc td code, :where(html[data-topic="editors-ides"]) .doc li code, :where(html[data-topic="editors-ides"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="editors-ides"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="editors-ides"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="editors-ides"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="editors-ides"]) .flow .fl-table td, :where(html[data-topic="editors-ides"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="editors-ides"]) .flow .fl-table th, :where(html[data-topic="editors-ides"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="editors-ides"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="editors-ides"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="editors-ides"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="editors-ides"]) .flow-oneway .fl-wire-out, :where(html[data-topic="editors-ides"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="editors-ides"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="editors-ides"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="editors-ides"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="editors-ides"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="editors-ides"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="editors-ides"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="editors-ides"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="editors-ides"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="editors-ides"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="editors-ides"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="editors-ides"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="editors-ides"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="editors-ides"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- hana ---- */
+:where(html[data-topic="hana"]) .stage-head p code, :where(html[data-topic="hana"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="hana"]) .topic-head code, :where(html[data-topic="hana"]) .doc code, :where(html[data-topic="hana"]) .code-static, :where(html[data-topic="hana"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="hana"]) .doc p code, :where(html[data-topic="hana"]) .doc td code, :where(html[data-topic="hana"]) .doc li code, :where(html[data-topic="hana"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="hana"]) .hn-flow .fl-table td, :where(html[data-topic="hana"]) .hn-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="hana"]) .hn-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="hana"]) .hn-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="hana"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- in-a-nutshell ---- */
+:where(html[data-topic="in-a-nutshell"]) .stage-head p code, :where(html[data-topic="in-a-nutshell"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="in-a-nutshell"]) .topic-head code, :where(html[data-topic="in-a-nutshell"]) .doc code, :where(html[data-topic="in-a-nutshell"]) .code-static, :where(html[data-topic="in-a-nutshell"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="in-a-nutshell"]) .doc p code, :where(html[data-topic="in-a-nutshell"]) .doc td code, :where(html[data-topic="in-a-nutshell"]) .doc li code, :where(html[data-topic="in-a-nutshell"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="in-a-nutshell"]) .flow .fl-db.gs-box {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="in-a-nutshell"]) .flow .fl-db.gs-box::before {display: none;}
+:where(html[data-topic="in-a-nutshell"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="in-a-nutshell"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="in-a-nutshell"]) .flow.gs-nowrap .fl-table td, :where(html[data-topic="in-a-nutshell"]) .flow.gs-nowrap .fl-table th {white-space: nowrap;}
+:where(html[data-topic="in-a-nutshell"]) .gs-map {list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; counter-reset: gs;}
+:where(html[data-topic="in-a-nutshell"]) .gs-map li {counter-increment: gs; min-width: 0;}
+:where(html[data-topic="in-a-nutshell"]) .gs-map a {box-sizing: border-box; height: 100%; min-height: 44px; display: grid; grid-template-columns: 2.2ch minmax(0, 1fr); column-gap: 10px; align-content: start; padding: 13px 15px; border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: transform 160ms var(--ease-out);}
+:where(html[data-topic="in-a-nutshell"]) .gs-map a::before {content: counter(gs); grid-row: span 3; font: 500 14px/1.45 var(--mono); color: var(--muted);}
+:where(html[data-topic="in-a-nutshell"]) .gs-map a:hover {border-color: var(--rule);}
+:where(html[data-topic="in-a-nutshell"]) .gs-map a:active {transform: scale(.98);}
+:where(html[data-topic="in-a-nutshell"]) .gs-map strong {font-size: 16px; line-height: 1.35; font-weight: 700;}
+:where(html[data-topic="in-a-nutshell"]) .gs-map span {font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 3px;}
+:where(html[data-topic="in-a-nutshell"]) .gs-map .gs-shown {font-style: normal; justify-self: start; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 9px; background: var(--ground);}
+:where(html[data-topic="in-a-nutshell"]) .gs-map-note {font-size: 15px; color: var(--muted); max-width: 70ch;}
+
+/* ---- inner-loops ---- */
+:where(html[data-topic="inner-loops"]) .stage-head p code, :where(html[data-topic="inner-loops"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="inner-loops"]) .topic-head code, :where(html[data-topic="inner-loops"]) .doc code, :where(html[data-topic="inner-loops"]) .code-static, :where(html[data-topic="inner-loops"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="inner-loops"]) .doc p code, :where(html[data-topic="inner-loops"]) .doc td code, :where(html[data-topic="inner-loops"]) .doc li code, :where(html[data-topic="inner-loops"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="inner-loops"]) .il-flow .fl-table td, :where(html[data-topic="inner-loops"]) .il-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="inner-loops"]) .il-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="inner-loops"]) .il-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="inner-loops"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- key-features ---- */
+:where(html[data-topic="key-features"]) .stage-head p code, :where(html[data-topic="key-features"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="key-features"]) .topic-head code, :where(html[data-topic="key-features"]) .doc code, :where(html[data-topic="key-features"]) .code-static, :where(html[data-topic="key-features"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="key-features"]) .doc p code, :where(html[data-topic="key-features"]) .doc td code, :where(html[data-topic="key-features"]) .doc li code, :where(html[data-topic="key-features"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="key-features"]) .flow .fl-db.gs-box {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="key-features"]) .flow .fl-db.gs-box::before {display: none;}
+:where(html[data-topic="key-features"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="key-features"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="key-features"]) .flow.gs-nowrap .fl-table td, :where(html[data-topic="key-features"]) .flow.gs-nowrap .fl-table th {white-space: nowrap;}
+:where(html[data-topic="key-features"]) .gs-map {list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; counter-reset: gs;}
+:where(html[data-topic="key-features"]) .gs-map li {counter-increment: gs; min-width: 0;}
+:where(html[data-topic="key-features"]) .gs-map a {box-sizing: border-box; height: 100%; min-height: 44px; display: grid; grid-template-columns: 2.2ch minmax(0, 1fr); column-gap: 10px; align-content: start; padding: 13px 15px; border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: transform 160ms var(--ease-out);}
+:where(html[data-topic="key-features"]) .gs-map a::before {content: counter(gs); grid-row: span 3; font: 500 14px/1.45 var(--mono); color: var(--muted);}
+:where(html[data-topic="key-features"]) .gs-map a:hover {border-color: var(--rule);}
+:where(html[data-topic="key-features"]) .gs-map a:active {transform: scale(.98);}
+:where(html[data-topic="key-features"]) .gs-map strong {font-size: 16px; line-height: 1.35; font-weight: 700;}
+:where(html[data-topic="key-features"]) .gs-map span {font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 3px;}
+:where(html[data-topic="key-features"]) .gs-map .gs-shown {font-style: normal; justify-self: start; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 9px; background: var(--ground);}
+:where(html[data-topic="key-features"]) .gs-map-note {font-size: 15px; color: var(--muted); max-width: 70ch;}
+
+/* ---- localized-data ---- */
+:where(html[data-topic="localized-data"]) .ld-page .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="localized-data"]) .ld-page .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- media-data ---- */
+:where(html[data-topic="media-data"]) .md-page .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="media-data"]) .md-page .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- message-brokers ---- */
+:where(html[data-topic="message-brokers"]) .stage-head p code, :where(html[data-topic="message-brokers"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="message-brokers"]) .topic-head code, :where(html[data-topic="message-brokers"]) .doc code, :where(html[data-topic="message-brokers"]) .code-static, :where(html[data-topic="message-brokers"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="message-brokers"]) .doc p code, :where(html[data-topic="message-brokers"]) .doc td code, :where(html[data-topic="message-brokers"]) .doc li code, :where(html[data-topic="message-brokers"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="message-brokers"]) .mb-flow .fl-table td, :where(html[data-topic="message-brokers"]) .mb-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="message-brokers"]) .mb-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="message-brokers"]) .mb-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="message-brokers"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- messaging ---- */
+:where(html[data-topic="messaging"]) .stage-head p code, :where(html[data-topic="messaging"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="messaging"]) .topic-head code, :where(html[data-topic="messaging"]) .doc code, :where(html[data-topic="messaging"]) .code-static, :where(html[data-topic="messaging"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="messaging"]) .doc p code, :where(html[data-topic="messaging"]) .doc td code, :where(html[data-topic="messaging"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="messaging"]) .flow.fl-row.ms-flow .fl-grid {column-gap: 26px;}
+:where(html[data-topic="messaging"]) .ms-flow .fl-table td, :where(html[data-topic="messaging"]) .ms-flow .fl-table th {padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="messaging"]) .ms-flow .fl-table td, :where(html[data-topic="messaging"]) .ms-flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="messaging"]) .ms-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="messaging"]) .ms-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="messaging"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="messaging"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- multitenancy ---- */
+:where(html[data-topic="multitenancy"]) .stage-head p code, :where(html[data-topic="multitenancy"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="multitenancy"]) .topic-head code, :where(html[data-topic="multitenancy"]) .doc code, :where(html[data-topic="multitenancy"]) .code-static, :where(html[data-topic="multitenancy"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="multitenancy"]) .doc p code, :where(html[data-topic="multitenancy"]) .doc td code, :where(html[data-topic="multitenancy"]) .doc li code, :where(html[data-topic="multitenancy"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-st-name {overflow-wrap: anywhere;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-table-name code {white-space: pre;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-db .fl-table + .fl-table {margin-top: -2px;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-table.mt-target {box-shadow: 0 0 0 3px var(--hi);}
+:where(html[data-topic="multitenancy"]) .flow.fl-row#mt-flow .fl-db .fl-table {order: 2;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-st-name {font-size: 14px;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-table table {table-layout: fixed;}
+:where(html[data-topic="multitenancy"]) #mt-flow .fl-table th:first-child {width: 4.6em;}
+:where(html[data-topic="multitenancy"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="multitenancy"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- notifications ---- */
+:where(html[data-topic="notifications"]) .stage-head p code, :where(html[data-topic="notifications"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="notifications"]) .topic-head code, :where(html[data-topic="notifications"]) .doc code, :where(html[data-topic="notifications"]) .code-static, :where(html[data-topic="notifications"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="notifications"]) .doc p code, :where(html[data-topic="notifications"]) .doc td code, :where(html[data-topic="notifications"]) .doc li code, :where(html[data-topic="notifications"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="notifications"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="notifications"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="notifications"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="notifications"]) .flow .fl-table td, :where(html[data-topic="notifications"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="notifications"]) .flow .fl-table th, :where(html[data-topic="notifications"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="notifications"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="notifications"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="notifications"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="notifications"]) .flow-oneway .fl-wire-out, :where(html[data-topic="notifications"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="notifications"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="notifications"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="notifications"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="notifications"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="notifications"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="notifications"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="notifications"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="notifications"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="notifications"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="notifications"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="notifications"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="notifications"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="notifications"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- odata ---- */
+:where(html[data-topic="odata"]) .od-page .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="odata"]) .od-page .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- odata-v2-adapter ---- */
+:where(html[data-topic="odata-v2-adapter"]) .stage-head p code, :where(html[data-topic="odata-v2-adapter"]) .stage .simplified code, :where(html[data-topic="odata-v2-adapter"]) .flow-choices button code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="odata-v2-adapter"]) .flow-choices button[aria-pressed="true"] code {background: none;}
+:where(html[data-topic="odata-v2-adapter"]) .topic-head code, :where(html[data-topic="odata-v2-adapter"]) .doc code, :where(html[data-topic="odata-v2-adapter"]) .code-static, :where(html[data-topic="odata-v2-adapter"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="odata-v2-adapter"]) .doc p code, :where(html[data-topic="odata-v2-adapter"]) .doc td code, :where(html[data-topic="odata-v2-adapter"]) .doc li code, :where(html[data-topic="odata-v2-adapter"]) .topic-head .lead code, :where(html[data-topic="odata-v2-adapter"]) .topic-head .pkg {overflow-wrap: anywhere;}
+:where(html[data-topic="odata-v2-adapter"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="odata-v2-adapter"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- postgres ---- */
+:where(html[data-topic="postgres"]) .stage-head p code, :where(html[data-topic="postgres"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="postgres"]) .topic-head code, :where(html[data-topic="postgres"]) .doc code, :where(html[data-topic="postgres"]) .code-static, :where(html[data-topic="postgres"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="postgres"]) .doc p code, :where(html[data-topic="postgres"]) .doc td code, :where(html[data-topic="postgres"]) .doc li code, :where(html[data-topic="postgres"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="postgres"]) .pg-flow .fl-table td, :where(html[data-topic="postgres"]) .pg-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="postgres"]) .pg-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="postgres"]) .pg-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="postgres"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- protocols ---- */
+
+
+/* ---- providing-services ---- */
+:where(html[data-topic="providing-services"]) .ps-flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="providing-services"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="providing-services"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- reuse-and-compose ---- */
+:where(html[data-topic="reuse-and-compose"]) .stage-head p code, :where(html[data-topic="reuse-and-compose"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="reuse-and-compose"]) .topic-head code, :where(html[data-topic="reuse-and-compose"]) .doc code, :where(html[data-topic="reuse-and-compose"]) .code-static, :where(html[data-topic="reuse-and-compose"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="reuse-and-compose"]) .doc p code, :where(html[data-topic="reuse-and-compose"]) .doc td code, :where(html[data-topic="reuse-and-compose"]) .doc li code, :where(html[data-topic="reuse-and-compose"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="reuse-and-compose"]) .rc-flow .fl-table td, :where(html[data-topic="reuse-and-compose"]) .rc-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="reuse-and-compose"]) .rc-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="reuse-and-compose"]) .rc-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="reuse-and-compose"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- s4-events ---- */
+:where(html[data-topic="s4-events"]) .stage-head p code, :where(html[data-topic="s4-events"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="s4-events"]) .topic-head code, :where(html[data-topic="s4-events"]) .doc code, :where(html[data-topic="s4-events"]) .code-static, :where(html[data-topic="s4-events"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="s4-events"]) .doc p code, :where(html[data-topic="s4-events"]) .doc td code, :where(html[data-topic="s4-events"]) .doc li code, :where(html[data-topic="s4-events"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="s4-events"]) .s4-flow .fl-table td, :where(html[data-topic="s4-events"]) .s4-flow .fl-table th {padding-left: 6px; padding-right: 6px; white-space: nowrap;}
+:where(html[data-topic="s4-events"]) .s4-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="s4-events"]) .s4-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="s4-events"]) .doc .table-scroll {overflow-x: auto;}
+
+/* ---- security ---- */
+:where(html[data-topic="security"]) .stage-head p code, :where(html[data-topic="security"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="security"]) .topic-head code, :where(html[data-topic="security"]) .doc code, :where(html[data-topic="security"]) .code-static, :where(html[data-topic="security"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="security"]) .doc p code, :where(html[data-topic="security"]) .doc td code, :where(html[data-topic="security"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="security"]) .sc-flow .fl-table td, :where(html[data-topic="security"]) .sc-flow .fl-table th {white-space: nowrap; padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="security"]) .sc-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="security"]) .sc-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="security"]) .flow.fl-row.sc-flow .fl-grid {column-gap: 34px;}
+:where(html[data-topic="security"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="security"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* ---- served-ootb ---- */
+:where(html[data-topic="served-ootb"]) .field.is-off {opacity: .6;}
+:where(html[data-topic="served-ootb"]) .oo-reqflow .fl-table th, :where(html[data-topic="served-ootb"]) .oo-reqflow .fl-table td {white-space: nowrap;}
+:where(html[data-topic="served-ootb"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="served-ootb"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+
+/* ---- telemetry ---- */
+:where(html[data-topic="telemetry"]) .stage-head p code, :where(html[data-topic="telemetry"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="telemetry"]) .topic-head code, :where(html[data-topic="telemetry"]) .doc code, :where(html[data-topic="telemetry"]) .code-static, :where(html[data-topic="telemetry"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="telemetry"]) .doc p code, :where(html[data-topic="telemetry"]) .doc td code, :where(html[data-topic="telemetry"]) .doc li code, :where(html[data-topic="telemetry"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="telemetry"]) .doc td:first-child code {overflow-wrap: normal;}
+:where(html[data-topic="telemetry"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="telemetry"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="telemetry"]) .flow .fl-table td, :where(html[data-topic="telemetry"]) .flow .fl-table th {white-space: nowrap;}
+:where(html[data-topic="telemetry"]) .flow .fl-table th, :where(html[data-topic="telemetry"]) .flow .fl-table td {padding-left: 7px; padding-right: 7px;}
+:where(html[data-topic="telemetry"]) .flow .fl-db .fl-table2 {order: 2;}
+:where(html[data-topic="telemetry"]) .flow .fl-db.fl-plainbox {border-radius: 16px; padding-top: 12px;}
+:where(html[data-topic="telemetry"]) .flow .fl-db.fl-plainbox::before {display: none;}
+:where(html[data-topic="telemetry"]) .flow-oneway .fl-wire-out, :where(html[data-topic="telemetry"]) .flow-oneway .fl-slotwrap.fl-out {visibility: hidden;}
+:where(html[data-topic="telemetry"]) .flow-oneway.fl-row .fl-slotwrap.fl-out, :where(html[data-topic="telemetry"]) .flow-oneway.fl-row .fl-lane-out {display: none;}
+:where(html[data-topic="telemetry"]) .flow-oneway.fl-col .fl-ends, :where(html[data-topic="telemetry"]) .flow-oneway.fl-col .fl-db-slots, :where(html[data-topic="telemetry"]) .flow-oneway.fl-col .fl-lanes {grid-template-columns: minmax(0, 1fr);}
+:where(html[data-topic="telemetry"]) .flow-oneway.fl-col .fl-slotwrap.fl-out, :where(html[data-topic="telemetry"]) .flow-oneway.fl-col .fl-lane-out {display: none;}
+:where(html[data-topic="telemetry"]) .flow-noback .fl-noback .fl-slotwrap.fl-out, :where(html[data-topic="telemetry"]) .flow-noback .fl-wire-out {visibility: hidden;}
+:where(html[data-topic="telemetry"]) .flow .fl-plainbox .fl-table td {white-space: pre;}
+:where(html[data-topic="telemetry"]) .flow .fl-table-name {flex-wrap: wrap; row-gap: 2px;}
+:where(html[data-topic="telemetry"]) .flow .fl-table-btn {min-width: 0; max-width: 100%; text-align: left;}
+:where(html[data-topic="telemetry"]) .flow .fl-table-btn code {overflow-wrap: anywhere; min-width: 0;}
+
+/* ---- temporal-data ---- */
+:where(html[data-topic="temporal-data"]) .td-range {display: flex; align-items: center; gap: 12px; min-height: 44px;}
+:where(html[data-topic="temporal-data"]) .td-range input[type="range"] {width: min(320px, 62vw); height: 44px; accent-color: var(--hi); margin: 0;}
+:where(html[data-topic="temporal-data"]) .td-range output {font: 500 15px/1 var(--mono); min-width: 10ch;}
+:where(html[data-topic="temporal-data"]) .td-reqflow .fl-table th, :where(html[data-topic="temporal-data"]) .td-reqflow .fl-table td {white-space: nowrap;}
+:where(html[data-topic="temporal-data"]) .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="temporal-data"]) .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="temporal-data"]) #td-stage .lab textarea[data-f="slices"] {white-space: pre-wrap; overflow-wrap: anywhere;}
+
+/* ---- transactions ---- */
+:where(html[data-topic="transactions"]) .stage-head p code, :where(html[data-topic="transactions"]) .stage .simplified code {background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px;}
+:where(html[data-topic="transactions"]) .topic-head code, :where(html[data-topic="transactions"]) .doc code, :where(html[data-topic="transactions"]) .code-static, :where(html[data-topic="transactions"]) .stage code {font-variant-ligatures: none;}
+:where(html[data-topic="transactions"]) .doc p code, :where(html[data-topic="transactions"]) .doc td code, :where(html[data-topic="transactions"]) .topic-head .lead code {overflow-wrap: anywhere;}
+:where(html[data-topic="transactions"]) .tx-flow .fl-table td, :where(html[data-topic="transactions"]) .tx-flow .fl-table th {white-space: nowrap; padding-left: 6px; padding-right: 6px;}
+:where(html[data-topic="transactions"]) .tx-flow .fl-scroll {overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px;}
+:where(html[data-topic="transactions"]) .tx-flow .fl-scroll:focus-visible {outline: 2px solid var(--hi); outline-offset: -2px;}
+:where(html[data-topic="transactions"]) .flow.fl-row .fl-head.fl-tap {padding-right: 22px;}
+:where(html[data-topic="transactions"]) .flow.fl-row .fl-head.fl-tap > .fl-more {position: absolute; top: -7px; right: -7px; margin: 0; background: var(--fl-actor-bg);}
+
+/* a fieldset that only groups controls, without the browser's frame */
+fieldset.field-plain { border: 0; padding: 0; margin: 0; }

@@ -1,3 +1,0 @@
-/* Scene: Query Language (CQL), value field above the flow */
-.field input[type="text"].cql-wide { width: 240px; max-width: 100%; }
-#cql-val-field[hidden] { display: none; }

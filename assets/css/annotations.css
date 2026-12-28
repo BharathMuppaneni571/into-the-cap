@@ -1,4 +1,0 @@
-/* Scene: Common Annotations. The stage uses the shared actor flow (flow.css). */
-.simplified code { background: rgba(255, 255, 255, .16); color: inherit; }
-.doc .an-tbl tr:target td { background: var(--hi); color: var(--hi-ink); }
-.doc .an-tbl td:first-child { white-space: nowrap; }

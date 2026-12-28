@@ -1,9 +1,0 @@
-/* Temporal Data: actor-flow stage (assets/js/flow.js) with a date picker for the temporal query parameter */
-.td-range { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.td-range input[type="range"] { width: min(320px, 62vw); height: 44px; accent-color: var(--hi); margin: 0; }
-.td-range output { font: 500 15px/1 var(--mono); min-width: 10ch; }
-.td-reqflow .fl-table th, .td-reqflow .fl-table td { white-space: nowrap; }
-.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
-.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
-/* the lab's time-slice JSON wraps on narrow screens instead of scrolling sideways */
-#td-stage .lab textarea[data-f="slices"] { white-space: pre-wrap; overflow-wrap: anywhere; }

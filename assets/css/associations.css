@@ -1,7 +1,0 @@
-/* Associations and Compositions: actor-flow stage (assets/js/flow.js) with a second table in the database card */
-.as-reqflow .fl-db .as-extra { order: 2; }
-.as-reqflow .fl-table th { white-space: nowrap; }
-.flow .fl-table th.is-hi { background: var(--hi); color: var(--hi-ink); }
-.fl-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 10px 10px; }
-.fl-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
-.flow-choices button:active { transform: scale(.97); }

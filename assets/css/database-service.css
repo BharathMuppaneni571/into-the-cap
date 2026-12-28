@@ -1,5 +1,0 @@
-/* Scene: Class cds.DatabaseService. Only used by topics/database-service/.
-   The stage is the shared actor flow (flow.css). */
-.stage-head p code, .stage .simplified code { background: rgba(255, 255, 255, .16); color: inherit; padding: 0 .3em; border-radius: 4px; }
-.topic-head code, .doc code, .code-static, .stage code { font-variant-ligatures: none; }
-.doc p code, .doc td code, .topic-head .lead code { overflow-wrap: anywhere; }
