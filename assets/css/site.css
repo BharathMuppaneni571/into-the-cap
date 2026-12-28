@@ -2093,3 +2093,54 @@ html[data-topic="cds-spawn"]:not(#\#):not(#\#) .lab, html[data-topic="cds-spawn"
 
 /* a fieldset that only groups controls, without the browser's frame */
 fieldset.field-plain { border: 0; padding: 0; margin: 0; }
+
+/* ===== Joule integration map: three places, their parts, the links between them ===== */
+.jmap { position: relative; --jm-node: color-mix(in srgb, var(--panel) 70%, var(--card)); }
+.jmap-wires { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.jmap-w { fill: none; stroke: var(--wire); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .45; transition: opacity 240ms ease, stroke 240ms ease; }
+.jmap-w.is-on { stroke: var(--cobalt); stroke-width: 3; stroke-dasharray: 10 8; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .jmap-w.is-on { animation: jmap-run 900ms linear infinite; } }
+@keyframes jmap-run { to { stroke-dashoffset: -18; } }
+.jmap-now { position: relative; z-index: 2; max-width: 520px; margin: 0 0 28px; }
+.jmap-token .fl-token { box-shadow: 0 10px 26px -14px rgba(8, 14, 48, .5); }
+.jmap-token .fl-card-body { font-size: 14px; }
+.jmap-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.jmap-zone { border-radius: 18px; padding: 14px; background: color-mix(in srgb, var(--cobalt) 4.5%, transparent); border: 1px solid color-mix(in srgb, var(--cobalt) 16%, transparent); }
+.jmap-zhead { position: relative; z-index: 2; display: flex; width: fit-content; max-width: 100%; gap: 10px; align-items: center; margin: 0 0 14px; padding: 2px 8px 2px 2px; border-radius: 12px; background: color-mix(in srgb, var(--cobalt) 4.5%, var(--stage-bg)); }
+.jmap-zhead > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.jmap-zhead strong { font: 700 15px/1.2 var(--font); color: var(--cobalt); }
+.jmap-zhead small { font: 400 12px/1.3 var(--mono); color: var(--muted); }
+.jmap-zic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--ground); color: var(--cobalt); }
+.jmap-zic svg { width: 20px; height: 20px; }
+.jmap-nodes { display: grid; gap: 14px; }
+.z-btp .jmap-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; row-gap: 22px; }
+.jmap-node { position: relative; z-index: 2; display: grid; gap: 3px; width: 100%; text-align: left; padding: 12px 14px 12px; border-radius: 14px; border: 2px solid transparent; background: var(--jm-node); color: var(--ink); font: inherit; cursor: pointer; transition: background-color 240ms ease, color 240ms ease, opacity 240ms ease, transform 300ms var(--ease-out), box-shadow 300ms ease; }
+.jmap-node:active { transform: scale(.98); }
+.jmap-name { font: 700 15px/1.25 var(--font); padding-right: 18px; }
+.jmap-sub { font: 400 12.5px/1.35 var(--mono); color: var(--muted); }
+.jmap-nums { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.jmap-nums i { font: 700 12px/1 var(--mono); font-style: normal; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--ground); color: var(--cobalt); border: 1px solid color-mix(in srgb, var(--cobalt) 30%, transparent); transition: background-color 200ms ease, color 200ms ease; }
+.jmap-nums i.is-done { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.jmap-nums i.is-now { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); }
+.jmap-nums em { font: 400 12px/1.3 var(--font); color: var(--muted); }
+.jmap-node .fl-more { position: absolute; top: 8px; right: 8px; }
+.jmap-node.is-on { background: var(--cobalt); color: #fff; border-color: var(--cobalt); transform: scale(1.03); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--cobalt) 80%, transparent); }
+.jmap-node.is-on .jmap-sub, .jmap-node.is-on .fl-more, .jmap-node.is-on .jmap-nums em { color: #fff; opacity: .88; }
+.jmap-node.is-active { box-shadow: 0 0 0 2px var(--cobalt); background: color-mix(in srgb, var(--cobalt) 8%, var(--card)); }
+.jmap.is-managed .jmap-node, .jmap.is-managed .jmap-zone { opacity: .4; filter: grayscale(1); }
+@media (prefers-reduced-motion: reduce) { .jmap-node, .jmap-nums i { transition: none; } .jmap-node.is-on { transform: none; } }
+@media (max-width: 900px) {
+  .jmap-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .jmap-zone .jmap-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 18px; }
+  .z-btp .jmap-nodes { column-gap: 14px; }
+  /* on a phone the places stack: order the parts so every link joins neighbours */
+  .jmap-node[data-node="content"] { order: 9; }
+  .jmap-node[data-node="workzone"] { order: 1; } .jmap-node[data-node="landscape"] { order: 2; } .jmap-node[data-node="joule"] { order: 3; } .jmap-node[data-node="security"] { order: 4; } .jmap-node[data-node="dest"] { order: 5; }
+  .jmap-node[data-node="ips"] { order: 1; } .jmap-node[data-node="ias"] { order: 2; }
+}
+@media (max-width: 420px) {
+  .jmap-zone { padding: 10px; }
+  .jmap-node { padding: 10px 10px 10px; }
+  .jmap-name { font-size: 14px; }
+  .jmap-sub { font-size: 12px; }
+}
