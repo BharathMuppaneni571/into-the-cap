@@ -42,4 +42,7 @@ export const JOULE = {
   SAP_COM_0882: { src: S, topic: 'joule-integrations', href: `${G}integration-with-sap-s-4hana-cloud-public-edition`,
     what: 'The Joule Integration communication scenario in SAP S/4HANA Cloud Public Edition. The booster enables it.',
     capire: 'You run the Joule booster that - among other settings - enables the Joule Integration communication scenario SAP_COM_0882 in the background.' },
+  'SKILL.md': { src: S, topic: 'joule-skills', href: 'https://help.sap.com/docs/joule-work/services/skill-structure-and-best-practices',
+    what: 'The file in a custom skill\'s folder: metadata with name and description on top, then the instructions.',
+    capire: 'A custom skill consists of a folder containing a special file called SKILL.md. This file contains the instructions that Joule reads when using your skill.' },
 };

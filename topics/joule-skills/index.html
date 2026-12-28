@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-topic="joule-skills" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Custom Skills in Joule Work (Into the CAP)</title>
+<meta name="description" content="Write a custom skill for Joule step by step: the skill folder, SKILL.md with name, description and instructions, supporting files, the ZIP package, import and enable in the skills catalog, and agentic thinking mode. From the SAP Help Portal.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleSkills } from '../../assets/js/scenes/joule-skills.js';
+  mountJouleSkills(document.getElementById('jk-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Custom Skills</span></nav>
+    <header class="topic-head">
+      <code class="pkg">SKILL.md</code>
+      <h1>Custom Skills in Joule Work</h1>
+      <p class="lead">Custom skills extend Joule's capabilities in agentic thinking mode by providing specialized instructions for your specific business processes and workflows.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule-work/services/create-custom-skill" rel="noopener">SAP Help Portal, Joule Work, Create a Custom Skill</a>, <a href="https://help.sap.com/docs/joule-work/services/skill-structure-and-best-practices" rel="noopener">Skill Structure and Best Practices</a> and <a href="https://help.sap.com/docs/joule-work/services/working-with-skills" rel="noopener">Working with Skills</a>. SAP notes that some features become generally available in phases and may not yet be available in your region or environment. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jk-stage" aria-labelledby="jk-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jk-h">From a folder on your machine to Joule using it</h2>
+          <p>Pick a case. The yellow card follows SAP's leave request skill: you write the folder and SKILL.md, import and enable it, and Joule picks it in an agentic thinking conversation when a request matches its description.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jk-ch-l">Case</span>
+          <div class="flow-choices" id="jk-choices" role="group" aria-labelledby="jk-ch-l">
+            <button type="button" data-sc="std" aria-pressed="true">Leave request skill</button>
+            <button type="button" data-sc="files" aria-pressed="false">With scripts and assets</button>
+            <button type="button" data-sc="standard" aria-pressed="false">Standard mode</button>
+            <button type="button" data-sc="net" aria-pressed="false">Calls an external API</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jk-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jk-code"></div>
+        </div>
+      </div>
+      <p class="simplified">SAP shows the expense-approval skill only as a folder; its description here is ours, and its instructions are SAP's placeholder. How Joule decides that a request matches a description is not described, so the lab lets you say whether it matches. The line that calls an external API is an illustration of what the sandbox doesn't allow.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="what-is-a-skill">
+        <h2>What is a skill?</h2>
+        <p><em>Skills are bundles of procedural knowledge and business context that Joule can retrieve and use on demand when operating in agentic thinking mode.</em> Each skill provides domain knowledge and repeatable workflows.</p>
+        <ul>
+        <li><strong>Skills published and managed by SAP:</strong> common business processes and scenarios across SAP applications.</li>
+        <li><strong>Custom skills:</strong> created and managed by users or administrators for organization-specific workflows, processes or data requirements.</li>
+        </ul>
+        <p>Custom skills follow the open Agent Skills standard, so a skill you create can work on other AI platforms that support it, not just Joule Work.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/skills" rel="noopener">Skills</a></p>
+      </section>
+
+      <section id="agentic-thinking">
+        <h2>Agentic thinking mode</h2>
+        <p>Skills need agentic thinking mode. <em>In agentic thinking mode, Joule provides advanced orchestration for complex, multi-step tasks. When activated, it uses a reasoning engine to autonomously plan, decompose, and execute tasks step by step.</em> It selects and combines skills dynamically.</p>
+        <p>To use it, start a new conversation and, in the input field, choose Upload Files or Select Mode, then Agentic Thinking. The mode stays for the whole conversation; for another mode, start a new conversation. The standard mode, the default, routes your intent to a capability and runs a predefined workflow.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/conversation-modes" rel="noopener">Conversation Modes</a></p>
+      </section>
+
+      <section id="create-a-custom-skill">
+        <h2>Create a custom skill, step by step</h2>
+        <p>You need permission to create and manage custom skills in Joule Work, and a workflow you can describe in clear, sequential instructions.</p>
+        <ol>
+        <li>Create a folder for the skill. Its name is descriptive and uses lowercase letters with hyphens, for example <code>leave-request</code> or <code>expense-approval</code>.</li>
+        <li>Inside it, create a file named <code>SKILL.md</code>.</li>
+        <li>Add the metadata at the top: <code>name</code> and <code>description</code> between two <code>---</code> lines. The name must match the folder name; the description states the skill's purpose in one sentence.</li>
+        <li>Add the instructions below the metadata: the step-by-step procedure in natural language, with special cases, edge conditions and validation steps.</li>
+        <li>Optionally add supporting files in subfolders, such as <code>scripts/</code> and <code>assets/</code>, and reference them in the instructions.</li>
+        <li>Compress the folder into a single file, for example a ZIP archive.</li>
+        <li>Import it into Joule Work.</li>
+        <li>Enable it in the skills catalog. It appears on the My Skills tab.</li>
+        </ol>
+        <pre class="code-static">---
+        name: leave-request
+        description: Submit and manage employee leave requests
+        ---
+        
+        When the user wants to take time off, confirm the dates, then create the leave request in the HR system. If the date falls on a public holiday, point that out before submitting.
+        
+        Check the employee's remaining leave balance before submitting the request. If the balance is insufficient, inform the user and suggest alternative dates.</pre>
+        <p>That is SAP's complete example. Afterwards, watch how Joule uses the skill in real conversations and refine its description and instructions.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/create-custom-skill" rel="noopener">Create a Custom Skill</a></p>
+      </section>
+
+      <section id="best-practices">
+        <h2>Best practices</h2>
+        <ul>
+        <li><strong>Clear, specific descriptions:</strong> the description is what Joule reads first to decide whether your skill fits a request. Good: <em>Submit and manage employee leave requests</em>. Poor: <em>Handle HR tasks</em>.</li>
+        <li><strong>Clear, sequential steps:</strong> write like a procedure, first do this, then that, and what to watch for. Poor: <em>Help users with leave requests and make sure everything is correct.</em></li>
+        <li><strong>Edge cases and exceptions:</strong> a public holiday, an insufficient leave balance.</li>
+        <li><strong>Scripts for mechanical steps:</strong> for a fixed command, calculation or data transformation, include a script Joule can run, such as receipt validation or date calculations. Keep longer templates in <code>assets/</code>.</li>
+        <li><strong>Test with real scenarios:</strong> enable the skill and try requests users might make, to find missing steps or unclear instructions.</li>
+        </ul>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/skill-structure-and-best-practices" rel="noopener">Skill Structure and Best Practices</a></p>
+      </section>
+
+      <section id="skills-catalog">
+        <h2>The skills catalog</h2>
+        <p>Open it from your user menu, at the bottom of the main navigation bar, with Explore Skills. The tabs are All Skills, Published by SAP and My Skills. Each card shows the skill's name, author, a type badge, description, last update and the status toggle.</p>
+        <ul>
+        <li><strong>Import:</strong> Import in the upper right, then select the skill definition file. Your system administrator must enable skill imports for your tenant.</li>
+        <li><strong>Enable or disable:</strong> the toggle on the card, blue for enabled, gray for disabled. The change takes effect immediately; a disabled skill stays and can be re-enabled.</li>
+        <li><strong>View details and download:</strong> only for skills you created, from the My Skills tab.</li>
+        </ul>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/working-with-skills" rel="noopener">Working with Skills</a></p>
+      </section>
+
+      <section id="sandbox">
+        <h2>Execution restrictions</h2>
+        <p><em>For security reasons, custom skills execute in an isolated sandbox environment. This environment does not support external network connectivity, which means that custom skills cannot make outbound HTTP requests, call external APIs, or access Internet resources.</em></p>
+        <p>Custom skills can process data provided in requests and work with files included in the skill package. If your workflow needs external connectivity, SAP suggests talking to your administrator about approaches with built-in skills.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-work/services/skills" rel="noopener">Skills, Execution Restrictions for Custom Skills</a></p>
+        <div class="next-topics">
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>Build agents from your intent</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+          <a href="../joule-studio-cli/"><strong>Joule Studio CLI</strong><span>Agents from your terminal</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#what-is-a-skill">What is a skill?</a></li>
+        <li><a href="#agentic-thinking">Agentic thinking mode</a></li>
+        <li><a href="#create-a-custom-skill">Step by step</a></li>
+        <li><a href="#best-practices">Best practices</a></li>
+        <li><a href="#skills-catalog">The skills catalog</a></li>
+        <li><a href="#sandbox">The sandbox</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

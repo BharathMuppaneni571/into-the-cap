@@ -137,6 +137,7 @@ export const PATH = [
     ['joule-integrations', 'Integrating Your SAP Solution'],
     ['joule-studio', 'Joule Studio'],
     ['joule-studio-cli', 'Joule Studio CLI'],
+    ['joule-skills', 'Custom Skills in Joule Work'],
   ] },
 ];
 

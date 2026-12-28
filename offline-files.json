@@ -1,5 +1,5 @@
 {
- "version": "f7100e71f07a",
+ "version": "943379b7736d",
  "files": [
   "./",
   "manifest.webmanifest",
@@ -82,6 +82,7 @@
   "topics/joule-integrations/",
   "topics/joule-overview/",
   "topics/joule-setup/",
+  "topics/joule-skills/",
   "topics/joule-studio/",
   "topics/joule-studio-cli/",
   "topics/key-features/",
@@ -234,6 +235,7 @@
   "assets/js/scenes/joule-integrations.js",
   "assets/js/scenes/joule-overview.js",
   "assets/js/scenes/joule-setup.js",
+  "assets/js/scenes/joule-skills.js",
   "assets/js/scenes/joule-studio-cli.js",
   "assets/js/scenes/joule-studio.js",
   "assets/js/scenes/key-features.js",
