@@ -92,13 +92,18 @@
         <p>Add the <code>@sap/cds-mtxs</code> package dependency and switch on feature toggle support with <code>cds.requires.toggles: true</code>:</p>
 <pre class="code-static">npm add @sap/cds-mtxs</pre>
 <pre class="code-static">"cds": { "requires": { "toggles": true } }</pre>
-        <p>capire's step-by-step exercises use the <code>bookstore</code> app of <code>github.com/capire/samples</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#enable-feature-toggles-in-nodejs" rel="noopener">Enable Feature Toggles in Node.js</a></p>
+        <p>capire's step-by-step exercises extend the <code>bookstore</code> app of <code>github.com/capire/samples</code>. To exercise them in Node.js, get the samples and open the app in your editor:</p>
+<pre class="code-static">git clone --recurse-submodules https://github.com/capire/samples
+cd samples
+npm install
+code bookstore</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#get-sample-for-step-by-step-exercises" rel="noopener">Get Sample for Step-By-Step Exercises</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#enable-feature-toggles-in-nodejs" rel="noopener">Enable Feature Toggles in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#add-sapcds-mtxs-package-dependency" rel="noopener">Add @sap/cds-mtxs Package Dependency</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#switch-on-cdsrequirestoggles" rel="noopener">Switch on cds.requires.toggles</a></p>
       </section>
 
       <section id="adding-features">
         <h2>Adding features in CDS</h2>
         <p>Add a subfolder per feature to folder <code>fts</code> and put <code>.cds</code> files into it. The name of the folder is the name you later on use in feature toggles to switch the feature on/off.</p>
+        <p>The name of the <em>.cds</em> files within the <em>fts/</em> subfolders can be freely chosen. For the feature <code>fts/isbn</code>, create a file <em>fts/isbn/schema.cds</em> with this content:</p>
 <pre class="code-static">using { CatalogService, sap.capire.bookshop.Books }
 from '../../app/browse/fiori-service';
 // Add new field `isbn` to Books
@@ -109,8 +114,8 @@ extend Books with {
 annotate CatalogService.Books with @(
   UI.LineItem: [... up to {Value:author}, {Value:isbn}, ...]
 );</pre>
-        <p>The feature <code>fts/reviews</code> only extends the Fiori annotations to display the already existing field <code>rating</code>. All features will be deployed to each tenant database in order to allow toggling per user/request. Limitations: no <code>.cds</code> files in subfolders of a feature, and no <code>using</code> dependencies between features; anything you refer to or extend needs to be part of the base model.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#adding-features-in-cds" rel="noopener">Adding Features in CDS</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#limitations" rel="noopener">Limitations</a></p>
+        <p>This feature adds a new field <code>isbn</code> to entity <code>Books</code> and extends corresponding SAP Fiori annotations to display this field in the <em>Browse Books</em> list view. The feature <code>fts/reviews</code> only extends the Fiori annotations to display the already existing field <code>rating</code>. All features will be deployed to each tenant database in order to allow toggling per user/request. Limitations: no <code>.cds</code> files in subfolders of a feature, and no <code>using</code> dependencies between features; anything you refer to or extend needs to be part of the base model.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#adding-features-in-cds" rel="noopener">Adding Features in CDS</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#feature-ftsisbn" rel="noopener">Feature fts/isbn</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#limitations" rel="noopener">Limitations</a></p>
       </section>
 
       <section id="toggling-features">

@@ -117,8 +117,8 @@ entity Departments {
   head    : Association to Employees;
   members : Association to many Employees on members.jobs.dept = $self;
 }</pre>
-        <p>Sample data for this model only captures the latest state. The actual names of the respective foreign key columns in SQL are <code>job1_ID</code>, <code>empl_ID</code>, and <code>dept_ID</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#timeless-model" rel="noopener">Timeless Model</a></p>
+        <p id="timeless-data"><strong>Timeless data.</strong> Sample data for this model only captures the latest state. In capire's sample, Alice has the jobs of a developer and a consultant, and Bob is a builder; Alice works in her roles for the departments core development and app development, and Bob's work assignment is linked to the construction department. The actual names of the respective foreign key columns in SQL are <code>job1_ID</code>, <code>empl_ID</code>, and <code>dept_ID</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#timeless-model" rel="noopener">Timeless Model</a>, <a href="https://cap.cloud.sap/docs/guides/domain/temporal-data#timeless-data" rel="noopener">Timeless Data</a></p>
       </section>
 
       <section id="declaring-temporal-entities">

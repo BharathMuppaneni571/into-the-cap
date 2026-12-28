@@ -166,19 +166,52 @@ annotate my.Incidents with @PersonalData : {
         <h2>Personal data management</h2>
         <p>The Right of Access to personal data gives people the right to access their personal data and information about how this personal data is being processed. SAP Personal Data Manager needs to call into your application to read personal data, so capire recommends a dedicated CAP service:</p>
 <pre class="code-static">using {sap.capire.incidents as db} from '../db/schema';
+
 @requires: 'PersonalDataManagerUser' // security check
 service PDMService @(path: '/pdm') {
+
   // Data Privacy annotations on 'Customers' and 'Addresses' are derived from original entity definitions
   entity Customers                as projection on db.Customers;
   entity Addresses                as projection on db.Addresses;
   entity Incidents                as projection on db.Incidents
+
   // create view on Incidents and Conversations as flat projection
-  entity IncidentConversationView as select from Incidents { ... };
-}</pre>
+  entity IncidentConversationView as
+      select from Incidents {
+              ID,
+              title,
+              urgency,
+              status,
+          key conversation.ID        as conversation_ID,
+              conversation.timestamp as conversation_timestamp,
+              conversation.author    as conversation_author,
+              conversation.message   as conversation_message,
+              customer.ID            as customer_ID,
+              customer.email         as customer_email
+      };
+
+  // annotate new view
+  annotate PDMService.IncidentConversationView with @(PersonalData.EntitySemantics: 'Other') {
+      customer_ID @PersonalData.FieldSemantics: 'DataSubjectID';
+  };
+
+  // annotations for Personal Data Manager - Search Fields
+  annotate Customers with @(Communication.Contact: {
+        n    : {
+            surname: lastName,
+            given  : firstName
+        },
+        bday : dateOfBirth,
+        email: [{
+          type   : #preferred,
+          address: email}]
+    });
+
+  };</pre>
         <ul>
-          <li><strong>Flat projections:</strong> SAP Personal Data Manager needs flattened out structures, so compositions such as Incidents and Conversations get a helper view, annotated <code>EntitySemantics: 'Other'</code> with <code>customer_ID</code> as <code>DataSubjectID</code>.</li>
-          <li><strong>Search fields:</strong> the most important search fields of the data subject are annotated with <code>@Communication.Contact</code>. A valid search needs Surname, Given Name and Email (or Birthday), or the Data Subject ID.</li>
-          <li><strong>Restricted access:</strong> calling <code>PDMService</code> externally without the <code>PersonalDataManagerUser</code> permission is forbidden. The Personal Data Manager service calls it with the needed role granted, configured in <code>xs-security.json</code>.</li>
+          <li id="provide-flat-projections"><strong>Flat projections:</strong> SAP Personal Data Manager needs flattened out structures, so compositions such as Incidents and Conversations get a helper view, annotated <code>EntitySemantics: 'Other'</code> with <code>customer_ID</code> as <code>DataSubjectID</code>.</li>
+          <li id="annotating-search-fields"><strong>Search fields:</strong> the most important search fields of the data subject are annotated with <code>@Communication.Contact</code>. A valid search needs Surname, Given Name and Email (or Birthday), or the Data Subject ID.</li>
+          <li id="restrict-access"><strong>Restricted access:</strong> calling <code>PDMService</code> externally without the <code>PersonalDataManagerUser</code> permission is forbidden. The Personal Data Manager service calls it with the needed role granted, configured in <code>xs-security.json</code>.</li>
         </ul>
         <h3 id="connecting-sap-personal-data-manager">Connecting SAP Personal Data Manager</h3>
         <p>capire warns that the SAP Personal Data Manager service is currently only available for enterprise accounts. The integration steps:</p>
@@ -192,7 +225,7 @@ service PDMService @(path: '/pdm') {
           <li><strong>Bind the service instance</strong> with a binding config naming <code>applicationURL</code>, <code>fullyQualifiedModuleName</code> and an <code>odatav4</code> endpoint with <code>serviceURI: "pdm"</code> and <code>hasGdprV4Annotations: true</code>: <code>cf bind-service incidents-mgmt-srv incidents-mgmt-pdm -c ./pdm-binding-config.json</code></li>
         </ol>
         <p>Then open the SAP Personal Data Manager application from the <em>Instances and Subscriptions</em> page in the SAP BTP cockpit and search for data subjects with First Name, Last Name, and Date of Birth, or alternatively with their ID.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#provide-a-service-interface-to-sap-personal-data-manager" rel="noopener">Provide a Service Interface to SAP Personal Data Manager</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#connecting-sap-personal-data-manager" rel="noopener">Connecting SAP Personal Data Manager</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#using-the-sap-personal-data-manager-application" rel="noopener">Using the SAP Personal Data Manager Application</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#provide-a-service-interface-to-sap-personal-data-manager" rel="noopener">Provide a Service Interface to SAP Personal Data Manager</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#cap-service-model-for-sap-personal-data-manager" rel="noopener">CAP Service Model</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#provide-flat-projections" rel="noopener">Provide Flat Projections</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#annotating-search-fields" rel="noopener">Annotating Search Fields</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#restrict-access-using-the-requires-annotation" rel="noopener">Restrict Access Using @requires</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#connecting-sap-personal-data-manager" rel="noopener">Connecting SAP Personal Data Manager</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#activate-access-checks-in-xs-securityjson" rel="noopener">Activate Access Checks</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#add-sapxssec-library" rel="noopener">Add @sap/xssec Library</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#subscribe-to-sap-personal-data-manager-service" rel="noopener">Subscribe</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#bind-the-service-instance-to-your-application" rel="noopener">Bind the Service Instance</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-pdm#using-the-sap-personal-data-manager-application" rel="noopener">Using the SAP Personal Data Manager Application</a></p>
       </section>
 
       <section id="right-to-be-forgotten">

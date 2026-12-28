@@ -98,7 +98,7 @@
         <h2>As a SaaS provider</h2>
         <p>CAP provides intrinsic extensibility, which means all your entities and services are extensible by default. Your SaaS app becomes the <strong>base app</strong> for extensions, and your data model the <strong>base model</strong>. Extensibility is enabled with:</p>
 <pre class="code-static">cds add extensibility</pre>
-        <p>It adds an <code>@sap/cds-mtxs</code> dependency and switches on <code>cds.requires.extensibility: true</code>. Then restrict extension points in the sidecar:</p>
+        <p>It adds an <code>@sap/cds-mtxs</code> package dependency and switches on <code>cds.requires.extensibility: true</code> in your <em>package.json</em>. If <code>@sap/cds-mtxs</code> is newly added to your project, install the dependencies with <code>npm i</code>. Then restrict extension points in the sidecar:</p>
 <pre class="code-static">"cds.xt.ExtensibilityService": {
   "element-prefix": ["x_"],
   "extension-allowlist": [
@@ -114,7 +114,7 @@
           <li>Entities in <code>x_travels.ext</code>, including nested namespaces, can receive initial-data uploads.</li>
         </ul>
         <p>The provider then ships template projects (ideally with a pre-filled <code>.base/</code> base model), reference logic for local runs and an extension guide, and deploys the application.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-provider" rel="noopener">As a SaaS Provider</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#restrictions" rel="noopener">Restrict Extension Points</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-provider" rel="noopener">As a SaaS Provider</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#1-enable-extensibility" rel="noopener">1. Enable Extensibility</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#restrictions" rel="noopener">Restrict Extension Points</a></p>
       </section>
 
       <section id="templates">
@@ -130,7 +130,15 @@ cds subscribe t1-ext --to http://localhost:4005 -u yves:
 cds pull --from http://localhost:4005 -u bob: -s t1-ext
 npm install</pre>
         <p>When you use <code>cds pull</code> the model is <strong>minified</strong> (<code>@cds.minify</code>): external and reuse entities keep only the elements, and code lists the exposed services actually reference. So copied test data must match the columns of the pulled model. The template also ships test data under <code>test/data/</code>, ideally a <strong>pre-filled <code>.base/</code></strong> so no pull is needed, and reference wiring in <code>srv/server.js</code>: <code>cds pull</code> delivers the SaaS app's model but not its server-side handler code, so a standalone <code>cds watch</code> runs with generic handlers only. On a model-only tenant this file is packaged but never executed.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#templates" rel="noopener">Provide Template Projects</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#local-setup" rel="noopener">Set Up the Extension Project Locally</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#pull-base" rel="noopener">Pull the Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#template-base" rel="noopener">Ship a Pre-Filled Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#reference-wiring" rel="noopener">Provide Reference Logic for Local Runs</a></p>
+        <h3 id="add-content">Add content to the template</h3>
+        <p>A bare <code>Travels</code> table isn't browsable on its own: its associations point at agencies, currencies, customers, and flights that aren't loaded, so the Fiori list shows blank cells. To make the template <strong>browsable out of the box</strong>, copy the base app's <code>.csv</code> files into the extension's <code>test/data/</code> folder. Data under <code>test/data/</code> is loaded <strong>only</strong> during local <code>cds watch</code>; it is <em>not</em> deployed when the extension is activated to a tenant. Initial data that must ship to production goes under <code>db/data/</code>.</p>
+        <ul>
+          <li><strong>Copy only the code lists you need</strong>, and match the CSV's columns to the pulled model: if a source CSV carries columns the minified model dropped, deployment fails with <code>table … has no column named …</code>, and if it targets an entity that was dropped entirely, you get errors like <code>no such table</code>. In capire's example, <code>sap.common-Currencies.csv</code> is recreated with only the columns <code>code;symbol;name;descr</code>.</li>
+          <li><strong>External and federated test data:</strong> <code>Customers</code> and the <code>Flights</code>/<code>Supplements</code> data are projections over external services, replicated by the base app's server-side code in the deployed app. Locally there's no remote and no replication, so the projection reads straight from the <strong>source entity's own table</strong>, and that fully-qualified name is your CSV file name, for example <code>API_BUSINESS_PARTNER.A_BusinessPartner</code>. The flights data is copied from the integration package <code>@capire/xflights-data</code>, not from the <code>@capire/xflights</code> microservice.</li>
+          <li><strong>Make it browsable:</strong> for model-only extensions, the generic Fiori preview is enough to check your new fields. To use the application's own UI locally, copy its Fiori Elements shell to <code>app/travels/</code>; <code>cds watch</code> serves it at <code>http://localhost:4006/<wbr>travels/<wbr>webapp/<wbr>index.html</code>.</li>
+          <li><strong>Add a readme:</strong> include documentation for the extension developer in a <em>README.md</em> inside the template, for example the two ways to run: standalone with <code>npm install</code> and <code>cds watch</code>, or <code>cds pull</code> and <code>cds push</code> to a tenant.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#templates" rel="noopener">Provide Template Projects</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#4-add-content-to-the-template" rel="noopener">4. Add Content to the Template</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#local-setup" rel="noopener">Set Up the Extension Project Locally</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#pull-base" rel="noopener">Pull the Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#template-base" rel="noopener">Ship a Pre-Filled Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#reference-wiring" rel="noopener">Provide Reference Logic for Local Runs</a></p>
       </section>
 
       <section id="extension-restrictions">
@@ -144,11 +152,31 @@ npm install</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-restrictions" rel="noopener">Extension Restrictions</a></p>
       </section>
 
+      <section id="guide">
+        <h2>Extension guides and deployment</h2>
+        <p>Give your customers a short guide on extending <em>your</em> app. Keep it focused on what is <strong>specific to your application</strong>, and point to the CAP extensibility guide for the generic mechanics rather than repeating them. The app-specific parts worth documenting:</p>
+        <ul>
+          <li><strong>What can be extended</strong>: which services and entities, to what degree, and which namespace to use for new entities (see <a href="#extension-restrictions">extension restrictions</a> and <a href="#about-extension-models">about extension models</a>).</li>
+          <li><strong>Where to connect</strong>: the URLs of your deployed test and production tenants, and how customers obtain them.</li>
+          <li><strong>In-model documentation</strong>: add doc comments on the extensible services and entities, so they're self-describing in the extension developer's editor.</li>
+        </ul>
+        <p>Before deploying your SaaS application to the cloud, you can test-drive it locally. With your application enabled and prepared for extensibility, you deploy it as described in the Deployment Guide.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#guide" rel="noopener">6. Provide Extension Guides</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#7-deploy-application" rel="noopener">7. Deploy Application</a></p>
+      </section>
+
       <section id="prep-as-operator">
         <h2>As a SaaS customer</h2>
-        <p>Extension projects are standard CAP projects extending the subscribed application. On BTP, your tenant admin assigns you the <code>cds.ExtensionDeveloper</code> role. The base model comes from a pre-filled <code>.base/</code> in the template, or with <code>cds pull</code>:</p>
+        <p>Extension projects are standard CAP projects extending the subscribed application. SaaS providers usually provide <strong>application-specific templates</strong>, which extension developers can download and open in their editor. On BTP, your tenant admin assigns you the <code>cds.ExtensionDeveloper</code> role.</p>
+        <h3 id="get-base-model">Get the base model</h3>
+        <p>Your extension references the base model through <code>using … from '@capire/xtravels'</code>, so the model has to be present before the project compiles. There are three cases:</p>
+        <ul>
+          <li><strong>The template ships a pre-filled <code>.base/</code></strong> (recommended): check for <code>.base/index.csn</code> containing the base model and <code>.base/package.json</code> with <code>"name": "@capire/xtravels"</code>, then run <code>npm install</code>.</li>
+          <li><strong>Extending a deployed SaaS app on BTP</strong>: pull the base model from the subscribed app, giving its App Router URL and your tenant subdomain; you'll be prompted for a passcode.</li>
+          <li><strong>Testing against a local setup</strong>: bring up the SaaS app and its sidecar and pull locally, as in the <a href="#templates">template walkthrough</a>.</li>
+        </ul>
 <pre class="code-static">cds pull --from &lt;app-url&gt; -s &lt;subdomain&gt;
 npm install</pre>
+        <p>Pulling downloads the base model as a package into the npm workspace folder <code>.base</code> and wires the extension <em>package.json</em> to reference it, then <code>npm install</code> links it under <code>node_modules/@capire/xtravels</code>.</p>
         <p>capire's extension adds two fields with defaults and a code list:</p>
 <pre class="code-static">namespace x_travels.ext; // for new entities like x_CostCenters below
 using { sap, sap.capire.travels.Travels } from '@capire/xtravels';
@@ -162,7 +190,7 @@ entity x_CostCenters : sap.common.CodeList { // Value Help
         <p>When the extension is activated, these defaults are applied as <code>ADD COLUMN … DEFAULT …</code>, which also fills the column for every existing travel. Test it locally with <code>cds watch</code>, then push to the test tenant:</p>
 <pre class="code-static">cds push --to http://localhost:4005 -u bob:</pre>
         <p>Files under <code>db/data/</code> are the extension's real initial data and ship with the push, so restrict them to configuration data such as code lists. Anything under <code>test/data/</code> stays on your machine. After all tests and approvals, push to production, in capire's local setup as <code>carol</code>. Use <code>cds login</code> to save project settings and authentication data for later pulls and pushes.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator" rel="noopener">As a SaaS Customer</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-extension" rel="noopener">Push to Test Tenant</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data" rel="noopener">Add Data</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-to-prod" rel="noopener">Activate the Extension</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator" rel="noopener">As a SaaS Customer</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#start-ext-project" rel="noopener">1. Start an Extension Project</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#2-get-the-base-model" rel="noopener">2. Get the Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-extension" rel="noopener">Push to Test Tenant</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data" rel="noopener">Add Data</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-to-prod" rel="noopener">Activate the Extension</a></p>
       </section>
 
       <section id="write-extension">
@@ -266,6 +294,7 @@ cds push</pre>
         <li><a href="#prep-as-provider">As a SaaS provider</a></li>
         <li><a href="#templates">Template projects</a></li>
         <li><a href="#extension-restrictions">Extension restrictions</a></li>
+        <li><a href="#guide">Extension guides and deployment</a></li>
         <li><a href="#prep-as-operator">As a SaaS customer</a></li>
         <li><a href="#write-extension">Write and test-drive</a></li>
         <li><a href="#add-data-to-extensions">Add data to extensions</a></li>

@@ -129,6 +129,7 @@
           <li><a href="#cli"><strong>Command Line Interface</strong><span>cds, cds version</span></a></li>
           <li><a href="#jumpstart"><strong>Jumpstart Projects</strong><span>cds init, cds watch, cds add tiny-sample</span></a></li>
           <li><a href="#grow"><strong>Grow as You Go...</strong><span>cds add, cds up</span></a></li>
+          <li><a href="#stay-up-to-date"><strong>Stay up to Date!</strong><span>npm upgrade, open version ranges</span></a></li>
           <li><a href="#feeding"><strong>Feeding cds watch</strong><span>Model, data, services</span><em class="gs-shown">Shown above</em></a></li>
           <li><a href="#requests"><strong>Sending requests</strong><span>A read and the submitOrder action</span><em class="gs-shown">Shown above</em></a></li>
         </ol>
@@ -137,11 +138,19 @@
 
       <section id="setup">
         <h2>Initial Setup</h2>
-        <p>"A most minimalistic setup needs CAP's <em>cds-dk</em> installed, which in turn requires Node.js." Java, GitHub and Visual Studio Code are optional additions. On macOS, Linux and WSL capire recommends Homebrew:</p>
+        <p>"A most minimalistic setup needs CAP's <em>cds-dk</em> installed, which in turn requires Node.js." Java, GitHub and Visual Studio Code are optional additions. On macOS, Linux and WSL capire recommends Homebrew.</p>
+        <h3 id="nodejs-and-cds-dk">Node.js and cds-dk (required)</h3>
 <pre class="code-static">brew install node     # Node.js LTS
 npm i -g @sap/cds-dk  # install CAP's cds-dk globally</pre>
-        <p>On Windows, capire installs Node.js and SQLite with <code>winget</code>, then <code>@sap/cds-dk</code> with npm. VS Code is proposed, with extensions such as <code>sapse.vscode-cds</code> for <code>.cds</code> models and <code>humao.rest-client</code> for REST requests; other editors work too, but capire strongly recommends VS Code for the best experience.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#initial-setup" rel="noopener">Initial Setup</a></p>
+        <p>On Windows, capire installs Node.js and SQLite with <code>winget</code> (<code>winget install --silent OpenJS.NodeJS.LTS</code>, <code>winget install --silent SQLite.SQLite</code>), reloads the PATH, then installs <code>@sap/cds-dk</code> with npm and checks it with <code>cds -v</code>.</p>
+        <h3 id="git-and-github">Git and GitHub (optional)</h3>
+<pre class="code-static">brew install git       # Git CLI
+brew install gh        # GitHub CLI
+brew install github    # GitHub Desktop App</pre>
+        <p>That's for macOS; on Linux, GitHub Desktop isn't available on Homebrew, so capire downloads its <code>.deb</code> package instead. On Windows: <code>winget install --silent Git.Git</code>, <code>GitHub.cli</code> and <code>GitHub.GitHubDesktop</code>.</p>
+        <h3 id="visual-studio-code">Visual Studio Code (proposed)</h3>
+        <p>VS Code is proposed, with extensions such as <code>sapse.vscode-cds</code> for <code>.cds</code> models and <code>humao.rest-client</code> for REST requests; other editors work too, but capire strongly recommends VS Code for the best experience.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#initial-setup" rel="noopener">Initial Setup</a>, <a href="https://cap.cloud.sap/docs/get-started/#nodejs-and-cds-dk" rel="noopener">Node.js and cds-dk</a>, <a href="https://cap.cloud.sap/docs/get-started/#git-and-github" rel="noopener">Git and GitHub</a>, <a href="https://cap.cloud.sap/docs/get-started/#visual-studio-code" rel="noopener">Visual Studio Code</a></p>
       </section>
 
       <section id="cli">
@@ -205,6 +214,26 @@ cds up --to k8s</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#grow-as-you-go" rel="noopener">Grow as You Go...</a>; <code>cds add java</code> sets up Java, which this site leaves out</p>
       </section>
 
+      <section id="stay-up-to-date">
+        <h2>Stay up to Date!</h2>
+        <blockquote><p>Staying up to date is crucial to receive important security fixes.</p></blockquote>
+        <p>In order to benefit from the latest features and improvements, as well as receiving crucial security fixes, it's of utter importance to stay up to date with latest releases of CAP. Regularly run the following commands to do so. Keep your development environment up to date:</p>
+<pre class="code-static">brew upgrade
+npm upgrade --global</pre>
+        <p>Keep your project dependencies up to date:</p>
+<pre class="code-static"># within your project folder
+npm upgrade</pre>
+        <p>Use <code>npm outdated</code> to check which dependencies are outdated before upgrading.</p>
+        <p><strong>Do not use pinned versions.</strong> For such upgrades to work, always <strong>use open version ranges</strong> in your project dependencies, with a leading caret, as in <code>^9.7.0</code>, combined with <code>package-lock.json</code> and <code>npm ci</code> for repeatable builds and deployments:</p>
+<pre class="code-static">  "dependencies": {
+    "@sap/cds": "9.7.0",   // DON'T use pinned versions
+    "@sap/cds": "^9.7.0",  // DO allow new minor versions
+    ...
+  }</pre>
+        <p>Consider using tools like Dependabot or Renovate to automate dependency updates for you. These tools automatically open pull requests in your Git repositories whenever new versions of your dependencies are released.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/#stay-up-to-date" rel="noopener">Stay up to Date!</a></p>
+      </section>
+
       <section id="feeding">
         <h2>Feeding cds watch</h2>
         <p>The first stage plays what <code>cds watch</code> does as capire's bookshop walkthrough adds content to a project started with <code>cds init cap/bookshop</code>:</p>
@@ -244,6 +273,7 @@ cds up --to k8s</pre>
         <li><a href="#cli">Command Line Interface</a></li>
         <li><a href="#jumpstart">Jumpstart Projects</a></li>
         <li><a href="#grow">Grow as You Go</a></li>
+        <li><a href="#stay-up-to-date">Stay up to Date!</a></li>
         <li><a href="#feeding">Feeding cds watch</a></li>
         <li><a href="#requests">Sending requests</a></li>
       </ul>

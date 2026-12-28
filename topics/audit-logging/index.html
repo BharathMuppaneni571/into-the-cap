@@ -185,8 +185,8 @@ Content-Type: application/json
 <pre class="code-static">resources:
 - name: my-auditlog-service
   type: org.cloudfoundry.existing-service</pre>
-        <p>To access audit logs, create an instance of <code>auditlog-management</code> to retrieve them via REST API, or use the SAP Audit Log Viewer. In multitenant apps, Audit Log is one of the SaaS dependencies you activate with <code>"audit-log": true</code> in <code>mtx/sidecar/package.json</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#use-sap-audit-log-service" rel="noopener">Use SAP Audit Log Service</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a></p>
+        <p id="accessing-audit-logs">To access audit logs, create an instance of <code>auditlog-management</code> to retrieve them via REST API, or use the SAP Audit Log Viewer. In multitenant apps, Audit Log is one of the SaaS dependencies you activate with <code>"audit-log": true</code> in <code>mtx/sidecar/package.json</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#use-sap-audit-log-service" rel="noopener">Use SAP Audit Log Service</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#setup-instance-and-deploy-app" rel="noopener">Setup Instance and Deploy App</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#accessing-audit-logs" rel="noopener">Accessing Audit Logs</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a></p>
       </section>
 
       <section id="generic-audit-logging">
@@ -223,6 +223,20 @@ await audit.log('Foo', { bar: 'baz' })</pre>
     { name: 'emailAddress', old: 'foo@example.com', new: 'bar@example.com' }
   ]
 })</pre>
+        <p id="configuration-modified">The <code>ConfigurationModified</code> event and how to send it:</p>
+<pre class="code-static">event ConfigurationModified : LogEntry {
+  object     :      DataObject;
+  attributes : many Modification;
+}</pre>
+<pre class="code-static">await audit.log ('ConfigurationModified', {
+  object: {
+    type: 'sap.common.Currencies',
+    id: { ID: 'f79ba248-c348-4962-9fef-680c3b88807c' }
+  },
+  attributes: [
+    { name: 'symbol', old: 'EUR', new: '€' }
+  ]
+})</pre>
         <p>Custom implementations extend <code>AuditLogService</code> and are configured in <code>cds.requires.audit-log.impl</code>:</p>
 <pre class="code-static">const { AuditLogService } = require('@cap-js/audit-logging')
 class MyAuditLogService extends AuditLogService {
@@ -235,7 +249,7 @@ class MyAuditLogService extends AuditLogService {
   }
 }
 module.exports = MyAuditLogService</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-audit-logging" rel="noopener">Custom Audit Logging</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-implementation" rel="noopener">Custom Implementation</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-audit-logging" rel="noopener">Custom Audit Logging</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#configuration-modified" rel="noopener">Configuration Modified</a>, <a href="https://cap.cloud.sap/docs/guides/security/dpp-audit-logging#custom-implementation" rel="noopener">Custom Implementation</a></p>
       </section>
 
       <section id="transactional-outbox">

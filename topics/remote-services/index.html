@@ -204,6 +204,7 @@ using from './srv/business-partners';</pre>
 const csn = await cds.import.from.edmx(ODATA_EDMX_file, options)
 const csn = await cds.import.from.openapi(OpenAPI_JSON_file)
 const csn = await cds.import.from.asyncapi(AsyncAPI_JSON_file)</pre>
+        <p><code>cds.import.from.edmx()</code> can be used to convert the OData specification file (EDMX / XML) into CSN, <code>cds.import.from.openapi()</code> to convert the OpenAPI specification file (JSON) into CSN, and <code>cds.import.from.asyncapi()</code> to convert the AsyncAPI specification file (JSON) into CSN.</p>
         <p><code>cds.import</code> is available in the CDS development tool kit version 4.3.1 onwards; capire's example takes <code>cds</code> from <code>require('@sap/cds-dk')</code>.</p>
         <ul>
           <li><code>options.keepNamespace</code>, OData only: <code>true</code> keeps the original namespace from the EDMX content, <code>false</code> takes the filename as namespace. If not defined, the namespace is the EDMX filename.</li>
@@ -243,7 +244,7 @@ const csn = await cds.import.from.asyncapi(AsyncAPI_JSON_file)</pre>
             <tr><td><code>required</code> (on properties)</td><td><code>@mandatory</code></td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#cdsimportfromasyncapi" rel="noopener">cds.import.from.asyncapi()</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#odata-type-mappings" rel="noopener">OData Type Mappings</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#openapi-to-cds-odata-csn-conversion-mapping" rel="noopener">OpenAPI to CDS (OData CSN) Conversion Mapping</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#from-edmx" rel="noopener">cds.import.from.edmx()</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#from-openapi" rel="noopener">cds.import.from.openapi()</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#from-asyncapi" rel="noopener">cds.import.from.asyncapi()</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#odata-type-mappings" rel="noopener">OData Type Mappings</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#openapi-to-cds-odata-csn-conversion-mapping" rel="noopener">OpenAPI to CDS (OData CSN) Conversion Mapping</a></p>
       </section>
 
       <section id="consumption-views">
@@ -427,14 +428,16 @@ this.after ('SAVE', Travels, ({ Bookings=[] }) =&gt; {
 
       <section id="http-client">
         <h2>HTTP client</h2>
-        <p><code>cds.RemoteService</code> is a service proxy class to consume remote services via different protocols, like OData or plain REST. CAP supports two HTTP clients for outgoing calls:</p>
+        <p><code>cds.RemoteService</code> is a service proxy class to consume remote services via different protocols, like OData or plain REST:</p>
+<pre class="code-static">class cds.RemoteService extends cds.Service</pre>
+        <p>The <code>cds.RemoteService</code> configuration allows you to define various options for connecting to remote services. CAP supports two HTTP clients for outgoing calls:</p>
         <ul>
           <li><strong>SAP Cloud SDK:</strong> if <code>@sap-cloud-sdk/http-client</code> is installed, CAP uses it by default. It provides full support for all SAP BTP Destination service features including on-premise connectivity.</li>
           <li><strong>Native fetch client</strong> (beta): uses the native Node.js <code>fetch</code> API, including resolving named destinations. It supports only proxy type <code>Internet</code> and authentication types <code>NoAuthentication</code>, <code>BasicAuthentication</code>, and <code>OAuth2ClientCredentials</code>.</li>
         </ul>
         <p>You don't need the SAP Cloud SDK for local development. For production, it is only required if you use authentication types or proxy configurations not yet supported by the native client; other authentication types are resolved on a best-effort basis via the native destination client.</p>
         <p>The client selection follows this priority: explicit configuration with <code>cds.remote.native_fetch</code> set to <code>true</code> or <code>false</code> comes first; otherwise CAP uses native fetch when you haven't installed <code>@sap-cloud-sdk/http-client</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#native-fetch" rel="noopener">Native Fetch Client</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#cds-remote-service" rel="noopener">cds.RemoteService</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#remoteservice-configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#native-fetch" rel="noopener">Native Fetch Client</a></p>
       </section>
 
       <section id="csrf-token-handling">

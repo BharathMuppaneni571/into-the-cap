@@ -118,8 +118,16 @@ npm add --workspace shared-db @capire/orders</pre>
 <pre class="code-static">using from '@capire/bookstore';
 using from '@capire/reviews';
 using from '@capire/orders';</pre>
+        <p id="add-a-project-for-shared-database">NPM workspaces let you use the package names of the projects and create symlinks in <code>node_modules</code>. The <code>using</code> directives refer to <code>index.cds</code> files existing in the target packages; your projects may have different entry points. The <code>shared-db</code> collector is just another CAP project with only database content, so you can test-compile, test-deploy and build it as usual:</p>
+<pre class="code-static">cd shared-db
+cds compile db -2 sql
+cds compile db -2 hana
+cds deploy -2 sqlite
+cds build --for hana
+cd ..</pre>
+        <p>As the output of <code>cds deploy</code> and <code>cds build</code> shows, it also collects and adds all initial data from enclosed <code>.csv</code> files.</p>
         <p>Benefits: query performance, for example <code>$expand</code> to an entity on another microservice, and independent scalability of application runtimes. Side effects: any changes in the data model affect all applications directly, every change requires redeployment of all microservices involved or logic to decide which ones need it, and it violates the 12 factors concept.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#using-a-shared-database" rel="noopener">Using a Shared Database</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#using-a-shared-database" rel="noopener">Using a Shared Database</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#add-a-project-for-shared-database" rel="noopener">Add a Project For Shared Database</a></p>
       </section>
 
       <section id="all-in-one-deployment">

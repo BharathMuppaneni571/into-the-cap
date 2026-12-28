@@ -246,7 +246,7 @@ entity Customers { /* ... */ }</pre>
           </tbody>
         </table>
         <p id="additional-vocabularies">You can add further vocabularies with the configuration option <code>cds.cdsc.odataVocabularies</code>, for example <code>cds.cdsc.odataVocabularies.MyVocabulary: {"Alias": "MyVocabulary", "Namespace": "com.sap.vocabularies.MyVocabulary.v1", "Uri": "&lt;link to vocabulary document&gt;"}</code>. All annotations prefixed with <code>MyVocabulary</code> are then considered in the translation. The compiler evaluates neither annotation values nor the URI, and translates the values generically.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#vocabularies" rel="noopener">Annotation Vocabularies</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#additional-vocabularies" rel="noopener">Additional Vocabularies</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#vocabularies" rel="noopener">Annotation Vocabularies</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#oasis-vocabularies" rel="noopener">OASIS Vocabularies</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#sap-vocabularies" rel="noopener">SAP Vocabularies</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#additional-vocabularies" rel="noopener">Additional Vocabularies</a></p>
       </section>
 
       <section id="data-aggregation">
@@ -258,6 +258,7 @@ entity Customers { /* ... */ }</pre>
     orderby(title)/
     top(3)</pre>
         <p>In Node.js, the transformations <code>filter</code>, <code>groupby</code>, <code>aggregate</code>, <code>concat</code>, <code>skip</code>/<code>top</code> and <code>orderby</code> are supported, and <code>TopLevels</code> and <code>ancestors</code>/<code>descendants</code> only to support requests from the UI5 Tree Table. <code>search</code>, <code>compute</code>, <code>expand</code>, <code>topcount</code>/<code>bottomcount</code>, <code>toppercent</code>/<code>bottompercent</code> and <code>topsum</code>/<code>bottomsum</code> are not. The aggregation methods are <code>min</code>, <code>max</code>, <code>sum</code>, <code>average</code>, <code>countdistinct</code>, custom aggregates and <code>$count</code>. If <code>groupby</code> only includes a subset of the entity keys, the result order might be unstable.</p>
+        <p id="other-features">Other features, per capire's table for Node.js: using path expressions in transformations, chaining transformations, <code>$filter</code>/<code>$search</code> on the result set, sorting the result set with <code>$orderby</code>, and paginating it with <code>$top</code>/<code>$skip</code> are supported. Chaining transformations within <code>groupby</code>, <code>groupby</code> with <code>rollup</code>/<code>$all</code>, and <code>$expand</code> on the result set of <code>$apply</code> are not supported in Node.js.</p>
         <p>A custom aggregate is declared with <code>@Aggregation.default</code> on the measure and <code>@Aggregation.CustomAggregate</code> on the entity, so <code>$apply=aggregate(stock)</code> is equivalent to <code>aggregate(stock with sum as stock)</code>:</p>
 <pre class="code-static">@Aggregation.CustomAggregate#stock : 'Edm.Decimal'
 entity Books as projection on bookshop.Books {
@@ -267,7 +268,7 @@ entity Books as projection on bookshop.Books {
   @Aggregation.default: #SUM
   stock
 };</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#data-aggregation" rel="noopener">Data Aggregation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#custom-aggregates" rel="noopener">Custom Aggregates</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#data-aggregation" rel="noopener">Data Aggregation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#custom-aggregates" rel="noopener">Custom Aggregates</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#other-features" rel="noopener">Other Features</a></p>
       </section>
 
       <section id="open-types">
@@ -319,9 +320,9 @@ GET …/MySingleton?$expand=assoc</pre>
         <ul>
           <li><code>@cds.api.ignore</code> suppresses unwanted entity fields, such as foreign keys, in OData or OpenAPI. It doesn't suppress an <code>Edm.NavigationProperty</code>; on a managed association it propagates to the generated foreign keys.</li>
           <li><code>cds.odata.contextAbsoluteUrl</code> gives an absolute context URL in Node.js. capire encourages staying with the default relative format, as it's proxy safe.</li>
-          <li>Atomicity groups in a <code>$batch</code> are processed sequentially by default. For batches with only <code>GET</code> requests, <code>cds.odata.max_batch_parallelization</code> sets how many are processed concurrently; this conflicts with the OData specification for <code>multipart/mixed</code>.</li>
+          <li id="parallel-atomicity-groups">Atomicity groups in an OData <code>$batch</code> request are processed sequentially by default, which in some specific scenarios, such as custom overview pages with multiple data sources, may result in high roundtrip times. For <code>$batch</code> requests that exclusively contain <code>GET</code> requests, <code>cds.odata.max_batch_parallelization</code> specifies the maximum number of atomicity groups processed concurrently; the default is <code>1</code>, which means sequential processing. capire warns that parallel processing is in conflict with the OData specification for <code>multipart/mixed</code>, which requires sequential processing; for example, the <code>continue-on-error</code> preference default can then no longer be adhered to.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#miscellaneous" rel="noopener">Miscellaneous</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#miscellaneous" rel="noopener">Miscellaneous</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#parallel-processing-of-atomicity-groups-in-nodejs-apps" rel="noopener">Parallel Processing of Atomicity Groups in Node.js Apps</a></p>
       </section>
 
       <section id="release-notes">

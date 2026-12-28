@@ -88,7 +88,7 @@
         <h2>Managing dependencies</h2>
         <p>Projects using CAP need to manage dependencies to the respective tools and libraries in their <em>package.json</em>. These guidelines apply to you as a consumer of reuse packages as well as a provider of such packages.</p>
         <ul>
-          <li><strong>Always use the latest minor releases</strong>, for example <code>^7.2.0</code>, for <em>@sap</em> and open source packages alike. capire recommends the caret form, the default for <code>npm install</code>.</li>
+          <li id="use-caret"><strong>Always use the latest minor releases</strong>, for example <code>^7.2.0</code>, for <em>@sap</em> and open source packages alike. It ensures your projects receive the latest features and important fixes during development, and leverages npm's dedupe to make sure bundles have a minimal footprint. capire recommends the caret form such as <code>^1.0.2</code>: it is the default for <code>npm install</code>, as that format clearly captures the minimum patch version. capire's example: <code>"@sap/cds": "^9.1.0"</code>, <code>"@sap/some-reuse-package": "^1.1.0"</code>, <code>"express": "^4.17.0"</code>.</li>
           <li><strong>Keep open ranges when publishing for reuse.</strong> Exact versions give consumers duplicate packages, no fixes unless you update, and models from common reuse packages can't be reused. Do an <em>npm update</em> before publishing and test thoroughly; don't do <code>npm shrinkwrap</code>.</li>
           <li><strong>Lock dependencies before deploying.</strong> Use <code>npm install</code> or <code>npm update</code> to produce a <em>package-lock.json</em> that freezes dependencies, so cloud deployers and build packs get the versions you tested.</li>
           <li><strong>Minimize usage of open source packages.</strong> End-of-chain projects have to check all open source packages they use directly or transitively.</li>
@@ -102,7 +102,7 @@ git add package-lock.json # add it to version control
         <p>capire's tip: run <code>npm update</code> frequently to receive latest fixes regularly; tools like renovate or GitHub's dependabot can help you automate this process. If both your package and a consuming package reuse the same CDS models, loading those models would fail, because it's impossible to automatically merge the two versions.</p>
         <h3 id="additional-advice">Additional advice</h3>
         <p><strong>Using <em>npm-shrinkwrap.json</em></strong>: only if you want to publish CLI tools or other 'sealed' production packages to npm. Unlike <em>package-lock.json</em>, it <em>does</em> get packaged and published to npm registries.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#dependencies" rel="noopener">Managing Dependencies</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#additional-advice" rel="noopener">Additional Advice</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#dependencies" rel="noopener">Managing Dependencies</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#use-caret" rel="noopener">Always Use the Latest Minor Releases</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#additional-advice" rel="noopener">Additional Advice</a></p>
       </section>
 
       <section id="securing-your-application">

@@ -96,7 +96,9 @@ cds.import(...)</pre>
 
       <section id="create-a-plugin-from-scratch">
         <h2>Create a plugin from scratch</h2>
-        <p>Many plugins are already part of <code>@sap/cds-dk</code>, and all are implemented using the public APIs shown here. capire's example, <code>cds add postgres</code>, will:</p>
+        <p>Many plugins are already part of <code>@sap/cds-dk</code>, and all are implemented using the public APIs shown here.</p>
+        <h3 id="example-cds-add-postgres">Example: cds add postgres</h3>
+        <p>capire shows how to implement a <code>cds add</code> plugin for PostgreSQL support. Its <code>cds add postgres</code> will:</p>
         <ol>
           <li>Register with <code>cds-dk</code></li>
           <li>Add a Dockerfile to start a PostgreSQL instance for development</li>
@@ -107,13 +109,52 @@ cds.import(...)</pre>
 <pre class="code-static">// cds-plugin.js
 cds.add?.register?.('postgres', require('./lib/add')) // ...or inline:
 cds.add?.register?.('postgres', class extends cds.add.Plugin {})</pre>
+        <p>In the example, the plugin class lives in a file <em>lib/add.js</em>:</p>
+<pre class="code-static">// lib/add.js
+const cds = require('@sap/cds')
+
+module.exports = class extends cds.add.Plugin {
+
+}</pre>
+        <p>Its <code>run</code> method adds all configuration that doesn't need integration with other plugins, here a Docker configuration to start the PostgreSQL instance locally:</p>
+<pre class="code-static"># lib/add/pg.yaml
+services:
+  db:
+    image: postgres:alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    ports: [ '5432:5432' ]
+    restart: always</pre>
+        <p>The last step adds command-specific options, to let users override the output path for the <code>pg.yaml</code> file when running <code>cds add postgres --out &lt;dir&gt;</code>:</p>
+<pre class="code-static">// lib/add.js
+const cds = require('@sap/cds-dk') //> load from cds-dk
+const { copy, path } = cds.utils, { join } = path
+
+module.exports = class extends cds.add.Plugin {
+  options() {
+    return {
+      'out': {
+        type: 'string',
+        short: 'o',
+        help: 'The output directory for the pg.yaml file.',
+      }
+    }
+  }
+
+  async run() {
+    const pg = join(__dirname, 'pg.yaml')
+    await copy(pg).to(cds.cli.options.out, 'pg.yaml') //> 'to' is relative to cds.root
+  }
+  async combine() {
+    /* ... */
+  }
+}</pre>
         <p>Typically integrations are for deployment descriptors (<code>cds add mta</code> and <code>cds add kyma</code>), security descriptors (<code>cds add xsuaa</code>), or changes that might impact your plugin configuration (<code>cds add multitenancy</code>).</p>
         <p>Step 2 is the <code>run</code> method, which copies a <em>pg.yaml</em> Docker configuration into the project. Step 3 is the <code>combine</code> method, executed when any <code>cds add</code> command is run: it merges an <em>mta.yml.hbs</em> template, with Mustache replacements, into the project's <em>mta.yaml</em>. Step 4 does the same for Kyma's <em>chart/values.yaml</em> when <code>hasHelm</code> is set. Step 5 adds the <code>--out</code> option.</p>
         <p>Similar to <code>npx -p</code>, the <code>--package/-p</code> option (beta) installs a package from an npm registry before running the command:</p>
 <pre class="code-static">cds add my-facet -p @cap-js-community/example</pre>
         <p>To test your plugin straight from a GitHub branch, for example branch <code>cds-add</code>:</p>
 <pre class="code-static">cds add my-facet -p @cap-js-community/example@git+https://github.com/cap-js-community/example#cds-add</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#create-a-plugin-from-scratch" rel="noopener">Create a Plugin from Scratch</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#built-in" rel="noopener">Built-in</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#create-a-plugin-from-scratch" rel="noopener">Create a Plugin from Scratch</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#example-cds-add-postgres" rel="noopener">Example: cds add postgres</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#built-in" rel="noopener">Built-in</a></p>
       </section>
 
       <section id="plugin-api">

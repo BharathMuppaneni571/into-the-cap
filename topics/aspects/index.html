@@ -219,20 +219,94 @@ extend PremiumBooks with where title like '%of%';
         <h3 id="similar-to-aop">Similar to aspect-oriented programming</h3>
         <p>Aspect-oriented Modeling as promoted by CDS is very similar in goals and approaches to Aspect-oriented Programming. In essence, CDS Aspects allow you to arbitrarily spread a definition across different places in the same files, or separate ones, in different projects, with different ownerships and different lifecycles.</p>
         <h3 id="separation-of-concerns">Separation of concerns</h3>
-        <p>Instead of polluting your core domain models with a multitude of annotations, put such annotations into separate files. Keep your core model concise and comprehensible, and factor out the UI concerns into a separate file:</p>
+        <p>Use aspects to factor out secondary concerns into separate files as follows...</p>
+        <h4 id="all-in-one-models">Avoid: all-in-one models</h4>
+        <p>Instead of polluting your core domain models with a multitude of annotations, put such annotations into separate files. For example, instead of having a single-source model like that:</p>
+<pre class="code-static">// srv/cat-service.cds
+service CatalogService {
+  @UI.SelectionFields: [
+    ID, price, currency_code
+  ]
+  @UI.LineItem: [
+    { Value: ID, Label: '{i18n&gt;Title}' },
+    { Value: author, Label : '{i18n&gt;Author}' },
+    { Value: genre.name},
+    { Value: price},
+    { Value: currency.symbol},
+  ]
+  @UI.HeaderInfo: {
+    TypeName       : '{i18n&gt;Book}',
+    TypeNamePlural : '{i18n&gt;Books}',
+    Description    : { Value: author }
+  }
+  @UI.HeaderFacets: [{
+    $Type  : 'UI.ReferenceFacet',
+    Label  : '{i18n&gt;Description}',
+    Target : '@UI.FieldGroup#Descr'
+  }]
+  @UI.Facets: [{
+    $Type  : 'UI.ReferenceFacet',
+    Label  : '{i18n&gt;Details}',
+    Target : '@UI.FieldGroup#Price'
+  }]
+  @UI.FieldGroup #Descr : { Data: [{Value : descr}, ]}
+  @UI:FieldGroup #Price : { Data: [
+    { Value: price},
+    { Value: currency.symbol, Label: '{i18n&gt;Currency}' },
+  ]}
+  entity Books { ... }
+  ...
+}</pre>
+        <h4 id="keep-your-core-clean">Prefer: keep your core clean</h4>
+        <p>Rather, keep your core model concise and comprehensible:</p>
 <pre class="code-static">// srv/cat-service.cds
 service CatalogService {
   entity Books { ... }
   ...
+}</pre>
+        <h4 id="factor-out-separate-concerns">Prefer: factor out separate concerns</h4>
+        <p>And factor out the UI concerns into a separate file like that:</p>
+<pre class="code-static">// app/fiori-layout.cds
+using { CatalogService } from '../srv/cat-service';
+
+// Annotations for List Pages
+annotate CatalogService.Books with @UI:{
+  SelectionFields: [
+    ID, price, currency_code
+  ],
+  LineItem: [
+    { Value: ID, Label: '{i18n&gt;Title}' },
+    { Value: author, Label : '{i18n&gt;Author}' },
+    { Value: genre.name},
+    { Value: price},
+    { Value: currency.symbol},
+  ]
 }
 
-// app/fiori-layout.cds
-using { CatalogService } from '../srv/cat-service';
+// Annotations for Object Pages
 annotate CatalogService.Books with @UI:{
-  SelectionFields: [ ID, price, currency_code ],
-  LineItem: [ ... ]
+  HeaderInfo: {
+    TypeName       : '{i18n&gt;Book}',
+    TypeNamePlural : '{i18n&gt;Books}',
+    Description    : { Value: author }
+  },
+  HeaderFacets: [{
+    $Type  : 'UI.ReferenceFacet',
+    Label  : '{i18n&gt;Description}',
+    Target : '@UI.FieldGroup#Descr'
+  }],
+  Facets: [{
+    $Type  : 'UI.ReferenceFacet',
+    Label  : '{i18n&gt;Details}',
+    Target : '@UI.FieldGroup#Price'
+  }],
+  FieldGroup #Descr : { Data: [{Value : descr}, ]},
+  FieldGroup #Price : { Data: [
+    { Value: price},
+    { Value: currency.symbol, Label: '{i18n&gt;Currency}' },
+  ]}
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#similar-to-aspect-oriented-programming" rel="noopener">Similar to Aspect-Oriented Programming</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#separation-of-concerns" rel="noopener">Separation of Concerns</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#factor-out-separate-concerns" rel="noopener">Factor Out Separate Concerns</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#similar-to-aspect-oriented-programming" rel="noopener">Similar to Aspect-Oriented Programming</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#separation-of-concerns" rel="noopener">Separation of Concerns</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#all-in-one-models" rel="noopener">All-in-one Models</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#keep-your-core-clean" rel="noopener">Keep Your Core Clean</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#factor-out-separate-concerns" rel="noopener">Factor Out Separate Concerns</a></p>
       </section>
 
       <section id="common-reuse-aspects">

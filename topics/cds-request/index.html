@@ -145,6 +145,7 @@ cds.context === tx.context  //> true</pre>
   // req.query.UPDATE.data.author = 'Schmidt'  // not this
 })</pre>
         <h3 id="eve-on-done">before 'commit', on 'succeeded', 'failed', 'done'</h3>
+        <p>Register handlers to these events on a per event / request basis. The events are executed when the whole top-level request handling is finished.</p>
 <pre class="code-static">req.before('commit', () => {...}) // immediately before calling commit
 req.on('succeeded', () => {...}) // request succeeded, after commit
 req.on('failed', () => {...}) // request failed, after rollback

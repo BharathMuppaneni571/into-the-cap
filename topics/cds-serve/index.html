@@ -225,13 +225,23 @@ cds.middlewares.before = [
   auth(),      // provides cds.context.user &amp; .tenant
   ctx_model(), // fills in cds.context.model, in case of extensibility
 ]</pre>
-        <p>The configuration of middlewares must be done programmatically before bootstrapping the CDS services, for example, in a custom <code>server.js</code>. <code>cds.middlewares.add (mw, pos?)</code> registers additional middlewares at the specified position, or at the end if none is given:</p>
+        <blockquote><p>Be aware of the interdependencies of middlewares: <em>ctx_model</em> requires that <em>cds.context</em> middleware has run before. <em>ctx_auth</em> requires that <em>authentication</em> has run before.</p></blockquote>
+        <h3 id="mw-context">.context()</h3>
+        <p>This middleware initializes <code>cds.context</code> and starts the continuation. It's required for every application.</p>
+        <h3 id="mw-trace">.trace()</h3>
+        <p>The tracing middleware allows you to do a first-level performance analysis. It logs how much time is spent on which layer of the framework when serving a request. To enable this middleware, you can set for example the environment variable <code>DEBUG=trace</code>.</p>
+        <h3 id="mw-auth">.auth()</h3>
+        <p>By configuring an authentication strategy, a middleware is mounted that fulfills the configured strategy and subsequently adds the user and tenant identified by that strategy to <code>cds.context</code>.</p>
+        <h3 id="mw-ctx-model">.ctx_model()</h3>
+        <p>It adds the currently active model to the continuation. It's required for all applications using extensibility or feature toggles.</p>
+        <h3 id="mw-add">.add (mw, pos?)</h3>
+        <p>The configuration of middlewares must be done programmatically before bootstrapping the CDS services, for example, in a custom <code>server.js</code>. <code>cds.middlewares.add (mw, pos?)</code> registers additional middlewares at the specified position. <code>mw</code> can be either of: a function that returns an express middleware, an express middleware with the common <em>req</em>, <em>res</em>, <em>next</em> arguments, or an array of express middlewares. <code>pos</code> specifies the index or a relative position within the middleware chain. If not specified, the middleware is added to the end.</p>
 <pre class="code-static">cds.middlewares.add (mw, {at:0}) // to the front
 cds.middlewares.add (mw, {at:2})
 cds.middlewares.add (mw, {before:'auth'})
 cds.middlewares.add (mw, {after:'auth'})
 cds.middlewares.add (mw) // to the end</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-middlewares" rel="noopener">cds.middlewares</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-middlewares" rel="noopener">cds.middlewares</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#trace" rel="noopener">.trace()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#ctx-model" rel="noopener">.ctx_model()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#add-mw-pos" rel="noopener">.add(mw, pos?)</a></p>
         <div class="next-topics">
           <a href="../cds-connect/"><strong>cds.connect()</strong><span>Consume the services you serve or require</span></a>
           <a href="../application-service/"><strong>Class cds.ApplicationService</strong><span>The default provider and its generic handlers</span></a>

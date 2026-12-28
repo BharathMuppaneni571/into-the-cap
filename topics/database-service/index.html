@@ -94,7 +94,7 @@
         <h3 id="srv-begin">srv.begin () → this</h3>
         <p>In case of database services, this actually starts the transaction by acquiring a physical connection from the connection pool, and optionally sends a command to the database like <code>BEGIN TRANSACTION</code>.</p>
         <p>This method is called automatically by the framework on the first query, so you never have to call it in application coding. There are only very rare cases where you'd want to do so, for example to reuse a <code>tx</code> object to start subsequent physical transactions after a former commit or rollback. But this is not considered good practice.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-db-service" rel="noopener">cds.DatabaseService class</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cds-db-service" rel="noopener">cds.DatabaseService class</a>, <a href="https://cap.cloud.sap/docs/node.js/databases#db-begin" rel="noopener">srv.begin</a></p>
       </section>
 
       <section id="automatic-transactions">
@@ -206,7 +206,7 @@ const [row] = [...created]  // iterate first — row holds the generated key</pr
   }
 }</pre>
         <blockquote><p>The parameters are very specific to the current technical setup, such as the application environment and database location. Even though we provide a default pool configuration, we expect that each application provides its own configuration based on its specific needs.</p></blockquote>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#pool" rel="noopener">Pool</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#databaseservice-configuration" rel="noopener">cds.DatabaseService — Configuration</a>, <a href="https://cap.cloud.sap/docs/node.js/databases#pool" rel="noopener">Pool</a></p>
       </section>
 
       <section id="upsert">

@@ -213,8 +213,8 @@ const csn = await cds.load(['db','srv'])</pre>
             <tr><td><code>cds.parse.cdl()</code></td><td>Parses a source string in CDL syntax and returns it as a parsed model according to the CSN spec. It's essentially a shortcut to <code>cds.compile (..., {flavor:'parsed'})</code>.</td></tr>
             <tr><td><code>cds.parse.cql()</code></td><td>Parses a source string in CQL syntax and returns it as a parsed query according to the CQN spec.</td></tr>
             <tr><td><code>cds.parse.expr()</code></td><td>Parses a source string in CQL expression syntax and returns it as a parsed expression according to the CQN Expressions spec.</td></tr>
-            <tr><td><code>cds.parse.xpr()</code></td><td>Convenience shortcut to <code>cds.parse.expr(x).xpr</code></td></tr>
-            <tr><td><code>cds.parse.ref()</code></td><td>Convenience shortcut to <code>cds.parse.expr(x).ref</code></td></tr>
+            <tr id="cds-parse-xpr"><td><a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-parse-xpr" rel="noopener"><code>cds.parse.xpr()</code></a></td><td>Convenience shortcut to <code>cds.parse.expr(x).xpr</code></td></tr>
+            <tr id="cds-parse-ref"><td><a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-parse-ref" rel="noopener"><code>cds.parse.ref()</code></a></td><td>Convenience shortcut to <code>cds.parse.expr(x).ref</code></td></tr>
           </tbody>
         </table>
 <pre class="code-static">let csn1 = cds.parse.cdl (`entity Foo{}`)

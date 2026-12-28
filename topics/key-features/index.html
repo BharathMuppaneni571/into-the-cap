@@ -227,17 +227,42 @@ cds watch</pre>
         <h2>Avoid Technical Debt</h2>
         <p>"Technical debt arises when speed of delivery is prioritized over quality."</p>
         <ul>
-          <li><strong>Less Code, Less Mistakes</strong>: "Every line of code not written is free of errors." Teams relieved of technical disciplines avoid mistakes such as tenant isolation and security errors.</li>
+          <li id="less-code-less-mistakes"><strong>Less Code, Less Mistakes</strong>: "Every line of code not written is free of errors." Moreover: relieving app dev teams from overly technical disciplines not only saves efforts and time, it also avoids <strong>severe mistakes</strong> which can be made in these fields, for example, in tenant isolation and security. <strong>Best practices</strong> reproduce proven solution patterns to recurring tasks, found and refined in successful application projects; your peers. Having them <strong>served out of the box</strong> paves the path for their adoption, and hence reduces the likelihood of picking anti patterns instead.</li>
           <li><strong>Single Points to Fix</strong>: "We can fix them centrally and all CAP users benefit from that immediately."</li>
           <li><strong>Minimized Lock-Ins</strong>: CAP shields application developers from low-level things such as authentication and authorization, service bindings, multitenancy and tenant isolation, messaging protocols and brokers, networking protocols, audit logging, logs, traces and metrics, and transaction management.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#avoid-technical-debt" rel="noopener">Avoid Technical Debt</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#avoid-technical-debt" rel="noopener">Avoid Technical Debt</a>, <a href="https://cap.cloud.sap/docs/get-started/features#less-code--less-mistakes" rel="noopener">Less Code → Less Mistakes</a></p>
       </section>
 
       <section id="ai">
         <h2>What about AI?</h2>
         <p>"AI provides tremendous boosts to productivity", in coding assists, code analysis, code generation, project scaffolding, and search and learning assists. capire is clear that it doesn't replace human intelligence. By embracing standard tooling like VS Code and GitHub Actions, CAP projects are day-one beneficiaries of new AI features there, and CAP's simple, clear concepts "make it easier for AIs and humans alike to reason about the system". The section is marked under construction.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#what-about-ai" rel="noopener">What about AI?</a></p>
+        
+      </section>
+
+      <section id="features-overview">
+        <h2>Features overview (Node.js)</h2>
+        <p>capire keeps an index of the features currently covered by CAP, with status and availability information, including features which are planned or already in development, but not yet generally available. This is a short Node.js-only summary of it; status words follow capire's legend: <em>available</em> = generally and publicly available today, <em>in progress</em> = likely to become available near-term, <em>planned</em> = we might pick that up for development soon, <em>contrib?</em> = not scheduled for development by us so far.</p>
+        <h3 id="cli-tools-support">CLI &amp; tools support</h3>
+        <p>CLI commands: <code>cds init &lt;project&gt;</code> (jump-start cds-based projects), <code>cds add &lt;facets&gt;</code>, <code>cds import &lt;api&gt;</code>, <code>cds compile &lt;models&gt;</code>, <code>cds serve &lt;services&gt;</code>, <code>cds watch</code>, <code>cds repl</code>, <code>cds env</code>, <code>cds build</code>, <code>cds deploy</code>, <code>cds up</code>, <code>cds bind</code>, <code>cds debug</code>, and for multitenant SaaS <code>cds login &lt;app-url&gt;</code>, <code>cds upgrade-tenant</code>, <code>cds logout</code>, <code>cds subscribe &lt;tenant&gt;</code>, <code>cds unsubscribe &lt;tenant&gt;</code>, <code>cds pull</code>, <code>cds push</code>. Run <code>cds help &lt;command&gt;</code> to find details about an individual command; use <code>cds version</code> to check the version that you've installed. Editors: CDS syntax highlighting, code completion and prettifier in Application Studio and VS Code; advanced debug/run tools and a project explorer in Application Studio.</p>
+        <h3 id="cds-language-compiler">CDS language &amp; compiler</h3>
+        <p>Available: entity-relationship modeling, custom-defined types, views / projections, associations &amp; compositions, annotations, aspects, services with redirected associations, auto-exposed targets, actions &amp; functions and events, managed compositions of aspects, structured elements, calculated elements, CDS linter. In progress: nested projections, pluggable CDS linter. Planned: managed <em>n:m</em> associations.</p>
+        <h3 id="fm-providing-services">Providing services</h3>
+        <p>Available in Node.js: automatically serving CRUD requests, deep-read/write structured documents, automatic input validation, auto-filled primary keys, implicit paging, implicit sorting, access control, arrayed elements, streaming &amp; media types, conflict detection through ETags, authentication. Enterprise features: authorization, localization/i18n, localized data, temporal data, managed data, dynamic extensibility, monitoring / logging and audit logging are available; analytics in Fiori is in progress. Inbound protocols: REST/OpenAPI, OData V2 (through the V2 proxy, to support customers with existing OData V2 UIs), OData V4 and GraphQL (try out the GraphQL Adapter) are available; OData V4 for APIs is in progress.</p>
+        <h3 id="fm-consuming-services">Consuming services</h3>
+        <p>Available in Node.js: uniform consumption APIs (→ Hexagonal Architecture), dynamic querying, programmatic delegation. Generic delegation is planned; resilience (retry, circuit breaking, ...) is <em>contrib?</em>. Outbound protocols: REST/OpenAPI, OData V2 and OData V4 are available; GraphQL is <em>contrib?</em>.</p>
+        <h3 id="events-messaging">Events / messaging</h3>
+        <p>Available in Node.js: declared events in CDS, a mock broker (to speed up local dev), SAP Cloud Application Event Hub (plugin), SAP Event Mesh, composite messaging (routing by configuration). In CDS: export AsyncAPI is available, import AsyncAPI is planned.</p>
+        <h3 id="fm-database-support">Database support</h3>
+        <p>Available in Node.js: SAP HANA, SAP HANA Cloud, PostgreSQL, SQLite (to speed up development, not for productive use). H2 and MongoDB out of the box are not applicable for Node.js. A pluggable drivers architecture is in progress; out-of-the-box support for other databases is <em>contrib?</em>. capire notes: <q>You can already integrate your database of choice in a project or a contribution level.</q></p>
+        <h3 id="uis-frontend-support">UIs / frontend support</h3>
+        <p>Available in Node.js: serving Fiori UIs, Fiori annotations in CDS, advanced value help, draft support, draft for localized data, and support for other UI technologies, for example Vue.js, through standard REST/AJAX.</p>
+        <h3 id="platform-support-integration">Platform support &amp; integration</h3>
+        <p>Available in Node.js: deploy to/run on SAP BTP, Cloud Foundry environment, deploy to/run on Kyma, SaaS on-/offboarding, multitenancy, health checks. Deploy to/run on Kubernetes is in progress (available on plain Kubernetes level).</p>
+        <h3 id="fm-extensibility">Extensibility</h3>
+        <p>Available: tenant-specific extensions, adding extension fields, adding new entities, adding new relationships, adding/overriding annotations. Adding events is planned.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/feature-matrix" rel="noopener">Features Overview</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#cli--tools-support" rel="noopener">CLI &amp; Tools Support</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#cds-language--compiler" rel="noopener">CDS Language &amp; Compiler</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#providing-services" rel="noopener">Providing Services</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#consuming-services" rel="noopener">Consuming Services</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#events--messaging" rel="noopener">Events / Messaging</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#database-support" rel="noopener">Database Support</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#uisfrontend-support" rel="noopener">UIs/Frontend Support</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#platform-support--integration" rel="noopener">Platform Support &amp; Integration</a>, <a href="https://cap.cloud.sap/docs/get-started/feature-matrix#extensibility" rel="noopener">Extensibility</a></p>
         <div class="next-topics">
           <a href="../core-concepts/"><strong>Core Concepts of CAP</strong><span>The ideas behind these features</span></a>
           <a href="../in-a-nutshell/"><strong>Getting Started</strong><span>Jumpstart a project yourself</span></a>
@@ -261,6 +286,7 @@ cds watch</pre>
         <li><a href="#focus-on-domain">Focus on Domain</a></li>
         <li><a href="#technical-debt">Avoid Technical Debt</a></li>
         <li><a href="#ai">What about AI?</a></li>
+        <li><a href="#features-overview">Features overview (Node.js)</a></li>
       </ul>
     </nav>
   </div>

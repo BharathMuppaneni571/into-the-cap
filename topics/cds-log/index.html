@@ -99,10 +99,10 @@
     <article class="doc">
       <section id="cds-log">
         <h2>cds.log (id?, options?)</h2>
-        <p>Returns a logger identified by the given id:</p>
+        <p>Returns a logger identified by the given id. Arguments: <code>id?</code>, default <code>'cds'</code>; <code>options?</code> with <code>level?</code> (string or number, default <code>'info'</code>) and <code>label?</code> (default: <code>id</code>); or a <code>level?</code> string instead of <code>options</code>, as a shorthand for <code>{level}</code>.</p>
 <pre class="code-static">const LOG = cds.log('sql')
 LOG.info ('whatever', you, 'like...')</pre>
-        <p>Loggers are cached and shared: calls with the same id return the same logger.</p>
+        <p id="logger-id">The loggers constructed by <code>cds.log()</code> are cached internally, and the same instances are returned on subsequent invocations of <code>cds.log()</code> with the same <code>id</code>. This allows to use and share the same logger in different modules.</p>
 <pre class="code-static">const LOG1 = cds.log('foo')
 const LOG2 = cds.log('foo')
 console.log (LOG1 === LOG2) //> true</pre>
@@ -113,8 +113,11 @@ const LOG = cds.log('foo', { level: 'warn' })
 // including case-insensitivity...
 const LOG = cds.log('foo', 'WARN') //> shorthand for:
 const LOG = cds.log('foo', { level: 'WARN' })</pre>
-        <p>Option <code>label</code> sets the label used to prefix log output, for example <code>cds.log('foo',{label:'bar'})</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log" rel="noopener">cds.log (id?, options?)</a></p>
+        <p id="logger-label">By default, each log output is prefixed with <code>[&lt;id&gt;] -</code>, for example, as in <code>[cds] - server listening</code>. Use option <code>label</code> to use a different label:</p>
+<pre class="code-static">const LOG = cds.log('foo',{label:'bar'})
+LOG.info("it's a foo")
+//> [bar] - it's a foo</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log" rel="noopener">cds.log (id?, options?)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#logger-id" rel="noopener">Logger id</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#logger-label" rel="noopener">Logger label</a></p>
       </section>
 
       <section id="logger-usage">
@@ -164,6 +167,15 @@ LOG.debug ('Expected', arg, 'to be a string, but got', value)</pre>
     }
   }
 }</pre>
+        <h3 id="log-levels-as-used-by-the-cap-node-js-runtime">Log levels as used by the CAP Node.js runtime</h3>
+        <p>The CAP Node.js runtime uses the following guidelines with regards to which log level to use in which situation:</p>
+        <ul>
+          <li><code>error</code>: Something went horribly wrong and it's unclear what to do (that is, an unexpected error).</li>
+          <li><code>warn</code>: Something off the happy trail happened, but it can be handled (that is, an expected error).</li>
+          <li><code>info</code>: Brief information about what is currently happening.</li>
+          <li><code>debug</code>: Detailed information about what is currently happening.</li>
+          <li><code>trace</code>/<code>silly</code>/<code>verbose</code> (not used by the CAP Node.js runtime): Exhaustive information about what is currently happening.</li>
+        </ul>
         <h3 id="programmatically-set-log-levels">Programmatically set log levels</h3>
         <p>Because loggers are shared, changing the level in one module changes it for all of them:</p>
 <pre class="code-static">// some-module.js
@@ -172,7 +184,7 @@ const LOG = cds.log('foo') // using default log level 'info'
 const LOG = cds.log('foo') // shares the same logger as above
 // some-controller-module.js
 cds.log('foo','debug') // switches the 'foo' logger to 'debug' level</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#log-levels" rel="noopener">cds.log.levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuring-log-levels" rel="noopener">Configuring Log Levels</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#log-levels" rel="noopener">cds.log.levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#configuring-log-levels" rel="noopener">Configuring Log Levels</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#log-levels-as-used-by-the-cap-nodejs-runtime" rel="noopener">Log Levels as Used by the CAP Node.js Runtime</a></p>
       </section>
 
       <section id="debug-env-variable">
@@ -180,10 +192,10 @@ cds.log('foo','debug') // switches the 'foo' logger to 'debug' level</pre>
         <p>Use the env variable <code>DEBUG</code> to quickly switch on debug output from the command line, or the value <code>all</code> to switch on all debug output:</p>
 <pre class="code-static">DEBUG=app,sql cds watch
 DEBUG=all cds watch</pre>
-        <p>A logger can match multiple values of <code>DEBUG</code>:</p>
+        <p>Values can be a comma-separated list of logger ids, or the value <code>all</code>. When obtaining loggers with <code>cds.log()</code> you can specify alternate ids that will all be matched against the entries of the <code>DEBUG</code> env variable:</p>
 <pre class="code-static">const LOG = cds.log('db|sql')</pre>
-        <p>This logger will be debug-enabled by both, <code>DEBUG=db</code>, as well as <code>DEBUG=sql</code>. The alternative ids specified after <code>|</code> have no impact on the unique logger ids: the logger above will have the id <code>'db'</code>, while <code>'sql'</code> will only be used for matching against the <code>DEBUG</code> env variable.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#debug-env-variable" rel="noopener">DEBUG env variable</a></p>
+        <p id="matching-multiple-values-of-debug">This logger will be debug-enabled by both, <code>DEBUG=db</code>, as well as <code>DEBUG=sql</code>. The alternative ids specified after <code>|</code> have no impact on the unique logger ids: the logger above will have the id <code>'db'</code>, while <code>'sql'</code> will only be used for matching against the <code>DEBUG</code> env variable.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#debug-env-variable" rel="noopener">DEBUG env variable</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#matching-multiple-values-of-debug" rel="noopener">Matching multiple values of DEBUG</a></p>
       </section>
 
       <section id="cds-log-format">
@@ -191,17 +203,67 @@ DEBUG=all cds watch</pre>
         <p>The plain log formatter is the default formatter in non-production; the JSON log formatter is the default formatter in production. To opt out of the JSON formatter in production, set <code>cds.log.format: plain</code>. capire shows the default plain formatter like this:</p>
 <pre class="code-static">// the current default:
 cds.log.format = (id, level, ...args) => [ `[${id}]`, '-', ...args ]</pre>
-        <p>You can provide a custom log formatter function by setting <code>cds.log.format</code> programmatically, for example in your custom <code>server.js</code>. Formatter functions are expected to return an array of arguments, which are passed to the logger functions — same as the arguments for <code>console.log()</code>. To change the format of an existing logger, use <code>.setFormat()</code>:</p>
+        <p id="setting-formats-for-new-loggers">You can provide a custom log formatter function by setting <code>cds.log.format</code> programmatically, for example in your custom <code>server.js</code>, like this verbose format:</p>
+<pre class="code-static">// a verbose format:
+const _levels = [ 'SILENT', 'ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE' ]
+cds.log.format = (id, level, ...args) => [
+  '[', (new Date).toISOString(),
+  '|', _levels[level].padEnd(5),
+  '|', cds.context?.tenant || '-',
+  '|', cds.context?.id || '-',
+  '|', id, '] -', ...args
+]</pre>
+        <p>Formatter functions are expected to return an array of arguments, which are passed to the logger functions — same as the arguments for <code>console.log()</code>.</p>
+        <p id="setting-formats-for-existing-loggers">You can also change the format used by newly or formerly constructed loggers using the <code>.setFormat()</code> function:</p>
 <pre class="code-static">const LOG = cds.log('foo') .setFormat ((id, level, ...args) => [ ... ])</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-format" rel="noopener">cds.log.format</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-format" rel="noopener">cds.log.format</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#setting-formats-for-new-loggers" rel="noopener">Setting Formats for New Loggers</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#setting-formats-for-existing-loggers" rel="noopener">Setting Formats for Existing Loggers</a></p>
       </section>
 
       <section id="logger-impl">
         <h2>cds.log.Logger and winston</h2>
-        <p><code>cds.log.Logger</code> constructs a new logger with the method signature of <code>{ trace, debug, log, info, warn, error }</code>. The default implementation maps each method to the equivalent methods of <code>console</code>. You can assign different implementations by exchanging the factory with your own, for example to integrate <code>winston</code>:</p>
-<pre class="code-static">cds.log.Logger = cds.log.winstonLogger()</pre>
-        <p>Custom loggers basically have to return an object fulfilling the <code>console</code>-like <code>cds.log</code> loggers API.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cds-log-logger" rel="noopener">cds.log.Logger</a></p>
+        <p><code>cds.log.Logger</code> constructs a new logger with the method signature of <code>{ trace, debug, log, info, warn, error }</code>. The default implementation maps each method to the equivalent methods of <code>console</code>. Its arguments are <code>label</code>, the log label to use with each log output, if applicable, and <code>level</code>, the log level to enable: <em>0=off, 1=error, 2=warn, 3=info, 4=debug, 5=trace</em>. You can assign different implementations by exchanging the factory with your own.</p>
+        <h3 id="winston">Using winston loggers</h3>
+        <p>Add <code>winston</code> to your project with <code>npm add winston</code>, then use the built-in convenience method <code>cds.log.winstonLogger()</code> in your project's <code>server.js</code>. You can specify winston custom options to that method, as documented for <code>winston.createLogger()</code>:</p>
+<pre class="code-static">cds.log.Logger = cds.log.winstonLogger()
+
+cds.log.Logger = cds.log.winstonLogger({
+  format: winston.format.simple(),
+  transports: [
+    new winston.transports.Console(),
+    new winston.transports.File({
+      filename: 'errors.log',
+      level: 'error'
+    })
+  ],
+})</pre>
+        <h3 id="custom-loggers">Custom loggers</h3>
+        <p>Custom loggers basically have to return an object fulfilling the <code>console</code>-like <code>cds.log</code> loggers API as in this example:</p>
+<pre class="code-static">const winston = require("winston")
+const util = require('util')
+const cds = require('@sap/cds')
+cds.log.Logger = (label, level) => {
+  // construct winston logger
+  const logger = winston.createLogger({
+    levels: cds.log.levels, // use cds.log's levels
+    level: Object.keys(cds.log.levels)[level],
+    transports: [new winston.transports.Console()],
+  })
+  // winston's log methods expect single message strings
+  const _fmt = (args) => util.formatWithOptions(
+    {colors:false}, `[${label}] -`, ...args
+  )
+  // map to cds.log's API
+  return Object.assign (logger, {
+    trace: (...args) => logger.TRACE (_fmt(args)),
+    debug: (...args) => logger.DEBUG (_fmt(args)),
+    log:   (...args) => logger.INFO  (_fmt(args)),
+    info:  (...args) => logger.INFO  (_fmt(args)),
+    warn:  (...args) => logger.WARN  (_fmt(args)),
+    error: (...args) => logger.ERROR (_fmt(args)),
+  })
+}</pre>
+        <p>Actually, the above is essentially the implementation of <code>cds.log.winstonLogger()</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-log#cdsloglogger" rel="noopener">cds.log.Logger</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#winston" rel="noopener">Using winston Loggers</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-log#custom-loggers" rel="noopener">Custom Loggers</a></p>
       </section>
 
       <section id="configuration">

@@ -301,6 +301,8 @@ export function mountLog(stage) {
       why: 'Loggers are cached and shared by id. Called again with a different level, the cached and shared logger\'s level is changed dynamically.' },
     { q: 'A module uses <code>cds.log(\'db|sql\')</code>. Does <code>DEBUG=sql</code> switch it to debug, and what prefix does it print?', options: ['No; [sql] -', 'Yes; [db] -', 'Yes; [sql] -'], answer: 1,
       why: 'Alternate ids after <code>|</code> are matched against <code>DEBUG</code>, but have no impact on the unique logger id, which is <code>db</code>.' },
+    { q: 'Something off the happy trail happened, but it can be handled. Which level does the CAP Node.js runtime use for that?', options: ['error', 'warn', 'info'], answer: 1,
+      why: 'capire\'s guidelines: <code>warn</code> is for an expected error; <code>error</code> is for an unexpected error, where it\'s unclear what to do.' },
   ], { href: CAPIRE });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

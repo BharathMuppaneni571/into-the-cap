@@ -332,6 +332,8 @@ export function mountMessaging(stage) {
       why: 'The broker is informed that the message couldn\'t be consumed properly and sends it again. To avoid endless cycles, consider catching all errors.' },
     { q: 'How does the bookstore get subscribed to <code>cap/msg/system/review/reviewed</code>?', options: ['By registering messaging.on on it', 'By configuring the emitter', 'By a manual broker setting only'], answer: 0,
       why: 'When you use the <code>on</code> method on the connected service, the necessary topic subscriptions are automatically created.' },
+    { q: 'In <code>composite-messaging</code> routes, which glob matches any number of characters except <code>/</code> and <code>.</code>?', options: ['**', '*', '?'], answer: 1,
+      why: 'In the routes, <code>**</code> will match any number of characters, <code>*</code> will match any number of characters except <code>/</code> and <code>.</code>, and <code>?</code> will match a single character.' },
   ], { href: MSG });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

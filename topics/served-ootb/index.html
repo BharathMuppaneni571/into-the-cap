@@ -200,7 +200,21 @@ entity OrderItems {
     assoc2.elementA   // extend to a specific element in target entity
 }
 entity E { }</pre>
-        <p>An element annotated with <code>@Common.Text</code> adds its display text property to the searchable elements, but <code>@cds.search</code> takes precedence: <code>@Common.Text</code> is ignored as soon as <code>@cds.search</code> defines anything in including mode.</p>
+        <h3 id="excluding-fields">Excluding fields</h3>
+<pre class="code-static">@cds.search: { isbn: false }
+entity Books { ... }</pre>
+        <p>Searches all elements of type <code>String</code> excluding the element <code>isbn</code>, which leaves the <code>title</code> and <code>descr</code> elements to be searched. capire's tip: you can explicitly annotate calculated elements to make them searchable, even though they aren't searchable by default. The virtual elements won't be searchable even if they're explicitly annotated.</p>
+        <h3 id="the-common-text-annotation">The <code>@Common.Text</code> annotation</h3>
+        <p>If an entity has an element annotated with the <code>@Common.Text</code> annotation, then the property that holds the display text is added to the list of searchable elements. With the following model, the list of searchable elements for <code>Books</code> is <code>title</code> and <code>author.name</code>:</p>
+<pre class="code-static">entity Books : cuid {
+  title  : String;
+  @Common.Text : author.name
+  author : Association to Author;
+}
+entity Author : cuid {
+  name : String;
+}</pre>
+        <p><code>@cds.search</code> takes precedence over <code>@Common.Text</code>: <code>@Common.Text</code> is ignored as soon as <code>@cds.search</code> defines anything in including mode. Only if you exclusively exclude properties is <code>@Common.Text</code> kept. So <code>@cds.search: { title: false }</code> on <code>Books</code> would only exclude properties, and <code>author.name</code> would still be searched; <code>@cds.search: { title }</code> defines an include list, so <code>author.name</code> is not searched and would need to be added: <code>@cds.search: { title, author.name }</code>.</p>
         <h3 id="fuzzy-search">Fuzzy search on SAP HANA Cloud</h3>
         <p>Fuzzy search is a fault-tolerant search feature of SAP HANA Cloud, which returns records even if the search term contains additional characters, is missing characters, or has typographical errors. CAP automatically sorts fuzzy search results by relevance (match score), if no explicit <code>$orderby</code> is specified. The fuzziness ranges from 0.0 to 1.0; 1.0 enforces exact search. In Node.js:</p>
         <table>
@@ -219,7 +233,7 @@ entity E { }</pre>
    publisherName : String;
 }</pre>
         <p>When using wildcards in search terms, an exact pattern search is performed: <code>*</code> matches zero or more characters and <code>?</code> a single character, escaped with <code>\</code>. Elements from to-many associated entities don't contribute to the sort order.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Searching Data</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#fuzzy-search" rel="noopener">Fuzzy Search on SAP HANA Cloud</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#cds-search" rel="noopener">The @cds.search Annotation</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Searching Data</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#fuzzy-search" rel="noopener">Fuzzy Search on SAP HANA Cloud</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#cds-search" rel="noopener">The @cds.search Annotation</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#excluding-fields" rel="noopener">Excluding Fields</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#the-commontext-annotation" rel="noopener">The @Common.Text Annotation</a></p>
       </section>
 
       <section id="pagination-sorting">
@@ -264,7 +278,7 @@ ORDER BY ID; -- default: order by the entity's primary key</pre>
   author,     -- request-specific order has precedence
   ID;         -- default order still applied in addition</pre>
         <p>A default order defined in the service, such as <code>entity Books as projection on my.Books order by title asc;</code>, comes after the request-specific order and before the primary key.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#pagination-sorting" rel="noopener">Pagination &amp; Sorting</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#annotation-cds-query-limit" rel="noopener">Annotation @cds.query.limit</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#pagination--sorting" rel="noopener">Pagination &amp; Sorting</a>, <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#annotation-cds-query-limit" rel="noopener">Annotation @cds.query.limit</a></p>
       </section>
 
       <section id="concurrency-control">

@@ -148,7 +148,15 @@ module.exports = async function cds_server(options) {
 
       <section id="custom-server-js">
         <h2>Custom server.js</h2>
-        <p>The CLI command <code>cds serve</code> optionally bootstraps from project-local <code>./server.js</code> or <code>./srv/server.js</code>. There you can register handlers to lifecycle events, or provide an own bootstrapping function to process and override options before delegating to the built-in one:</p>
+        <p>The CLI command <code>cds serve</code> optionally bootstraps from project-local <code>./server.js</code> or <code>./srv/server.js</code>.</p>
+        <h3 id="plug-in-to-lifecycle-events">Plug-in to lifecycle events</h3>
+        <p>In custom <code>server.js</code>, you can plugin to all parts of <code>@sap/cds</code>. Most commonly you'd register own handlers to lifecycle events emitted to the <code>cds</code> facade object as below:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+// react on bootstrapping events...
+cds.on('bootstrap', ...)
+cds.on('served', ...)</pre>
+        <h3 id="override-cds-server">Override cds.server()</h3>
+        <p>Provide an own bootstrapping function if you want to access and process the command line options. This also allows you to override certain options before delegating to the built-in <code>server.js</code>. In the example below, we construct the express.js app ourselves and fix the models to be loaded.</p>
 <pre class="code-static">const cds = require('@sap/cds')
 // react on bootstrapping events...
 cds.on('bootstrap', ...)
@@ -160,7 +168,8 @@ module.exports = (o)=>{
   return cds.server(o) //> delegate to default server.js
 }</pre>
         <p>Note: the <code>req</code> object in your express middleware is not the same as <code>req</code> in your CDS event handlers.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#custom-serverjs" rel="noopener">Custom server.js</a></p>
+        <p id="see-also">See also: the <a href="../cds-plugins/"><code>cds-plugin</code> package technique</a> provides more options to customize server startup.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#custom-serverjs" rel="noopener">Custom server.js</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#see-also" rel="noopener">See Also</a></p>
       </section>
 
       <section id="lifecycle-events">
@@ -232,6 +241,7 @@ annotate AdminService with @cds.server.body_parser.limit: '1mb';</pre>
           <li>Entity links now open a paginated HTML table for inspecting data without reading raw JSON. You can sort columns, edit the request URL, or switch back to the JSON response.</li>
         </ul>
         <p>capire's Bootstrapping Servers page doesn't describe it yet.</p>
+      </section>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>

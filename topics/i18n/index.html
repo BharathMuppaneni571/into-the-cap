@@ -224,7 +224,7 @@ foundation/&lt;private model a&gt;.cds
         <h2>cds.i18n in Node.js</h2>
         <p>The <code>cds.i18n</code> module is mostly used by the framework automatically behind the scenes. There are two standard i18n bundles:</p>
         <ul>
-          <li><code>cds.i18n.labels</code> are used for generating localized UIs: translations for <code>{i18n>...}</code> placeholders when generating OData <code>$metadata</code> for SAP Fiori elements. Loaded from properties with base name <code>i18n</code>.</li>
+          <li id="localized-fiori-uis"><code>cds.i18n.labels</code> are used for generating localized UIs: used automatically when generating OData <code>$metadata</code> documents for SAP Fiori elements to look up translations for respective <code>{i18n>...}</code> placeholders, for example in <code>annotate CatalogService.Books with @title: '{i18n>Book}'</code>. Loaded from properties with base name <code>i18n</code>.</li>
           <li><code>cds.i18n.messages</code> are used for error messages generated at runtime, through <code>req.reject/error/info/warn(...)</code>. Loaded from properties with base name <code>messages</code>.</li>
         </ul>
 <pre class="code-static"># _i18n/messages.properties
@@ -249,11 +249,11 @@ b.at('some key')</pre>
 const b2 = cds.i18n.bundle4('foo') //> returns the formerly created one
 b1 === cds.i18n.foo                //> true – cached under specified name
 b1 === b2                          //> true</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#introduction" rel="noopener">Introduction</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#direct-usage" rel="noopener">Direct Usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#cdsi18n" rel="noopener">cds.i18n</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#bundle4" rel="noopener">bundle4()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#introduction" rel="noopener">Introduction</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#localized-fiori-uis" rel="noopener">Localized (Fiori) UIs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#direct-usage" rel="noopener">Direct Usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#cdsi18n" rel="noopener">cds.i18n</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#bundle4" rel="noopener">bundle4()</a></p>
       </section>
 
       <section id="at-key">
-        <h2>bundle.at (key, locale?, args?)</h2>
+        <h2 id="for-key">bundle.at (key, locale?, args?) and for (key, ...)</h2>
         <p>The central method to look up localized texts for given keys and locales, with <code>at</code> and <code>for</code> being synonyms:</p>
 <pre class="code-static">cds.i18n.messages.at(404)       //> 'Not Found'
 cds.i18n.messages.at(404,'de')  //> 'Nicht Gefunden'</pre>
@@ -289,14 +289,14 @@ msg.for('OUT_OF_RANGE', {val:0,min:1,max:11}) //> 0 is not in range 1..11</pre>
   folders? : string[] = cds.env.i18n.folders,
 })</pre>
         <ul>
-          <li><code>file</code> / <code>basename</code>: the basename of <code>.properties</code> files to load translations from.</li>
-          <li><code>model</code>: the model whose <code>$sources</code>' neighborhood is searched.</li>
-          <li><code>roots</code>: the root directories up to which to recurse up the filesystem hierarchy.</li>
-          <li><code>leafs</code>: where to start fetching i18n folders recursively.</li>
-          <li><code>folders</code>: folder names to fetch i18n files from, relative or absolute.</li>
+          <li id="file-basename"><code>file</code> / <code>basename</code>: the basename of <code>.properties</code> files to load translations from (either of both can be used). Default: as configured through <code>cds.i18n.file: i18n</code>.</li>
+          <li><code>model</code>: the model to fetch i18n files and folders from respective <code>$sources</code>' neighborhood. Default: <code>cds.model</code>.</li>
+          <li id="roots"><code>roots</code>: an array of root directories up to which to recurse up the filesystem hierarchy when searching for i18n folders. Default: <code>[ cds.root, cds.home ]</code>.</li>
+          <li id="leafs"><code>leafs</code>: the leafs of the filesystem hierarchy to start fetch i18n folders recursively. Determined by <code>model?.$sources.map(path.dirname)</code> if a <code>model</code> (or <code>cds.model</code>) is given. Default: <code>roots</code>.</li>
+          <li id="folders"><code>folders</code>: an array of folder names to fetch i18n files from. Can contain relative names of subfolders or absolute names. Default: as configured through <code>cds.i18n.folders: [ "_i18n", "i18n" ]</code>.</li>
         </ul>
         <p>For example, this creates a bundle with the content read from <code>./_i18n/messages_*.properties</code> files in the current working directory: <code>cds.i18n.bundle4 ({ file:'messages', folders:['/_i18n'] })</code>. <code>files.locales()</code> returns an array of all locales for which translations have been found, like <code>[ '', 'de', 'en', 'fr', ... ]</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#at-key-" rel="noopener">at (key, ...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#defaults" rel="noopener">.defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fallback" rel="noopener">.fallback</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#key4-csn" rel="noopener">key4 (csn)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nbundle" rel="noopener">I18nBundle</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#texts4-locale" rel="noopener">texts4 (locale)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#translations4-locales" rel="noopener">translations4 (locales)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nfiles" rel="noopener">I18nFiles</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-roots" rel="noopener">roots</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-leafs" rel="noopener">leafs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#locales" rel="noopener">locales()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#at-key-" rel="noopener">at (key, ...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#for-key-" rel="noopener">for (key, ...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#defaults" rel="noopener">.defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fallback" rel="noopener">.fallback</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#key4-csn" rel="noopener">key4 (csn)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nbundle" rel="noopener">I18nBundle</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#texts4-locale" rel="noopener">texts4 (locale)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#translations4-locales" rel="noopener">translations4 (locales)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nfiles" rel="noopener">I18nFiles</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-file--basename" rel="noopener">file / basename</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-roots" rel="noopener">roots</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-leafs" rel="noopener">leafs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-folders" rel="noopener">folders</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#locales" rel="noopener">locales()</a></p>
       </section>
 
       <section id="fetching-i18n-folders">

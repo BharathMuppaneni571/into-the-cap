@@ -275,9 +275,21 @@ let books = await SELECT.from (Books, b => {
         <p>Your domain models and application logic stay independent of protocols, of local or remote calls, of databases and of platform services.</p>
         <h3 id="hexagonal">Hexagonal Architecture</h3>
         <p>The ports-and-adapters pattern aims to "allow an application to equally be driven by users, programs, automated test or batch scripts". capire: "Actually, CAP is an implementation of Hexagonal Architecture".</p>
+        <table>
+          <thead><tr><th>Hexagonal Architecture</th><th>CAP</th></tr></thead>
+          <tbody>
+            <tr><td>"The Outside"</td><td>Remote Clients of Services (inbound), Databases, Platform Services (outbound)</td></tr>
+            <tr><td>Adapters</td><td>Protocol Adapters (inbound + outbound), Framework Services (outbound)</td></tr>
+            <tr><td>Ports</td><td>Service Interfaces + Events (inbound + outbound)</td></tr>
+            <tr><td>Application Model</td><td>Use-case Services + Event Handlers</td></tr>
+            <tr><td>Domain Model</td><td>Domain Entities (w/ essential invariants)</td></tr>
+          </tbody>
+        </table>
+        <h3 id="application-domain">Application Domain</h3>
+        <p>Looking at the things in the inner hexagon, many protagonists distinguish between <em>application model</em> and <em>domain model</em> living in there. In his initial post about Hexagonal Architecture in the c2 wiki, Cockburn already highlighted that as follows in plain text: <em>OUTSIDE &lt;-&gt; transformer &lt;--&gt; ( <strong>application</strong> &lt;-&gt; <strong>domain</strong> )</em>.</p>
         <ul>
-          <li><strong>Entities, the core domain model</strong>: largely covered by CDS-declared entities, served by generic providers.</li>
-          <li><strong>Services, the application model</strong>: also served automatically, with your event handlers for domain-specific logic.</li>
+          <li><strong>Entities ⇒ Core Domain Model</strong>: your core domain model is largely covered by CDS-declared entities, enriched with invariant assertions, which are deployed to databases and automatically served by generic service providers out of the box. Even enterprise aspects like common code lists, localized data, or temporal data are simple to add and served out of the box as well.</li>
+          <li><strong>Services ⇒ Application Model</strong>: your application models are your services, also served automatically by generic providers, complemented with your domain-specific application logic you added in custom event handlers. The services are completely agnostic to inbound and outbound protocols: they react on events in agnostic ways, and use other services in equally agnostic ways — including framework-provided ones, like database services or messaging services.</li>
           <li><strong>Protocol Adapters</strong>: "translate requests from (and to) low-level protocols", so your implementations stay agnostic to wire protocols.</li>
           <li><strong>Framework Services</strong>: database and messaging services are CAP services themselves, with the same API.</li>
         </ul>
@@ -290,7 +302,7 @@ this.on ('READ','SomeEntity', req => {/* process req.query */})</pre>
 await any.emit ('SomeEvent', {...data})
 await any.send ('SomeRequest', {...data})
 await any.read ('SomeEntity').where({ID:4711})</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#agnostic-by-design" rel="noopener">Agnostic by Design</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/concepts#agnostic-by-design" rel="noopener">Agnostic by Design</a>, <a href="https://cap.cloud.sap/docs/get-started/concepts#hexagonal-architecture" rel="noopener">Hexagonal Architecture</a>, <a href="https://cap.cloud.sap/docs/get-started/concepts#application-domain" rel="noopener">Application Domain</a></p>
       </section>
 
       <section id="extensibility">

@@ -99,7 +99,8 @@
           <li><a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Monitoring / Health Checks</a></li>
           <li><a href="#customizing-cds-build">Custom Build Tasks</a></li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/" rel="noopener">Deployment</a></p>
+        <p id="intro--overview">After completing the functional implementation of your CAP application, you deploy it to the cloud for production. capire's essential steps: first prepare for production (once) and then freeze your dependencies (once and on upgrades); next build and assemble, and then deploy. First, you apply these steps manually in an ad-hoc deployment, as described in the guide; then, after successful deployment, you automate them using CI/CD pipelines.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/" rel="noopener">Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#intro--overview" rel="noopener">Intro &amp; Overview</a></p>
       </section>
 
       <section id="prerequisites">
@@ -130,7 +131,7 @@ cf install-plugin -f html5-plugin</pre>
           <thead><tr><th>Step</th><th>Command</th><th>From capire</th></tr></thead>
           <tbody>
             <tr><td>1. SAP HANA database</td><td><code>cds add hana</code></td><td>Use an SAP HANA Cloud database for production, instead of SQLite.</td></tr>
-            <tr><td>2. Authorization and authentication</td><td><code>cds add xsuaa</code></td><td>Configures XSUAA-based authentication and generates <code>xs-security.json</code>. Rerun <code>cds compile --to xsuaa</code> whenever your authorization annotations change.</td></tr>
+            <tr><td>2. Authorization and authentication</td><td><code>cds add xsuaa</code></td><td id="2-authorizationauthentication">Configures XSUAA-based authentication and generates <code>xs-security.json</code>; the roles/scopes are derived from authorization-related annotations in your CDS models. Rerun <code>cds compile --to xsuaa</code> whenever your authorization annotations change.</td></tr>
             <tr><td>3. Remote service consumption</td><td><code>npm add @sap-cloud-sdk/connectivity</code>, <code>…/http-client</code>, <code>…/resilience</code></td><td>Only if you need full SAP BTP Destination service support including on-premise connectivity; CAP's native fetch client supports BTP destinations without SAP Cloud SDK.</td></tr>
             <tr><td>4. MTA-based deployment</td><td><code>cds add mta</code></td><td>Modules and services are configured in an <code>mta.yaml</code> deployment descriptor, used by the Cloud MTA Build Tool.</td></tr>
             <tr><td>5. User interfaces</td><td><code>cds add portal</code> or <code>cds add app-frontend</code></td><td>SAP Cloud Portal with the HTML5 Application Repository for multitenant apps; SAP BTP Application Frontend (beta) for single-tenant apps. <code>cds add portal</code> also adds an App Router configuration.</td></tr>
@@ -152,7 +153,7 @@ resources:
       service-plan: application
       path: ./xs-security.json</pre>
         <p>These steps are required only once in a project's lifetime. With that done, you can repeatedly deploy the application.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#prepare-for-production" rel="noopener">Prepare for Production</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#adding-xsuaa" rel="noopener">Adding XSUAA</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#prepare-for-production" rel="noopener">Prepare for Production</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-cf#2-authorizationauthentication" rel="noopener">2. Authorization/Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#adding-xsuaa" rel="noopener">Adding XSUAA</a></p>
       </section>
 
       <section id="build-and-deploy">

@@ -177,29 +177,43 @@ cds.env.requires.sql.credentials = { database:'my.sqlite' }</pre>
 
       <section id="defaults">
         <h2>Global defaults</h2>
-        <p>The lowest level of settings is read from built-in defaults, for the top-level properties <code>build</code>, <code>features</code>, <code>folders</code>, <code>i18n</code>, <code>odata</code> and <code>requires</code>. Apps can safely access them, for example through <code>cds.env.requires.sql</code>, without checking for null values on the top-level entries. A <code>.cdsrc.json</code> in your home folder holds settings used across several projects.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#defaults" rel="noopener">Global Defaults</a></p>
+        <p id="built-in-to-sap-cds">The lowest level of settings is read from built-in defaults, which comprise settings for these top-level properties:</p>
+        <table>
+          <thead><tr><th>Settings</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>build</code></td><td>for build-related settings</td></tr>
+            <tr><td><code>features</code></td><td>to switch on/off cds features</td></tr>
+            <tr><td><code>folders</code></td><td>locations for <code>app</code>, <code>srv</code>, and <code>db</code> folders</td></tr>
+            <tr><td><code>i18n</code></td><td>for i18n-related settings</td></tr>
+            <tr><td><code>odata</code></td><td>for OData protocol-related settings</td></tr>
+            <tr><td><code>requires</code></td><td>to configure required services</td></tr>
+          </tbody>
+        </table>
+        <p>As these properties are provided in the defaults, apps can safely access them, for example, through <code>cds.env.requires.sql</code>, without always checking for null values on the top-level entries.</p>
+        <p id="user-specific-defaults">You can also create a <code>.cdsrc.json</code> file in your user's home folder to specify settings to be used commonly across several projects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#defaults" rel="noopener">Global Defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#built-in-to-sapcds" rel="noopener">Built-In to @sap/cds</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#user-specific-defaults-in-cdsrcjson" rel="noopener">User-Specific Defaults in ~/.cdsrc.json</a></p>
       </section>
 
       <section id="project-settings">
         <h2>Project configuration</h2>
-        <p>Settings essential to your project topology go into static project settings, like the <code>folders</code> layout, <code>build</code> tasks, or required services in <code>requires</code>. They're checked in and used also in productive deployments, so don't add environment-specific options as static settings. Put them in a <code>"cds"</code> section of <code>package.json</code>, or in <code>.cdsrc.json</code>:</p>
+        <p>Settings essential to your project topology go into static project settings, like the <code>folders</code> layout, <code>build</code> tasks, or required services in <code>requires</code>. They're checked in and used also in productive deployments, so don't add environment-specific options as static settings. Put them in a <code>"cds"</code> section of <code>package.json</code>, or in <code>.cdsrc.json</code>.</p>
+        <p id="in-package-json">In <code>./package.json</code>, provide static settings in a <code>"cds"</code> section:</p>
 <pre class="code-static">"cds": {
   "requires": {
     "db": "sql"
   }
 }</pre>
-        <p>Alternatively, in <code>.cdsrc.json</code> in your project root:</p>
+        <p id="in-cdsrc-json">Alternatively, put static settings in a <code>.cdsrc.json</code> file in your project root:</p>
 <pre class="code-static">"requires": {
   "db": "sql"
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#project-settings" rel="noopener">Project Configuration</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#project-settings" rel="noopener">Project Configuration</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#in-packagejson" rel="noopener">In ./package.json</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#in-cdsrcjson" rel="noopener">In ./.cdsrc.json</a></p>
       </section>
 
       <section id="private-project-settings">
         <h2>Private project settings</h2>
-        <p><code>./.cdsrc-private.json</code> is a <code>.cdsrc.json</code> equivalent for your private settings used in local testing. The file should not be committed to your version control system.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#private-project-settings" rel="noopener">Private Project Settings</a></p>
+        <p id="in-cdsrc-private-json"><code>./.cdsrc-private.json</code> is a <code>.cdsrc.json</code> equivalent for your private settings used in local testing. The file should not be committed to your version control system.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#private-project-settings" rel="noopener">Private Project Settings</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#in-cdsrc-privatejson" rel="noopener">In ./.cdsrc-private.json</a></p>
       </section>
 
       <section id="process-env">
@@ -210,8 +224,9 @@ cds.env.requires.sql.credentials = { database:'my.sqlite' }</pre>
 <pre class="code-static">cds_requires_db_kind = sql
 cds.requires.db.kind = sql
 cds.requires.db = { "kind": "sql" }</pre>
-        <p>The dot (<code>.</code>) notation can only be used in <code>.env</code> files, because the dot is not a valid environment variable character. You can use it here if your config string contains underscore (<code>_</code>) characters. The use of <code>default-env.json</code> is deprecated; use <code>cds bind</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#process-env" rel="noopener">Process Environment</a>, <a href="../cds-bind/">Hybrid testing</a></p>
+        <p>The dot (<code>.</code>) notation can only be used in <code>.env</code> files, because the dot is not a valid environment variable character. You can use it here if your config string contains underscore (<code>_</code>) characters.</p>
+        <p id="in-default-env-json">In <code>./default-env.json</code>: the use of <code>default-env.json</code> is deprecated. Use <code>cds bind</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#process-env" rel="noopener">Process Environment</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#in-default-envjson" rel="noopener">In ./default-env.json</a>, <a href="../cds-bind/">Hybrid testing</a></p>
       </section>
 
       <section id="env-cds-config">
@@ -232,7 +247,7 @@ CDS_CONFIG=/etc/secrets/cds cds serve</pre>
 
       <section id="services">
         <h2>Required services</h2>
-        <p>Required services go into <code>cds.requires</code>. The <code>kind</code> property references other services for prototype chaining; CDS provides default service configurations for all supported services:</p>
+        <p>If your app requires external services (databases, message brokers, ...), you must add them to the <code>cds.requires</code> section. The <code>kind</code> property references other services for prototype chaining; CDS provides default service configurations for all supported services:</p>
 <pre class="code-static">"requires": {
   "serviceA": { "kind": "serviceB", "myProperty": "my overwritten property" },
   "serviceB": { "kind": "hana", "myProperty": "my property", "myOtherProperty": "my other property" }
@@ -245,8 +260,8 @@ CDS_CONFIG=/etc/secrets/cds cds serve</pre>
   "impl": "[...]/hana/Service.js", // from hana
   "use": "hana" // where impl is defined
 }</pre>
-        <p>Find details about the individual options in <a href="../cds-connect/">cds.connect</a>, specifically Configuring Required Services and Service Bindings.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#services" rel="noopener">Required Services</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#prototype-chained-along-kind-references" rel="noopener">Prototype-Chained Along .kind References</a>, <a href="../cds-connect/">cds.connect()</a></p>
+        <p id="in-cds-requires-settings">In <code>cds.requires.&lt;service&gt;</code> settings you configure the services. Find details about the individual options in <a href="../cds-connect/">cds.connect</a>, specifically <a href="../cds-connect/#configuring-required-services">Configuring Required Services</a> for how the service behaves and <a href="../cds-connect/#service-bindings">Service Bindings</a> for how credentials are resolved.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#services" rel="noopener">Required Services</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#in-cdsrequiresservice-settings" rel="noopener">In cds.requires.&lt;service&gt; Settings</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#prototype-chained-along-kind-references" rel="noopener">Prototype-Chained Along .kind References</a>, <a href="../cds-connect/">cds.connect()</a></p>
       </section>
 
       <section id="profiles">
@@ -300,6 +315,7 @@ const { myoption } = cds.env.for('my-app')</pre>
         </ul>
         <p>Removed in 10.0.0: the legacy compat flag <code>cds.features.compat_save_drafts</code> (use <code>['CREATE', 'UPDATE', 'UPSERT']</code> instead of the <code>SAVE</code> event for <code>.drafts</code>), and the legacy compat flag for the <code>ASSERT_NOT_NULL</code> error code of <code>@mandatory</code> validation (use <code>ASSERT_MANDATORY</code>).</p>
         <p>In 10.2.0 (October 2026), <code>cds.env</code> can also load config from a file <code>cap.yaml</code>, behind the opt-in flag <code>cds.features.cap_yaml</code>, which is <code>false</code> by default.</p>
+      </section>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>

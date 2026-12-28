@@ -108,7 +108,9 @@ await srv.emit ('some event', { foo:11, bar:'12' })</pre>
   Emitter.on ('some event', msg => {...})
 }}</pre>
         <p><strong>Emitters</strong> usually emit messages to <em>themselves</em> to inform <em>potential</em> listeners about certain events. <strong>Receivers</strong> connect to <em>Emitters</em> to register handlers to such emitted events. While <code>on</code> handlers for events are <em>listeners</em> (all are called), handlers for synchronous requests are <em>interceptors</em> (only the topmost is called by the framework).</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#intrinsic-eventing-in-cap" rel="noopener">Intrinsic Eventing in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#emitters-and-receivers" rel="noopener">Emitters and Receivers</a></p>
+        <h3 id="ubiquitous-events">Ubiquitous events</h3>
+        <p>A <em>Request</em> in CAP is actually a specialization of an <em>Event Message</em>. The same intrinsic mechanisms of sending and reacting to events are used for asynchronous communication in inverse order: clients send requests to services, which are handled in event handlers; asynchronous communication looks similar, just with reversed roles, where services emit events and receivers subscribe to them. Requests are handled the same ways as events, with one major difference: <code>on</code> handlers for events are listeners (all are called), while handlers for synchronous requests are interceptors (only the topmost is called by the framework), which then decide whether to pass down control to <code>next</code> handlers or not.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#intrinsic-eventing-in-cap" rel="noopener">Intrinsic Eventing in CAP</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#emitters-and-receivers" rel="noopener">Emitters and Receivers</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#ubiquitous-events" rel="noopener">Ubiquitous Events</a></p>
       </section>
 
       <section id="books-reviews-sample">
@@ -130,6 +132,7 @@ await srv.emit ('some event', { foo:11, bar:'12' })</pre>
    */
   event AverageRatings.Changed : AverageRatings;
 }</pre>
+        <p id="declaring-events-in-cds"><strong>Declaring events in CDS.</strong> As we can read from the definition, the service's synchronous API allows to read average ratings per subject; the service's asynchronous API declares the <code>AverageRatings.Changed</code> event that shall be emitted whenever a subject's average rating changes. Services in CAP combine synchronous <em>and</em> asynchronous APIs. Events are declared on conceptual level focusing on domain, instead of low-level wire protocols.</p>
         <h3 id="emitting-events">Emitting events</h3>
 <pre class="code-static">  // Inform API event subscribers about new avg ratings for reviewed subjects
   const api = await cds.connect.to ('sap.capire.reviews.api.ReviewsService')
@@ -145,8 +148,26 @@ await srv.emit ('some event', { foo:11, bar:'12' })</pre>
     const { subject, count, rating } = msg.data
     // ...
   })</pre>
-        <p>The message payload is in the <code>data</code> property of the inbound <code>msg</code> object. When emitters and receivers live in the same process, as with <code>cds watch bookstore</code>, nothing else is required: eventing is intrinsic to the CAP core runtimes.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#books-reviews-sample" rel="noopener">Books Reviews Sample</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#in-process-eventing" rel="noopener">In-Process Eventing</a></p>
+        <p>The message payload is in the <code>data</code> property of the inbound <code>msg</code> object.</p>
+        <h3 id="in-process-eventing">In-process eventing</h3>
+        <p>As emitting and handling events is an intrinsic feature of the CAP core runtimes, there's nothing else required when emitters and receivers live in the same process.</p>
+        <p id="start-server"><strong>1. Run CAP server.</strong> Start a reviews-enhanced bookshop as an all-in-one server process:</p>
+<pre class="code-static">cds watch bookstore</pre>
+<pre class="code-static">[cds] - mocking ReviewsService { path: '/reviews', impl: '../reviews/srv/reviews-service.js' }
+[cds] - mocking OrdersService { path: '/orders', impl: '../orders/srv/orders-service.js' }
+[cds] - serving CatalogService { path: '/browse', impl: '../bookshop/srv/cat-service.js' }
+[cds] - serving AdminService { path: '/admin', impl: '../bookshop/srv/admin-service.js' }
+
+[cds] - server listening on { url: 'http://localhost:4004' }
+[cds] - launched at 5/25/2023, 4:53:46 PM, version: 7.0.0, in: 991.573ms</pre>
+        <p>Both bookshop services <code>CatalogService</code> and <code>AdminService</code> and the <code>ReviewsService</code> are served in the same process (mocked, as the <code>ReviewsService</code> is configured as required service in <code>bookstore/package.json</code>).</p>
+        <p id="2-add-reviews"><strong>2. Add reviews.</strong> Open <code>http://localhost:4004/reviews</code> to display the Vue.js UI that is provided with the reviews service sample. Choose one of the reviews, change the 5-star rating with the dropdown, choose <em>Submit</em>, and enter <em>bob</em> to authenticate. In the terminal window you should see a server reaction like this:</p>
+<pre class="code-static">[cds] - PATCH /reviews/Reviews/148ddf2b-c16a-4d52-b8aa-7d581460b431
+&lt; emitting: reviewed { subject: '201', count: 2, rating: 4.5 }
+&gt; received: reviewed { subject: '201', count: 2, rating: 4.5 }</pre>
+        <p>Which means the <code>ReviewsService</code> emitted a <code>reviewed</code> message that was received by the enhanced <code>CatalogService</code>.</p>
+        <p id="3-check-ratings"><strong>3. Check ratings.</strong> Open <code>http://localhost:4004/bookshop</code> to see the list of books served by <code>CatalogService</code> and refresh to see the updated average rating and reviews count.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#books-reviews-sample" rel="noopener">Books Reviews Sample</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#declaring-events-in-cds" rel="noopener">Declaring Events in CDS</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#in-process-eventing" rel="noopener">In-Process Eventing</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#start-server" rel="noopener">1. Run CAP Server</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#2-add-reviews" rel="noopener">2. Add Reviews</a>, <a href="https://cap.cloud.sap/docs/guides/events/core-concepts#3-check-ratings" rel="noopener">3. Check Ratings</a></p>
       </section>
 
       <section id="message-channels">
@@ -160,13 +181,78 @@ await srv.emit ('some event', { foo:11, bar:'12' })</pre>
     },
   }
 }</pre>
-        <p>Started separately with <code>cds watch reviews</code> and <code>cds watch bookstore</code>, both servers log <code>[cds] - connect to messaging &gt; file-based-messaging { file: '~/.cds-msg-box' }</code>. Without touching any code, the event is transported through that channel. Stop the bookstore, add reviews, restart it: all messages emitted while the receiver was down stayed in the messaging queue and are delivered when the server is back. You can watch them in <code>~/.cds-msg-box</code> with a text editor.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-message-channels" rel="noopener">Using Message Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#why-using-messaging" rel="noopener">Why Using Messaging?</a></p>
+        <p id="1-use-file-based-messaging-in-development">This is step <strong>1. Use <code>file-based-messaging</code> in development</strong>, configured for the <code>[development]</code> profile. In capire's samples, you find it in <code>@capire/reviews/package.json</code> as well as <code>@capire/bookstore/package.json</code>, which run as separate processes in the next step.</p>
+        <p id="2-start-the-reviews-service-and-bookstore-separately"><strong>2. Start the <code>reviews</code> service and <code>bookstore</code> separately.</strong> First start the <code>reviews</code> service with <code>cds watch reviews</code>. The trace output confirms that you're using <code>file-based-messaging</code>, and that the <code>ReviewsService</code> is served by that process at port 4005:</p>
+<pre class="code-static">[cds] - connect to messaging &gt; file-based-messaging { file: '~/.cds-msg-box' }
+[cds] - serving ReviewsService { path: '/reviews', impl: '../reviews/srv/reviews-service.js' }
+
+[cds] - server listening on { url: 'http://localhost:4005' }
+[cds] - launched at 5/25/2023, 4:53:46 PM, version: 7.0.0, in: 593.274ms</pre>
+        <p>Then, in a separate terminal, start the <code>bookstore</code> server with <code>cds watch bookstore</code>. This time the trace output is different to when you started all in a single server: you now <em>connected</em> to the separately started <code>ReviewsService</code> at port 4005:</p>
+<pre class="code-static">[cds] - connect to messaging &gt; file-based-messaging { file: '~/.cds-msg-box' }
+[cds] - mocking OrdersService { path: '/orders', impl: '../orders/srv/orders-service.js' }
+[cds] - serving CatalogService { path: '/browse', impl: '../reviews/srv/cat-service.js' }
+[cds] - serving AdminService { path: '/admin', impl: '../reviews/srv/admin-service.js' }
+[cds] - connect to ReviewsService &gt; odata { url: 'http://localhost:4005/reviews' }
+
+[cds] - server listening on { url: 'http://localhost:4004' }
+[cds] - launched at 5/25/2023, 4:55:46 PM, version: 7.0.0, in: 1.053s</pre>
+        <p id="add-or-update-reviews"><strong>3. Add or update reviews.</strong> Open <code>http://localhost:4005/vue/index.html</code> to add or update reviews. The <code>reviews</code> server logs the first two lines, the <code>bookstore</code> server the third:</p>
+<pre class="code-static">[cds] - PATCH /reviews/Reviews/74191a20-f197-4829-bd47-c4676710e04a
+&lt; emitting: reviewed { subject: '251', count: 1, rating: 3 }</pre>
+<pre class="code-static">&gt; received: reviewed { subject: '251', count: 1, rating: 3 }</pre>
+        <p>Without touching any code, the event emitted from the <code>ReviewsService</code> got transported via the <code>file-based-messaging</code> channel behind the scenes and was received in the <code>bookstore</code> as before, with in-process eventing.</p>
+        <p id="4-shut-down-and-restart-receiver--resilience-by-design"><strong>4. Shut down and restart receiver: resilience by design.</strong> Terminate the <code>bookstore</code> server with <kbd>Ctrl</kbd> + <kbd>C</kbd>, add or update more reviews as before, and restart the receiver with <code>cds watch bookstore</code>:</p>
+<pre class="code-static">[cds] - server listening on { url: 'http://localhost:4004' }
+[cds] - launched at 5/25/2023, 10:45:42 PM, version: 7.0.0, in: 1.023s
+[cds] - [ terminate with ^C ]
+
+&gt; received: reviewed { subject: '207', count: 1, rating: 2 }
+&gt; received: reviewed { subject: '207', count: 1, rating: 2 }
+&gt; received: reviewed { subject: '207', count: 1, rating: 2 }</pre>
+        <p>All messages emitted while the receiver was down stayed in the messaging queue and are delivered when the server is back.</p>
+        <p id="have-a-look-into-cds-msg-box"><strong>Have a look into <code>~/.cds-msg-box</code>.</strong> You can watch the messages flowing through the message queue by opening <code>~/.cds-msg-box</code> in a text editor. When the receiver is down and the message is not already consumed, you see entries like this:</p>
+<pre class="code-static">ReviewsService.reviewed {"data":{"subject":"201","count":4,"rating":5}, "headers": {...}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-message-channels" rel="noopener">Using Message Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#why-using-messaging" rel="noopener">Why Using Messaging?</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#1-use-file-based-messaging-in-development" rel="noopener">1. Use file-based-messaging</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#2-start-the-reviews-service-and-bookstore-separately" rel="noopener">2. Start Separately</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#add-or-update-reviews" rel="noopener">3. Add or Update Reviews</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#4-shut-down-and-restart-receiver--resilience-by-design" rel="noopener">4. Resilience by Design</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#have-a-look-into-cds-msg-box" rel="noopener">Have a Look Into ~/.cds-msg-box</a></p>
+      </section>
+
+      <section id="using-multiple-channels">
+        <h2>Using multiple channels</h2>
+        <p>By default CAP uses a single message channel for all messages. For example, if you consume messages from SAP S/4HANA in an enhanced version of <code>bookstore</code>, as well as emit messages a customer could subscribe and react to in a customer extension, they all go to one common message bus.</p>
+        <h3 id="using-separate-channels">Using separate channels</h3>
+        <p>Sometimes you want to use separate channels for different emitters or receivers, for example a dedicated channel for all events from SAP S/4HANA, and yet another separate one for all outgoing events, to which customer extensions can subscribe too. This is possible when using low-level messaging, but comes at the price of losing all advantages of conceptual-level messaging.</p>
+        <h3 id="using-composite-messaging-implementation">Using composite-messaging implementation</h3>
+        <p>To avoid falling back to low-level messaging, CAP provides the <code>composite-messaging</code> implementation, which basically acts like a transparent dispatcher for both, inbound and outbound messages. It allows to flexibly change topologies of message channels at deployment time, without touching source code or models.</p>
+        <h3 id="configuring-individual-channels-and-routes">Configuring individual channels and routes</h3>
+        <p>capire configures this in <code>bookstore</code>'s <code>package.json</code> (as printed on capire, a <code>jsonc</code> sample):</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "messaging": {
+      "kind": "composite-messaging",
+      "routes": {
+        "ChannelA": ["**/ReviewsService/*"],
+        "ChannelB": ["**/sap/s4/**"]
+        "ChannelC": ["**/bookshop/**"]
+      }
+    },
+    "ChannelA": {
+      "kind": "enterprise-messaging", ...
+    },
+    "ChannelB": {
+      "kind": "enterprise-messaging", ...
+    },
+    "ChannelC": {
+      "kind": "enterprise-messaging", ...
+    }
+  }
+}</pre>
+        <p>You first configure a messaging service for each channel, and configure the default <code>messaging</code> service to be of kind <code>composite-messaging</code>. In the <code>routes</code>, glob patterns define filters for event names: <code>**</code> matches any number of characters, <code>*</code> matches any number of characters except <code>/</code> and <code>.</code>, and <code>?</code> matches a single character. You can also refer to events declared in CDS models by their fully qualified event name (unless annotation <code>@topic</code> is used on them).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-multiple-channels" rel="noopener">Using Multiple Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-separate-channels" rel="noopener">Using Separate Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-composite-messaging-implementation" rel="noopener">Using composite-messaging Implementation</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#configuring-individual-channels-and-routes" rel="noopener">Configuring Individual Channels and Routes</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#composite-messaging" rel="noopener">Composite-Messaging</a></p>
       </section>
 
       <section id="low-level-messaging">
         <h2>Low-level messaging</h2>
-        <p>All messaging implementations are provided through class <code>cds.MessagingService</code> and broker-specific subclasses. It's a standard CAP service, consumed as any other:</p>
+        <p id="cds-messagingservice-class">All messaging implementations are provided through class <code>cds.MessagingService</code> and broker-specific subclasses. capire's reference: "Class <code>cds.MessagingService</code> and subclasses thereof are technical services representing asynchronous messaging channels. They can be used directly/low-level, or behind the scenes on higher-level service-to-service eventing." The class extends <code>cds.Service</code>, so it's consumed as any other CAP service, and can also be extended by adding event handlers as usual:</p>
 <pre class="code-static">const messaging = await cds.connect.to('messaging')
 await messaging.emit ('ReviewsService.reviewed', { ... })
 messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
@@ -183,7 +269,7 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
         <p>The messages are sent once the transaction is successful. By default, a persistent queue is used, see <a href="../cds-queued/">Event Queues with cds.queued</a>. On the receiving side, the necessary topic subscriptions are automatically created. Once all handlers are executed successfully, the message is acknowledged. If one handler throws an error, the message broker is informed that the message couldn't be consumed properly and sends it again; to avoid endless cycles, consider catching all errors.</p>
         <p>If you want to receive all messages without creating topic subscriptions, you can register on <code>'*'</code>. This feature is useful when consuming messages from a dead letter queue: <code>messaging.on('*', async msg =&gt; { /*...*/ })</code>. To send custom headers, pass them as a third argument, or use the object parameter <code>{ event, data, headers }</code>.</p>
         <p>Messages in general don't contain user information: the user of the message processing context (<code>cds.context.user</code>) is set to <code>cds.User.privileged</code>, so any necessary authorization checks must be done in custom handlers.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#low-level-messaging" rel="noopener">Low-Level Messaging</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#emitting-events" rel="noopener">Emitting Events</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#receiving-events" rel="noopener">Receiving Events</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/messaging#low-level-messaging" rel="noopener">Low-Level Messaging</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#cdsmessagingservice----class" rel="noopener">cds.MessagingService class</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#emitting-events" rel="noopener">Emitting Events</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#receiving-events" rel="noopener">Receiving Events</a></p>
       </section>
 
       <section id="inbox">
@@ -219,9 +305,19 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
             <tr><td><code>composite-messaging</code></td><td>A transparent dispatcher that routes messages to separate channels</td></tr>
           </tbody>
         </table>
+        <p id="configuring-message-brokers"><strong>Configuring message brokers.</strong> You must provide all necessary credentials by binding the message broker to your app. For local environments, use <code>cds bind</code> in a hybrid setup. For local testing, use <code>kind</code>: <code>enterprise-messaging-shared</code> to avoid the complexity of HTTP-based messaging.</p>
+        <p id="file-based"><strong>File based.</strong> With <code>kind</code>: <code>file-based-messaging</code> you can have at most one consuming app per emitted event. The option <code>file</code> sets the file path (default is <code>~/.cds-msg-box</code>). When using <code>file-based-messaging</code> in a multitenant scenario, only the provider account will have an event bus: there is no tenant isolation.</p>
+<pre class="code-static">{
+    "requires": {
+        "messaging": {
+            "kind": "file-based-messaging",
+            "file": "../msg-box"
+        }
+    }
+}</pre>
         <p>For CloudEvents-compliant event data, set <code>"format": "cloudevents"</code> on the messaging service.</p>
         <p>New in June 2026 (beta): Event Mesh in SAP Integration Suite is supported via two <code>kind</code> entries, <code>event-mesh</code> (HTTP + webhooks, equivalent to <code>enterprise-messaging</code>) and <code>event-mesh-shared</code> (AMQP, equivalent to <code>enterprise-messaging-shared</code>). Use <code>cds add event-mesh</code> or <code>cds add event-mesh-shared</code> to configure them; both support a <code>--cloudevents</code> flag.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#message-brokers" rel="noopener">Message Brokers</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#using-multiple-channels" rel="noopener">Using Multiple Channels</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#cloudevents" rel="noopener">CloudEvents Standard</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/messaging#message-brokers" rel="noopener">Message Brokers</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#configuring-message-brokers" rel="noopener">Configuring Message Brokers</a>, <a href="https://cap.cloud.sap/docs/node.js/messaging#file-based" rel="noopener">File Based</a>, <a href="https://cap.cloud.sap/docs/guides/events/messaging#cloudevents" rel="noopener">CloudEvents Standard</a></p>
         <div class="next-topics">
           <a href="../cds-queued/"><strong>Event Queues with cds.queued</strong><span>The persistent queue behind outgoing messages</span></a>
           <a href="../transactions/"><strong>Transaction Management</strong><span>Why a rolled-back emit never leaves</span></a>
@@ -234,6 +330,7 @@ messaging.on ('ReviewsService.reviewed', msg => console.log(msg))</pre>
         <li><a href="#intrinsic-eventing">Intrinsic eventing</a></li>
         <li><a href="#books-reviews-sample">Books reviews sample</a></li>
         <li><a href="#message-channels">Using message channels</a></li>
+        <li><a href="#using-multiple-channels">Multiple channels</a></li>
         <li><a href="#low-level-messaging">Low-level messaging</a></li>
         <li><a href="#inbox">Inbox (beta)</a></li>
         <li><a href="#message-brokers">Message brokers</a></li>

@@ -290,16 +290,46 @@ GET http://localhost:4004/admin/Authors?
 &amp;$select=ID,name
 &amp;$expand=books($select=ID,title)
 Authorization: Basic alice:</pre>
-        <p>capire: "Simple service definitions in CDS are all we need to serve full-fledged OData services." Generic providers translate the OData requests into database queries. Optionally, compile a service to EDMX with <code>cds compile srv/cat-service.cds --to edmx</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#services" rel="noopener">Services</a>; more in <a href="../providing-services/">Define Provided Services</a> and <a href="../served-ootb/">Served Out-of-the-Box</a></p>
+        <p>capire: "Simple service definitions in CDS are all we need to serve full-fledged OData services." Generic providers translate the OData requests into database queries.</p>
+        <h3 id="compile-to-edmx">Compile to EDMX</h3>
+        <p>We can optionally also compile service definitions explicitly, for example to OData EDMX metadata documents:</p>
+<pre class="code-static">cds compile srv/cat-service.cds --to edmx</pre>
+        <p>Essentially, this invokes what happened automatically behind the scenes in the previous steps. While we don't really need such explicit compile steps, you can do this to test correctness on the model level, for example.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#services" rel="noopener">Services</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#compile-to-edmx" rel="noopener">Compile to EDMX</a>; more in <a href="../providing-services/">Define Provided Services</a> and <a href="../served-ootb/">Served Out-of-the-Box</a></p>
       </section>
 
       <section id="querying">
         <h2>Querying</h2>
-        <p>The same queries work against the services, as the stage plays:</p>
+        <p>Now that we have a deployed SQLite database, filled with some initial data, as well as services to serve requests from the outside, we can send queries to them, based on CDS Query Language (CQL) and the OData protocol.</p>
+        <h3 id="querying-primary-database">Querying Primary Database</h3>
+        <p>Start <code>cds repl ./</code> and run the queries shown in <a href="#querying-data">Querying Data</a> via <code>cds.ql</code>. The deeply nested query along the to-many association <code>books</code> yields authors along with their written books:</p>
+<pre class="code-static">[
+  { ID: 101, name: 'Emily Brontë', books: [
+    { ID: 201, title: 'Wuthering Heights', genre: 'Drama' }
+  ]},
+  { ID: 107, name: 'Charlotte Brontë', books: [
+    { ID: 207, title: 'Jane Eyre', genre: 'Drama' }
+  ]},
+  { ID: 150, name: 'Edgar Allan Poe', books: [
+    { ID: 251, title: 'The Raven', genre: 'Mystery' },
+    { ID: 252, title: 'Eleonora', genre: 'Romance' }
+  ]},
+  { ID: 170, name: 'Richard Carpenter', books: [
+    { ID: 271, title: 'Catweazle', genre: 'Fantasy' }
+  ]}
+]</pre>
+        <blockquote><p>CQL is a high-level query language, similar to SQL, but adapted to CDS concepts, in particular associations, by path expressions and nested projections. It can be used in different CAP runtimes and services to capture and execute queries in a conceptual way, largely agnostic to the underlying database.</p></blockquote>
+        <h3 id="querying-app-services">Querying App Services</h3>
+        <p>We can send CQL queries to CAP services in very similar ways as we did before against the database. Still in the REPL, we can access the defined services using <code>cds.connect</code>, and send queries to them (which would yield the same results as before):</p>
 <pre class="code-static">const CatalogService = await cds.connect.to ('CatalogService')
-const AdminService = await cds.connect.to ('AdminService')
-await CatalogService .read `ID, title, genre` .from `Books`</pre>
+const AdminService   = await cds.connect.to ('AdminService')
+
+await CatalogService .read `ID, title, genre` .from `Books`
+await AdminService .read `Authors {
+  ID, name, books {
+    ID, title, genre.name as genre
+  }
+}`</pre>
         <h3 id="pushed-down">Pushed down to DB</h3>
         <p>"CAP services push down queries to the primary database whenever possible." A service's <code>run</code> passes the query on, like this:</p>
 <pre class="code-static">let query = SELECT `ID, title` .from `Books`
@@ -310,7 +340,7 @@ await db.run (query)</pre>
         <p>All CAP services support querying with the same API, and database clients are services too.</p>
         <h3 id="cap-level-integration">CAP-level Integration</h3>
         <p>With <code>cds watch</code> running in one terminal, start <code>cds repl</code> in a second one. It finds the running services through service bindings (<code>await cds.service.bindings</code>), and the same <code>cds.connect.to</code> and <code>read</code> calls now reach the running server. capire calls consuming remote CAP services this way CAP-level Service Integration, 'Calesi'.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#querying" rel="noopener">Querying</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/bookshop#querying" rel="noopener">Querying</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#querying-primary-database" rel="noopener">Querying Primary Database</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#querying-app-services" rel="noopener">Querying App Services</a></p>
       </section>
 
       <section id="uis">

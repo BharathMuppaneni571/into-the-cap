@@ -263,13 +263,44 @@ type Gender : String enum { male; female; non_binary = 'non-binary'; }</pre>
 
       <section id="views">
         <h2>Views and projections</h2>
-        <p>Use <code>as select from</code> or <code>as projection on</code> to derive new entities from existing ones by projections, very much like views in SQL. The entity signature is inferred from the projection.</p>
+        <p>Use <code>as select from</code> or <code>as projection on</code> to derive new entities from existing ones by projections, very much like views in SQL. When mapped to relational databases, such entities are in fact translated to SQL views but they're frequently also used to declare projections without any SQL views involved. The entity signature is inferred from the projection.</p>
+        <h3 id="as-select-from">The <code>as select from</code> variant</h3>
+        <p>Use the <code>as select from</code> variant to use all possible features an underlying relational database would support using any valid <a href="../cql/">CQL</a> query including all query clauses.</p>
 <pre class="code-static">entity Foo1 as select from Bar; //> implicit {*}
 entity Foo2 as select from Employees { * };
-entity Foo as projection on Bar {...}</pre>
-        <p>Currently, the restrictions of <code>as projection on</code> compared to <code>as select from</code> are: no explicit, manual <code>JOINs</code>, no explicit, manual <code>UNIONs</code>, and no sub selects in from clauses.</p>
+entity Foo3 as select from Employees LEFT JOIN Bar on Employees.ID=Bar.ID {
+  foo, bar as car, sum(boo) as moo
+} where exists (
+  SELECT 1 as anyXY from SomeOtherEntity as soe where soe.x = y
+)
+group by foo, bar
+order by moo asc;</pre>
+        <h3 id="as-projection-on">The <code>as projection on</code> variant</h3>
+        <p>Use the <code>as projection on</code> variant instead of <code>as select from</code> to indicate that you don't use the full power of SQL in your query. For example, having a restricted query in an entity allows us to serve such an entity from external OData services.</p>
+<pre class="code-static">entity Foo as projection on Bar {...}</pre>
+        <p>Currently, the restrictions of <code>as projection on</code> compared to <code>as select from</code> are: no explicit, manual <code>JOINs</code>, no explicit, manual <code>UNIONs</code>, and no sub selects in from clauses. Over time, we can add additional checks depending on specific outbound protocols.</p>
+        <h3 id="views-with-inferred-signatures">Views with inferred signatures</h3>
         <p>By default views inherit all properties and annotations from their primary underlying base entity. Each element inherits all properties from the respective base element, except the <code>key</code> property, which is only inherited if no explicit <code>key</code> is set in the query and all key elements of the primary base entity and of explicitly joined entities are selected. CAP does not enforce uniqueness for key elements of a view or projection.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#views--projections" rel="noopener">Views &amp; Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-inferred-signatures" rel="noopener">Views with Inferred Signatures</a></p>
+        <h3 id="virtual-elements-in-views">Virtual elements in views</h3>
+        <p>Virtual elements can be defined in views or projections like this:</p>
+<pre class="code-static">entity SomeView as select from Employee {
+  // ...,
+  virtual virt1 : String(22),
+  virtual virt2  // virtual element without type
+}</pre>
+        <p>These virtual elements have no relation to the query source <code>Employee</code> but are new fields in the view. Virtual elements in views or projections are handled as described in the section on <a href="#virtual-elements">virtual elements in entities</a>.</p>
+        <h3 id="views-with-parameters">Views with parameters</h3>
+        <p>You can equip views with parameters that are passed in whenever that view is queried. Default values can be specified. Refer to these parameters in the view's query using the prefix <code>:</code>.</p>
+<pre class="code-static">entity SomeView ( foo: Integer, bar: Boolean )
+as SELECT * from Employees where ID=:foo;
+
+entity UsingView ( bar: Boolean )
+as SELECT * from SomeView(foo: 17, bar: :bar);</pre>
+        <p>When selecting from a view with parameters, the parameters are passed by name; here <code>UsingView</code> also has a parameter <code>bar</code> that is passed down to <code>SomeView</code>. For Node.js, there's no programmatic API yet. You need to provide a CQN snippet:</p>
+<pre class="code-static">SELECT.from({ ref: [{ id: 'UsingView', args: { bar: { val: true }}} ]} )</pre>
+        <h3 id="runtimeviews">Runtime views</h3>
+        <p>To add or update CDS views without redeploying the database schema, capire describes annotating them with <code>@cds.persistence.skip</code>, so the CDS compiler skips generating database views for them and CAP resolves them <em>at runtime</em> on each request. But capire says: <q>In CAP Java, runtime views are enabled by default. Node.js does not support it yet.</q> So this Node.js guide doesn't cover them further.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#views--projections" rel="noopener">Views &amp; Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#as-select-from" rel="noopener">The as select from Variant</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#as-projection-on" rel="noopener">The as projection on Variant</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-inferred-signatures" rel="noopener">Views with Inferred Signatures</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements-in-views" rel="noopener">Virtual elements in views</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-parameters" rel="noopener">Views with Parameters</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#runtimeviews" rel="noopener">Runtime Views</a></p>
       </section>
 
       <section id="annotations">
@@ -279,6 +310,43 @@ entity Foo as projection on Bar {...}</pre>
   @before simpleElement @inner : String @after;
   @before structElement @inner { /* elements */ }
 }</pre>
+        <h3 id="annotation-targets">Annotation targets</h3>
+        <p>You can basically annotate any named thing in a CDS model, such as:</p>
+        <p>Contexts and services:</p>
+<pre class="code-static">@before context foo.bar @inner { ... }
+@before service Sue @inner { ... }</pre>
+        <p>Definitions and elements with simple or struct types:</p>
+<pre class="code-static">@before type Foo @inner : String @after;
+@before entity Foo @inner {
+  @before key ID @inner : String @after;
+  @before title @inner : String @after;
+  @before struct @inner { ...elements... };
+}</pre>
+        <p>Enums:</p>
+<pre class="code-static">… status : String @inner enum {
+  open @after;
+  closed @after;
+  cancelled @after;
+  accepted @after;
+  rejected @after;
+}</pre>
+        <p>Columns in a view definition's query:</p>
+<pre class="code-static">… as select from Foo {
+  @before expr as alias @inner : String,
+  …
+}</pre>
+        <p>Parameters in view definitions:</p>
+<pre class="code-static">… with parameters (
+  @before param @(inner) : String @after
+) …</pre>
+        <p>Actions/functions including their parameters and result:</p>
+<pre class="code-static">@before action doSomething @inner (
+  @before param @(inner) : String @after
+) returns @before resultType;</pre>
+        <p>Or in case of a structured result:</p>
+<pre class="code-static">action doSomething() returns @before {
+  @before resultElem @inner : String @after;
+};</pre>
         <h3 id="annotation-values">Annotation values</h3>
         <p>Values can be literals, references, or expressions. If no value is given, the default value is <code>true</code>:</p>
 <pre class="code-static">@aFlag //= true, if no value is given
@@ -330,11 +398,51 @@ entity P as projection on E {
 }
 // propagated to P:code as @Common.Text: (descr)</pre>
         <p>Where automatic rewriting doesn't work, you get a compiler error with message ID <code>anno-missing-rewrite</code>; overwrite the annotation with the correct expression in the new location. The <a href="../annotations/">Annotations</a> and <a href="../aspects/">Aspects</a> pages here cover <code>annotate</code>, <code>extend</code> and named aspects.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-syntax" rel="noopener">Annotation Syntax</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-values" rel="noopener">Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#expressions-as-annotation-values" rel="noopener">Expressions as Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#records-as-syntax-shortcuts" rel="noopener">Records as Syntax Shortcuts</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-propagation" rel="noopener">Annotation Propagation</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#propagation" rel="noopener">Propagation of expressions</a></p>
+        <h3 id="extend-array-annotations">Extend array annotations</h3>
+        <p>Usually, the annotation value provided in an <code>annotate</code> directive overwrites an already existing annotation value.</p>
+        <p>If the existing value is an array, the <em>ellipsis</em> syntax allows to insert new values <strong>before</strong> or <strong>after</strong> the existing entries, instead of overwriting the complete array. The ellipsis represents the already existing array entries. Of course, this works with any kind of array entries.</p>
+        <p>This is a sample of an existing array:</p>
+<pre class="code-static">@anArray: [3, 4] entity Foo { /* elements */ }</pre>
+        <p>This shows how to extend the array:</p>
+<pre class="code-static">annotate Foo with @anArray: [1, 2, ...];  //&gt; prepend new values: [1, 2, 3, 4]
+annotate Foo with @anArray: [..., 5, 6];  //&gt; append new values: [3, 4, 5, 6]
+annotate Foo with @anArray: [1, 2, ..., 5, 6]; //&gt; prepend and append</pre>
+        <p>It's also possible to insert new entries at <strong>arbitrary positions</strong>. For this, use <code>... up to</code> with a <em>comparator</em> value that identifies the insertion point.</p>
+<pre class="code-static">[... up to &lt;comparator&gt;, newEntry, ...]</pre>
+        <p><code>... up to</code> represents the existing entries of the array from the current position up to and including the first entry that matches the comparator. New entries are then inserted behind the matched entry. If there's no match, new entries are appended at the end of the existing array.</p>
+        <p>This is a sample of an existing array:</p>
+<pre class="code-static">@anArray: [1, 2, 3, 4, 5, 6] entity Bar { /* elements */ }</pre>
+        <p>This shows how to insert values after <code>2</code> and <code>4</code>:</p>
+<pre class="code-static">annotate Bar with @anArray: [
+  ... up to 2,  // existing entries 1, 2
+   2.1, 2.2,    // insert new entries 2.1, 2.2
+  ... up to 4,  // existing entries 3, 4
+  4.1, 4.2,     // insert new entries 4.1, 4.2
+  ...           // remaining existing entries 5, 6
+];</pre>
+        <p>The resulting array is:</p>
+<pre class="code-static">[1, 2, 2.1, 2.2, 3, 4, 4.1, 4.2, 5, 6]</pre>
+        <p>If your array entries are objects, you have to provide a <em>comparator object</em>. It matches an existing entry, if all attributes provided in the comparator match the corresponding attributes in an existing entry. The comparator object doesn't have to contain all attributes that the existing array entries have, simply choose those attributes that sufficiently characterize the array entry after which you want to insert. Only simple values are allowed for the comparator attributes.</p>
+        <p>Example: Insert a new entry after <code>BeginDate</code>.</p>
+<pre class="code-static">@UI.LineItem: [
+    { $Type: 'UI.DataFieldForAction', Action: 'TravelService.acceptTravel', Label: '{i18n&gt;AcceptTravel}' },
+    { Value: TravelID,  Label: 'ID'    },
+    { Value: BeginDate, Label: 'Begin' },
+    { Value: EndDate,   Label: 'End'   }
+  ]
+entity TravelService.Travel { /* elements */ }</pre>
+        <p>For this, you provide a comparator object with the attribute <code>Value</code>:</p>
+<pre class="code-static">annotate TravelService.Travel with @UI.LineItem: [
+  ... up to { Value: BeginDate },  // ... up to with comparator object
+  { Value: BeginWeekday, Label: 'Day of week' }, // new entry
+  ... // remaining array entries
+];</pre>
+        <blockquote><p>Only direct annotations can be extended using <code>...</code>. Extending propagated annotations is not supported, for example, from aspects or types.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-syntax" rel="noopener">Annotation Syntax</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-targets" rel="noopener">Annotation Targets</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-values" rel="noopener">Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#expressions-as-annotation-values" rel="noopener">Expressions as Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#records-as-syntax-shortcuts" rel="noopener">Records as Syntax Shortcuts</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-propagation" rel="noopener">Annotation Propagation</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#propagation" rel="noopener">Propagation of expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#extend-array-annotations" rel="noopener">Extend Array Annotations</a></p>
       </section>
 
       <section id="services">
-        <h2>Services: redirected and auto-exposed entities</h2>
+        <h2>Services: redirected and auto-exposed entities, extending services</h2>
         <h3 id="auto-redirected-associations">(Auto-) redirected associations</h3>
         <p>When exposing related entities, associations are automatically redirected. This ensures that clients can navigate between projected entities as expected:</p>
 <pre class="code-static">service AdminService {
@@ -363,7 +471,17 @@ service Zoo {
   // ...
   // Bar and Car are not auto-exposed in this service
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#auto--redirected-associations" rel="noopener">(Auto-) Redirected Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#resolving-ambiguities" rel="noopener">Resolving Ambiguities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#using-cdsredirectiontarget-annotations" rel="noopener">Using @cds.redirection.target</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#auto-expose" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#switch-off-auto-exposure" rel="noopener">Switch Off Auto-Exposure</a>. Also on capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#actions" rel="noopener">Actions and Functions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#events" rel="noopener">Events</a>.</p>
+        <h3 id="extend-service">Extending services</h3>
+        <p>You can extend services with additional entities and actions much as you would add new entities to a context:</p>
+<pre class="code-static">extend service CatalogService with {
+  entity Foo {};
+  function getRatings() returns Integer;
+}</pre>
+        <p>Similarly, you can extend entities with additional actions as you would add new elements:</p>
+<pre class="code-static">extend entity CatalogService.Products with actions {
+  function getRatings() returns Integer;
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#auto--redirected-associations" rel="noopener">(Auto-) Redirected Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#resolving-ambiguities" rel="noopener">Resolving Ambiguities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#using-cdsredirectiontarget-annotations" rel="noopener">Using @cds.redirection.target</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#auto-expose" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#switch-off-auto-exposure" rel="noopener">Switch Off Auto-Exposure</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#extend-service" rel="noopener">Extending Services</a>. Also on capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#actions" rel="noopener">Actions and Functions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#events" rel="noopener">Events</a>.</p>
       </section>
 
       <section id="release-notes">
@@ -417,7 +535,7 @@ extend PremiumBooks with where title like '%of%';
         <li><a href="#entities">Entities and types</a></li>
         <li><a href="#views">Views and projections</a></li>
         <li><a href="#annotations">Annotations</a></li>
-        <li><a href="#services">Redirection, auto-exposure</a></li>
+        <li><a href="#services">Services, extending services</a></li>
         <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>

@@ -366,6 +366,8 @@ export function mountCdl(stage) {
       why: 'capire: an explicit cast in the select clause cuts off the inheritance; <code>BooksList.genre</code> would inherit from type <code>Genre</code>.' },
     { q: 'Two projections on <code>my.Books</code> are in one service. How do you tell auto-redirection which one to use?', options: ['<code>@cds.redirection.target: true</code> on the preferred one', '<code>@cds.autoexpose</code> on the preferred one'], answer: 0,
       why: 'The boolean annotation <code>@cds.redirection.target</code> with value <code>true</code> makes an entity a preferred redirection target; <code>false</code> excludes it. <code>redirected to</code> also resolves the ambiguity.' },
+    { q: '<code>Foo</code> has <code>@anArray: [3, 4]</code>. What does <code>annotate Foo with @anArray: [1, 2, ...];</code> give?', options: ['<code>[1, 2]</code>: the new value overwrites the array', '<code>[1, 2, 3, 4]</code>: the ellipsis stands for the existing entries', '<code>[3, 4, 1, 2]</code>'], answer: 1,
+      why: 'capire: the <em>ellipsis</em> syntax allows to insert new values before or after the existing entries, instead of overwriting the complete array. <code>[1, 2, ...]</code> prepends: <code>[1, 2, 3, 4]</code>.' },
   ], { href: `${CAP}cds/cdl` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

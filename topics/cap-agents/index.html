@@ -97,6 +97,7 @@
 
       <section id="declare-agent-services">
         <h2>Declare @agent services</h2>
+        <h3 id="using-agent-annotation">Using @agent annotation</h3>
         <p>Simply add the <code>@agent</code> annotation to a service definition to create an agent. For example, clone the capire/bookshop sample, and add a new file <code>srv/cat-service-agent.cds</code>:</p>
 <pre class="code-static">using { CatalogService  } from './cat-service';
 annotate CatalogService with @agent;</pre>
@@ -118,7 +119,7 @@ annotate CatalogService.submitOrder with @agent.hitl;</pre>
  ├── service.cds         # the service definition
  └── service.js          # next to the service definition</pre>
         <p>Think of such skills as modular capabilities that your agent can leverage to handle specific subtasks or workflows, keeping the context window constrained to the relevant skills required for the current task. Subfolders like <code>./srv/travel-agent</code> are supported by the <code>cds.folders.srvs: srv/*</code> config option included with the plugin.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#declare-agent-services" rel="noopener">Declare @agent Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#using-agenthitl" rel="noopener">Using @agent.hitl</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-agentsmd" rel="noopener">Optional: AGENTS.md</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-skillmds" rel="noopener">Optional: */SKILL.md</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#declare-agent-services" rel="noopener">Declare @agent Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#using-agent-annotation" rel="noopener">Using @agent Annotation</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#using-agenthitl" rel="noopener">Using @agent.hitl</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-agentsmd" rel="noopener">Optional: AGENTS.md</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#optional-skillmds" rel="noopener">Optional: */SKILL.md</a></p>
       </section>
 
       <section id="test-drive-locally">
@@ -129,8 +130,10 @@ annotate CatalogService.submitOrder with @agent.hitl;</pre>
   ...
 }</pre>
         <p>In development profile, the plugin uses the pre-configured <code>cds.requires.llm: auto</code> option, which automatically fetches required or missing credentials from local installations of Claude Code or OpenCode, if any. <code>DEBUG=agents cds watch</code> shows detailed logs for the agent and LLM interactions.</p>
-        <p>A rudimentary experimental chat preview is provided in the generic index.html page; for the bookshop, open <code>http://localhost:4004/a2a/browse/preview/</code> and enter <code>list books</code> or <code>order wuthering heights</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#automatic-config" rel="noopener">Automatic Config</a></p>
+        <h3 id="using-chat-preview">Using chat preview (alpha)</h3>
+        <p>A rudimentary experimental chat preview is provided in the generic <em>index.html</em> page (see the <em>Preview</em> links next to the A2A endpoints), which can be used in local development. For the bookshop, open <code>http://localhost:4004/a2a/browse/preview/</code> and enter the same prompts as in the MCP guide with OpenCode, <code>list books</code> and <code>order wuthering heights</code>, and also answer the questions that the agent asks you back.</p>
+        <p>capire's takeaway: the CAP-level agent accomplishes the same functionality as the generic agent that comes with <em>OpenCode</em>, but it is tightly integrated with the CAP application; also the end user doesn't need any local AI client like <em>OpenCode</em>, nor do they need access to an LLM directly.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#automatic-config" rel="noopener">Automatic Config</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#using-chat-preview" rel="noopener">Using Chat Preview</a></p>
       </section>
 
       <section id="served-out-of-the-box">

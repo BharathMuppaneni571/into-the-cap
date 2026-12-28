@@ -118,7 +118,7 @@ curl http://alice:@localhost:4004/odata/v4/admin/Books</pre>
     "yves":  { "roles": [ "internal-user" ] }
     "*":     true //> all other logins are allowed as well
   }</pre>
-        <p>You can add your own, which are merged with the defaults:</p>
+        <p id="preconfigured-mock-users">For convenience, the runtime creates default mock users to cover typical test scenarios, such as privileged users passing all security checks or users that pass authentication but don't have additional claims. The runtime adds the predefined users to custom mock users you define in the application. You can add your own, which are merged with the defaults:</p>
 <pre class="code-static">"cds": {
   "requires": {
     "auth": {
@@ -136,7 +136,86 @@ curl http://alice:@localhost:4004/odata/v4/admin/Books</pre>
         <p>This default configuration is merged with your custom configuration. To restrict the additional logins, overwrite the defaults, for example with <code>"*": false</code> to not allow other users than the ones specified. The pre-defined mock users can be deactivated by using kind <code>basic</code> instead of <code>mocked</code>; in that case, configure users yourself.</p>
         <h3 id="mock-user-testing">Automated testing</h3>
         <p>Mock users provide an excellent foundation for automated <strong>unit tests, which are essential for ensuring application security</strong>; the flexibility in defining various types of mock users significantly reduces the burden of covering all relevant test combinations. capire's tip: integration tests running in production profile should verify that unauthenticated users cannot access any application endpoints. See <a href="../cds-test/">cds.test</a> for testing with authenticated endpoints in Node.js.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-authentication" rel="noopener">Mock User Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-testing" rel="noopener">Automated Testing</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-authentication" rel="noopener">Mock User Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#preconfigured-mock-users" rel="noopener">Preconfigured Mock Users</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#mock-user-testing" rel="noopener">Automated Testing</a></p>
+      </section>
+
+      <section id="ias-auth">
+        <h2>IAS authentication</h2>
+        <p>capire's caution: SAP Identity Authentication Service is only available for <strong>single tenant applications</strong>. IAS is the preferred platform service for identity management, providing best of breed authentication mechanisms (single sign-on, multi-factor enforcement), federation of corporate identity providers (multiple user stores), cross-landscape user propagation (including on-premise), and streamlined SAP and non-SAP system integration (due to OpenId Connect compliance). capire's tip: <strong>start new projects with IAS</strong> to take advantage of the best integration options; IAS offers a cross-consumption mode that allows IAS users to consume legacy XSUAA services. You can best configure and test IAS authentication in the Cloud.</p>
+        <h3 id="ias-ready">Get ready with IAS</h3>
+        <p>Before working with IAS on CF, you need to prepare an IAS (test) tenant, establish trust towards your IAS tenant to use it as identity provider for applications in your subaccount, and ensure your development environment is prepared for deploying on CF, in particular a <code>cf</code> CLI session targeting a CF space in the test subaccount (test with <code>cf target</code>). Then, in the project root folder:</p>
+<pre class="code-static">cds add mta
+cds add hana</pre>
+        <h3 id="adding-ias">Adding IAS</h3>
+<pre class="code-static">cds add ias</pre>
+        <p>This command automatically adds a service instance named <code>bookshop-ias</code> of type <code>identity</code> (plan: <code>application</code>) and binds the CAP application to it in the <em>mta.yaml</em>:</p>
+<pre class="code-static">modules:
+  - name: bookshop-srv
+    # [...]
+    requires:
+      - name: bookshop-ias
+        parameters:
+          config:
+            credential-type: X509_GENERATED
+            app-identifier: srv
+
+resources:
+  - name: bookshop-ias
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: identity
+      service-name: bookshop-ias
+      service-plan: application
+      config:
+        display-name: bookshop</pre>
+        <p><strong>CAP applications can have at most one binding to an IAS instance.</strong> Conversely, multiple CAP applications can share the same IAS instance. On the instance, <code>name</code> is the name for the IAS application (unique in the tenant), <code>display-name</code> the human-readable name in the Console UI for IAS administrators, and <code>multi-tenant</code> the application mode (<code>false</code> for single tenant, the default). On the binding, <code>credential-type: X509_GENERATED</code> generates a private key and a signed certificate which is added to the IAS application, and <code>app-identifier</code> ensures a stable subject in the generated certificate (required for credential rotation).</p>
+        <p>Deploy with <code>cds up</code>. The startup log should confirm the activated IAS authentication:</p>
+<pre class="code-static">[cds] - using auth strategy {
+    kind: 'ias',
+    impl: 'node_modules/@sap/cds/lib/srv/middlewares/auth/ias-auth.js'
+}</pre>
+        <p>The local setup is still runnable on basis of mock users, as there is no IAS binding in the environment. For mTLS support, which is mandatory for IAS, the CAP application has a second route configured with the <code>cert.*</code> domain (<code>route: "${default-host}.cert.${default-domain}"</code>); platform-level TLS termination is provided on CF out of the box via <code>cert.*</code> domains, and by default the validated certificate is forwarded via HTTP header <code>X-Forwarded-Client-Cert</code> to the CAP endpoint. In the Administrative Console for Cloud Identity Services you can create (test) users, deactivate users, configure the authentication strategy, and inspect logs.</p>
+        <h3 id="ias-cli-testing">CLI level testing</h3>
+        <p>Due to CAP's autoconfiguration, all CAP endpoints are authenticated and expect valid OAuth tokens created for the IAS application. A request as anonymous user without a token results in a <code>401 Unauthorized</code>:</p>
+<pre class="code-static">curl https://&lt;org&gt;-&lt;space&gt;-bookshop-srv.&lt;landscape-domain&gt; \
+             /odata/v4/catalog/Books --verbose</pre>
+        <p>As IAS requires mTLS-protected channels, <strong>client certificates are mandatory</strong> for the token request to IAS, for the business request to the CAP application presenting the token, and for the initial proof token request to IAS. Add a new client by creating a service key, and prepare local <em>cert.pem</em> and <em>key.pem</em> files from its <code>certificate</code> and <code>key</code> properties (capire warns: <strong>never share service keys or tokens</strong>):</p>
+<pre class="code-static">cf create-service-key bookshop-ias bookshop-ias-key \
+    -c '{"credential-type": "X509_GENERATED"}'</pre>
+        <p>Fetch a token by sending the client certificate to the <code>/oauth2/token</code> endpoint of IAS at the <code>url</code> of the binding, here for a technical user:</p>
+<pre class="code-static">curl --cert cert.pem --key key.pem \
+  -d "grant_type=client_credentials"\
+  -d "client_id=&lt;clientid&gt;" \
+  https://&lt;url&gt;/oauth2/token</pre>
+        <p>The final test request provides the <strong>client certificate and the token</strong>, sent to the application's route with the <code>cert.*</code> domain, and should return the books (HTTP <code>200</code>). Delete the service key after your tests with <code>cf delete-service-key bookshop-ias bookshop-ias-key</code>.</p>
+<pre class="code-static">curl --cert cert.pem --key key.pem -H "Authorization: Bearer &lt;access_token&gt;" \
+  https://&lt;org&gt;-&lt;space&gt;-bookshop-srv.cert.&lt;landscape-domain&gt; \
+         /odata/v4/catalog/Books</pre>
+        <h3 id="ias-ui-testing">UI level testing</h3>
+        <p>In the UI scenario, adding an Application Router as an ingress proxy simplifies testing significantly: it fetches the required IAS tokens when forwarding requests to the backend service. <code>cds add portal</code> adds an Application Router component as well as HTML5 Application Repository. The AppRouter needs a binding to the IAS instance as well, and <code>forwardAuthCertificates</code> needs to be <code>true</code> to support the mTLS connection with the service backend, which is called by the route with the cert domain. IAS also needs valid redirect URIs for login (<code>/login/callback</code>) and logout, which the AppRouter offers out of the box. Re-deploy with <code>cds up</code>; the Application Router should redirect to a login flow where you can enter the credentials of a test user created in the Administration Console for IAS.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#ias-auth" rel="noopener">IAS Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#ias-ready" rel="noopener">Get Ready with IAS</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#adding-ias" rel="noopener">Adding IAS</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#ias-admin" rel="noopener">Administrative Console for IAS</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#cli-level-testing" rel="noopener">CLI Level Testing</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#ui-level-testing" rel="noopener">UI Level Testing</a></p>
+      </section>
+
+      <section id="xsuaa-auth">
+        <h2>XSUAA authentication</h2>
+        <p>capire's warning: <strong>start new projects with IAS</strong> to take advantage of the best integration options. SAP Authorization and Trust Management Service (XSUAA) is a platform service for identity and access management which provides authentication mechanisms (single sign-on, multi-factor enforcement), federation of corporate identity providers (multiple user stores), and creating and assigning access roles. In contrast to IAS, XSUAA does not allow cross-landscape user propagation out of the box.</p>
+        <h3 id="xsuaa-ready">Get ready with XSUAA</h3>
+        <p>Before working with XSUAA on CF, ensure your development environment is prepared for deploying to CF, in particular a <code>cf</code> CLI session targeting a CF space in the test subaccount (test with <code>cf target</code>). If you haven't prepared your sample for IAS already, run <code>cds add mta</code> and <code>cds add hana</code> in the project root folder. Then add XSUAA with <code>cds add xsuaa</code>, which adds a service instance named <code>bookshop-auth</code> of type <code>xsuaa</code> (plan <code>application</code>) and binds the app to it (see <a href="../deployment/#prepare-for-production">Deployment</a> and <a href="../cap-users/#xsuaa-roles">Role assignment with XSUAA</a>). <strong>CAP applications should have at most one binding to an XSUAA instance.</strong> Mandatory parameters are <code>service-plan</code> (UI applications without API access use plan <code>application</code>, all others should use plan <code>broker</code>; upgrading from <code>application</code> to <code>broker</code> is not supported), <code>path</code> to the security descriptor, <code>xsappname</code> (unique in the subaccount, wildcard <code>$XSAPPNAME</code>) and <code>tenant-mode</code> (<code>dedicated</code> for a single-tenant application, <code>shared</code> mandatory for a multitenant application). Deploy with <code>npm install</code> and <code>cds up</code>; <code>cf logs bookshop-srv --recent</code> confirms <code>using auth strategy { kind: 'xsuaa' … }</code>.</p>
+        <h3 id="xsuaa-cli-testing">CLI level testing</h3>
+        <p>All CAP endpoints are authenticated automatically and expect valid XSUAA tokens; an anonymous request results in a <code>401 Unauthorized</code>. Create a service key with <code>cf create-service-key bookshop-auth bookshop-auth-key</code>, inspect it with <code>cf service-key bookshop-auth bookshop-auth-key</code> (<code>clientid</code>, <code>clientsecret</code>, <code>url</code>), assign the generated role collection <code>admin (bookshop &lt;org&gt;-&lt;space&gt;)</code> to your test user, and fetch a token from the XSUAA <code>/oauth/token</code> endpoint, here for a technical user:</p>
+<pre class="code-static">curl -X POST \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d 'grant_type=client_credentials' \
+  -d 'client_id=&lt;clientid&gt;' \
+  -d 'client_secret=&lt;clientsecret&gt;' \
+  &lt;url&gt;/oauth/token</pre>
+        <p>With the token for the technical user, you can access endpoints that have no specific role requirements, such as <code>/odata/v4/catalog/Books</code>. To access the <code>AdminService</code>, which requires the role <code>admin</code>, fetch the token for the named user (<code>grant_type=password</code> with <code>username</code> and <code>password</code>) to whom you assigned the role collection; then <code>/odata/v4/admin/Books</code> succeeds. Sent with the technical user token, the <code>admin</code> endpoint gives the expected <code>403 Forbidden</code> response:</p>
+<pre class="code-static">{ "error": { "message":"Forbidden","code":"403", … } }</pre>
+        <p>Delete the service key after your tests with <code>cf delete-service-key bookshop-auth bookshop-auth-key</code>.</p>
+        <h3 id="xsuaa-ui-testing">UI level testing</h3>
+        <p>As with IAS, <code>cds add portal</code> adds an Application Router and HTML5 Application Repository. The architecture is very similar to the IAS scenario, with XSUAA service instances instead of IAS service instances; one more difference is that <strong>by default, XSUAA does not enforce mTLS</strong>. The Application Router needs a binding to the XSUAA instance (with <code>forwardAuthToken: true</code> on its <code>srv-api</code> destination), and XSUAA needs a valid redirect URI (<code>https://*~{app-api/app-uri}/**</code>). Update the deployment with <code>cds up</code>, verify with <code>cf apps</code>, and open the route exposed by the <code>bookshop</code> UI application in a new browser session.</p>
+        <p id="hybrid-auth">capire's guide section <em>Hybrid Authentication</em> currently reads "will come soon"; the Node.js steps for testing with real XSUAA or IAS locally are under <a href="#hybrid-setup">Authentication in hybrid setup</a> below.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#xsuaa-auth" rel="noopener">XSUAA Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#xsuaa-ready" rel="noopener">Get Ready with XSUAA</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#adding-xsuaa" rel="noopener">Adding XSUAA</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#cli-level-testing-1" rel="noopener">CLI Level Testing</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#ui-level-testing-1" rel="noopener">UI Level Testing</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#hybrid-auth" rel="noopener">Hybrid Authentication</a></p>
       </section>
 
       <section id="production">
@@ -169,7 +248,7 @@ require('@sap/xssec').Token.decodeCache = false</pre>
           <li><strong>Don't deviate from security defaults.</strong></li>
           <li><strong>Don't forget to add authentication tests</strong> that reject unauthenticated requests in your deployed application.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#jwt" rel="noopener">JWT-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#ias" rel="noopener">IAS-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#authentication-in-production" rel="noopener">Authentication in Production</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#model-auth" rel="noopener">Automatic Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#cached-by-default" rel="noopener">Cached by Default</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#custom-auth" rel="noopener">Custom Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#fully-auth" rel="noopener">Overrule Fully</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#hybrid-setup" rel="noopener">Authentication in Hybrid Setup</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#pitfalls" rel="noopener">Pitfalls</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#jwt" rel="noopener">JWT-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#ias" rel="noopener">IAS-based Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#authentication-in-production" rel="noopener">Authentication in Production</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#enforced-by-default" rel="noopener">Enforced by Default</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#model-auth" rel="noopener">Automatic Authentication</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#cached-by-default" rel="noopener">Cached by Default</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#custom-auth" rel="noopener">Custom Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#fully-auth" rel="noopener">Overrule Fully</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#hybrid-setup" rel="noopener">Authentication in Hybrid Setup</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#pitfalls" rel="noopener">Pitfalls</a></p>
       </section>
 
       <section id="cds-user">
@@ -202,18 +281,76 @@ service InternalService {
   @readonly entity Books {...}
   @insertonly entity Orders {...}
 }</pre>
-        <p>The annotation <code>@Capabilities</code> from the standard OData vocabulary is enforced by the runtimes analogously.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#static-access-control" rel="noopener">Static Access Control</a></p>
+        <p id="restricting-events">Both annotations introduce access control on an entity level. In contrast, for the sake of <a href="../constraints/">input validation</a>, you can also use <code>@readonly</code> on a property level. In addition, annotation <code>@Capabilities</code> from standard OData vocabulary is enforced by the runtimes analogously:</p>
+<pre class="code-static">service SomeService {
+  @Capabilities: {
+    InsertRestrictions.Insertable: true,
+    UpdateRestrictions.Updatable: true,
+    DeleteRestrictions.Deletable: false
+  }
+  entity Foo { key ID : UUID }
+}</pre>
+        <h3 id="events-and-auto-expose">Events to auto-exposed entities</h3>
+        <p>Entities can be <strong>explicitly exposed</strong> by the modeler (for example, by a projection), or <strong>auto-exposed</strong> by the CDS compiler in certain circumstances. Access to auto-exposed entities needs to be controlled in a specific way:</p>
+<pre class="code-static">context db {
+  @cds.autoexpose
+  entity Categories : cuid { // explicitly auto-exposed (by @cds.autoexpose)
+    ...
+  }
+
+  entity Issues : cuid { // implicitly auto-exposed (by composition in Components)
+    category: Association to Categories;
+    ...
+  }
+
+  entity Components : cuid { // explicitly exposed (by projection in IssuesService)
+    issues: Composition of many Issues;
+    ...
+  }
+}
+
+service IssuesService {
+  entity Components as projection on db.Components;
+}</pre>
+        <p><code>IssuesService</code> actually exposes <em>all</em> three entities. <strong>Implicitly auto-exposed entities cannot be accessed directly</strong>: only access via a navigation path (starting from an explicitly exposed entity) is allowed. <strong>Explicitly auto-exposed entities can be accessed directly, but only as <code>@readonly</code></strong>, because entities representing value lists need to be readable at the service level, for instance to support value help lists. Code lists such as <code>Languages</code>, <code>Currencies</code>, and <code>Countries</code> from <code>sap.common</code> are annotated with <code>@cds.autoexpose</code>.</p>
+        <table>
+          <thead><tr><th>Request</th><th><code>READ</code></th><th><code>WRITE</code></th></tr></thead>
+          <tbody>
+            <tr><td><code>IssuesService.Components</code></td><td>yes</td><td>yes</td></tr>
+            <tr><td><code>IssuesService.Issues</code></td><td>no</td><td>no</td></tr>
+            <tr><td><code>IssuesService.Categories</code></td><td>yes</td><td>no</td></tr>
+            <tr><td><code>IssuesService.Components[&lt;id&gt;].issues</code></td><td>yes</td><td>yes</td></tr>
+            <tr><td><code>IssuesService.Components[&lt;id&gt;].issues[&lt;id&gt;].category</code></td><td>yes</td><td>no</td></tr>
+          </tbody>
+        </table>
+        <h3 id="autoexposed-restrictions">Auto-exposed and generated entities</h3>
+        <p>A service actually exposes more than the explicitly modeled entities: the compiler auto-exposes entities for the sake of completeness, for example composition entities, and generates entities for localization or draft support. Typically, such entities don't have restrictions. Adding a restriction to <code>Components</code>:</p>
+<pre class="code-static">annotate IssuesService.Components with @(restrict: [
+  { grant: '*', to: 'Supporter' },
+  { grant: 'READ', to: 'authenticated-user' } ]);</pre>
+        <p>To close the gap, the authorization of auto-exposed and generated entities is delegated to a so-called <strong>authorization entity</strong>: the last entity in the request path that bears authorization information, that is, it's explicitly exposed in the service, annotated with a concrete restriction, or annotated with <code>@cds.autoexpose</code>.</p>
+        <table>
+          <thead><tr><th>Request target</th><th>Authorization entity</th></tr></thead>
+          <tbody>
+            <tr><td><code>IssuesService.Components</code></td><td><code>IssuesService.Components</code> (according to the restriction)</td></tr>
+            <tr><td><code>IssuesService.Issues</code></td><td>none: request is rejected</td></tr>
+            <tr><td><code>IssuesService.Categories</code></td><td><code>IssuesService.Categories</code> (<code>@readonly</code> due to <code>@cds.autoexpose</code>)</td></tr>
+            <tr><td><code>IssuesService.Components[&lt;id&gt;].issues</code></td><td><code>IssuesService.Components</code> (according to the restriction; <code>&lt;id&gt;</code> is relevant for instance-based filters)</td></tr>
+            <tr><td><code>IssuesService.Components[&lt;id&gt;].issues[&lt;id&gt;].category</code></td><td><code>IssuesService.Categories</code> (<code>@readonly</code> due to <code>@cds.autoexpose</code>)</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#static-access-control" rel="noopener">Static Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#internal-services" rel="noopener">Internal Services</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#restricting-events" rel="noopener">@readonly and @insertonly</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#events-and-auto-expose" rel="noopener">Events to Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#autoexposed-restrictions" rel="noopener">Auto-Exposed and Generated Entities</a></p>
       </section>
 
       <section id="requires">
         <h2>@requires</h2>
+        <p id="role-based-access-control">To protect resources according to your business needs, you can declaratively restrict access according to a CAP role by adding <code>@requires</code> or <code>@restrict</code> annotations. Restrictions can be defined on services, entities, and (un)bound actions and functions; a restriction on the service level applies to all entities in the service, and additional restrictions on entities or actions can further limit authorized requests. Restrictions can limit access with regards to the event of the request (what?), the roles of the user (who?), and a filter condition on instances to operate on (which?).</p>
         <p>By default, CDS services have no access control: without authorization modeling, authenticated users have access to all entities. Use <code>@requires</code> to control which (pseudo-)role a user requires to access a resource:</p>
 <pre class="code-static">annotate BrowseBooksService with @(requires: 'authenticated-user');
 annotate ShopService.Books with @(requires: ['Vendor', 'ProcurementManager']);
 annotate ShopService.ReplicationAction with @(requires: 'system-user');</pre>
         <p><code>BrowseBooksService</code> is open for authenticated but not for anonymous users. A user who has the <code>Vendor</code> <em>or</em> <code>ProcurementManager</code> role is allowed to access <code>ShopService.Books</code>. <code>@requires: 'Viewer'</code> is equivalent to <code>@restrict: [{grant:'*', to: 'Viewer'}]</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#requires" rel="noopener">@requires</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#role-based-access-control" rel="noopener">Role-Based Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#requires" rel="noopener">@requires</a></p>
       </section>
 
       <section id="restrict-annotation">
@@ -255,9 +392,21 @@ service AdminService @(requires: 'authenticated-user'){
 <pre class="code-static">annotate Orders with @(restrict: [
   { grant: ['READ', 'UPDATE', 'DELETE'], where: (CreatedBy = $user) } ]);</pre>
         <p>It applies to <code>READ</code> (as result filter), <code>UPDATE</code> and <code>DELETE</code> (as reject condition). At runtime you'll find filter predicates attached to the appropriate CQN queries; be careful to keep these filters when you modify statements in custom handlers. Refer to user attributes with <code>$user.&lt;attribute&gt;</code>, for example <code>$user.country</code>.</p>
+        <p id="association-paths">The <code>where</code> condition can also contain CQL path expressions that navigate to elements of associated entities:</p>
+<pre class="code-static">service SalesOrderService @(requires: 'authenticated-user') {
+  entity SalesOrders @(restrict: [
+     { grant: 'READ',
+       where: (product.productType = $user.productType) } ]) {
+    product: Association to one Products;
+  }
+  entity Products {
+    productType: String(32); /*...*/
+  }
+}</pre>
+        <p>Paths on 1:n associations (<code>Association to many</code>) evaluate to <code>true</code>, <em>if the condition selects at most one associated instance</em> (<code>exists</code> semantic).</p>
         <p>Because non-matching instances are excluded from the result, requests targeting a <em>single</em> entity the user isn't authorized for return <code>404 - Not Found</code>, not <code>403 - Forbidden</code>. For <code>UPDATE</code> and <code>DELETE</code> on single entities, the runtime detects this and rejects with forbidden. To avoid disclosing which entities exist, make sure keys aren't efficiently enumerable.</p>
         <p>In Node.js, security annotations are only evaluated on the target entity of the request: restrictions of expanded or inlined entities of a <code>READ</code> aren't checked, and deep inserts and updates are checked on the root entity only.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#instance-based-auth" rel="noopener">Instance-Based Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#reject-403" rel="noopener">Rejected Entity Selection</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#limitations-in-nodejs" rel="noopener">Limitations in Node.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authorization#instance-based-auth" rel="noopener">Instance-Based Access Control</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#association-paths" rel="noopener">Association Paths</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#reject-403" rel="noopener">Rejected Entity Selection</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#limitations-in-nodejs" rel="noopener">Limitations in Node.js</a></p>
       </section>
 
       <section id="simple-static-checks">
@@ -326,6 +475,8 @@ cds.serve ('CustomerService') .with (function(){
       <ul>
         <li><a href="#authentication">Authentication</a></li>
         <li><a href="#mock-users">Mock user authentication</a></li>
+        <li><a href="#ias-auth">IAS authentication</a></li>
+        <li><a href="#xsuaa-auth">XSUAA authentication</a></li>
         <li><a href="#production">Authentication in production</a></li>
         <li><a href="#cds-user">cds.User</a></li>
         <li><a href="#static-access-control">Static access control</a></li>

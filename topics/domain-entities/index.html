@@ -97,6 +97,47 @@
 
   <div class="wrap topic-body">
     <article class="doc">
+      <section id="introduction">
+        <h2>Domain modeling: introduction</h2>
+        <h3 id="capture-intent--what-not-how">Capture intent: what, not how!</h3>
+        <p>CDS focuses on <em>conceptual modelling</em>: capire puts it as "we want to capture intent, not imperative implementations — that is: What, not How." That keeps domain models concise and comprehensible, and allows CAP to provide optimized generic implementations. For example:</p>
+<pre class="code-static">using { cuid, managed } from '@sap/cds/common';
+entity Books : cuid, managed {
+   title  : localized String;
+   descr  : localized String;
+   author : Association to Authors;
+}</pre>
+        <p>This model uses the pre-defined aspects <code>cuid</code> and <code>managed</code>, the qualifier <code>localized</code> and a managed association to capture generic aspects, leaving it to generic implementations to provide best-possible implementations.</p>
+        <h3 id="entity-relationship-modeling">Entity-relationship modeling</h3>
+        <p>Entity-Relationship Modelling (ERM) is likely the most widely known and applied conceptual modelling technique for data-centric applications, and one of the foundations for CDS. capire's requirement: <em>"We want to create a bookshop allowing users to browse Books and Authors, and navigate from Books to Authors and vice versa. Books are classified by Genre"</em>, becomes this initial domain model:</p>
+<pre class="code-static">using { cuid } from '@sap/cds/common';
+
+entity Books : cuid {
+  title  : String;
+  descr  : String;
+  genre  : Genre;
+  author : Association to Authors;
+}
+
+entity Authors : cuid {
+  name   : String;
+  books  : Association to many Books on books.author = $self;
+}
+
+type Genre : String enum {
+  Mystery; Fiction; Drama;
+}</pre>
+        <h3 id="fuelling-generic-providers">Fuelling generic providers</h3>
+        <p>Domain models serve as the sources for persistence models, deployed to databases, as well as the underlying model for services acting as API facades to access data. capire: "The more we succeeded in capturing intent over imperative implementations, the more we can provide optimized generic implementations."</p>
+        <h3 id="keep-it-simple-stupid">Keep it simple, stupid</h3>
+        <p>Domain modeling is a means to an end; your clients and consumers are the ones who have to understand and work with your models the most, much more than you as their creator. Keep that in mind and understand the task of domain modeling as a service to others.</p>
+        <ul>
+          <li><strong>Keep models concise and comprehensible.</strong> capire quotes the "Keep it simple, stupid!" Wikipedia entry: <q>... most systems work best if they're kept simple rather than made complicated; therefore, simplicity should be a key goal in design, and unnecessary complexity should be avoided.</q></li>
+          <li><strong>Avoid overly abstract models.</strong> Even though domain models should abstract from technical implementations, don't overstress this and balance it with ease of adoption. For example, if the vast majority of your clients use relational databases, don't try to overly abstract from that, as that would have all suffer from common denominator syndromes.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/domain/#capture-intent--what-not-how" rel="noopener">Capture Intent — What, not How!</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#entity-relationship-modeling" rel="noopener">Entity-Relationship Modeling</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#fuelling-generic-providers" rel="noopener">Fuelling Generic Providers</a>, <a href="https://cap.cloud.sap/docs/guides/domain/#keep-it-simple-stupid" rel="noopener">Keep it Simple, Stupid</a></p>
+      </section>
+
       <section id="domain-entities">
         <h2>Domain entities</h2>
         <p>Entities represent a domain's data. When translated to persistence models, especially relational ones, entities become tables.</p>
@@ -228,6 +269,7 @@ entity Order {
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
       <ul>
+        <li><a href="#introduction">Introduction</a></li>
         <li><a href="#domain-entities">Domain entities</a></li>
         <li><a href="#primary-keys">Primary keys</a></li>
         <li><a href="#data-types">Data types</a></li>

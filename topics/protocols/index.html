@@ -99,6 +99,16 @@
           <li><strong>AsyncAPI</strong>: a specification for asynchronous APIs, such as those using messaging protocols, for event-driven applications.</li>
           <li><strong>MCP</strong>: the Model Context Protocol, an open protocol that enables seamless integration between LLM applications and external data sources and tools.</li>
         </ul>
+        <h3 id="using-protocols-in-cap">Using protocols in CAP</h3>
+        <p>To use a specific protocol in your CAP application, you typically need to configure your service definitions and handlers accordingly. capire's general steps:</p>
+        <ol>
+          <li><strong>Define your data model</strong>: use CDS to define your data models and entities.</li>
+          <li><strong>Create service definitions</strong>: define your services in CDS, specifying the entities and operations you want to expose.</li>
+          <li><strong>Configure protocols</strong>: depending on the protocol you want to use, you may need to add specific annotations or configurations in your service definitions (see <a href="#protocol">@protocol</a> and <a href="#path">@path</a> below).</li>
+          <li><strong>Implement service handlers</strong>: write the necessary logic to handle requests and responses for your services.</li>
+          <li><strong>Deploy and test</strong>: deploy your CAP application and test the exposed services using tools like Postman or Swagger UI.</li>
+        </ol>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/#using-protocols-in-cap" rel="noopener">Using Protocols in CAP</a></p>
         <h3 id="mcp">MCP adapter</h3>
         <p>The <code>@cap-js/mcp</code> plugin exposes CAP services via MCP: add it with <code>npm add @cap-js/mcp</code>, then annotate a service with <code>@mcp</code>. The default path is <code>/mcp/&lt;service&gt;</code>; as usual with CAP protocol annotations, you can choose a custom one:</p>
 <pre class="code-static">annotate CatalogService with @mcp;

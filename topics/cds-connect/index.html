@@ -124,7 +124,7 @@ await srv.read `ID, title, author.name from Books`</pre>
         <h2>cds.services</h2>
         <p>The service instance is cached in <code>cds.services</code> under the service name. Subsequent calls to <code>cds.connect.to()</code> with the same service name will all return the same instance. As services constructed by <code>cds.serve</code> are registered with <code>cds.services</code> as well, a connect finds and returns them as local service connections. If ad-hoc options are provided, the instance is not cached.</p>
 <pre class="code-static">const { ReviewsService } = cds.services</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-services" rel="noopener">cds.services</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#cds-connect-caching" rel="noopener">cds.services</a></p>
       </section>
 
       <section id="configuring-required-services">
@@ -144,11 +144,11 @@ await srv.read `ID, title, author.name from Books`</pre>
         <table>
           <thead><tr><th>Property</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>cds.requires.&lt;srv&gt;.impl</code></td><td>Service implementations are ultimately configured here. Prefix the module path with <code>./</code> to refer to a file relative to your project root.</td></tr>
-            <tr><td><code>cds.requires.&lt;srv&gt;.kind</code></td><td>As service configurations inherit from each other along kind chains, you can refer to default configurations. Run <code>cds env get requires</code> to see all default configurations.</td></tr>
-            <tr><td><code>cds.requires.&lt;srv&gt;.model</code></td><td>Specify (imported) models for remote services. Upon bootstrapping, all these required models will be loaded and compiled into the effective <code>cds.model</code> as well.</td></tr>
-            <tr><td><code>cds.requires.&lt;srv&gt;.service</code></td><td>By default, the name of the service that is checked for is the name of the required service. Set this to use another one, for example <code>"BusinessPartnerService"</code>.</td></tr>
-            <tr><td><code>cds.requires.&lt;srv&gt;.credentials</code></td><td>Filled from the process environment when starting server processes, managed by deployment environments.</td></tr>
+            <tr id="cds-requires-impl"><td><a href="https://cap.cloud.sap/docs/node.js/cds-connect#cdsrequiressrvimpl" rel="noopener"><code>cds.requires.&lt;srv&gt;.impl</code></a></td><td>Service implementations are ultimately configured here: with <code>"impl": "some/node/module/path"</code>, <code>cds.connect.to('some-service')</code> would load the specific service implementation from <code>some/node/module/path</code>. Prefix the module path with <code>./</code> to refer to a file relative to your project root.</td></tr>
+            <tr id="cds-requires-kind"><td><a href="https://cap.cloud.sap/docs/node.js/cds-connect#cdsrequiressrvkind" rel="noopener"><code>cds.requires.&lt;srv&gt;.kind</code></a></td><td>As service configurations inherit from each other along <code>kind</code> chains, you can refer to default configurations shipped with <code>@sap/cds</code> (see the example below). Run <code>cds env get requires</code> to see all default configurations, and <code>cds env get requires.db.impl</code> to see the impl used for your database.</td></tr>
+            <tr id="cds-requires-model"><td><a href="https://cap.cloud.sap/docs/node.js/cds-connect#cdsrequiressrvmodel" rel="noopener"><code>cds.requires.&lt;srv&gt;.model</code></a></td><td>Specify (imported) models for remote services. This allows the service runtime to reflect on the external API and add generic features. The value can be either a single string referring to a CDS model source, resolved as absolute node module, or relative to the project root, or an array of such. Upon bootstrapping, all these required models will be loaded and compiled into the effective <code>cds.model</code> as well.</td></tr>
+            <tr id="cds-requires-service"><td><a href="https://cap.cloud.sap/docs/node.js/cds-connect#cdsrequiressrvservice" rel="noopener"><code>cds.requires.&lt;srv&gt;.service</code></a></td><td>If you specify a model, then a service definition for your required service must be included in that model. By default, the name of the service that is checked for is the name of the required service. Set this to use another one, for example <code>"BusinessPartnerService"</code>.</td></tr>
+            <tr id="cds-requires-credentials"><td><a href="https://cap.cloud.sap/docs/node.js/cds-connect#cdsrequiressrvcredentials" rel="noopener"><code>cds.requires.&lt;srv&gt;.credentials</code></a></td><td>All service binding information goes into this property. It's filled from the process environment when starting server processes, managed by deployment environments, most prominently with the target service's <code>url</code>. You specify it with process environment variables, command line options, the file system, or auto binding. General rule of thumb: <code>.credentials</code> are always filled (and overridden) from process environment on process start.</td></tr>
           </tbody>
         </table>
 <pre class="code-static">"cds": { "requires": {
@@ -171,10 +171,25 @@ await srv.read `ID, title, author.name from Books`</pre>
 ReviewsService.credentials = { url: "http://localhost:4005/reviews" }</pre>
         <ul>
           <li>In Cloud Foundry, credentials come through the <code>VCAP_SERVICES</code> environment variable. Its entries are matched to <code>cds.requires</code> in this order of precedence: the service's <code>name</code> against their <code>name</code>, <code>binding_name</code> and <code>tags</code>; then the service's <code>kind</code> against <code>tags</code>, <code>label</code> (for example, <code>'hana'</code>) and <code>type</code>; then the service's <code>vcap.name</code> against <code>name</code>. All the config properties found in the first matched entry are copied into <code>cds.requires.&lt;srv&gt;.credentials</code>.</li>
-          <li>In Kubernetes and Kyma, CAP supports servicebinding.io service bindings and SAP BTP service bindings created by the SAP BTP Service Operator, through environment variables like <code>cds_requires_&lt;your service&gt;_credentials_</code> or through the file system with <code>CDS_CONFIG</code>.</li>
+          <li>In Kubernetes and Kyma, see below.</li>
         </ul>
+        <h3 id="in-kubernetes-kyma">In Kubernetes / Kyma</h3>
+        <p>CAP supports servicebinding.io service bindings and SAP BTP service bindings created by the SAP BTP Service Operator:</p>
+        <ol>
+          <li>Specify a root directory for all service bindings using the <code>SERVICE_BINDING_ROOT</code> environment variable.</li>
+          <li>Create service bindings, for SAP BTP services with the <code>ServiceBinding</code> custom resource of the SAP BTP Service Operator. Bindings to other services need to follow the servicebinding.io workload projection specification.</li>
+          <li>Mount the secrets of the service bindings underneath the root directory. The name of the sub directory (<code>auth</code> in capire's example) is recognized as the binding name.</li>
+        </ol>
+<pre class="code-static">spec:
+  containers:
+  - name: bookshop-srv
+    env:
+    # ...
+    - name: SERVICE_BINDING_ROOT
+      value: /bindings</pre>
+        <p>CAP services receive their credentials from these bindings as if they were provided using <code>VCAP_SERVICES</code>. Alternatively, all values of a secret can be added as environment variables to a pod with the prefix <code>cds_requires_&lt;your service&gt;_credentials_</code> (mind the underscore at the end; for the configuration path you <strong>must</strong> use the underscore as delimiter, as Kubernetes won't recognize variables using dots, and your service name <strong>mustn't</strong> contain underscores), or CAP reads configuration from the file system under the root path in the <code>CDS_CONFIG</code> environment variable, at <code>&lt;configuration root&gt;/requires/&lt;your service&gt;/credentials</code>.</p>
         <h3 id="local-testing">For hybrid and local testing</h3>
-<p>Through a <code>.cdsrc-private.json</code> file for hybrid testing. Make sure it is not checked into your project.</p>
+<p id="through-cdsrc-private-json-file-for-hybrid-testing">Through a <code>.cdsrc-private.json</code> file for hybrid testing (see <code>cds bind</code>). Make sure it is not checked into your project.</p>
 <pre class="code-static">{
   "requires": {
     "ReviewsService": {
@@ -196,7 +211,7 @@ cds watch fiori</pre>
         <p>In a <code>.env</code> file for repeated local tests. Never check in or deploy such files.</p>
 <pre class="code-static">cds.requires.ReviewsService.credentials = { "url": "http://localhost:4005/reviews" }
 cds.requires.db.credentials.database = sqlite.db</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#service-bindings" rel="noopener">Service Bindings</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-connect#provide-service-bindings" rel="noopener">Provide Service Bindings</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-connect#service-bindings" rel="noopener">Service Bindings</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-connect#in-kubernetes-kyma" rel="noopener">In Kubernetes / Kyma</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-connect#through-cdsrc-privatejson-file-for-hybrid-testing" rel="noopener">Through .cdsrc-private.json File for Hybrid Testing</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-connect#provide-service-bindings" rel="noopener">Provide Service Bindings</a></p>
         <div class="next-topics">
           <a href="../cds-serve/"><strong>cds.serve()</strong><span>Serve the services you provide</span></a>
           <a href="../database-service/"><strong>Class cds.DatabaseService</strong><span>What cds.connect.to('db') gives you</span></a>

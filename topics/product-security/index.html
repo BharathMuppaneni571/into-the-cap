@@ -101,14 +101,15 @@
 
       <section id="secure-authentication">
         <h2>Secure authentication</h2>
-        <p>Managing user pools, providing a logon flow, and processing authentication are complex and highly security-critical tasks that shouldn't be tackled by applications. CAP doesn't require any specific authentication strategy, but it provides out of the box integration with the platform identity service. On configured authentication, <em>all CAP endpoints are authenticated by default</em>.</p>
+        <p>Managing user pools, providing a logon flow, and processing authentication are complex and highly security-critical tasks that shouldn't be tackled by applications. Instead, applications should rely on an identity service provided by the platform.</p>
+        <p id="authenticate-requests">For server requests, SAP BTP offers the central identity services SAP Cloud Identity Services - Identity Authentication resp. SAP Authorization and Trust Management Service for managing and authenticating platform and business users, providing user authentication flows (OpenID connect), for example, multifactor authentication; federation of custom identity providers (IdPs); single-sign on; principal propagation; and password and session policies etc. CAP doesn't require any specific authentication strategy, but it provides out of the box integration with the platform identity service. On configured authentication, <em>all CAP endpoints are authenticated by default</em>.</p>
         <ul>
           <li><strong>Remote services:</strong> CAP interacts with platform services on basis of platform-injected service bindings, and consumes remote services on basis of SAP BTP destinations. See <a href="../remote-authentication/">Outbound authentication</a>.</li>
           <li id="sessions"><strong>Sessions:</strong> CAP microservices require authentication of all requests, but they don't support logon flows for UI clients. Being stateless, they neither establish a session with the client. UI-based CAP applications can use an Application Router instance or service as reverse proxy: it redirects the login to the identity service, fetches an OAuth2 token, and stores it into a secure session cookie. capire warns: the Application Router endpoints don't hide CAP endpoints in the service backend, so authentication is still mandatory for CAP microservices.</li>
           <li id="secrets"><strong>Secrets:</strong> to run a CAP application that authenticates users and consumes remote services, it isn't required to manage any secrets such as keys, tokens, or passwords. CAP doesn't store any of them, but relies on platform injection mechanisms or destinations. In case you still need to store any secrets, use the platform service SAP Credential Store.</li>
         </ul>
         <p>capire warns: CAP applications need to ensure that an appropriate authentication method is configured, and it's highly recommended to establish integration tests to safeguard a valid configuration.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authentication" rel="noopener">Secure Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#sessions" rel="noopener">Maintaining Sessions</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secrets" rel="noopener">Maintaining Secrets</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authentication" rel="noopener">Secure Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#authenticate-requests" rel="noopener">Server Requests</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#sessions" rel="noopener">Maintaining Sessions</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secrets" rel="noopener">Maintaining Secrets</a></p>
       </section>
 
       <section id="secure-authorization">
@@ -153,6 +154,7 @@
 
       <section id="injection-attacks">
         <h2>Injection attacks</h2>
+        <p id="secure-untrusted-input">Without protection mechanism in place, a malicious user could misuse a valid (that is, authenticated) session with the server and attack valuable business assets: attackers can send malicious input data in a regular request to make the server perform unintended actions that can lead to serious data exploits.</p>
         <p>CAP's intrinsic data querying engine is immune with regards to SQL injections that are introduced by query parameter values derived from malicious user input: CQL statements are transformed into prepared statements. Be aware that injections are still possible via CQL when the query structure (target entity, columns and so on) is based on user input:</p>
 <pre class="code-static">const entity = &lt;from user input&gt;
 const column = &lt;from user input&gt;
@@ -160,7 +162,7 @@ validate(entity, column) // for example, by comparing with positive list
 SELECT.from(entity).columns(column)</pre>
         <p>capire warns: be careful with custom code when creating or modifying CQL queries; additional input validation is needed when the query structure depends on the request's input.</p>
         <p>capire also covers cross site scripting (the CAP OData V4 adapter renders responses with HTTP, and SAPUI5 provides input validation and automatic output encoding), malware in uploads (CAP applications need to add custom handlers to scan data being uploaded or downloaded), path traversal, CRLF and log injections (use the CRLF-safe <a href="../cds-log/"><code>cds.log</code></a> API), and deserialization of untrusted data. In general, applications should have input validation (for example <a href="../constraints/"><code>@assert</code></a>), output validation, and a proper Content-Security-Policy in place.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#injection-attacks" rel="noopener">Injection Attacks</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-untrusted-input" rel="noopener">Secure Against Untrusted Input</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#injection-attacks" rel="noopener">Injection Attacks</a></p>
       </section>
 
       <section id="dos-attacks">

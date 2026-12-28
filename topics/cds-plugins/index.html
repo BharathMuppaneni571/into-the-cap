@@ -173,13 +173,26 @@ cds.on('served', ()=>{ ... })</pre>
         </div>
       </section>
 
+      <section id="support-for-plugins">
+        <h2>Support for plugins</h2>
+        <p>capire's plugins page lists the support channels for plugins. Use one of the support channels below, in this order:</p>
+        <ol>
+          <li>Open an issue in the <strong>plugin's GitHub repository</strong>. Find the link in capire's plugin list (if the plugin has a public repository).</li>
+          <li>Ask a question in the SAP community. This applies to all plugins, especially those without public repositories. Or if you're not quite sure that the problem is caused by the plugin.</li>
+          <li>Open incidents through SAP Support Portal. Note that plugins by external parties, like the CAP JS community, are out of scope for incidents.</li>
+        </ol>
+        <blockquote><p>Prefer public repositories and issues over private/internal ones, as they help everyone using CAP to find solutions quickly.</p></blockquote>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#support-for-plugins" rel="noopener">Support for Plugins</a></p>
+      </section>
+
       <section id="release-notes">
         <h2>From the release notes</h2>
         <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> for <code>@sap/cds</code> 10.0.0 (June 2026): support for <code>async activate()</code> functions returned from <code>cds-plugin.js</code> modules was removed. It was never documented, and deprecated since Oct 2023. If you need to run async code during plugin loading, just return a promise as default export.</p>
+      </section>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#add-a-cds-plugin-js">Add a cds-plugin.js</a></li><li><a href="#auto-configuration">Auto-configuration</a></li><li><a href="#cds-plugins">cds.plugins</a></li><li><a href="#configuration-schema">Configuration schema</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
+      <ul><li><a href="#add-a-cds-plugin-js">Add a cds-plugin.js</a></li><li><a href="#auto-configuration">Auto-configuration</a></li><li><a href="#cds-plugins">cds.plugins</a></li><li><a href="#configuration-schema">Configuration schema</a></li><li><a href="#support-for-plugins">Support for plugins</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

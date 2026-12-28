@@ -147,8 +147,8 @@
           <li>Bind to it from both apps: <code>cds bind -2 &lt;instance&gt;:&lt;service-key&gt;</code></li>
           <li>Run each in its own shell: <code>cds watch reviews --profile hybrid</code> and <code>cds watch bookstore --profile hybrid</code></li>
         </ol>
-        <p>CAP messaging service implementations automatically create a queue for each receiver process; the queue name is chosen automatically and the receiver's subscriptions added. To manage queues yourself, set <code>queue.name</code>, for example <code>"queue": { "name": "$namespace/my/own/queue" }</code>. In both cases, if the queue already exists it's reused, otherwise it's created.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#run-tests-in-hybrid-setup" rel="noopener">Run Tests in hybrid Setup</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#optional-configure-queue-names" rel="noopener">Optional: Configure Queue Names</a>, <a href="../cds-bind/">Hybrid testing on this site</a></p>
+        <p id="cap-automatically-creates-queues-and-subscriptions">When you run the services with a bound instance of SAP Event Mesh, CAP messaging service implementations automatically create a queue for each receiver process; the queue name is chosen automatically and the receiver's subscriptions added. To manage queues yourself, set <code>queue.name</code>, for example <code>"queue": { "name": "$namespace/my/own/queue" }</code>. In both cases, if the queue already exists it's reused, otherwise it's created.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#run-tests-in-hybrid-setup" rel="noopener">Run Tests in hybrid Setup</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#cap-automatically-creates-queues-and-subscriptions" rel="noopener">CAP Automatically Creates Queues and Subscriptions</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-mesh#optional-configure-queue-names" rel="noopener">Optional: Configure Queue Names</a>, <a href="../cds-bind/">Hybrid testing on this site</a></p>
       </section>
 
       <section id="kinds">
@@ -193,11 +193,12 @@ resources:
 
       <section id="event-hub">
         <h2>Messaging via SAP Cloud Application Event Hub</h2>
-        <p>SAP Cloud Application Event Hub is the new default offering for messaging in SAP Business Technology Platform (SAP BTP). The guide is based on a productive (paid) account. As a prerequisite, set up Event Hub in your account following its Initial Setup and "CAP Application as a Consumer" guides on SAP Help Portal. In Node.js, install the plugin and configure the kind <code>event-broker</code>, which is derived from the service's technical name:</p>
+        <p>SAP Cloud Application Event Hub is the new default offering for messaging in SAP Business Technology Platform (SAP BTP). The guide is based on a productive (paid) account. As a prerequisite, set up Event Hub in your account following its Initial Setup and "CAP Application as a Consumer" guides on SAP Help Portal. <span id="use-event-broker-in-nodejs">In Node.js, install the plugin <code>@cap-js/event-broker</code> and add the following to your <code>package.json</code>; the kind <code>event-broker</code> is derived from the service's technical name:</span></p>
 <pre class="code-static">npm add @cap-js/event-broker</pre>
 <pre class="code-static">"cds": {
   "requires": {
     "messaging": {
+      // kind "event-broker" is derived from the service's technical name
       "[production]": { "kind": "event-broker" }
     }
   }
@@ -205,7 +206,7 @@ resources:
         <h3 id="event-hub-hybrid">Hybrid testing</h3>
         <p>Since SAP Cloud Application Event Hub sends events via HTTP, you won't be able to receive events on your local machine unless you use a tunneling service. Therefore capire recommends to use a messaging service of kind <code>local-messaging</code> for local testing.</p>
         <h3 id="event-hub-mta">Prepare for MTA deployment</h3>
-        <p>The Event Hub instance's configuration must include your system namespace and the webhook URL. capire's example uses the <code>@capire/incidents</code> app:</p>
+        <p id="add-sap-cloud-application-event-hub-instance">Your SAP Cloud Application Event Hub configuration must include your system namespace as well as the webhook URL. capire's example uses the <code>@capire/incidents</code> app, whose module <code>incidents-srv</code> provides <code>incidents-srv-api</code> with the properties <code>url: ${default-url}</code> and <code>cert-url: '${protocol}://${default-host}.cert.${default-domain}'</code> (needed in references, to support mutual TLS). The Node.js resource:</p>
 <pre class="code-static">resources:
   - name: incidents-event-broker
     type: org.cloudfoundry.managed-service
@@ -215,8 +216,8 @@ resources:
       service: event-broker
       service-plan: event-connectivity
       config:
-        # should start with own namespace (i.e., "foo.bar")
-        # and may not be longer than 15 characters
+        # unique identifier for this event broker instance
+        # should start with own namespace (i.e., "foo.bar") and may not be longer than 15 characters
         systemNamespace: cap.incidents
         webhookUrl: ~{incidents-srv-api/cert-url}/-/cds/event-broker/webhook</pre>
         <p>The Identity Authentication service instance must include the Event Hub instance under <code>consumed-services</code>, so your app accepts requests from Event Hub, and be <code>processed-after</code> it.</p>
@@ -239,7 +240,7 @@ resources:
           config:
             authentication-type: X509_IAS</pre>
         <p>The plugin also lets stand-alone CAP applications consume events from Event Hub, for example emitted by SAP S/4HANA Cloud: <code>S4bupa.on ('BusinessPartner.Changed', msg =&gt; {...})</code>. See <a href="../s4-events/">Receiving events from SAP S/4HANA</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-hub#prerequisite-set-up-sap-cloud-application-event-hub" rel="noopener">Prerequisite: Set up SAP Cloud Application Event Hub</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#hybrid-testing" rel="noopener">Hybrid Testing</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#deploy" rel="noopener">Prepare for MTA Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#add-identity-authentication-service-instance" rel="noopener">Add Identity Authentication Service Instance</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#bind-the-service-instances" rel="noopener">Bind the Service Instances</a>, <a href="https://cap.cloud.sap/docs/plugins/#event-hub" rel="noopener">Plugins: SAP Cloud Application Event Hub</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-hub#prerequisite-set-up-sap-cloud-application-event-hub" rel="noopener">Prerequisite: Set up SAP Cloud Application Event Hub</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#use-event-broker-in-nodejs" rel="noopener">Use event-broker in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#hybrid-testing" rel="noopener">Hybrid Testing</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#deploy" rel="noopener">Prepare for MTA Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#add-sap-cloud-application-event-hub-instance" rel="noopener">Add SAP Cloud Application Event Hub Instance</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#add-identity-authentication-service-instance" rel="noopener">Add Identity Authentication Service Instance</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-hub#bind-the-service-instances" rel="noopener">Bind the Service Instances</a>, <a href="https://cap.cloud.sap/docs/plugins/#event-hub" rel="noopener">Plugins: SAP Cloud Application Event Hub</a></p>
       </section>
 
       <section id="advanced-event-mesh">

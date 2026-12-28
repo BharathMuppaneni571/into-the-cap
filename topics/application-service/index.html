@@ -109,7 +109,7 @@ module.exports = class AdminService extends cds.ApplicationService {
     return super.init()
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#class-cds-applicationservice" rel="noopener">Class cds.ApplicationService</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#class-cdsapplicationservice" rel="noopener">Class cds.ApplicationService</a></p>
       </section>
 
       <section id="generic-handlers">
@@ -131,21 +131,22 @@ module.exports = class AdminService extends cds.ApplicationService {
   static handle_fiori() {...}
   static handle_crud() {...}
 }</pre>
+        <p>capire: “The reason we used <code>static</code> methods was to <strong>(a)</strong> give you an easy way of overriding and adding new generic handlers / features, and <strong>(b)</strong> without getting into conflicts with instance methods of subclasses.” Each of the nine methods is listed below with what capire says it adds.</p>
         <table>
           <thead><tr><th>Method</th><th>Adds request handlers for, from capire</th><th>Documented in</th></tr></thead>
           <tbody>
-            <tr><td><code>handle_authorization()</code></td><td>initial authorization checks</td><td>Authorization guide</td></tr>
-            <tr><td><code>handle_etags()</code></td><td>out-of-the-box concurrency control using ETags</td><td>Providing Services guide</td></tr>
-            <tr><td><code>handle_validations()</code></td><td>input validation based in <code>@assert</code> annotations, and other</td><td>Providing Services guide</td></tr>
-            <tr><td><code>handle_temporal_data()</code></td><td>handling temporal data</td><td>Temporal Data guide</td></tr>
-            <tr><td><code>handle_localized_data()</code></td><td>handling localized data</td><td>Localized Data guide</td></tr>
-            <tr><td><code>handle_managed_data()</code></td><td>handling managed data</td><td>Providing Services guide</td></tr>
-            <tr><td><code>handle_paging()</code></td><td>paging &amp; implicit sorting</td><td>Providing Services guide</td></tr>
-            <tr><td><code>handle_fiori()</code></td><td>handling Fiori Drafts and other Fiori-specifics</td><td>Serving Fiori guide</td></tr>
-            <tr><td><code>handle_crud()</code></td><td>all CRUD operations including deep CRUD</td><td>Providing Services guide</td></tr>
+            <tr id="static-handle-authorization"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_authorization" rel="noopener"><code>handle_authorization()</code></a></td><td>initial authorization checks</td><td>Authorization guide</td></tr>
+            <tr id="static-handle-etags"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_etags" rel="noopener"><code>handle_etags()</code></a></td><td>out-of-the-box concurrency control using ETags</td><td>Providing Services guide</td></tr>
+            <tr id="static-handle-validations"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_validations" rel="noopener"><code>handle_validations()</code></a></td><td>input validation based in <code>@assert</code> annotations, and other</td><td>Providing Services guide</td></tr>
+            <tr id="static-handle-temporal-data"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_temporal_data" rel="noopener"><code>handle_temporal_data()</code></a></td><td>handling temporal data</td><td>Temporal Data guide</td></tr>
+            <tr id="static-handle-localized-data"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_localized_data" rel="noopener"><code>handle_localized_data()</code></a></td><td>handling localized data</td><td>Localized Data guide</td></tr>
+            <tr id="static-handle-managed-data"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_managed_data" rel="noopener"><code>handle_managed_data()</code></a></td><td>handling managed data</td><td>Providing Services guide</td></tr>
+            <tr id="static-handle-paging"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_paging" rel="noopener"><code>handle_paging()</code></a></td><td>paging &amp; implicit sorting</td><td>Providing Services guide</td></tr>
+            <tr id="static-handle-fiori"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_fiori" rel="noopener"><code>handle_fiori()</code></a></td><td>handling Fiori Drafts and other Fiori-specifics</td><td>Serving Fiori guide</td></tr>
+            <tr id="static-handle-crud"><td><a href="https://cap.cloud.sap/docs/node.js/app-services#static-handle_crud" rel="noopener"><code>handle_crud()</code></a></td><td>all CRUD operations including deep CRUD</td><td>Providing Services guide</td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#generic-handlers-in-srv-init" rel="noopener">Generic Handlers in srv.init()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/app-services#generic-handlers-in-srvinit" rel="noopener">Generic Handlers in srv.init()</a></p>
       </section>
 
       <section id="overriding-generic-handlers">

@@ -332,6 +332,8 @@ export function mountQueued(stage) {
       why: 'Errors marked as unrecoverable are immediately moved to the dead letter queue without further retries.' },
     { q: 'You call <code>srv.schedule(\'replicate\', {...}).every(\'10m\')</code> at every server start. How many tasks end up in the queue?', options: ['One per start', 'One: tasks are upserted by event name'], answer: 1,
       why: 'A scheduled task is identified by its event name and exists only once: a subsequent <code>schedule()</code> call with the same name overwrites the previous schedule.' },
+    { q: 'What is the unit of trust of an event queue, compared with pub/sub?', options: ['The message broker', 'The database transaction'], answer: 1,
+      why: 'Pub/sub: the unit of trust is the broker. Event queues turn a piece of work into a database row that survives commit, restart, and retry: the unit of trust is the database transaction.' },
 ], { href: CAPIRE });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

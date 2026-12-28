@@ -103,6 +103,26 @@ await qd_srv.send('someEvent', { some: 'message' })</pre>
 <pre class="code-static">function cds.unqueued ( srv: QueuedService ) => Service
 const srv = cds.unqueued(qd_srv)</pre>
         <p>A queued service persists the request and returns after the message is stored, not after the remote operation finishes. Any return value from <code>send()</code> or <code>run()</code> is therefore not available to the caller.</p>
+        <h3 id="programmatic-use">Programmatic use: the xtravels example</h3>
+        <p>In the <em>xtravels</em> application, when an agent creates a <code>Bookings</code> record, the application also notifies <em>xflights</em> of the booking. Calling <em>xflights</em> directly from an <code>after CREATE</code> handler is not safe: if the surrounding transaction later fails, the external booking may already exist while the local <code>Bookings</code> row is rolled back.</p>
+<pre class="code-static">const xflights = await cds.connect.to('xflights')
+
+this.after('CREATE', 'Bookings', async (_, req) => {
+  const { flight_ID: flight, flight_date: date } = req.data
+  // Anti-pattern: the remote call happens before the local commit is safe
+  await xflights.send('POST', 'ReserveSeats', { flight, date })
+})</pre>
+        <p>The outbox fixes this. Wrap the remote service in <code>cds.queued()</code> and dispatch as before; the call is now persisted within the current transaction and sent after commit. If the transaction rolls back, no booking request is sent:</p>
+<pre class="code-static">const xflights = await cds.connect.to('xflights')
+const qd_xflights = cds.queued(xflights)
+
+this.after('CREATE', 'Bookings', async (_, req) => {
+  const { flight_ID: flight, flight_date: date } = req.data
+  // Persisted within the current transaction, sent after commit
+  await qd_xflights.send('POST', 'ReserveSeats', { flight, date })
+})</pre>
+        <p>Even though processing is asynchronous, you still need to <code>await</code> in Node.js, because the message is written to the database within the current transaction.</p>
+        <p>Event queues are enabled by default: there's nothing to install or activate. A queued call changes <em>when</em> work happens and <em>what the caller can expect back</em>: a <strong>direct</strong> call returns the remote service's result (or error) before the local transaction commits; a <strong>queued</strong> call writes the message to the queue inside the local transaction and returns, and the actual remote dispatch happens after commit, in the background. To act on the outcome, register a callback handler on <code>#succeeded</code> or <code>#failed</code>.</p>
         <h3 id="by-configuration">Queueing through configuration</h3>
         <p>Set the <code>outboxed</code> flag in the <em>outbound</em> service's configuration, for example <code>cds.requires.messaging.outboxed</code>; every call from your handlers is then queued automatically. Outboxing required services by configuration is available in Node.js only. <code>cds.MessagingService</code> and <code>cds.AuditLogService</code> are outboxed by default, so messaging and audit log events are never lost because of transaction rollbacks. For business services a class-level flag is usually too coarse: prefer <code>cds.queued()</code> or <code>srv.schedule()</code> for finer control.</p>
 <pre class="code-static">{
@@ -113,7 +133,7 @@ const srv = cds.unqueued(qd_srv)</pre>
     }
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#queueing-a-service" rel="noopener">Queueing a Service</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#by-configuration" rel="noopener">By Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#auto-outboxed-services" rel="noopener">Auto-Outboxed Services</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#queueing-a-service" rel="noopener">Queueing a Service</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#programmatic-use" rel="noopener">Programmatic Use</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#by-configuration" rel="noopener">By Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#auto-outboxed-services" rel="noopener">Auto-Outboxed Services</a></p>
       </section>
 
       <section id="guarantees">
@@ -125,7 +145,10 @@ const srv = cds.unqueued(qd_srv)</pre>
         </ul>
         <p>When a runner picks up a message, it sets the message's <code>status</code> to <code>processing</code>. Other runners skip messages in that state. The message is deleted (on success) or rescheduled (on failure) in the processing transaction. When processing fails, the system retries the message with exponentially increasing delays; after a configurable maximum number of attempts, the message is moved to the dead letter queue.</p>
         <p>Queued work runs asynchronously: the user ID is stored with the queued message and re-created when the message is processed, but user roles, attributes, and tokens are not stored. Asynchronous processing always runs in privileged mode.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-queues#motivation" rel="noopener">Motivation</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#locking" rel="noopener">Locking</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#authorization" rel="noopener">Authorization</a></p>
+        <h3 id="pubsub-vs-event-queues">Pub/sub compared with event queues</h3>
+        <p>These are sometimes confused but solve different problems. <strong>Pub/sub</strong>, typically realized through a message broker, addresses <em>loosely coupled microservices</em>: a producer publishes events without knowing who consumes them; consumers subscribe by topic. The unit of trust is the broker. <strong>Event queues</strong> address <em>asynchronous workload processing within one service</em>: they turn a piece of work into a database row that survives commit, restart, and retry, then dispatch it later, to the same service in process, to a remote service, or to a message broker. The unit of trust is the database transaction.</p>
+        <p>The two patterns complement each other: when the dispatch target <em>is</em> a message broker, the event queue is the transactional bridge that makes pub/sub safe across the local commit; the inbox does the mirror image on the receiving side. Event queues persist messages only until processed and then delete them; they're a transactional bridge to remote systems, not the system of record (unlike Event Sourcing's append-only event log). If you need an immediate, synchronous response from a remote system, use a normal service call; for purely local logic that finishes inside the current request, an event queue adds nothing.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-queues#motivation" rel="noopener">Motivation</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#pubsub-vs-event-queues" rel="noopener">Pub/Sub vs. Event Queues</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#locking" rel="noopener">Locking</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#authorization" rel="noopener">Authorization</a></p>
       </section>
 
       <section id="scheduling">
@@ -160,6 +183,64 @@ srv.after('someEvent/#failed', (data, req) => {
         <p>The background runner picks up pending messages automatically. Use <code>cds.flush()</code> to trigger processing immediately, for example after reviving a dead-letter entry. The returned promise resolves once the runner has finished dispatching all currently processable messages and goes idle.</p>
 <pre class="code-static">await cds.flush()</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#callbacks" rel="noopener">Callbacks</a>, <a href="https://cap.cloud.sap/docs/node.js/event-queues#manual-processing" rel="noopener">Manual Processing</a></p>
+      </section>
+
+      <section id="end-to-end-example">
+        <h2>End-to-end example</h2>
+        <p>This example from <code>@capire/xtravels</code> ties together queueing, callbacks, and local state updates: a choreography-based SAGA pattern across two microservices. It relies on callbacks, which are currently alpha and Node.js-only.</p>
+<pre class="code-static">const cds = require('@sap/cds')
+
+module.exports = class TravelService extends cds.ApplicationService {
+  async init() {
+
+    const xflights = await cds.connect.to('xflights')
+    const qd_xflights = cds.queued(xflights)
+    const messaging = await cds.connect.to('messaging')
+
+    const { Flights, Travels } = this.entities
+    const { Bookings } = cds.entities('sap.capire.travels')
+
+    // After saving a Travel, emit a ReserveSeats event for each booking.
+    // Travel_ID + Pos are carried as headers so the callbacks can correlate back.
+    this.after('SAVE', Travels, (_, req) => {
+      const { Bookings: bookings = [] } = req.data
+      return Promise.all(bookings.map(booking => {
+        const { Flight_ID: flight, Flight_date: date, Travel_ID, Pos } = booking
+        return qd_xflights.emit('ReserveSeats', { flight, date }, { Travel_ID, Pos })
+      }))
+    })
+
+    // xflights confirmed the seat — mark the booking as Confirmed
+    xflights.after('ReserveSeats/#succeeded', async (_, req) => {
+      const { Travel_ID, Pos } = req.headers
+      await UPDATE(Bookings, { Travel_ID, Pos }).set({ Status_code: 'C' })
+    })
+
+    // xflights rejected the seat (e.g. no availability) — mark as Failed
+    // This is not a rollback: the booking was never confirmed, so there is nothing to undo.
+    // The status is recorded explicitly, leaving it visible for manual resolution or retry.
+    xflights.after('ReserveSeats/#failed', async (err, req) => {
+      const { Travel_ID, Pos } = req.headers
+      await UPDATE(Bookings, { Travel_ID, Pos }).set({ Status_code: 'F' })
+    })
+
+    // Keep the local Flights replica current whenever xflights updates seat counts.
+    // The inbox (inboxed: true on messaging) stores the event before acknowledging the broker,
+    // so it is processed reliably even if xflights is temporarily ahead of xtravels.
+    // FlightUpdated intentionally carries no seat count in its payload — messages can overtake each
+    // other, so we re-read the authoritative current value from xflights instead.
+    messaging.on('FlightUpdated', async (event) => {
+      const { flight_ID: ID, date } = event.data
+      const { free_seats } = await xflights.read(Flights, { ID, date }).columns('free_seats')
+      await UPDATE(Flights, { ID, date }).set({ free_seats })
+    })
+
+    await super.init()
+  }
+}</pre>
+        <p>The correlation context (<code>Travel_ID</code>, <code>Pos</code>) is passed as <strong>headers</strong> on the queued emit and available on <code>req.headers</code> in the callbacks; the payload itself carries only the business data needed by xflights. The <code>FlightUpdated</code> handler illustrates the inbox pattern: the broker acknowledges delivery as soon as the message is stored, and the re-read from xflights avoids stale data from out-of-order messages.</p>
+        <p>capire's three design rules: use callbacks or persisted status updates for outcomes, not direct return values; carry correlation context in event headers, not in the payload; and re-read authoritative state at processing time rather than trusting the event payload when messages can overtake each other.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-queues#end-to-end-example" rel="noopener">End-to-End Example</a></p>
       </section>
 
       <section id="configuration">
@@ -299,6 +380,7 @@ await DELETE.from('cds.outbox.Messages')</pre>
         <li><a href="#guarantees">What it guarantees</a></li>
         <li><a href="#scheduling">Scheduling</a></li>
         <li><a href="#callbacks">Callbacks, cds.flush()</a></li>
+        <li><a href="#end-to-end-example">End-to-end example</a></li>
         <li><a href="#configuration">Configuration</a></li>
         <li><a href="#unrecoverable-errors">Unrecoverable errors</a></li>
         <li><a href="#dead-letter-queue">Dead letter queue</a></li>

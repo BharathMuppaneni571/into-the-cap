@@ -219,7 +219,7 @@ const TERM = {
   exec: "cds bind --exec -- npm start --prefix approuter\n\ncds bind --exec -- node -e 'console.log(process.env.VCAP_SERVICES)'",
 };
 
-const BD_HREF = 'https://cap.cloud.sap/docs/advanced/hybrid-testing';
+const BD_HREF = 'https://cap.cloud.sap/docs/tools/cds-bind';
 const BIND = (k) => k === 'managed' || k === 'ups' || k === 'profile';
 const ASK_BIND = { what: '<code>cds bind</code> asks Cloud Foundry about the service instance in your currently targeted space: its kind, its plan, and a service key to get credentials from.', like: 'Phoning the bank to ask which safe-deposit box your papers are in, without taking the papers home.', href: `${BD_HREF}#bind-to-cloud-services` };
 const KEEP_BIND = { what: 'The answer is saved to <code>.cdsrc-private.json</code>, under a profile (<code>hybrid</code> unless you say otherwise). Only where the credentials can be obtained is stored, never the credentials themselves.', like: 'Writing down the box number in your notebook, not the contents of the box.',

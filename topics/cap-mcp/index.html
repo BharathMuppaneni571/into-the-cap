@@ -97,6 +97,7 @@
 
       <section id="declare-mcp-services">
         <h2>Declare @mcp services</h2>
+        <h3 id="using-mcp-annotation">Using @mcp annotation</h3>
         <p>Simply add the <code>@mcp</code> annotation to a service definition to expose it via MCP. For example, add the following to <code>srv/cat-service.cds</code>:</p>
 <pre class="code-static">// Serve via OData, HCQL and REST
 annotate CatalogService with @odata @hcql @rest;
@@ -137,7 +138,7 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
     currency.name as currency,
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#declare-mcp-services" rel="noopener">Declare @mcp Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#add-comments-for-llms" rel="noopener">Add Comments for LLMs</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#custom-mcpinstructions" rel="noopener">Custom @mcp.instructions</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#use-case-specific-services" rel="noopener">Use Case-Specific Services</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#declare-mcp-services" rel="noopener">Declare @mcp Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#using-mcp-annotation" rel="noopener">Using @mcp Annotation</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#add-comments-for-llms" rel="noopener">Add Comments for LLMs</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#custom-mcpinstructions" rel="noopener">Custom @mcp.instructions</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#use-case-specific-services" rel="noopener">Use Case-Specific Services</a></p>
       </section>
 
       <section id="test-drive-locally">
@@ -178,9 +179,9 @@ code --install-extension anthropic.claude-code</pre>
         <table>
           <thead><tr><th>Tool</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>describe</code></td><td>Returns information about the entities and their elements exposed by the service, and about unbound actions and functions. The optional parameter <code>entities</code> restricts the output to a single entity, the optional parameter <code>actions</code> to a single action/function. The tool provides an enum that lists all available entities, actions and functions.</td></tr>
-            <tr><td><code>query</code></td><td>Reads data. It expects a single parameter <code>cql</code>, which contains the query in CQL syntax to be executed. LLMs can generate this query based on natural language prompts.</td></tr>
-            <tr><td><code>call</code></td><td>Calls unbound actions or functions. The required parameter <code>action</code> is an enum of all of them; <code>parameters</code> must contain all required parameters.</td></tr>
+            <tr id="describe-service"><td><code>describe</code> service</td><td>Returns information about the entities and their elements exposed by the service, and about unbound actions and functions. If you do not provide a parameter, the tool describes all exposed entities, actions and functions. The optional parameter <code>entities</code> restricts the output to a single entity, the optional parameter <code>actions</code> to a single action/function. The tool provides an enum that lists all available entities, actions and functions.</td></tr>
+            <tr id="query-entity"><td><code>query</code> entity</td><td>Reads data. It expects a single parameter <code>cql</code>, which contains the query in CQL syntax to be executed. LLMs can generate this query based on natural language prompts.</td></tr>
+            <tr id="call-action"><td><code>call</code> action</td><td>Calls unbound actions or functions. The required parameter <code>action</code> is an enum that lists all unbound actions and functions exposed by the service. The parameters can be provided via the optional parameter <code>parameters</code>, that must contain all required parameters of the action or function. The tool takes these parameters and calls the action or function on the service.</td></tr>
           </tbody>
         </table>
         <p>For the prompt "list authors with their written books and genres", capire shows an LLM writing this CQL, with a nested postfix projection to expand the <code>books</code> association:</p>

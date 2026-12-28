@@ -129,8 +129,8 @@ const Request = require('@sap/cds/lib/.../Request') // bad</pre>
         <h2>Core classes</h2>
         <ul>
           <li><code>cds.Service</code>, with <a href="../application-service/"><code>cds.ApplicationService</code></a>, <code>cds.RemoteService</code>, <a href="../messaging/"><code>cds.MessagingService</code></a>, <a href="../database-service/"><code>cds.DatabaseService</code></a> and <code>cds.SQLService</code></li>
-          <li><code>cds.EventContext</code>, <code>cds.Event</code>, <code>cds.Request</code></li>
-          <li><code>cds.User</code></li>
+          <li id="cds-eventcontext"><a href="../cds-request/#cds-event-context"><code>cds.EventContext</code></a>, <a href="../cds-request/#cds-event"><code>cds.Event</code></a>, <a href="../cds-request/#cds-request"><code>cds.Request</code></a></li>
+          <li><a href="../cap-users/#cds-user"><code>cds.User</code></a></li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#core-classes" rel="noopener">Core Classes</a></p>
       </section>
@@ -142,8 +142,8 @@ const Request = require('@sap/cds/lib/.../Request') // bad</pre>
           <thead><tr><th>Property</th><th>From capire</th></tr></thead>
           <tbody>
             <tr><td><code>cds.version</code></td><td>Returns the version of the <code>@sap/cds</code> package from which the current instance of the <code>cds</code> facade module was loaded.</td></tr>
-            <tr><td><code>cds.home</code></td><td>Returns the pathname of the <code>@sap/cds</code> installation folder from which the current instance of the <code>cds</code> facade module was loaded.</td></tr>
-            <tr><td><code>cds.root</code></td><td>Returns the project root that is used by all CAP runtime file access as the root directory. By default this is <code>process.cwd()</code>, but can be set to a different root folder. It's guaranteed to be an absolute folder name.</td></tr>
+            <tr id="cds-home"><td><a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-home" rel="noopener"><code>cds.home</code></a></td><td>Returns the pathname of the <code>@sap/cds</code> installation folder from which the current instance of the <code>cds</code> facade module was loaded.</td></tr>
+            <tr id="cds-root"><td><a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-root" rel="noopener"><code>cds.root</code></a></td><td>Returns the project root that is used by all CAP runtime file access as the root directory. By default this is <code>process.cwd()</code>, but can be set to a different root folder. It's guaranteed to be an absolute folder name.</td></tr>
             <tr><td><code>cds.cli</code></td><td>Provides access to the parsed effective <code>cds</code> cli command and arguments. Known values for <code>cds.cli.command</code> are <code>add</code>, <code>build</code>, <code>compile</code>, <code>deploy</code>, <code>import</code>, <code>init</code>, <code>serve</code>. <code>cds watch</code> is normalized to <code>serve</code>.</td></tr>
             <tr><td><code>cds.entities</code></td><td>Convenience shortcut to <code>cds.model.entities</code>.</td></tr>
             <tr><td><code>cds.env</code></td><td>Provides access to the effective configuration of the current process, transparently from various sources, including the local <em>package.json</em> or <em>.cdsrc.json</em>, service bindings and process environments.</td></tr>

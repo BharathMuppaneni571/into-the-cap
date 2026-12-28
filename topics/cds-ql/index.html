@@ -153,6 +153,18 @@ SELECT.distinct.from (Authors)</pre>
         <p><code>.forUpdate()</code> exclusively locks the selected rows for subsequent updates in the current transaction; <code>.forShareLock()</code> locks them too, but lets all transactions read the locked record. All acquired locks are released when the current transaction is finished, that is, committed or rolled back. <code>.hints()</code> passes hints to the database query optimizer.</p>
 <pre class="code-static">let book = await SELECT.from(Books,201).forUpdate()
 SELECT ... .hints ('IGNORE_PLAN_CACHE')</pre>
+        <h3 id="select-alias">alias()</h3>
+        <p>Specifies the alias which you can refer to in other functions:</p>
+<pre class="code-static">SELECT.from ('Authors').alias('a').where({
+   exists: SELECT.from('Books').where('author_ID = a.ID')
+})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#alias" rel="noopener">alias()</a></p>
+        <h3 id="select-group-by">groupBy()</h3>
+        <p>Fills in SQL <code>group by</code> clauses. Arguments are a single tagged template string, or column expression strings or CXN objects, like that:</p>
+<pre class="code-static">SELECT ... .groupBy `a.name, b`
+SELECT ... .groupBy ('a.name', 'b')
+SELECT ... .groupBy ({ref:['a','name']}, {ref:['b']})</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#groupby" rel="noopener">groupBy()</a></p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#select" rel="noopener">SELECT</a></p>
       </section>
 
@@ -163,6 +175,23 @@ SELECT ... .hints ('IGNORE_PLAN_CACHE')</pre>
   { ID:251, title:'The Raven', author_id:150, stock:333 },
   { ID:271, title:'Catweazle', author_id:170, stock:222 }
 )</pre>
+        <h3 id="insert-into">into()</h3>
+<pre class="code-static">function INSERT.into (
+  entity   : string | CSN definition | tagged template string,
+  entries? : object[]
+)</pre>
+        <p>Specifies the target entity to insert data into, either as a string or a reflected definition:</p>
+<pre class="code-static">const { Books } = cds.entities
+INSERT.into (Books) .entries (...)
+INSERT.into ('Books') .entries (...)
+INSERT.into `Books` .entries (...)</pre>
+        <p>You can optionally pass records of data as accepted by <code>.entries</code> as a shortcut to which:</p>
+<pre class="code-static">INSERT.into (Books, [
+   { ID:201, title:'Wuthering Heights', author_id:101, stock:12 },
+   { ID:251, title:'The Raven', author_id:150, stock:333 },
+   { ID:271, title:'Catweazle', author_id:170, stock:222 }
+])</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#insert-into" rel="noopener">INSERT.into()</a></p>
         <p>Besides <code>.entries()</code>, capire documents <code>.values()</code> and <code>.rows()</code> together with <code>.columns()</code>, and <code>.from()</code> to construct an <em>INSERT into SELECT</em> statement. <code>.entries()</code> also accepts a readable stream or a sub SELECT query; the sub select variant creates a single native <code>INSERT INTO SELECT</code> SQL statement, so the data is copied within the database.</p>
 <pre class="code-static">await INSERT.into (Books) .entries (SELECT.from(Products))</pre>
         <blockquote><p>Managed fields and UUIDs are automatically filled with <code>INSERT.entries()</code>, but not when using <code>INSERT.columns().values()</code> or <code>INSERT.columns().rows()</code>.</p></blockquote>
@@ -172,6 +201,17 @@ SELECT ... .hints ('IGNORE_PLAN_CACHE')</pre>
       <section id="upsert">
         <h2>UPSERT</h2>
         <p><code>UPSERT.into(...).entries(...)</code> works like INSERT. CQN representations for INSERT and UPSERT are essentially identical. Remember from managed data: in case of UPSERT operations, the handlers for <code>@cds.on.update</code> are executed, but not the ones for <code>@cds.on.insert</code>.</p>
+        <h3 id="upsert-into">into()</h3>
+        <p><code>UPSERT.into()</code> has the same signature as <code>INSERT.into()</code>. It specifies the target entity to upsert data into, either as a string or a reflected definition, and optionally takes records of data as accepted by <code>.entries</code> as a shortcut:</p>
+<pre class="code-static">const { Books } = cds.entities
+UPSERT.into (Books) .entries (...)
+UPSERT.into ('Books') .entries (...)
+UPSERT.into `Books` .entries (...)
+UPSERT.into (Books, [
+   { ID:201, title:'Wuthering Heights', author_id:101, stock:12 },
+   { ID:251, title:'The Raven', author_id:150, stock:333 },
+   { ID:271, title:'Catweazle', author_id:170, stock:222 }
+])</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#upsert" rel="noopener">UPSERT</a></p>
       </section>
 
@@ -224,8 +264,23 @@ q instanceof cds.ql.Query //> true</pre>
 <pre class="code-static">q2 = cds.ql.clone (q1)
 // Append an additional order by clause
 q2.orderBy`title asc`</pre>
-        <p>Instances of <code>cds.Query</code> are thenables: <code>await</code>ing them executes the query with the bound service or the primary database service. <code>.bind(srv)</code> binds a query for execution with the given <code>srv</code>, and <code>.kind</code> tells which of <code>'SELECT'</code>, <code>'INSERT'</code>, <code>'UPSERT'</code>, <code>'UPDATE'</code>, <code>'DELETE'</code> it is.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#cds-ql-clone" rel="noopener">cds.ql.clone()</a></p>
+      </section>
+      <section id="class-cds-ql-query">
+        <h2>cds.ql.Query</h2>
+        <p>Instances of <code>cds.Query</code> capture queries at runtime. Subclasses provide fluent APIs to construct queries: <code>SELECT</code>, <code>INSERT</code>, <code>UPSERT</code>, <code>UPDATE</code> and <code>DELETE</code>.</p>
+        <h3 id="query-kind">.kind</h3>
+        <p>The kind of query, that is one of these strings: <code>'SELECT'</code>, <code>'INSERT'</code>, <code>'UPSERT'</code>, <code>'UPDATE'</code>, <code>'DELETE'</code>. This is useful for generic query processors, such as outbound protocol adapters or database services, which need to translate given queries into target representations.</p>
+        <h3 id="query-then">then()</h3>
+        <p>Instances of <code>cds.Query</code> are thenables. <code>await</code>ing them executes the query with the bound service or the primary database service.</p>
+<pre class="code-static">await SELECT.from(Books) // is equivalent to:
+await cds.db.run( SELECT.from(Books) )</pre>
+        <h3 id="query-bind">bind (srv)</h3>
+        <p>Binds a query for execution with the given <code>srv</code>.</p>
+<pre class="code-static">let srv = new cds.Service
+await SELECT.from(Books).bind(srv) // is equivalent to:
+await srv.run( SELECT.from(Books) )</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-ql#class-cds-ql-query" rel="noopener">cds.ql.Query</a></p>
       </section>
       <section id="streaming">
         <h2>Streaming results</h2>

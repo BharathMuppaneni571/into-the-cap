@@ -155,7 +155,30 @@ try {
   await tx.rollback(e) // will rethrow e
 }</pre>
         <p>With this usage, no new async context was started: nested calls to other services, like <code>db</code>, will not happen within the confines of the constructed <code>tx</code>. <strong>Important:</strong> The caller of <code>srv.tx()</code> is responsible to <code>commit</code> or <code>rollback</code> the transaction, otherwise the transaction would never be finalized and respective physical driver connections never be released / returned to pools.</p>
-        <p>The optional <code>ctx</code> object has these properties: <code>user</code>, a unique user ID string or an instance of <code>cds.User</code>; <code>tenant</code>, a unique string identifying the tenant; <code>locale</code>, a locale string in format <code>&lt;language&gt;_&lt;region&gt;</code>. The implementation constructs a new instance of <code>cds.EventContext</code> from them, which is assigned to <code>tx.context</code>.</p>
+        <p><strong>Returns:</strong> a transaction object, which is constructed as a derivate of <code>srv</code> like that:</p>
+<pre class="code-static">tx = Object.create (srv, Object.getOwnPropertyDescriptors({
+  commit(){...},
+  rollback(){...},
+}))</pre>
+        <p>In effect, <code>tx</code> objects are concrete context-specific — that is tenant-specific — incarnations of <code>srv</code>es, support all the Service API methods like <code>run</code>, <code>create</code> and <code>read</code>, and support methods <code>tx.commit</code> and <code>tx.rollback</code>.</p>
+        <h3 id="srv-tx-ctx">srv.tx ({ tenant?, user?, ... })</h3>
+        <p>Optionally specify an object with event context properties as the <em>first</em> argument to execute subsequent operations with different tenant or user context. The optional <code>ctx</code> object has these properties: <code>user</code>, a unique user ID string or an instance of <code>cds.User</code>; <code>tenant</code>, a unique string identifying the tenant; <code>locale</code>, a locale string in format <code>&lt;language&gt;_&lt;region&gt;</code>. The implementation constructs a new instance of <code>cds.EventContext</code> from them, which is assigned to <code>tx.context</code>.</p>
+        <h3 id="srv-tx-fn">srv.tx ((tx)=>{...})</h3>
+        <p>Optionally specify a function as the <em>last</em> argument to have <code>commit</code> and <code>rollback</code> called automatically. For example, the following snippets are equivalent:</p>
+<pre class="code-static">await db.tx (async tx => {
+  await tx.run (SELECT.from(Foo))
+  await tx.create (Foo, {...})
+  await tx.read (Foo)
+})</pre>
+<pre class="code-static">let tx = db.tx()
+try {
+  await tx.run (SELECT.from(Foo))
+  await tx.create (Foo, {...})
+  await tx.read (Foo)
+  await tx.commit()
+} catch(e) {
+  await tx.rollback(e)
+}</pre>
         <h3 id="srv-tx-context">srv.tx (ctx): root or nested</h3>
         <p>If the argument is an instance of <code>cds.EventContext</code> the constructed transaction will use this context as its <code>tx.context</code>. If the specified context was constructed for a transaction started with <code>cds.tx()</code>, the new transaction will be constructed as a nested transaction. If not, the new transaction will be constructed as a root transaction.</p>
 <pre class="code-static">cds.context = { tenant:'t1', user:'u2' }
@@ -164,12 +187,14 @@ const tx = cds.tx (cds.context)
 <pre class="code-static">const tx = cds.context = cds.tx ({ tenant:'t1', user:'u2' })
 const tx1 = cds.tx (cds.context)
 //> tx1 is a new nested transaction to tx</pre>
+        <h3 id="tx-context">tx.context</h3>
+        <p>Each new transaction created by <code>cds.tx()</code> will get a new instance of <code>cds.EventContext</code> constructed and assigned to this property. If there is a <code>cds.context</code> set in the current continuation, the newly constructed context object will inherit properties from that.</p>
         <h3 id="commit-rollback">tx.commit and tx.rollback</h3>
         <p>For database services, <code>tx.commit()</code> sends a <code>COMMIT</code> (and <code>tx.rollback()</code> a <code>ROLLBACK</code>) command to the database and releases the physical connection. Both are propagated to all nested transactions; if an <code>err</code> object is passed to <code>rollback</code>, it is rethrown. Both are bound to the <code>tx</code> instance, so you can write:</p>
 <pre class="code-static">let tx = cds.tx()
 tx.run(...) .then (tx.commit, tx.rollback)</pre>
         <p><code>commit</code> and <code>rollback</code> both release the physical connection: subsequent attempts to send queries via this <code>tx</code> will fail.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx" rel="noopener">cds/srv.tx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#commit" rel="noopener">tx.commit</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#rollback" rel="noopener">tx.rollback</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx" rel="noopener">cds/srv.tx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx-ctx" rel="noopener">srv.tx ({ tenant?, user?, ... })</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx-fn" rel="noopener">srv.tx ((tx)=>{...})</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#tx-context" rel="noopener">tx.context</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#commit" rel="noopener">tx.commit</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#rollback" rel="noopener">tx.rollback</a></p>
       </section>
 
       <section id="event-contexts">
