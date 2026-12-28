@@ -102,12 +102,14 @@ if (slug) {
   }
 
   /* ---------- glossary: CAP terms in the text open a short definition ---------- */
-  const keys = Object.keys(GLOSSARY);
+  // a page that follows another source (data-src) only links that source's terms
+  const SRC = document.documentElement.dataset.src || 'capire';
+  const keys = Object.keys(GLOSSARY).filter((k) => (GLOSSARY[k].src || 'capire') === SRC);
   if (keys.length) {
     const seen = new Set();
     document.querySelectorAll('.topic-head .lead code, article.doc p code, article.doc li code').forEach((c) => {
       const k = c.textContent.trim();
-      if (!GLOSSARY[k] || seen.has(k) || c.closest('a, button, pre')) return;
+      if (!keys.includes(k) || seen.has(k) || c.closest('a, button, pre')) return;
       seen.add(k);
       const b = document.createElement('button');
       b.type = 'button';
@@ -123,9 +125,9 @@ if (slug) {
       const g = GLOSSARY[b.dataset.term];
       sheet('gloss-sheet', `<code>${esc(b.dataset.term)}</code>`, `
         <section class="fl-info-sec"><h3>In plain words</h3><p>${g.what}</p></section>
-        ${g.capire ? `<section class="fl-info-sec is-quote"><h3>capire says</h3><blockquote>${g.capire}</blockquote></section>` : ''}
+        ${g.capire ? `<section class="fl-info-sec is-quote"><h3>${g.src || 'capire'} says</h3><blockquote>${g.capire}</blockquote></section>` : ''}
         ${g.topic ? `<a class="fl-info-link" href="${ROOT}topics/${g.topic}/">Open the topic</a>` : ''}
-        ${g.href ? `<a class="fl-info-link" href="${esc(g.href)}" target="_blank" rel="noopener">Read this on capire</a>` : ''}`);
+        ${g.href ? `<a class="fl-info-link" href="${esc(g.href)}" target="_blank" rel="noopener">Read this on ${g.src || 'capire'}</a>` : ''}`);
     });
   }
 
@@ -149,7 +151,7 @@ function openCheatSheet() {
     return `<section class="cs-sec"><h3>${h}</h3>${p ? `<p>${p.innerHTML}</p>` : ''}${pre ? `<pre>${esc(pre.textContent)}</pre>` : ''}${ul ? `<ul>${ul.innerHTML}</ul>` : ''}</section>`;
   }).join('');
   const d = sheet('cheat-sheet', 'Cheat sheet', `<div class="cs" id="cs-body"><h2 class="cs-title">${h1}</h2>${lead ? `<p class="cs-lead">${lead}</p>` : ''}${parts}${src ? `<p class="cs-src">${src}</p>` : ''}
-    <p class="cs-note">Built from this page, which follows capire. Check capire for the full text.</p></div>
+    <p class="cs-note">Built from this page, which follows ${document.documentElement.dataset.src || 'capire'}. Check ${document.documentElement.dataset.src || 'capire'} for the full text.</p></div>
     <button type="button" class="tool-btn is-primary" data-print>Print or save as PDF</button>`, { wide: true });
   d.querySelector('[data-print]').addEventListener('click', () => {
     document.documentElement.classList.add('is-printing-sheet');

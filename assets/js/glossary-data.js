@@ -15,5 +15,6 @@ import { K } from './glossary-parts/k.js';
 import { L } from './glossary-parts/l.js';
 import { M } from './glossary-parts/m.js';
 import { N } from './glossary-parts/n.js';
+import { JOULE } from './glossary-parts/joule.js';
 
-export const GLOSSARY = { ...N, ...M, ...L, ...K, ...J, ...I, ...H, ...G, ...F, ...E, ...D, ...C, ...B, ...A };
+export const GLOSSARY = { ...JOULE, ...N, ...M, ...L, ...K, ...J, ...I, ...H, ...G, ...F, ...E, ...D, ...C, ...B, ...A };

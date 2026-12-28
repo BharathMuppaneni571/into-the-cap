@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-topic="joule-integrations" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Integrating Your SAP Solution (Into the CAP)</title>
+<meta name="description" content="Walk the integration steps for Joule with SAP S/4HANA Cloud Public Edition, Private Edition and SAP SuccessFactors, in SAP's order, to where each step is done. With SAP's table of solutions that need SAP Build Work Zone.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleIntegrations } from '../../assets/js/scenes/joule-integrations.js';
+  mountJouleIntegrations(document.getElementById('ji-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Integrating Your SAP Solution</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Joule integration</code>
+      <h1>Integrating Your SAP Solution</h1>
+      <p class="lead">Each SAP solution has its own integration guide for Joule. The steps comprise the Joule-specific and product-specific prerequisites and depend on your initial system setup.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/integrating-your-sap-solution" rel="noopener">SAP Help Portal, Integrating Joule with SAP Solutions, Integrating Your SAP Solution</a> and the integration pages per product. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="ji-stage" aria-labelledby="ji-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="ji-h">The steps, where each one is done</h2>
+          <p>Pick a product. The yellow card walks the integration steps in the order SAP lists them, and stops at the place each step is done: the product, SAP BTP, or SAP Cloud Identity Services.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="ji-ch-l">SAP solution</span>
+          <div class="flow-choices" id="ji-choices" role="group" aria-labelledby="ji-ch-l">
+            <button type="button" data-sc="pub" aria-pressed="true">S/4HANA Cloud Public</button>
+            <button type="button" data-sc="pce" aria-pressed="false">S/4HANA Cloud Private</button>
+            <button type="button" data-sc="sf" aria-pressed="false">SuccessFactors</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="ji-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="ji-code"></div>
+        </div>
+      </div>
+      <p class="simplified">Each step is drawn at the place the help pages name for it, grouped into a few blocks. Each step has its own page on the SAP Help Portal with the detailed procedure; the picture shows the order and the place, not the clicks.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="work-zone-table">
+        <h2>Which solutions need SAP Build Work Zone</h2>
+        <p>SAP lists every solution with its own integration guide, and whether integration with SAP Build Work Zone is required.</p>
+        <table>
+        <thead><tr><th>SAP solution</th><th>SAP Build Work Zone required</th></tr></thead>
+        <tbody>
+        <tr><td>SAP Analytics Cloud (analytical insights capability)</td><td>Yes</td></tr>
+        <tr><td>SAP SuccessFactors</td><td>Yes</td></tr>
+        <tr><td>SAP S/4HANA Cloud Private Edition</td><td>Yes</td></tr>
+        <tr><td>SAP S/4HANA Cloud Public Edition</td><td>Yes</td></tr>
+        <tr><td>SAP Integrated Product Development</td><td>No</td></tr>
+        <tr><td>SAP Asset Performance Management</td><td>No</td></tr>
+        <tr><td>SAP Digital Manufacturing</td><td>No</td></tr>
+        <tr><td>SAP Integrated Business Planning</td><td>Yes</td></tr>
+        <tr><td>SAP Ariba solutions</td><td>Yes</td></tr>
+        <tr><td>SAP Intelligent Clinical Supply Management</td><td>No</td></tr>
+        <tr><td>SAP Ariba Intake Management</td><td>No</td></tr>
+        <tr><td>Joule for Microsoft 365 Copilot</td><td>No</td></tr>
+        <tr><td>SAP Field Service Management</td><td>No</td></tr>
+        <tr><td>SAP Concur Solutions</td><td>No</td></tr>
+        <tr><td>SAP Risk and Assurance Management</td><td>No</td></tr>
+        <tr><td>SAP Sports One</td><td>No</td></tr>
+        <tr><td>SAP Batch Release Hub for Life Sciences</td><td>No</td></tr>
+        <tr><td>SAP Incentive Management</td><td>No</td></tr>
+        </tbody>
+        </table>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/integrating-your-sap-solution" rel="noopener">Integrating Your SAP Solution</a></p>
+      </section>
+
+      <section id="s4hana-cloud-public-edition">
+        <h2>SAP S/4HANA Cloud Public Edition</h2>
+        <p>First you set up SAP BTP with the entitlements for Joule and SAP Build Work Zone, standard edition (foundation or standard plan). Then you follow 12 steps. The booster, <em>among other settings, enables the Joule Integration communication scenario SAP_COM_0882 in the background.</em></p>
+        <ol>
+        <li>Expose the SAP Fiori Launchpad Content to SAP BTP</li>
+        <li>Configure Trust to the Identity Authentication Tenant</li>
+        <li>Configure User Attributes for Joule from the Identity Directory</li>
+        <li>Register the SAP S/4HANA Cloud Public Edition System</li>
+        <li>Create SAP Build Work Zone Application and Instance</li>
+        <li>Run the Joule Booster</li>
+        <li>Configure Identity Provisioning Service</li>
+        <li>Configure Trusted Domain in SAP BTP</li>
+        <li>Configure Trusted Domains in Identity Authentication</li>
+        <li>Maintain Custom Content Security Policy</li>
+        <li>Enable the Joule Icon on SAP Fiori Launchpad</li>
+        <li>Set Up Document Grounding</li>
+        </ol>
+        <p>SAP notes that additional entitlement and authorization may be required to access Joule within the product, and that some capabilities may process data in a different geographic location (SAP Note 3799748).</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/integration-with-sap-s-4hana-cloud-public-edition" rel="noopener">Integration with SAP S/4HANA Cloud Public Edition</a></p>
+      </section>
+
+      <section id="s4hana-cloud-private-edition">
+        <h2>SAP S/4HANA Cloud Private Edition</h2>
+        <p>These steps enable the Joule communication scenario on your instance and integrate the Joule web client plug-in in your SAP Fiori launchpad. Prerequisites include the product integrated with Identity Authentication, a service instance and service key for SAP Build Work Zone, standard edition (foundation plan), and the connectivity plan of Cloud Identity Services.</p>
+        <ol>
+        <li>Configure Trust to the Identity Authentication Tenant</li>
+        <li>Configure Trusted Domain in SAP BTP</li>
+        <li>Configure User Attributes for Joule from the Identity Directory</li>
+        <li>Configure Trusted Domains in Identity Authentication</li>
+        <li>Set Up SAP S/4HANA Cloud Private Edition as a Content Provider</li>
+        <li>Expose SAP Fiori Launchpad Content to SAP BTP</li>
+        <li>SAP Build Work Zone and SAP Start</li>
+        <li>Run the Joule Booster</li>
+        <li>Configure Destinations</li>
+        <li>Configure Identity Provisioning Service</li>
+        <li>Configure and Activate Joule Plug-In in a Target Mapping</li>
+        </ol>
+        <p>With a single system and client, a Joule tenant administrator can map its custom system name in the Joule Admin Center: in Digital Assistant (<code>sap_digital_assistant</code>), Edit, Destination, choose Custom Destination for System Type <code>sap.s4pce</code> and the destination <code>S4HANA_PCE_SSO</code>.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/integration-with-sap-s-4hana-cloud-private-edition" rel="noopener">Integration with SAP S/4HANA Cloud Private Edition</a></p>
+      </section>
+
+      <section id="successfactors">
+        <h2>SAP SuccessFactors</h2>
+        <p>There are two provisioning approaches. With SAP-managed provisioning, SAP handles the technical setup and integrations. With customer-managed provisioning, you follow six steps:</p>
+        <ol>
+        <li>Register an SAP SuccessFactors System in a Global Account in SAP BTP</li>
+        <li>Run the Joule Booster</li>
+        <li>Integrating SAP SuccessFactors Work Zone with SAP SuccessFactors Using Unified Customer Landscape</li>
+        <li>Configure Identity Provisioning Service</li>
+        <li>Setting Up Joule in SAP SuccessFactors Mobile</li>
+        <li>Grant Permission to Users</li>
+        </ol>
+        <p>After the booster, the destinations <code>LPS_SFSF_rt</code>, <code>LPS_SFSF_dt</code> and <code>SFSF_SSO</code> are managed on the backend and do not appear under Connectivity, Destinations. If you configured them before October 13, 2026, the manually created <code>LPS_SFSF_rt</code> and <code>LPS_SFSF_dt</code> stay there.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/integration-with-sap-successfactors" rel="noopener">Integration with SAP SuccessFactors</a></p>
+        <div class="next-topics">
+          <a href="../joule-setup/"><strong>Setting Up Joule</strong><span>Trust, attributes and the booster</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>Build agents from your intent</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#work-zone-table">SAP Build Work Zone</a></li>
+        <li><a href="#s4hana-cloud-public-edition">S/4HANA Cloud Public</a></li>
+        <li><a href="#s4hana-cloud-private-edition">S/4HANA Cloud Private</a></li>
+        <li><a href="#successfactors">SAP SuccessFactors</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

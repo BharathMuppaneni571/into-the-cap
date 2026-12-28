@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-topic="joule-overview" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>What Is Joule? (Into the CAP)</title>
+<meta name="description" content="Follow a prompt through Joule: the web client, a capability, and where each of the four capability types (transactional, navigational, informational, analytical insights) gets its answer. From the SAP Help Portal.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleOverview } from '../../assets/js/scenes/joule-overview.js';
+  mountJouleOverview(document.getElementById('jw-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>What Is Joule?</span></nav>
+    <header class="topic-head">
+      <code class="pkg">SAP Joule</code>
+      <h1>What Is Joule?</h1>
+      <p class="lead">Joule brings AI assistants and agents together to streamline workflows, automate decisions, and deliver connected intelligence across the enterprise.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule/serviceguide/what-is-joule" rel="noopener">SAP Help Portal, Joule, What Is Joule?</a> and <a href="https://help.sap.com/docs/joule/capabilities-guide/about-this-document" rel="noopener">Joule Capabilities, About This Document</a>. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jw-stage" aria-labelledby="jw-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jw-h">One prompt, four kinds of help</h2>
+          <p>Pick a capability type. The yellow card carries your prompt from you to Joule, to where the answer comes from, and back. The yellow line on the right is the SAP Help Portal sentence that describes the step.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jw-ch-l">Capability type</span>
+          <div class="flow-choices" id="jw-choices" role="group" aria-labelledby="jw-ch-l">
+            <button type="button" data-sc="tx" aria-pressed="true">Transactional</button>
+            <button type="button" data-sc="nav" aria-pressed="false">Navigational</button>
+            <button type="button" data-sc="info" aria-pressed="false">Informational</button>
+            <button type="button" data-sc="ana" aria-pressed="false">Analytical insights</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jw-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jw-code"></div>
+        </div>
+      </div>
+      <p class="simplified">The SAP Help Portal pages describe what each capability type does and where its answer comes from. How Joule picks a capability for a prompt is not described there, so the picture only shows that it happens. Which capabilities you have depends on your SAP solution.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="what-is-joule">
+        <h2>What is Joule?</h2>
+        <p><em>Joule is an AI solution embedded into the flow of work across SAP and non-SAP systems. Its conversational UI provides access to contextual insights and task guidance directly where people do their jobs.</em></p>
+        <p><em>Joule presents the relevant, consolidated information about a business process or transaction so you see the full situational picture in one place. It ingests and references enterprise documents from connected repositories, and interoperates with other generative assistants to bring relevant information and automation into a single, consistent experience on desktop and mobile.</em></p>
+        <p>Behind it, SAP names extensibility and governance: <em>IT and developers build, configure, and operate custom agents and integrations while preserving system mappings, access controls, and data handling policies.</em> Conversation history, analytics, feedback and data management are captured natively.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/serviceguide/what-is-joule" rel="noopener">What Is Joule?</a></p>
+      </section>
+
+      <section id="environment">
+        <h2>Where Joule runs</h2>
+        <p><em>This service runs in SAP BTP Cloud Foundry.</em></p>
+        <p>Joule is multi-tenant: <em>different consumers (tenants) are independently provisioned and data from these consumers is isolated inside Joule.</em></p>
+        <p>Before you start, SAP points to the <a href="../joule-setup/">Joule Onboarding Guide</a> for prerequisites, and to its list of data centers supported by Joule for regions.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/serviceguide/what-is-joule" rel="noopener">What Is Joule?, Environment</a></p>
+      </section>
+
+      <section id="features">
+        <h2>Features</h2>
+        <ul>
+        <li><strong>Integration with SAP applications:</strong> a conversational user interface integrated with SAP applications, a rich web client that renders responses with SAP Fiori compliant UI controls.</li>
+        <li><strong>Enterprise-readiness:</strong> out-of-the-box integration with SAP back-end systems; compliant with AI ethics and GDPR.</li>
+        <li><strong>Tailored for your business portfolio:</strong> capabilities based on your SAP solution portfolio are bundled into a unique assistant.</li>
+        <li><strong>Automatic updates:</strong> automatically updated whenever capabilities are added or changed.</li>
+        </ul>
+        <p>SAP lists the business benefits as faster work, smarter insights, better outcomes and full control over decision-making and data privacy.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/serviceguide/what-is-joule" rel="noopener">What Is Joule?, Features</a></p>
+      </section>
+
+      <section id="capability-types">
+        <h2>Capability types</h2>
+        <p><em>Joule supports several capability types: transactional, navigational, informational, and analytical insights.</em> Which you can use depends on the capabilities available with your SAP solution.</p>
+        <h3>Transactional</h3>
+        <p><em>A transactional capability helps you with your day to day tasks.</em> Joule works with you to create or retrieve business data, complete your tasks and their required steps, update business data, and directs you to the right place for parts of tasks that can't be completed in Joule.</p>
+        <h3>Navigational</h3>
+        <p><em>A navigational capability helps you find and navigate to the functionality or apps they're looking for without having to go through multiple links to reach a destination.</em> For this, Joule leverages the navigation service of SAP Build Work Zone.</p>
+        <h3>Informational</h3>
+        <p><em>An informational capability (Conversational search) helps you retrieve necessary information from the SAP Help Portal or documents uploaded to the Joule service if you've Set Up Document Grounding.</em> Joule summarizes the search results and gives the summary as the answer, with the top three search results.</p>
+        <h3>Analytical insights</h3>
+        <p>Ask a question about your business data in familiar business terms, and Joule answers instantly with simple charts and metrics. <em>Analytical insights are powered by SAP Analytics Cloud.</em></p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/capabilities-guide/about-this-document" rel="noopener">Joule Capabilities, Capability Types</a></p>
+      </section>
+
+      <section id="conversational-search">
+        <h2>The product filter in conversational search</h2>
+        <p>In conversational search, you select one or more products in the product filter and ask in natural language.</p>
+        <ul>
+        <li><strong>No product selected:</strong> Joule doesn't return any responses with links to documents.</li>
+        <li><strong>At least one product selected:</strong> Joule returns responses with links to the help portal, or to content uploaded to the system if available, as well as content from its own knowledge base.</li>
+        </ul>
+        <p>SAP's note: <em>Only responses that contain links to the source content contain SAP content.</em></p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/capabilities-guide/about-this-document" rel="noopener">Joule Capabilities, Informational</a></p>
+      </section>
+
+      <section id="conversations">
+        <h2>Conversations</h2>
+        <p>A conversation is the collection of dialog steps, each a request or a response, between you and the digital assistant. You can work with multiple conversations, have long running tasks in one conversation while continuing with another, review expired conversations, delete conversations, and create new ones.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/capabilities-guide/about-this-document" rel="noopener">Joule Capabilities, About This Document</a></p>
+        <div class="next-topics">
+          <a href="../joule-setup/"><strong>Setting Up Joule</strong><span>Customer-managed provisioning and the booster</span></a>
+          <a href="../joule-integrations/"><strong>Integrating Your SAP Solution</strong><span>The steps per SAP product</span></a>
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>Build agents from your intent</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#what-is-joule">What is Joule?</a></li>
+        <li><a href="#environment">Environment</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#capability-types">Capability types</a></li>
+        <li><a href="#conversational-search">The product filter</a></li>
+        <li><a href="#conversations">Conversations</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

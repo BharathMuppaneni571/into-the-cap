@@ -37,6 +37,8 @@ const PHASE = {
   step: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6" stroke-linecap="round"/></svg>',
 };
 const phaseOf = (s) => { const t = String(s.title || '').trim().toLowerCase(); return t === 'before' || t === 'on' || t === 'after' ? t : 'step'; };
+// whose words the info cards quote: capire, unless the page names another source (data-src)
+const SRC = () => document.documentElement.dataset.src || 'capire';
 const FAIL = /\b(error|errors|forbidden|reject|rejected|unauthori[sz]ed|denied|conflict|fail|failed|[45]\d\d)\b/i;
 
 /* ---------- token and card markup ---------- */
@@ -258,7 +260,7 @@ export class Flow {
       if (!localStorage.getItem('itc-tap-hint')) {
         const tip = document.createElement('p');
         tip.className = 'fl-hint';
-        tip.innerHTML = '<span class="fl-more" aria-hidden="true">i</span><span>Tap any block with this mark to see what it does, in plain words and in capire\'s words.</span><button type="button" aria-label="Hide this tip">Got it</button>';
+        tip.innerHTML = '<span class="fl-more" aria-hidden="true">i</span><span>Tap any block with this mark to see what it does, in plain words and in ' + SRC() + '\'s words.</span><button type="button" aria-label="Hide this tip">Got it</button>';
         h.parentNode.insertBefore(tip, h);
         tip.querySelector('button').addEventListener('click', () => { tip.remove(); localStorage.setItem('itc-tap-hint', '1'); });
       }
@@ -288,9 +290,9 @@ export class Flow {
         <button type="button" class="fl-info-x" data-close aria-label="Close">×</button></header>
       ${now ? `<p class="fl-info-now"><span>Right now</span> ${esc(now)}</p>` : ''}
       ${simple ? like + plain : plain + like}
-      ${d.capire ? `<section class="fl-info-sec is-quote"><h3>capire says</h3><blockquote>${d.capire}</blockquote></section>` : ''}
+      ${d.capire ? `<section class="fl-info-sec is-quote"><h3>${SRC()} says</h3><blockquote>${d.capire}</blockquote></section>` : ''}
       ${d.code ? `<pre class="fl-info-code"><code>${esc(d.code)}</code></pre>` : ''}
-      ${d.href ? `<a class="fl-info-link" href="${esc(d.href)}" target="_blank" rel="noopener">Read this on capire</a>` : ''}
+      ${d.href ? `<a class="fl-info-link" href="${esc(d.href)}" target="_blank" rel="noopener">Read this on ${SRC()}</a>` : ''}
     </div>`;
     dlg._from = from;
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');

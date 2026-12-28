@@ -6,6 +6,8 @@ const KW = {
   sql: /\b(CREATE|TABLE|VIEW|PRIMARY|KEY|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|ORDER|BY|DESC|ASC|LIMIT|OFFSET|AND|OR|LIKE|AS|NOT|NULL|LEFT|JOIN|ON|select|from|where)\b/g,
   http: /\b(POST|PATCH|PUT|GET|DELETE)\b/g,
   text: null,
+  sh: /\b(npm|install|git|add|commit|push|tag|mkdir|cd|jl|init|login|solution|validate|build|deploy|status|logs|list|a2a|message|asset|create|delete)\b/g,
+  yaml: null,
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -13,7 +15,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 function highlight(line, lang) {
   // comments first: split off
   let code = line, comment = '';
-  const cIdx = lang === 'sql' ? line.indexOf('--') : line.search(/\/\/|\/\*/);
+  const cIdx = lang === 'sql' ? line.indexOf('--') : (lang === 'sh' || lang === 'yaml') ? line.search(/(^|\s)#/) : line.search(/\/\/|\/\*/);
   const before = line.slice(0, Math.max(cIdx, 0));
   const even = (ch) => (before.split(ch).length - 1) % 2 === 0;
   if (cIdx >= 0 && even("'") && even('"') && even('`')) {

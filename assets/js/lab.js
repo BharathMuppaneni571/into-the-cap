@@ -235,7 +235,7 @@ export class Lab {
     });
     const n = rows.filter((x) => x.pass).length;
     this.checks.hidden = false;
-    this.checks.innerHTML = `<p class="lab-checks-sum">${n} of ${rows.length} checks match capire</p>
+    this.checks.innerHTML = `<p class="lab-checks-sum">${n} of ${rows.length} checks match ${document.documentElement.dataset.src || 'capire'}</p>
       <ul class="lab-checklist">${rows.map(({ p, i, got, pass }) => `<li class="${pass ? 'is-pass' : 'is-miss'}">
         <span class="lab-mark" aria-hidden="true">${pass ? '✓' : '✗'}</span>
         <span class="lab-check-t"><strong>${p.label}</strong><span>Expected ${esc(p.expect)}${pass ? '' : `, got ${esc(got)}`}</span></span>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-topic="joule-studio-cli" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Joule Studio CLI (Into the CAP)</title>
+<meta name="description" content="Build a Joule Studio agent from the terminal: install the jl CLI, jl init for your AI coding agent, intent, PRD and specification with the agent, then jl solution validate and deploy, solution.yaml and the release tag. From the SAP Help Portal.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleStudioCli } from '../../assets/js/scenes/joule-studio-cli.js';
+  mountJouleStudioCli(document.getElementById('jc-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Joule Studio CLI</span></nav>
+    <header class="topic-head">
+      <code class="pkg">jl, @sap/joule-studio-cli</code>
+      <h1>Joule Studio CLI</h1>
+      <p class="lead">As a professional developer, you can build Joule Studio solutions from your local and preferred IDE instead of the web UI. You gain full control over your code, file structure, and CI/CD integration while following the same intent-based development process.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule-studio/joule-studio/joule-studio-for-cli-pro-code-development-in-joule-studio" rel="noopener">SAP Help Portal, Joule Studio, Developing with Joule Studio CLI</a>, <a href="https://help.sap.com/docs/joule-studio/joule-studio/create-agent-with-cli" rel="noopener">Create an Agent with the CLI</a> and <a href="https://help.sap.com/docs/joule-studio/joule-studio/solution-structure" rel="noopener">Solution Structure</a>. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jc-stage" aria-labelledby="jc-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jc-h">From an empty folder to a release tag</h2>
+          <p>Pick a case. The yellow card follows SAP's tutorial: the jl CLI sets up the project, your AI coding agent drives intent, requirements and specification, and jl validates and deploys. The table at the bottom is your project folder.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jc-ch-l">Case</span>
+          <div class="flow-choices" id="jc-choices" role="group" aria-labelledby="jc-ch-l">
+            <button type="button" data-sc="std" aria-pressed="true">SAP's tutorial</button>
+            <button type="button" data-sc="fast" aria-pressed="false">Fast track</button>
+            <button type="button" data-sc="build" aria-pressed="false">Build, then deploy</button>
+            <button type="button" data-sc="bad" aria-pressed="false">Invalid name</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jc-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jc-code"></div>
+        </div>
+      </div>
+      <p class="simplified">The help pages list the required fields of <code>solution.yaml</code> but not the format of an <code>assets</code> entry; it is defined by the JSON schema bundled with the CLI, so the picture leaves it as a comment. <code>&lt;agent&gt;</code> stands for your agent's folder. The lab checks the four validation rules the pages state; the CLI's plugin-specific checks are not modeled.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cli-or-web-ui">
+        <h2>CLI or web UI</h2>
+        <p><em>Both you and web UI users produce the same artifacts (PRD, specification, solution code) and deploy to the same managed runtime service.</em></p>
+        <ul>
+        <li><strong>Who:</strong> the web UI is for business users and citizen developers; the CLI for professional developers.</li>
+        <li><strong>Where:</strong> a browser, or your terminal and local IDE.</li>
+        <li><strong>Intent:</strong> the Joule chat in the UI, or prompts to an AI coding agent and direct CLI commands.</li>
+        <li><strong>CI/CD:</strong> limited in the UI; full with the CLI, which you can script.</li>
+        <li><strong>Asset types:</strong> agents in the UI; with the CLI, agents plus asset types not exposed in the UI, such as MCP servers, frontend applications, plugins or domain model extensions.</li>
+        </ul>
+        <p>You drive intent, requirements and specification with an AI coding agent such as Claude Code or OpenCode, using skills and MCP tools fetched from the Joule Studio backend. You drive solution, testing and deployment from the CLI directly.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/joule-studio-for-cli-pro-code-development-in-joule-studio" rel="noopener">Developing with Joule Studio CLI</a></p>
+      </section>
+
+      <section id="setup">
+        <h2>Install and sign in</h2>
+        <p>You need Node.js 24 or later, access to a Joule Studio landscape, an SAP S/4HANA system with an SAP BTP destination and the authorizations for the data, and an AI coding agent such as Claude Code, OpenCode, Cline or GitHub Copilot.</p>
+        <pre class="code-static">npm install -g @sap/joule-studio-cli
+        jl v
+        jl login '&lt;your Sign-in URL&gt;'</pre>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/create-agent-with-cli" rel="noopener">Create an Agent with the CLI, Prerequisites</a></p>
+      </section>
+
+      <section id="jl-init">
+        <h2>jl init</h2>
+        <pre class="code-static">mkdir po-invoice-matching-agent &amp;&amp; cd po-invoice-matching-agent
+        jl init claude</pre>
+        <p>The folder name can be anything DNS-compatible. Replace <code>claude</code> with <code>opencode</code>, <code>cline</code> or <code>copilot</code> as needed. <em>This command fetches the latest Joule Studio skills from the backend and writes the MCP server configuration for your AI coding agent. The skills appear as slash commands inside your AI coding agent.</em></p>
+        <p>In Visual Studio Code, open the project folder as the workspace root so <code>.mcp.json</code> is at the top level, and reload the window after <code>jl init</code>. Run <code>jl init claude --force</code> now and then to pick up new or updated skills.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/create-agent-with-cli" rel="noopener">Create an Agent with the CLI, Step 3</a></p>
+      </section>
+
+      <section id="with-the-coding-agent">
+        <h2>Intent, requirements and specification</h2>
+        <p>SAP's example intent: <em>Our finance team spends hours every week manually matching purchase orders with incoming supplier invoices. It's error-prone and blocks payments. I need a solution to automate that.</em></p>
+        <p>The agent asks clarifying questions and runs the same discovery as the web UI: SAP LeanIX, the SAP Knowledge Graph, fit-gap analysis and the SAP Reference Business Architecture. <em>Add Fast track. at the end of your prompt to skip the clarifying questions and go directly to specification and code generation.</em></p>
+        <p>Then you review the PRD, the specification with SAP APIs from SAP Business Accelerator Hub, and the generated solution: <code>solution.yaml</code> at the project root and the <code>assets/</code> directory.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/create-agent-with-cli" rel="noopener">Create an Agent with the CLI, Steps 4 to 7</a></p>
+      </section>
+
+      <section id="solution-yaml">
+        <h2>solution.yaml</h2>
+        <p>The manifest of the solution. Required fields:</p>
+        <ul>
+        <li><code>apiVersion</code>: must be <code>solution.sap/v1</code>.</li>
+        <li><code>kind</code>: must be <code>Solution</code>.</li>
+        <li><code>metadata.name</code>: DNS-compatible, lowercase letters, digits and hyphens, 1 to 63 characters, starting and ending with a letter or digit.</li>
+        <li><code>metadata.version</code>: for example <code>1.0.0</code>.</li>
+        <li><code>assets[]</code>: references to asset definitions in the <code>assets/</code> directory.</li>
+        </ul>
+        <p>Optional: <code>metadata.description</code>, <code>metadata.labels</code>, <code>runtime.type</code> (defaults to generic), <code>requires[]</code>, <code>overrides</code> and <code>custom</code>. Each asset lives in its own folder under <code>assets/</code> with an <code>asset.yaml</code>; <code>jl asset create &lt;type&gt; --name &lt;name&gt;</code> adds one and <code>jl asset delete &lt;name&gt;</code> removes it. The built-in type <code>agent</code> exposes <code>/.well-known/agent.json</code>.</p>
+        <p>Commit <code>solution.yaml</code>, <code>assets/</code> and optionally <code>.mcp.json</code>. Leave out <code>build/</code>, which holds generated archives.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/solution-structure" rel="noopener">Solution Structure</a></p>
+      </section>
+
+      <section id="validate-and-deploy">
+        <h2>Validate and deploy</h2>
+        <pre class="code-static">jl solution validate
+        jl solution deploy
+        jl solution deploy status
+        jl solution deploy logs</pre>
+        <p>Validation checks that <code>solution.yaml</code> exists, that all referenced assets resolve to real files, and that each asset passes its plugin-specific checks. <code>jl solution deploy</code> runs a full create, validate, build, deploy cycle; or run <code>jl solution build</code> and then <code>jl solution deploy ./build/&lt;your-solution-name&gt;-&lt;version&gt;.zip</code>.</p>
+        <p>To verify, <code>jl solution list</code> shows the registered agent, and <code>jl a2a message "..." --solution &lt;your-solution-id&gt; --asset &lt;your-agent-name&gt;</code> talks to it over the Agent-to-Agent protocol. Once it is registered as a Joule Capability, Joule routes matching questions in Joule Work to it.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/create-agent-with-cli" rel="noopener">Create an Agent with the CLI, Steps 8 and 9</a></p>
+      </section>
+
+      <section id="release">
+        <h2>Release to production</h2>
+        <p>Increase <code>metadata.version</code> in <code>solution.yaml</code>, then:</p>
+        <pre class="code-static">git add .
+        git commit -m "update version"
+        git push
+        git tag -a v1.0.0 &lt;commit-sha&gt; -m "Release version 1.0.0"
+        git push origin v1.0.0</pre>
+        <p>Use the version from <code>solution.yaml</code> in the tag. <em>You do not trigger the production deployment yourself</em>: your administrator starts the pipeline.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/promoting-solution-to-production" rel="noopener">Preparing for Deployment</a></p>
+        <div class="next-topics">
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>The same six steps in the web UI</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+          <a href="../cap-agents/"><strong>CAP-level Agents</strong><span>Agents on the CAP side, in capire</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cli-or-web-ui">CLI or web UI</a></li>
+        <li><a href="#setup">Install and sign in</a></li>
+        <li><a href="#jl-init">jl init</a></li>
+        <li><a href="#with-the-coding-agent">With your coding agent</a></li>
+        <li><a href="#solution-yaml">solution.yaml</a></li>
+        <li><a href="#validate-and-deploy">Validate and deploy</a></li>
+        <li><a href="#release">Release to production</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -240,8 +240,15 @@ p code, li code { overflow-wrap: break-word; }
 .tile-services .t-where { color: var(--muted); }
 .tile-spawn { grid-column: span 3; background: transparent; color: var(--on-cobalt); border: 1px dashed var(--on-cobalt-rule); }
 .tile-spawn .t-where { color: var(--on-cobalt-muted); }
+.tile-joule { grid-column: span 12; background: var(--panel); color: var(--ink); min-height: 0; }
+.tile-joule .t-where { color: var(--muted); }
+.tile-joule .t-text { max-width: 64ch; }
+.art-phases.art-joule { grid-template-columns: repeat(6, 1fr); margin-top: 22px; }
+.art-phases.art-joule span { padding: 10px 6px; }
+.tile .t-art.art-joule { padding-top: 0; }
+@media (max-width: 700px) { .art-phases.art-joule { grid-template-columns: repeat(3, 1fr); } .art-joule span:nth-child(4) { border-left: 0; } .art-joule span:nth-child(n+4) { border-top: 1px solid var(--rule); } }
 @media (max-width: 900px) {
-  .tile-common, .tile-handlers, .tile-ql, .tile-services, .tile-spawn { grid-column: span 12; }
+  .tile-common, .tile-handlers, .tile-ql, .tile-services, .tile-spawn, .tile-joule { grid-column: span 12; }
   .tile { min-height: 0; }
 }
 
@@ -1081,7 +1088,7 @@ button.fl-st-head { background: none; padding: 0; }
 .fl-lane-bg { fill: color-mix(in srgb, var(--cobalt) 4.5%, transparent); stroke: color-mix(in srgb, var(--cobalt) 16%, transparent); stroke-width: 1; }
 
 /* the service's name sits on its lane */
-.flow.fl-snake .fl-service > .fl-head { position: absolute; z-index: 3; min-height: 0; padding: 2px 8px; gap: 6px; background: transparent; border-radius: 8px; }
+.flow.fl-snake .fl-service > .fl-head { position: absolute; z-index: 3; min-height: 0; padding: 2px 8px; gap: 6px; background: color-mix(in srgb, var(--cobalt) 4.5%, var(--stage-bg)); border-radius: 8px; }
 .flow.fl-snake .fl-service > .fl-head .fl-icon, .flow.fl-snake .fl-service > .fl-head .fl-icon svg { width: 18px; height: 18px; }
 .flow.fl-snake .fl-service > .fl-head { white-space: nowrap; max-width: none; }
 .flow.fl-snake .fl-service > .fl-head .fl-name { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }

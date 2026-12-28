@@ -27,7 +27,7 @@ export function mountQuiz(host, questions, { title = 'Check what you learned', h
       <p class="quiz-why" aria-live="polite"></p>
     </li>`).join('')}</ol>
     <p class="quiz-score" aria-live="polite"></p>
-    ${href ? `<p class="quiz-more">Read more on <a href="${esc(href)}" rel="noopener">capire</a>.</p>` : ''}`;
+    ${href ? `<p class="quiz-more">Read more on <a href="${esc(href)}" rel="noopener">${esc(document.documentElement.dataset.src || 'capire')}</a>.</p>` : ''}`;
   host.appendChild(sec);
   const done = new Map();
   sec.addEventListener('click', (e) => {

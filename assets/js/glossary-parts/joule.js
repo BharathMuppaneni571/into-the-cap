@@ -1,0 +1,45 @@
+// Glossary part for the Joule pages: { 'term': { what, capire?, href?, topic?, src } }
+// The quotes come from the SAP Help Portal (Joule and Joule Studio documentation), not capire,
+// so every entry carries src: 'SAP Help'. Terms show only on pages with data-src="SAP Help".
+const S = 'SAP Help';
+const G = 'https://help.sap.com/docs/joule/integrating-joule-with-sap/';
+const J = 'https://help.sap.com/docs/joule-studio/joule-studio/';
+
+export const JOULE = {
+  'das-application': { src: S, topic: 'joule-setup', href: `${G}prerequisites`,
+    what: 'The technical name of the Joule application in the SAP BTP entitlements, plan Foundation, quota 1.',
+    capire: 'Required applications: Joule, das-application, Foundation, 1.' },
+  'das-application-preview': { src: S, topic: 'joule-setup', href: `${G}prerequisites`,
+    what: 'Joule Preview in the entitlements. Subaccounts for the preview tenant must be in EU10 or EU30.',
+    capire: 'Joule Preview, das-application-preview, Foundation, 1.' },
+  'das-ias': { src: S, topic: 'joule-setup', href: `${G}configure-trust-to-identity-authentication-tenant`,
+    what: 'The application created in SAP Cloud Identity Services when you establish trust from the Joule subaccount. Its SAML attributes are configured next.',
+    capire: 'The application das-ias (subaccount name) is created in the administration console of the SAP Cloud Identity Services.' },
+  user_uuid: { src: S, topic: 'joule-setup', href: `${G}prerequisites`,
+    what: 'The SAML assertion attribute that carries the Global User ID, so one person is the same user in every integrated application.',
+    capire: 'Across all integrated applications, users must be represented consistently using the same identity (Global User ID).' },
+  end_user: { src: S, topic: 'joule-setup', href: `${G}assign-roles`,
+    what: 'The Joule role for business users.',
+    capire: 'An end user is typically a business user who uses the Joule web client to access information through natural language instead of traditional navigation.' },
+  extensibility_developer: { src: S, topic: 'joule-setup', href: `${G}assign-roles`,
+    what: 'The Joule role for developers who extend Joule.',
+    capire: 'An extensibility developer can access the standalone Joule web client and compile and deploy capabilities with restrictions.' },
+  'intent.md': { src: S, topic: 'joule-studio', href: `${J}intent`,
+    what: 'What the Intent step of Joule Studio writes: one document with the discovery results and the recommendation.',
+    capire: 'intent.md: The single output artifact of this step. It consolidates the RBA mapping, fit-gap analysis, and solution recommendation into one document.' },
+  'product-requirements-document.md': { src: S, topic: 'joule-studio', href: `${J}requirements`,
+    what: 'The PRD that the Requirements step of Joule Studio writes.',
+    capire: 'product-requirements-document.md: The single output artifact of this step.' },
+  'solution.yaml': { src: S, topic: 'joule-studio-cli', href: `${J}solution-structure`,
+    what: 'The manifest of a Joule Studio solution, at the project root. It lists every asset.',
+    capire: 'Use solution.yaml as your manifest to define the solution. When you run jl solution create, the CLI creates this file and lists every asset in your solution.' },
+  '.mcp.json': { src: S, topic: 'joule-studio-cli', href: `${J}solution-structure`,
+    what: 'The MCP server configuration for your AI coding agent, written by jl init. Commit it if you share it with your team.',
+    capire: 'Open the project folder as the workspace root so that the .mcp.json file is at the top level.' },
+  'metadata.version': { src: S, topic: 'joule-studio-cli', href: `${J}promoting-solution-to-production`,
+    what: 'The solution version in solution.yaml, for example 1.0.0. You increase it to release, and the release tag uses it.',
+    capire: 'Increase the metadata.version.' },
+  SAP_COM_0882: { src: S, topic: 'joule-integrations', href: `${G}integration-with-sap-s-4hana-cloud-public-edition`,
+    what: 'The Joule Integration communication scenario in SAP S/4HANA Cloud Public Edition. The booster enables it.',
+    capire: 'You run the Joule booster that - among other settings - enables the Joule Integration communication scenario SAP_COM_0882 in the background.' },
+};

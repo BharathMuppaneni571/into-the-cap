@@ -131,6 +131,13 @@ export const PATH = [
     ['troubleshooting', 'Getting Help'],
     ['cds-lint', 'CDS Lint'],
   ] },
+  { id: 'joule', title: 'Joule (SAP Help Portal)', topics: [
+    ['joule-overview', 'What Is Joule?'],
+    ['joule-setup', 'Setting Up Joule'],
+    ['joule-integrations', 'Integrating Your SAP Solution'],
+    ['joule-studio', 'Joule Studio'],
+    ['joule-studio-cli', 'Joule Studio CLI'],
+  ] },
 ];
 
 export const FLAT = PATH.flatMap((s) => s.topics.map(([slug, title]) => ({ slug, title, stage: s.id, stageTitle: s.title })));

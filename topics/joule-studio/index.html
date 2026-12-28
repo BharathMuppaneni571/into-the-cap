@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" data-topic="joule-studio" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Joule Studio (Into the CAP)</title>
+<meta name="description" content="Follow intent-based development in Joule Studio: clarifying questions, AI-driven discovery with SAP LeanIX, the SAP Knowledge Graph and SAP Domain Models, requirements, specification, solution, testing and the hand-off to deployment. From the SAP Help Portal.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleStudio } from '../../assets/js/scenes/joule-studio.js';
+  mountJouleStudio(document.getElementById('jt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Joule Studio</span></nav>
+    <header class="topic-head">
+      <code class="pkg">intent-based development</code>
+      <h1>Joule Studio</h1>
+      <p class="lead">Joule Studio is SAP's AI-first environment to create enterprise solutions from intent to deployment. It offers low-code capabilities to create and run AI agents, apps, and workflows with the governance and business understanding required to deliver production-ready agentic solutions.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule-studio/joule-studio/what-is-joule-studio" rel="noopener">SAP Help Portal, Joule Studio, What Is Joule Studio?</a> and its pages on developing with the web UI. SAP notes that some features become generally available in phases and may not yet be available in your region or environment. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jt-stage" aria-labelledby="jt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jt-h">From your intent to a released solution</h2>
+          <p>Pick a case. The yellow card carries your intent through the clarifying questions and the AI-driven discovery, then through requirements, specification, solution and testing to the hand-off. The table on the bottom fills with the files each step writes.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jt-ch-l">Case</span>
+          <div class="flow-choices" id="jt-choices" role="group" aria-labelledby="jt-ch-l">
+            <button type="button" data-sc="guided" aria-pressed="true">Guided agent</button>
+            <button type="button" data-sc="quick" aria-pressed="false">Quick Create</button>
+            <button type="button" data-sc="ext" aria-pressed="false">Agent extension</button>
+            <button type="button" data-sc="n8n" aria-pressed="false">n8n workflow</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jt-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jt-code"></div>
+        </div>
+      </div>
+      <p class="simplified">The steps are drawn one after the other, but SAP says they are not a rigid sequence: you can go back at any time. Quick Create skips the clarifying questions and starts building directly; which later steps it shortens is not spelled out, so the picture only skips the questions. <code>&lt;asset&gt;</code> stands for the asset's own folder, named per asset.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="what-is-joule-studio">
+        <h2>What is Joule Studio?</h2>
+        <p><em>Joule Studio follows the intent-based development approach. Users start by describing the outcome they want, and Joule Studio helps translate that intent into working solutions.</em></p>
+        <p>There are two ways to develop: the Joule Studio web UI, used here, and the <a href="../joule-studio-cli/">jl CLI</a> for professional developers. To reach the web UI, open Joule Work, the overarching intelligent workspace, and choose Develop from the main navigation bar.</p>
+        <p>SAP lists the advantages: describe your challenge in natural language, end-to-end guidance from idea to deployment, an AI-driven discovery step that designs an SAP-optimized solution, faster development, no local tooling for business users and citizen developers, and agents that answer questions or take action by connecting to SAP systems. Joule Studio supports 14 languages.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/what-is-joule-studio" rel="noopener">What Is Joule Studio?</a></p>
+      </section>
+
+      <section id="six-steps">
+        <h2>The six steps</h2>
+        <ol>
+        <li><strong>Intent:</strong> the AI asks clarifying questions about pain points and success criteria, then performs the AI-driven solution discovery.</li>
+        <li><strong>Requirements:</strong> a Product Requirements Document (PRD) with user personas, requirements as user stories, scope definition and high-level architecture.</li>
+        <li><strong>Specification:</strong> architecture decisions, API references, data models and a prioritized task list. Relevant SAP APIs come from SAP Business Accelerator Hub.</li>
+        <li><strong>Solution:</strong> production-ready agents, automations and applications tailored to your SAP landscape.</li>
+        <li><strong>Testing:</strong> the solution deploys to an isolated sandbox for validation.</li>
+        <li><strong>Deployment:</strong> the AI packages and deploys to a managed runtime, including monitoring dashboards.</li>
+        </ol>
+        <p><em>The six steps guide you from idea to deployment, but they are not a rigid sequence.</em></p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/what-is-joule-studio" rel="noopener">What Is Joule Studio?, Intent-Based Development</a></p>
+      </section>
+
+      <section id="discovery">
+        <h2>AI-driven solution discovery</h2>
+        <ul>
+        <li><strong>SAP LeanIX:</strong> discovers your SAP landscape: business capabilities, applications, interfaces, IT components and ongoing initiatives.</li>
+        <li><strong>SAP Knowledge Graph:</strong> maps the challenge to SAP's process hierarchy, the Reference Business Architecture, and identifies relevant SAP APIs.</li>
+        <li><strong>Fit-gap analysis:</strong> compares what exists in standard SAP offerings with what needs custom development.</li>
+        <li><strong>SAP Domain Models:</strong> applies SAP-opinionated architecture patterns and best practices.</li>
+        </ul>
+        <p>The results appear in the Intent Analysis Summary. The single output of the Intent step is <code>intent.md</code>. You approve the analysis to proceed to PRD generation.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/intent" rel="noopener">Intent Analysis</a></p>
+      </section>
+
+      <section id="requirements">
+        <h2>Requirements</h2>
+        <p>To move on, select Create Requirement on the Idea Board card, or type <em>Build requirement for this project</em> in the Joule chat. The single output is <code>product-requirements-document.md</code>.</p>
+        <p>It holds the purpose and value proposition, user personas, principles, business context, goals and non-goals, requirements, non-functional requirements, the solution architecture, milestones, and risks, assumptions and dependencies. <em>Each requirement (R01, R02, ...) includes a problem to solve, a user story, acceptance criteria, the objective it maps to, and a priority rank.</em> Requirements are grouped as must-have, high-want and nice-to-have. Milestones M1, M2 support production observability after deployment. In fast-track mode, some sections are omitted.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/requirements" rel="noopener">Requirements</a></p>
+      </section>
+
+      <section id="specification">
+        <h2>Specification</h2>
+        <p>Type <em>Build specification for this project</em> in the Joule chat. The specification has one panel per asset, each with its steps.</p>
+        <ul>
+        <li><code>specification.md</code>: the master specification.</li>
+        <li><code>guidelines.md</code> and <code>guidelines-&lt;type&gt;.md</code>, such as <code>guidelines-agent.md</code>, which the AI follows during code generation.</li>
+        <li>One folder per asset with its own <code>specification.md</code>, <code>mcp-specs/</code> with JSON schemas for each MCP tool it uses, and optionally <code>api-specs/</code> with downloaded OData or REST API specs.</li>
+        </ul>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/specification" rel="noopener">Specification</a></p>
+      </section>
+
+      <section id="creating-a-solution">
+        <h2>Creating a solution</h2>
+        <p>Open Joule Work, choose Develop, then select the tile for the type of solution or describe the solution and your challenge in the chat. With the tile, Quick Create skips the clarifying questions; in the chat, choose Guided or Quick Create.</p>
+        <ul>
+        <li><strong>Agents:</strong> <em>AI-powered assistants built in Joule Studio that understand natural language, access SAP data, and execute tasks.</em></li>
+        <li><strong>SAP-Managed n8n Workflows:</strong> <em>a visual automation that connects a series of steps - called nodes - to perform a task automatically.</em> Each starts with a trigger.</li>
+        <li><strong>Agent Extensions:</strong> <em>primitives (instructions, tools, and hooks) that customize and extend agent capabilities dynamically at runtime without modifying the base agent.</em> You pick the target agent in the Agent Catalog; its extension points are Instruction, Pre-hooks, Post-hooks and MCP Servers.</li>
+        </ul>
+        <p>Prerequisites: provisioning, role management and Git setup are done, and you have the authorizations for the data in your connected systems.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/creating-new-solution" rel="noopener">Creating a Solution</a></p>
+      </section>
+
+      <section id="testing">
+        <h2>Testing</h2>
+        <p>Joule Studio runs automated tests against the generated code and reports the results on the Testing page. You can also try your agent in Develop, Preview; deploy it to the Sandbox and validate it from Manage, Try; ask the chat to fix failing tests or add tests; and assign policies and test from Joule Work conversations.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/testing" rel="noopener">Testing</a></p>
+      </section>
+
+      <section id="preparing-for-deployment">
+        <h2>Preparing for deployment</h2>
+        <p><em>You do not trigger the production deployment yourself. Your job is to validate the solution in dev, push it to GitHub, and hand off to an administrator.</em></p>
+        <p>Prerequisites: the solution works in dev, tests passed, an administrator completed the one-time Git Setup, you have read and write access to the repository, and the solution is connected to Git.</p>
+        <ul>
+        <li><strong>From the Versions page:</strong> Manage, Life Cycle Management, Versions, pick the version, Deploy, and ask your administrator to release it.</li>
+        <li><strong>From Git:</strong> open <code>solution.yaml</code> from Develop, File tree, increase <code>metadata.version</code>, then Git, Push and Git, Release.</li>
+        </ul>
+        <p>Pipeline files are pushed only if they don't already exist in the repository, so you can customize them. The administrator then starts the pipeline: an explicit hand-over step.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio/joule-studio/promoting-solution-to-production" rel="noopener">Preparing for Deployment</a></p>
+        <div class="next-topics">
+          <a href="../joule-studio-cli/"><strong>Joule Studio CLI</strong><span>The same steps from your terminal</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+          <a href="../joule-integration/"><strong>Integration to Joule</strong><span>The CAP side, in capire</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#what-is-joule-studio">What is Joule Studio?</a></li>
+        <li><a href="#six-steps">The six steps</a></li>
+        <li><a href="#discovery">AI-driven discovery</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#specification">Specification</a></li>
+        <li><a href="#creating-a-solution">Creating a solution</a></li>
+        <li><a href="#testing">Testing</a></li>
+        <li><a href="#preparing-for-deployment">Deployment</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

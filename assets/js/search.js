@@ -62,7 +62,7 @@ export function mountSearch(input, list, status) {
       const main = e.soon
         ? `<a class="r-main" href="${e.capire}" rel="noopener">${title}${meta}<span class="r-soon">Visual coming. Opens capire.</span></a>`
         : `<a class="r-main" href="${root}${e.href}">${title}${meta}</a>`;
-      const cap = e.soon ? '' : `<a class="r-capire" href="${e.capire}" rel="noopener" aria-label="${esc(e.t)} on capire">capire</a>`;
+      const cap = e.soon ? '' : `<a class="r-capire" href="${e.capire}" rel="noopener" aria-label="${esc(e.t)} on ${esc(e.src || 'capire')}">${esc(e.src || 'capire')}</a>`;
       return `<li>${main}${cap}</li>`;
     }).join('');
   }

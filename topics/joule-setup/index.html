@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-topic="joule-setup" data-root="../../" data-src="SAP Help">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Setting Up Joule (Into the CAP)</title>
+<meta name="description" content="Follow customer-managed provisioning of Joule on SAP BTP: entitlements, trust to Identity Authentication, user attributes, the seven screens of the Joule booster, the Joule formation and the Joule roles. From the SAP Help Portal.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleSetup } from '../../assets/js/scenes/joule-setup.js';
+  mountJouleSetup(document.getElementById('js-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Setting Up Joule</span></nav>
+    <header class="topic-head">
+      <code class="pkg">customer-managed provisioning</code>
+      <h1>Setting Up Joule</h1>
+      <p class="lead">Customer-managed provisioning gives you full control over the SAP BTP configuration and requires completing prerequisites, trust configuration, and running the Joule booster to integrate with your SAP solutions.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/onboarding-joule" rel="noopener">SAP Help Portal, Integrating Joule with SAP Solutions, Joule Onboarding Guide</a> and its pages on customer-managed provisioning. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="js-stage" aria-labelledby="js-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="js-h">From entitlements to a Joule formation</h2>
+          <p>Pick a case. The yellow card follows the administrator through SAP BTP, SAP Cloud Identity Services and the seven booster screens, until the Joule formation appears in the System Landscape.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="js-ch-l">Case</span>
+          <div class="flow-choices" id="js-choices" role="group" aria-labelledby="js-ch-l">
+            <button type="button" data-sc="prod" aria-pressed="true">Production</button>
+            <button type="button" data-sc="preview" aria-pressed="false">Preview in EU10</button>
+            <button type="button" data-sc="pce" aria-pressed="false">S/4HANA Private Edition</button>
+            <button type="button" data-sc="again" aria-pressed="false">Joule already running</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="js-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="js-code"></div>
+        </div>
+      </div>
+      <p class="simplified">Screens 3 and 4, and 6 and 7, of the booster share one block each. The formation table lists the kinds of system the help pages name; your landscape may hold others. For "Joule already running" the help page gives the error but not the screen it appears on, so the picture shows it when you choose Finish.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="two-ways">
+        <h2>SAP-managed or customer-managed</h2>
+        <p>With customer-managed provisioning, <em>you as a customer are responsible for the setup.</em> You provision and configure Joule yourself using SAP BTP, with full control over subaccounts, entitlements and system integrations.</p>
+        <p>SAP-managed provisioning <em>offers simplified onboarding where SAP handles the technical setup and integrations.</em> It is required for Joule Work, and SAP recommends it for simplified onboarding.</p>
+        <p>Tip from SAP: if you already see the Joule icon in your product, for example in the SAP BTP cockpit, Joule has already been provisioned with the customer-managed approach. Click it to start working; no further setup is required.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/onboarding-joule" rel="noopener">Joule Onboarding Guide</a></p>
+      </section>
+
+      <section id="prerequisites">
+        <h2>Prerequisites</h2>
+        <ul>
+        <li><strong>License:</strong> a valid license for an SAP product that supports Joule integration, in a supported data center, and the AI Unit SKU (8019164) or Joule Base.</li>
+        <li><strong>Identity:</strong> the SAP product is integrated with Identity Authentication, because Joule leverages the IAS setup of the SAP product for user login.</li>
+        <li><strong>SAP BTP:</strong> an enterprise global account; Joule is an SAP BTP based application.</li>
+        <li><strong>Entitlements:</strong> Joule (<code>das-application</code>, plan Foundation, quota 1), or Joule Preview (<code>das-application-preview</code>) in subaccounts in EU10 or EU30; Cloud Identity Services; SAP Build Work Zone.</li>
+        </ul>
+        <p><em>Joule and all SAP products integrated with Joule must use the same SAP Cloud Identity Services tenant. Across all integrated applications, users must be represented consistently using the same identity (Global User ID).</em></p>
+        <p>One subscription of Joule can only be integrated with one tenant of an SAP product, so you cannot include multiple systems of the same product in one Joule formation.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/prerequisites" rel="noopener">Prerequisites for Customer-Managed Provisioning</a></p>
+      </section>
+
+      <section id="configure-trust">
+        <h2>Configure trust to the Identity Authentication tenant</h2>
+        <ol>
+        <li>In the SAP BTP cockpit, open your subaccount, then Security, Trust Configuration.</li>
+        <li>Choose Establish Trust. The Configure Tenant wizard opens.</li>
+        <li>Choose the Identity Authentication tenant. The list shows the tenants associated with your customer ID.</li>
+        <li>Choose the domain configured with the tenant. For single sign-on to work, it must be the same domain as the trust setup of the SAP system.</li>
+        <li>Optionally change name, description, origin key and link text for user logon.</li>
+        <li>Review and Finish. The application <code>das-ias</code> is created in the administration console of SAP Cloud Identity Services.</li>
+        </ol>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/configure-trust-to-identity-authentication-tenant" rel="noopener">Configure Trust to the Identity Authentication Tenant</a></p>
+      </section>
+
+      <section id="user-attributes">
+        <h2>Configure user attributes</h2>
+        <p>In the administration console for SAP Cloud Identity Services, open the application created in the step before, then Trust, Single Sign-On, Attributes. Under Self-defined Attributes, these SAML assertion attributes must be present:</p>
+        <ul>
+        <li><code>email</code>: Email</li>
+        <li><code>Email_verified</code>: Email Verified</li>
+        <li><code>family_name</code>: Last Name</li>
+        <li><code>given_name</code>: First Name</li>
+        <li><code>groups</code>: Groups</li>
+        <li><code>user_uuid</code>: Global User Id</li>
+        </ul>
+        <p>If one is missing, choose Add, enter the name, choose Identity Directory as the source and pick the value.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/configure-user-attributes-from-identity-directory" rel="noopener">Configure User Attributes for Joule from the Identity Directory</a></p>
+      </section>
+
+      <section id="run-the-booster">
+        <h2>Run the Joule booster</h2>
+        <p>As global account administrator, open Boosters and start "Setting Up Joule", or "Setting Up Joule - Preview" for the preview landscape. The steps are the same. Your SAP systems must be registered in the System Landscape page, because only those are visible in the booster.</p>
+        <ol>
+        <li><strong>Check Prerequisites:</strong> the global account administrator role, the service entitlements, and the Identity Authentication tenant.</li>
+        <li><strong>Set up Subaccount:</strong> the subaccount for Joule provisioning and configurations.</li>
+        <li><strong>Select Integrations:</strong> where the Joule icon should be enabled, for testing or productive purposes. Preview must be Testing. SAP S/4HANA PCE is not listed here by design.</li>
+        <li><strong>Select Capabilities:</strong> whose capability packages are provisioned in Joule, and whether Joule logs conversation data for your tenant.</li>
+        <li><strong>Set Up Integrations:</strong> a unique formation name, the systems, and the SAP Cloud Identity Services system.</li>
+        <li><strong>Validation:</strong> product-specific. If it fails, go back to screen 4 for another system or screen 3 for another subaccount.</li>
+        <li><strong>Review:</strong> Finish triggers provisioning.</li>
+        </ol>
+        <p>If a Joule instance is already set up and running, you cannot run the booster again; you get <em>Could not include system das-application-ias to the formation</em>. Add the systems to the existing formation instead. SAP S/4HANA Cloud Public Edition and Private Edition together are not a supported combination.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/run-booster" rel="noopener">Run the Joule Booster</a></p>
+      </section>
+
+      <section id="formation">
+        <h2>The Joule formation</h2>
+        <p>After provisioning, a Joule formation of type Integration with Joule (or Integration with Joule Preview) exists in the System Landscape.</p>
+        <ul>
+        <li><strong>Include a system:</strong> Formations, your formation in Ready state, Include Systems. Per system, enable capability deployment and the Joule icon in the integrated system.</li>
+        <li><strong>Exclude a system:</strong> click the system, Exclude System. You can't change the consent for Conversation Insights and the Integration Landscape once it is set.</li>
+        <li><strong>Delete the formation:</strong> the configurations for each product are deleted and the Joule icon is removed from the product UI. The Joule subscription is not deleted; delete the formation before you unsubscribe.</li>
+        </ul>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/run-booster" rel="noopener">Run the Joule Booster</a></p>
+      </section>
+
+      <section id="assign-roles">
+        <h2>Assign roles</h2>
+        <ul>
+        <li><code>extensibility_developer</code>: <em>can access the standalone Joule web client and compile and deploy capabilities with restrictions.</em></li>
+        <li><code>end_user</code>: <em>typically a business user who uses the Joule web client to access information through natural language instead of traditional navigation.</em></li>
+        </ul>
+        <p>In the subaccount, Security, Role Collections: create a collection, edit its Roles, add the role with the application identifier for your region, save, and assign the collection to users or user groups.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule/integrating-joule-with-sap/assign-roles" rel="noopener">Assign Roles</a></p>
+        <div class="next-topics">
+          <a href="../joule-integrations/"><strong>Integrating Your SAP Solution</strong><span>The steps per SAP product</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>Build agents from your intent</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#two-ways">Two ways to provision</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#configure-trust">Configure trust</a></li>
+        <li><a href="#user-attributes">Configure user attributes</a></li>
+        <li><a href="#run-the-booster">The booster</a></li>
+        <li><a href="#formation">The Joule formation</a></li>
+        <li><a href="#assign-roles">Assign roles</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
