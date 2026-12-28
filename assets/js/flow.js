@@ -3,7 +3,7 @@
 // A flow shows actors (a user or your code, a service with handler stations,
 // a database with a real table). On wide screens they sit in a zigzag: who starts it
 // top left beside the card panel, the steps in rows of three (left to right, then right
-// to left), the database across the bottom. On phones they stack in one column.
+// to left), the database across the bottom. Phones get the same zigzag, two blocks to a row; only very narrow screens stack them.
 // A yellow card carries the data along the wires; responses travel back.
 // Each step is a plain state object; the flow renders it, and animates the token
 // from the previous node to the new one.
@@ -18,6 +18,8 @@ import { reducedMotion, speed, EASE_OUT, EASE_TRAVEL } from './motion.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// names like Incidents.attachments may break after a dot on narrow screens, never mid-word
+const escName = (s) => esc(s).replace(/\.(?=\w)/g, '.<wbr>');
 
 const ICON = {
   user: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="10" r="5"/><path d="M6 28c0-5.5 4.5-9 10-9s10 3.5 10 9"/></svg>',
@@ -98,11 +100,12 @@ function dedupe(pts) {
 /* ---------- the component ---------- */
 
 export class Flow {
-  constructor(host, { actors, label = 'Request flow', rowMin = 820, snakeMin = 860 }) {
+  constructor(host, { actors, label = 'Request flow', rowMin = 820, snakeMin = 860, compactMin = 300 }) {
     this.host = host;
     this.actors = actors;
     this.rowMin = rowMin;
     this.snakeMin = snakeMin;
+    this.compactMin = compactMin;
     this.nodes = {};      // id -> { slot, lane, actor, station }
     this.chain = [];      // node ids in travel order
     this.state = null;
@@ -135,8 +138,8 @@ export class Flow {
       const icon = a.kind === 'user' ? ICON.user : ICON[a.kind] || ICON.service;
       const more = a.info ? `<span class="fl-more" aria-hidden="true">i</span>` : '';
       const head = a.info
-        ? `<button type="button" class="fl-head fl-tap" data-info="${a.id}" aria-haspopup="dialog" aria-label="${esc(a.title)}: what it does"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${esc(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span>${more}</button>`
-        : `<div class="fl-head"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${esc(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></div>`;
+        ? `<button type="button" class="fl-head fl-tap" data-info="${a.id}" aria-haspopup="dialog" aria-label="${esc(a.title)}: what it does"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${escName(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span>${more}</button>`
+        : `<div class="fl-head"><span class="fl-icon">${icon}</span><span class="fl-name"><strong>${escName(a.title)}</strong>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></div>`;
       if (a.info) this.info[a.id] = { title: a.title, sub: a.sub, ...a.info };
       if (a.kind === 'service') {
         const ins = (a.stations || []).filter((s) => s.lane !== 'out');
@@ -145,8 +148,8 @@ export class Flow {
           if (s.info) this.info[s.id] = { title: s.title, sub: s.code, station: true, ...s.info };
           const tag = s.info ? 'button' : 'div';
           const attrs = s.info ? ` type="button" class="fl-st-head fl-tap" data-info="${s.id}" aria-haspopup="dialog" aria-label="${esc(s.title)} ${esc(s.code || '')}: what it does"` : ' class="fl-st-head"';
-          return `<div class="fl-station" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
-            <${tag}${attrs}><span class="fl-st-ic" aria-hidden="true">${PHASE[phaseOf(s)]}</span><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${esc(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.does ? `<span class="fl-st-does">${esc(s.does)}</span>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
+          return `<div class="fl-station${String(s.title ?? '').length > 9 ? ' fl-long' : ''}" data-station="${s.id}" data-lane="${s.lane === 'out' ? 'out' : 'in'}">
+            <${tag}${attrs}><span class="fl-st-ic" aria-hidden="true">${PHASE[phaseOf(s)]}</span><span class="fl-st-num" aria-hidden="true"></span><span class="fl-st-name">${escName(s.title)}</span>${s.code ? `<code class="fl-st-code">${esc(s.code)}</code>` : ''}${s.does ? `<span class="fl-st-does">${esc(s.does)}</span>` : ''}${s.info ? '<span class="fl-more" aria-hidden="true">i</span>' : ''}<span class="fl-st-lane">on the way back</span><span class="fl-st-note"></span></${tag}>
             <div class="fl-slot" data-node="${s.id}"></div>
           </div>`;
         };
@@ -305,10 +308,12 @@ export class Flow {
     const w = this.host.clientWidth;
     if (!w) return;
     // one row only when every block gets enough room; otherwise the flow continues downwards
-    // wide screens: the zigzag layout; narrow screens: one column
-    const snake = w >= this.snakeMin;
+    // the zigzag everywhere but the narrowest screens; phones get a compact version
+    const snake = w >= this.compactMin;
+    this.compact = snake && w < this.snakeMin;
     this.mode = snake ? 'snake' : 'col';
     this.host.classList.toggle('fl-snake', snake);
+    this.host.classList.toggle('fl-compact', this.compact);
     this.host.classList.toggle('fl-row', false);
     this.host.classList.toggle('fl-col', !snake);
     if (snake) this.place(); else this.unplace();
@@ -434,40 +439,55 @@ export class Flow {
   // database, away from the wire that goes down. Databases span the bottom.
   place() {
     const h = this.host;
+    // desktop: three blocks to a row; phones: two, with the card panel across the top
+    const per = this.compact ? 2 : 3, w = 6 / per;
     const ends = this.actors.filter((a) => a.kind !== 'service' && a.kind !== 'db').map((a) => h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`));
     const ins = [], outs = [];
     this.chain.forEach((id) => { const n = this.nodes[id]; if (n.station) (n.lane === 'out' ? outs : ins).push(this.box(id)); });
     const dbs = this.actors.filter((a) => a.kind === 'db').map((a) => h.querySelector(`.fl-actor[data-actor="${CSS.escape(a.id)}"]`));
-    const put = (el, col, row, span = 2) => { el.style.gridColumn = `${(col - 1) * 2 + 1} / span ${span}`; el.style.gridRow = String(row); el.dataset.col = col; el.dataset.row = row; };
+    const put = (el, col, row) => { el.style.gridColumn = `${(col - 1) * w + 1} / span ${w}`; el.style.gridRow = String(row); el.dataset.col = col; el.dataset.row = row; };
     this.pos = new Map();
-    // row 1: the first end and the card panel
-    const seq = [...ends.slice(1), ...ins];
-    if (ends[0]) { put(ends[0], 1, 1); this.pos.set(ends[0], [1, 1]); }
-    this.now.style.gridColumn = ends[0] ? '3 / span 4' : '1 / span 6';
-    this.now.style.gridRow = '1';
-    let row = 2, col = 1, dirn = 1;
+    let seq, row;
+    if (this.compact) {
+      // row 1: the card panel; then who starts it, and the steps, two to a row
+      this.now.style.gridColumn = '1 / span 6';
+      this.now.style.gridRow = '1';
+      seq = [...ends, ...ins];
+      row = 2;
+    } else {
+      // row 1: the first end and the card panel
+      seq = [...ends.slice(1), ...ins];
+      if (ends[0]) { put(ends[0], 1, 1); this.pos.set(ends[0], [1, 1]); }
+      this.now.style.gridColumn = ends[0] ? '3 / span 4' : '1 / span 6';
+      this.now.style.gridRow = '1';
+      row = 2;
+    }
+    let col = 1, dirn = 1;
     seq.forEach((el) => {
       put(el, col, row); this.pos.set(el, [col, row]);
-      if ((dirn > 0 && col === 3) || (dirn < 0 && col === 1)) { row += 1; dirn = -dirn; } else col += dirn;
+      if ((dirn > 0 && col === per) || (dirn < 0 && col === 1)) { row += 1; dirn = -dirn; } else col += dirn;
     });
-    const lastRow = seq.length ? row - (((dirn > 0 && col === 1) || (dirn < 0 && col === 3)) ? 1 : 0) : 1;
-    const last = seq.length ? this.pos.get(seq[seq.length - 1]) : (ends[0] ? [1, 1] : [1, 1]);
+    const lastRow = seq.length ? row - (((dirn > 0 && col === 1) || (dirn < 0 && col === per)) ? 1 : 0) : 1;
+    const last = seq.length ? this.pos.get(seq[seq.length - 1]) : [1, 1];
     let dbRow = lastRow + 1;
+    this.sideDown = false;
     if (outs.length) {
-      const avail = [3, 2, 1].filter((c) => c !== last[0]);
+      const all = Array.from({ length: per }, (_, i) => per - i);
+      const avail = all.filter((c) => c !== last[0]);
       if (outs.length <= avail.length) {
         const cols = avail.slice(-outs.length);
         outs.forEach((el, i) => { put(el, cols[i], dbRow); this.pos.set(el, [cols[i], dbRow]); });
         dbRow += 1;
       } else {
         // many handlers on the way back: their own rows, right to left
-        let c = 3, r = dbRow, d = -1;
-        outs.forEach((el) => { put(el, c, r); this.pos.set(el, [c, r]); if ((d < 0 && c === 1) || (d > 0 && c === 3)) { r += 1; d = -d; } else c += d; });
-        dbRow = r + (c === (d < 0 ? 3 : 1) ? 0 : 1);
+        let c = per, r = dbRow, d = -1;
+        outs.forEach((el) => { put(el, c, r); this.pos.set(el, [c, r]); if ((d < 0 && c === 1) || (d > 0 && c === per)) { r += 1; d = -d; } else c += d; });
+        dbRow = r + (c === (d < 0 ? per : 1) ? 0 : 1);
         this.sideDown = true;
       }
     }
-    const span = dbs.length === 2 ? 3 : dbs.length >= 3 ? 2 : 6;
+    // databases along the bottom; on phones each takes the full width
+    const span = this.compact ? 6 : dbs.length === 2 ? 3 : dbs.length >= 3 ? 2 : 6;
     dbs.forEach((el, i) => { el.style.gridColumn = `${(i * span) % 6 + 1} / span ${span}`; el.style.gridRow = String(dbRow + Math.floor((i * span) / 6)); });
     this.dbRow = dbRow;
   }
@@ -475,7 +495,7 @@ export class Flow {
   unplace() {
     this.host.querySelectorAll('.fl-actor, .fl-station').forEach((el) => { el.style.gridColumn = ''; el.style.gridRow = ''; });
     this.now.style.gridColumn = ''; this.now.style.gridRow = '';
-    this.host.querySelectorAll('.fl-service > .fl-head').forEach((e) => { e.style.left = ''; e.style.top = ''; });
+    this.host.querySelectorAll('.fl-service > .fl-head').forEach((e) => { e.style.left = ''; e.style.top = ''; e.style.maxWidth = ''; });
   }
 
   // a forward wire between two blocks, whichever way they sit
@@ -483,11 +503,17 @@ export class Flow {
     const ra = this.rect(a), rb = this.rect(b);
     if (!ra || !rb) return [];
     if (Math.abs(ra.cy - rb.cy) < 24 && ra.h < 400 && rb.h < 400) { const y = Math.min(ra.cy, rb.cy) ; return rb.cx > ra.cx ? [[ra.r, y], [rb.l, y]] : [[ra.l, y], [rb.r, y]]; }
+    // side by side in one row, though of different heights: across the band they share
+    const rowA = this.box(a)?.dataset.row, rowB = this.box(b)?.dataset.row;
+    if (rowA && rowA === rowB && ra.h < 400 && rb.h < 400) {
+      const y = (Math.max(ra.t, rb.t) + Math.min(ra.b, rb.b)) / 2;
+      return rb.cx > ra.cx ? [[ra.r, y], [rb.l, y]] : [[ra.l, y], [rb.r, y]];
+    }
     const down = rb.t >= ra.b - 2;
     const lo = Math.max(ra.l, rb.l) + 36, hi = Math.min(ra.r, rb.r) - 36;
     if (hi > lo) {
       // just right of the icons, so the wire never runs through a lane's name
-      const x = Math.min(hi, Math.max(ra.l, rb.l) + 70);
+      const x = Math.min(hi, Math.max(ra.l, rb.l) + (this.compact ? 46 : 70));
       return down ? [[x, ra.b], [x, rb.t]] : [[x, ra.t], [x, rb.b]];
     }
     if (down) { const y = (ra.b + rb.t) / 2; return [[ra.cx, ra.b], [ra.cx, y], [rb.cx, y], [rb.cx, rb.t]]; }
@@ -507,7 +533,7 @@ export class Flow {
       return [[x, ra.t], [x, rb.b]];
     }
     const rail = this.railX();
-    const gy = ra.t - 52; // in the gap above the lane, clear of the lane's name
+    const gy = ra.t - (this.compact ? 36 : 52); // in the gap above the lane, clear of the lane's name
     const startsLeft = ra.l - rail < 60 || ra.h >= 400;
     const pts = startsLeft ? [[ra.l, Math.min(ra.cy, ra.t + 40)], [rail, Math.min(ra.cy, ra.t + 40)]] : [[ra.cx - 40, ra.t], [ra.cx - 40, gy], [rail, gy]];
     pts.push([rail, rb.cy], [rb.l, rb.cy]);
@@ -516,7 +542,7 @@ export class Flow {
 
   railX() {
     const g = this.grid.getBoundingClientRect(), b = this.host.getBoundingClientRect();
-    return g.left - b.left - 26;
+    return g.left - b.left - (this.compact ? 12 : 26);
   }
 
   isBackTo(b) { return /:back$/.test(b) && !this.nodes[b].station && this.nodes[b].actor.kind !== 'db'; }
@@ -666,6 +692,8 @@ export class Flow {
       });
       if (head && top) {
         const g = rel(this.grid, r);
+        // on phones a lane can be narrower than its name: keep the name inside it
+        head.style.maxWidth = this.compact ? `${Math.max(60, top.r - top.l - 20)}px` : '';
         head.style.left = `${Math.max(top.l + 12, top.r - head.offsetWidth - 10) - g.l}px`;
         head.style.top = `${top.t + 4 - g.t}px`;
       }

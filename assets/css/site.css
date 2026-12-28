@@ -115,6 +115,8 @@ p code, li code, td code, .inline-code {
   border-radius: 4px;
   font-size: 0.86em;
 }
+/* a long name or path in running text wraps on a narrow phone instead of widening the page */
+p code, li code { overflow-wrap: break-word; }
 
 .stage p code, .stage li code, .stage td code, .stage .doc p code {
   background: rgba(255, 255, 255, .16); color: inherit;
@@ -634,7 +636,7 @@ p code, li code, td code, .inline-code {
 .path-nav .path-next { text-align: right; }
 .path-nav .path-all { align-self: center; border: 0; color: var(--cobalt); font-weight: 600; text-decoration: underline; }
 @media (hover: hover) and (pointer: fine) { .path-nav a:not(.path-all):hover { border-color: var(--cobalt); } }
-@media (max-width: 560px) { .path-nav { grid-template-columns: 1fr 1fr; } .path-nav .path-all { grid-column: 1 / -1; grid-row: 2; justify-self: center; } }
+@media (max-width: 560px) { .path-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .path-nav a, .path-nav a > * { overflow-wrap: break-word; min-width: 0; } .path-nav .path-all { grid-column: 1 / -1; grid-row: 2; justify-self: center; } }
 button.gloss { -webkit-appearance: none; appearance: none; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; cursor: help; border-bottom: 2px dotted var(--cobalt); border-radius: 0; }
 button.gloss code { cursor: inherit; }
 .fl-info-head h2.is-plain { font-family: var(--font); }
@@ -1161,6 +1163,42 @@ button.fl-st-head { background: none; padding: 0; }
 .flow-legend .sw.on { width: 14px; height: 14px; border: 0; border-radius: 4px; background: var(--cobalt); }
 .flow.fl-snake .fl-station.is-failed { background: color-mix(in srgb, #D64545 8%, var(--card)); border-color: color-mix(in srgb, #D64545 60%, var(--card)); }
 .flow.fl-snake .fl-station.is-failed .fl-st-ic, .flow.fl-snake .fl-station.is-failed .fl-st-note { color: #D64545; }
+/* The zigzag on phones: the card panel across the top, then two blocks to a row */
+.flow.fl-snake.fl-compact { padding-left: 24px; }
+.flow.fl-snake.fl-compact .fl-grid { column-gap: 16px; row-gap: 46px; }
+.flow.fl-snake.fl-compact .fl-now { max-width: none; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.flow.fl-snake.fl-compact .fl-now > * { min-width: 0; }
+.flow.fl-snake.fl-compact .fl-now-t, .flow.fl-snake.fl-compact .fl-now-t code { overflow-wrap: anywhere; }
+.flow.fl-snake.fl-compact .fl-station, .flow.fl-snake.fl-compact .fl-actor:not(.fl-service):not(.fl-db) { padding: 10px 10px 10px 10px; border-radius: 14px; }
+.flow.fl-snake.fl-compact .fl-st-head, .flow.fl-snake.fl-compact .fl-st-head.fl-tap { grid-template-columns: 26px minmax(0, 1fr); gap: 4px 8px; padding-right: 0; }
+.flow.fl-snake.fl-compact .fl-st-ic { grid-row: auto; width: 26px; height: 26px; border-radius: 8px; align-self: center; }
+.flow.fl-snake.fl-compact .fl-st-ic svg { width: 15px; height: 15px; }
+.flow.fl-snake.fl-compact .fl-st-name { font-size: 13.5px; padding-right: 16px; overflow-wrap: break-word; }
+/* a long name gets the full width, under its icon */
+.flow.fl-snake.fl-compact .fl-station.fl-long .fl-st-name { grid-column: 1 / -1; padding-right: 0; }
+.flow.fl-snake.fl-compact .fl-st-code, .flow.fl-snake.fl-compact .fl-st-does, .flow.fl-snake.fl-compact .fl-st-lane { grid-column: 1 / -1; }
+.flow.fl-snake.fl-compact .fl-st-code { font-size: 11.5px; overflow-wrap: break-word; word-break: normal; }
+.flow.fl-snake.fl-compact .fl-st-does { font-size: 12.5px; line-height: 1.35; }
+.flow.fl-snake.fl-compact .fl-st-note { font-size: 12.5px; }
+.flow.fl-snake.fl-compact .fl-st-head .fl-more, .flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-more { top: -4px; right: -4px; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head { padding-right: 18px; gap: 8px; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-icon { width: 30px; height: 30px; border-radius: 9px; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-icon svg { width: 18px; height: 18px; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-name strong { font-size: 14px; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-name small { font-size: 11.5px; overflow-wrap: break-word; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head .fl-name strong { overflow-wrap: break-word; }
+.flow.fl-snake.fl-compact .fl-actor:not(.fl-service) > .fl-head { flex-wrap: wrap; }
+.flow.fl-snake.fl-compact .fl-end-cap { margin-left: 38px; font-size: 12.5px; }
+.flow.fl-snake.fl-compact .fl-service > .fl-head { overflow: hidden; gap: 5px; padding: 2px 6px; background: color-mix(in srgb, var(--cobalt) 4.5%, var(--stage-bg)); }
+.flow.fl-snake.fl-compact .fl-service > .fl-head .fl-name { min-width: 0; }
+.flow.fl-snake.fl-compact .fl-service > .fl-head .fl-name strong { overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.flow.fl-snake.fl-compact .fl-service > .fl-head .fl-name small { display: none; }
+.flow.fl-snake.fl-compact .fl-station.is-on, .flow.fl-snake.fl-compact .fl-actor.is-on:not(.fl-db) { transform: none; }
+.flow.fl-snake.fl-compact .fl-db { padding: 34px 12px 12px; }
+.flow.fl-snake.fl-compact .fl-table { overflow-x: auto; }
+.flow.fl-snake.fl-compact .fl-table td, .flow.fl-snake.fl-compact .fl-table th { padding: 6px 8px; font-size: 12.5px; }
+.flow.fl-snake.fl-compact .fl-pill { font-size: 11px; }
+
 
 /* ================= Page-specific styles =================
    Each block below applies to one page only: <html data-topic="slug"> on that page.
