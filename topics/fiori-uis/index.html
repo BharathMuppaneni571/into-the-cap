@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-topic="fiori-uis" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving SAP Fiori UIs (Into the CAP)</title>
+<meta name="description" content="See how annotations reach a SAP Fiori elements app through $metadata: the Fiori preview, @title, value helps with @cds.odata.valuelist, tree views with @hierarchy, and role-based visibility, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountFioriUis } from '../../assets/js/scenes/fiori-uis.js';
+  mountFioriUis(document.getElementById('fu-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>SAP Fiori UIs</span></nav>
+    <header class="topic-head">
+      <code class="pkg">app/*/fiori-service.cds</code>
+      <h1>Serving SAP Fiori UIs</h1>
+      <p class="lead">CAP provides out-of-the-box support for SAP Fiori elements. This guide explains how to add SAP Fiori elements apps to a CAP project and how to add SAP Fiori elements annotations to service definitions. Throughout this guide, "Fiori" refers to SAP Fiori elements.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/uis/fiori" rel="noopener">capire, Guides, Serving SAP Fiori UIs</a>. Drafts, the other half of that guide, have their own topic: <a href="../fiori-drafts/">Fiori draft support</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="fu-stage" aria-labelledby="fu-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="fu-h">From annotations to a Fiori page</h2>
+          <p>Pick a case. The yellow card is what the Fiori app asks for and gets: first the metadata with your annotations, then the data. The yellow line is the annotation, generated term or setting in play.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="fu-ch-l">Case</span>
+          <div class="flow-choices" id="fu-choices" role="group" aria-labelledby="fu-ch-l">
+            <button type="button" data-sc="preview" aria-pressed="true">Fiori preview</button>
+            <button type="button" data-sc="valuehelp" aria-pressed="false">Value help</button>
+            <button type="button" data-sc="tree" aria-pressed="false">Tree view</button>
+            <button type="button" data-sc="roles" aria-pressed="false">Role-based visibility</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="fu-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="fu-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the app's requests are shortened to GET with an entity name, and metadata cards show only the annotations in play. The list page shows title and price only; the tree view's genres are a part of capire's bookshop sample, with shortened IDs. How Fiori elements renders a page is up to Fiori elements; the picture follows what capire says the annotations are for.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="getting-started">
+        <h2>Getting started</h2>
+        <h3 id="using-fiori-previews">Using Fiori previews</h3>
+        <p>For entities exposed via OData V4, a <em>Fiori preview</em> link appears on the index page. It dynamically serves an SAP Fiori elements list page that allows you to quickly see the effect of annotation changes without having to create a UI application first.</p>
+        <p>capire's note: the preview is meant for quick tests and iterations during development, not for production use, and hence automatically disabled in production. To also enable it in cloud deployments for test or demo purposes, set <code>cds.fiori.preview: true</code> for Node.js apps.</p>
+        <h3 id="adding-fiori-apps">Adding Fiori apps</h3>
+        <p>SAP Fiori apps should be added as subfolders of the <code>app/</code> directory. Each subfolder constitutes an individual SAP Fiori application, with local annotations, <em>manifest.json</em>, and so on:</p>
+        <table>
+          <thead><tr><th>Folder/Sub Folder</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>app/</code></td><td>All SAP Fiori apps should go in here</td></tr>
+            <tr><td><code>app/browse/</code></td><td>SAP Fiori app for end users</td></tr>
+            <tr><td><code>app/orders/</code></td><td>SAP Fiori app for order management</td></tr>
+            <tr><td><code>app/admin/</code></td><td>SAP Fiori app for admins</td></tr>
+            <tr><td><code>app/index.html</code></td><td>For sandbox tests</td></tr>
+            <tr><td><code>srv/</code></td><td>All services</td></tr>
+            <tr><td><code>db/</code></td><td>Domain models and database artifacts</td></tr>
+          </tbody>
+        </table>
+        <p>Links to Fiori applications created in the <code>app/</code> folder are automatically added to the index page of your CAP application for local development.</p>
+        <h3 id="sap-fiori-tools">SAP Fiori tools</h3>
+        <p>The SAP Fiori tools provide advanced support for adding SAP Fiori apps to existing CAP projects as well as a wealth of productivity tools, for example for adding SAP Fiori annotations, or graphical modeling and editing. They can be used locally in VS Code or in SAP Business Application Studio.</p>
+        <h3 id="odata-annotations-plugin">OData annotations plugin</h3>
+        <p>The SAP CDS language support plugin for VS Code includes a plugin that helps you add and edit OData annotations in CDS syntax: code completion, validation against the OData vocabularies and project metadata, navigation to the referenced annotations, quick view of vocabulary information, and internationalization support. These features are available for OData annotations in CDS syntax but not yet for core data services common annotations. The <code>@sap/ux-cds-odata-language-server-extension</code> module requires no manual installation.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#using-fiori-previews" rel="noopener">Using Fiori Previews</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#adding-fiori-apps" rel="noopener">Adding Fiori Apps</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#sap-fiori-tools" rel="noopener">SAP Fiori Tools</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#odata-annotations-plugin" rel="noopener">OData Annotations Plugin</a></p>
+      </section>
+
+      <section id="fiori-annotations">
+        <h2>Fiori annotations</h2>
+        <p>SAP Fiori elements apps are generic front ends that construct and render pages and controls based on annotated metadata documents. The annotations provide the semantic information needed to render that content, for example:</p>
+<pre class="code-static">annotate CatalogService.Books with @(
+  UI: {
+    SelectionFields: [ ID, price, currency_code ],
+    LineItem: [
+      {Value: title},
+      {Value: author, Label:'{i18n>Author}'},
+      {Value: genre.name},
+      {Value: price},
+      {Value: currency.symbol, Label:' '},
+    ]
+  }
+);</pre>
+        <p>See <a href="../odata/#annotations">Serving OData APIs</a> for how OData annotations are written in CDS.</p>
+        <h3 id="where-to-put-them">Where to put them?</h3>
+        <p>Although CDS allows you to add annotations anywhere in your models, capire recommends placing them in separate <em>.cds</em> files in your <em>./app/*</em> folders:</p>
+<pre class="code-static">./app  #&gt; all your Fiori annotations should go here, for example:
+   ./admin
+      fiori-service.cds #&gt; annotating ../srv/admin-service.cds
+   ./browse
+      fiori-service.cds #&gt; annotating ../srv/cat-service.cds
+   services.cds #&gt; imports ./admin/fiori-service and ./browse/fiori-service
+./srv  #&gt; all service definitions should stay clean in here:
+   admin-service.cds
+   cat-service.cds
+...</pre>
+        <p>This follows the principles of conceptual modeling and separation of concerns.</p>
+        <h3 id="prefer-title-and-description">Prefer @title and @description</h3>
+        <p>CDS supports the common annotations <code>@title</code> and <code>@description</code>, which are mapped to OData annotations:</p>
+        <table>
+          <thead><tr><th>CDS</th><th>JSON Schema</th><th>OData</th></tr></thead>
+          <tbody>
+            <tr><td><code>@title</code></td><td><code>title</code></td><td><code>@Common.Label</code></td></tr>
+            <tr><td><code>@description</code></td><td><code>description</code></td><td><code>@Core.Description</code></td></tr>
+          </tbody>
+        </table>
+        <p>capire recommends them over the OData ones in protocol-agnostic data models and service models:</p>
+<pre class="code-static">annotate my.Books with { //...
+   title @title: 'Book Title';
+   author @title: 'Author ID';
+}</pre>
+        <h3 id="prefer-readonly-mandatory-">Prefer @readonly, @mandatory, ...</h3>
+        <p><code>@readonly</code> is a common annotation that translates to the respective OData annotations from the <code>@Capabilities</code> vocabulary:</p>
+<pre class="code-static">@readonly entity Foo {   // entity-level
+  @readonly foo : String // element-level
+}</pre>
+        <p>is equivalent to:</p>
+<pre class="code-static">entity Foo @(Capabilities:{
+  // entity-level
+  InsertRestrictions.Insertable: false,
+  UpdateRestrictions.Updatable: false,
+  DeleteRestrictions.Deletable: false
+}) {
+  // element-level
+  @Core.Computed foo : String
+}</pre>
+        <p>Similar recommendations apply to <code>@mandatory</code> and others; see <a href="../annotations/">Common annotations</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#fiori-annotations" rel="noopener">Fiori Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#where-to-put-them" rel="noopener">Where to Put Them?</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#prefer-title-and-description" rel="noopener">Prefer @title and @description</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#prefer-readonly-mandatory-" rel="noopener">Prefer @readonly, @mandatory, ...</a></p>
+      </section>
+
+      <section id="simple-value-helps">
+        <h2>Simple value helps</h2>
+        <p>In addition to supporting the standard <code>@Common.ValueList</code> annotations, CAP provides convenient support for value helps.</p>
+        <h3 id="cdsodatavaluelist">@cds.odata.valuelist</h3>
+        <p>Simply add the <code>@cds.odata.valuelist</code> annotation to an entity, and all managed associations targeting this entity will automatically receive Value Lists in SAP Fiori clients:</p>
+<pre class="code-static">@cds.odata.valuelist
+entity Currencies { key code ... }
+
+service BookshopService {
+   entity Books { //...
+      currency : Association to Currencies;
+   }
+}</pre>
+        <p>The compiler expands this to a <code>Common.ValueList</code> annotation on <code>currency_code</code> in the EDMX documents generated for Fiori clients, with <code>CollectionPath</code> <code>Currencies</code>, <code>code</code> as the in-out parameter and <code>name</code> displayed only. The stage's <em>generated or given</em> tab shows capire's full EDMX.</p>
+        <h3 id="sapcdscommon">@sap/cds/common</h3>
+        <p>The reuse types in <code>@sap/cds/common</code> already have this added to base types and entities, so all uses automatically benefit from it:</p>
+<pre class="code-static">annotate sap.common.CodeList with @(
+   UI.Identification: [name],
+   cds.odata.valuelist,
+);</pre>
+        <p>In effect, usages stay clean of any pollution:</p>
+<pre class="code-static">using { Currency } from '@sap/cds/common';
+entity Books { //...
+  currency : Currency;
+}</pre>
+        <p>All UIs on all services exposing <code>Books</code> automatically receive value help for currencies. Project-specific code lists derived from <code>sap.common.CodeList</code> benefit too; see <a href="../common-types/">Common types and aspects</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#simple-value-helps" rel="noopener">Simple Value Helps</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#cdsodatavaluelist" rel="noopener">@cds.odata.valuelist</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#sapcdscommon" rel="noopener">@sap/cds/common</a></p>
+      </section>
+
+      <section id="draft-support">
+        <h2>Fiori draft support</h2>
+        <p>SAP Fiori uses drafts to let users save their progress while editing data and continue later without losing changes. That half of the guide, with <code>@odata.draft.enabled</code>, the draft choreography, locks and validation, is its own topic: <a href="../fiori-drafts/">Fiori draft support</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-support" rel="noopener">Fiori Draft Support</a></p>
+      </section>
+
+      <section id="fiori-tree-views">
+        <h2>Fiori tree views</h2>
+        <p>Following the same principle of convenience as for value helps, CAP provides a shortcut annotation to define hierarchies on entities with recursive associations, which are then rendered as tree views in SAP Fiori clients.</p>
+        <h3 id="recursive-associations">Recursive associations</h3>
+        <p>Hierarchies are most commonly parent-child structures created via recursive associations, like <code>Genres</code> in the bookshop sample:</p>
+<pre class="code-static">entity Genres : cuid { //...
+  parent : Association to Genres;
+}</pre>
+        <h3 id="the-hierarchy-annotation">The @hierarchy annotation</h3>
+        <p>To get a tree view in SAP Fiori clients, annotate the entity with <code>@hierarchy</code>:</p>
+<pre class="code-static">annotate AdminService.Genres with @hierarchy;</pre>
+        <p>If multiple associations can serve as the parent association, specify the one to use as the value:</p>
+<pre class="code-static">annotate AdminService.Genres with @hierarchy: parent;</pre>
+        <p>Under the hood, <code>@hierarchy</code> is a shortcut for Fiori-level <code>annotate</code> and <code>extend</code> statements: <code>@Aggregation.RecursiveHierarchy #GenresHierarchy</code> with <code>NodeProperty</code> and <code>ParentNavigationProperty</code>, the computed properties <code>LimitedDescendantCount</code>, <code>DistanceFromRoot</code>, <code>DrillState</code> and <code>LimitedRank</code>, and filter and sort restrictions on them. The qualifier follows the pattern <code>&lt;entity name in service&gt;Hierarchy</code>.</p>
+        <h3 id="ui5-manifest-configuration">UI5 manifest configuration</h3>
+        <p>In addition, configure the TreeTable in UI5's <em>manifest.json</em>:</p>
+<pre class="code-static">"controlConfiguration": {
+  "@com.sap.vocabularies.UI.v1.LineItem": {
+    "tableSettings": {
+      "hierarchyQualifier": "GenresHierarchy",
+      "type": "TreeTable"
+    }
+  }
+}</pre>
+        <p>Construct the <code>hierarchyQualifier</code> with the same pattern, <code>&lt;entity name in service&gt;Hierarchy</code>. Start the server with <code>cds watch</code> and see the tree view in the <em>Browse Genres</em> app.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#fiori-tree-views" rel="noopener">Fiori Tree Views</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#recursive-associations" rel="noopener">Recursive Associations</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#the-hierarchy-annotation" rel="noopener">The @hierarchy Annotation</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#ui5-manifest-configuration" rel="noopener">UI5 manifest Configuration</a></p>
+      </section>
+
+      <section id="role-based-visibility">
+        <h2>Role-based visibility</h2>
+        <p>In addition to restrictions on services, entities and actions, you may want to hide certain UI elements for specific users. Use annotations such as <code>@UI.Hidden</code> or <code>@UI.CreateHidden</code> together with <code>$edmJson</code> pointing to a singleton. First, define the singleton, with <code>@cds.persistence.skip</code> so that no database artifact is created:</p>
+<pre class="code-static">@odata.singleton @cds.persistence.skip
+entity Configuration {
+    key ID: String;
+    isAdmin : Boolean;
+}</pre>
+        <p>A key is technically not required, but omitting it may cause issues for some consumers. Then define an <code>on</code> handler to serve the request:</p>
+<pre class="code-static">srv.on('READ', 'Configuration', async req =&gt; {
+    req.reply({
+        isAdmin: req.user.is('admin') //admin is the role, which for example is also used in @requires annotation
+    });
+});</pre>
+        <p>Finally, refer to the singleton in the annotation by using a dynamic expression:</p>
+<pre class="code-static">annotate service.Books with @(
+    UI.CreateHidden : { $edmJson: {$Not: { $Path: '/CatalogService.EntityContainer/Configuration/isAdmin'} } },
+    UI.UpdateHidden : { $edmJson: {$Not: { $Path: '/CatalogService.EntityContainer/Configuration/isAdmin'} } },
+);</pre>
+        <p>The entity container is OData-specific: it refers to the <code>$metadata</code> of the OData service, where all accessible entities are registered. SAP Fiori elements also allows to leave it out of the path, as in <code>'/Configuration/isAdmin'</code>. See <a href="../odata/#singletons">singletons</a> and <a href="../security/">authorization</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#role-based-visibility" rel="noopener">Role-based Visibility</a></p>
+        <div class="next-topics">
+          <a href="../fiori-drafts/"><strong>Fiori draft support</strong><span>Editing with drafts</span></a>
+          <a href="../odata/"><strong>Serving OData APIs</strong><span>OData annotations in CDS</span></a>
+          <a href="../annotations/"><strong>Common annotations</strong><span>@title, @readonly, @mandatory and more</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#getting-started">Getting started</a></li>
+        <li><a href="#fiori-annotations">Fiori annotations</a></li>
+        <li><a href="#simple-value-helps">Simple value helps</a></li>
+        <li><a href="#draft-support">Fiori draft support</a></li>
+        <li><a href="#fiori-tree-views">Fiori tree views</a></li>
+        <li><a href="#role-based-visibility">Role-based visibility</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -103,6 +103,7 @@
 Book = Book
 Books = Books
 foo = Foo</pre>
+        <p>You can define the keys of your properties entries. This guide focuses on static texts such as labels; for actual payload data in different translations, see <a href="../localized-data/">Localized Data</a>.</p>
         <p>Then you can translate the texts in localized bundles, each with a language/locale code appended to its name:</p>
 <pre class="code-static">_i18n/
   i18n.properties           # dev main → 'default fallback'
@@ -150,7 +151,18 @@ Books,Books,Bücher,...</pre>
             <tr><td><code>db/schema.cds</code></td><td>underlying data model</td></tr>
           </tbody>
         </table>
-        <p>Higher ones override lower ones. The <em>default language</em> is usually <code>en</code> but can be overridden by configuring <code>cds.i18n.default_language</code> in your project's <code>package.json</code>. If your application imports models from a reuse package, that package's own language bundles are applied upon import, so they can be overridden in your models as well as in your language bundles and their translations.</p>
+        <p>Higher ones override lower ones. The <em>default language</em> is usually <code>en</code> but can be overridden by configuring <code>cds.i18n.default_language</code> in your project's <code>package.json</code>. If your application imports models from a reuse package, that package's own language bundles are applied upon import, so they can be overridden in your models as well as in your language bundles and their translations. For a data model importing from a <em>foundation</em> package, the stack of overlays is, from top to bottom:</p>
+<pre class="code-static">./_i18n/i18n_de.properties
+./_i18n/i18n_en.properties
+./_i18n/i18n.properties
+./srv/my-service.cds
+./db/schema.cds
+foundation/_i18n/i18n_de.properties
+foundation/_i18n/i18n_en.properties
+foundation/_i18n/i18n.properties
+foundation/index.cds
+foundation/&lt;private model a&gt;.cds
+...</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/i18n#merging-algorithm" rel="noopener">Merging Algorithm</a>, <a href="https://cap.cloud.sap/docs/guides/uis/i18n#merging-reuse-bundles" rel="noopener">Merging Reuse Bundles</a></p>
       </section>
 
@@ -204,8 +216,8 @@ Books,Books,Bücher,...</pre>
     ]
   }
 }}</pre>
-        <p>However this list is configured, ensure to have translations for the listed locales, as the fallback language will otherwise be <code>en</code>. CAP normalizes locales to underscores: it accepts incoming tags like <code>en-GB</code>, normalizes them to <code>en_GB</code>, and you always use underscores in file names, such as <code>i18n_en_GB.properties</code>, and when filling <code>LOCALE</code> columns of localized text tables.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/i18n#normalized-locales" rel="noopener">Normalized Locales</a></p>
+        <p>However this list is configured, ensure to have translations for the listed locales, as the fallback language will otherwise be <code>en</code>. CAP normalizes locales to underscores: it accepts incoming tags like <code>en-GB</code>, normalizes them to <code>en_GB</code>, and you always use underscores in file names, such as <code>i18n_en_GB.properties</code>, and when filling <code>LOCALE</code> columns of localized text tables. CAP follows the approach of the SAP Translation Hub here; CAP Node.js also supports underscore separated tags, for example <code>en_GB</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/i18n#normalized-locales" rel="noopener">Normalized Locales</a>, <a href="https://cap.cloud.sap/docs/guides/uis/i18n#configuring-normalized-locales" rel="noopener">Configuring Normalized Locales</a>, <a href="https://cap.cloud.sap/docs/guides/uis/i18n#use-underscores-in-file-names" rel="noopener">Use Underscores in File Names</a></p>
       </section>
 
       <section id="cds-i18n">
@@ -231,7 +243,13 @@ ORDER_EXCEEDS_STOCK = The order of {quantity} books exceeds available stock {sto
 
 const b = cds.i18n.bundle4('yours')
 b.at('some key')</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#introduction" rel="noopener">Introduction</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#bundle4" rel="noopener">bundle4()</a></p>
+        <p>Provide texts and translations for your own bundle in corresponding files like <code>_i18n/yours.properties</code>. <code>cds.i18n.messages</code> loads from properties with base name <code>messages</code>, <code>cds.i18n.labels</code> from base name <code>i18n</code>; <code>cds.i18n.file</code> and <code>cds.i18n.folders</code> are shortcuts to the corresponding config options.</p>
+        <p><code>bundle4()</code> takes either a string, used as the bundle's <code>file</code>/<code>basename</code>, or a CDS model. With a string, the created bundle is additionally cached under that string, and subsequent calls return the cached instance:</p>
+<pre class="code-static">const b1 = cds.i18n.bundle4('foo') //> creates a new I18nBundle for 'foo'
+const b2 = cds.i18n.bundle4('foo') //> returns the formerly created one
+b1 === cds.i18n.foo                //> true – cached under specified name
+b1 === b2                          //> true</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#introduction" rel="noopener">Introduction</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#direct-usage" rel="noopener">Direct Usage</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#cdsi18n" rel="noopener">cds.i18n</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#bundle4" rel="noopener">bundle4()</a></p>
       </section>
 
       <section id="at-key">
@@ -242,13 +260,43 @@ cds.i18n.messages.at(404,'de')  //> 'Nicht Gefunden'</pre>
         <ul>
           <li>If <code>locale</code> is omitted, the current default locale is taken from <code>cds.context.locale</code>, as automatically set by protocol adapters.</li>
           <li>If <code>args</code> are specified, corresponding <code>{}</code> placeholders in texts are replaced by the values from <code>args</code>, by position or by name.</li>
-          <li>You can pass a CSN definition instead of a key to look up its UI label; <code>key4(csn)</code> takes the key from <code>@title</code>, <code>@Common.Label</code> or <code>@UI.HeaderInfo.TypeName</code>.</li>
+          <li>You can pass a CSN definition instead of a key to look up its UI label; <code>key4(csn)</code> takes the key from <code>@title</code>, <code>@Common.Label</code> or <code>@UI.HeaderInfo.TypeName</code>, and if no such annotation is found, returns the definition's <code>name</code>.</li>
         </ul>
 <pre class="code-static">const msg = cds.i18n.messages
 msg.for('WRONG_FORMAT', ['x',/.../])          //> 'x' is not in format '...'
 msg.for('OUT_OF_RANGE', {val:0,min:1,max:11}) //> 0 is not in range 1..11</pre>
         <p>A bundle's <code>.defaults</code> are the default translations used as a first-level fallback if a locale-specific translation is not found, loaded for <code>cds.i18n.default_language</code>. Its <code>.fallback</code> texts are the second-level fallback, loaded from <code>&lt;basename&gt;.properties</code>, without language suffix. This is the chain the stage shows.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#at-key" rel="noopener">at (key, ...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#defaults" rel="noopener">.defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fallback" rel="noopener">.fallback</a></p>
+        <h3 id="i18nbundle">I18nBundle</h3>
+        <p>Instances of <code>I18nBundle</code> provide access to translated texts in different languages. Prefer <code>cds.i18n.bundle4()</code> to create them; the class is available as <code>cds.i18n.Bundle</code>, for example to create subclasses. Its <code>constructor</code> forwards its options to the <code>I18nFiles</code> constructor for <code>this.files</code>, the found folders and files to load i18n content from.</p>
+        <ul>
+          <li><code>texts4 (locale)</code> is used by <code>bundle.at()</code> to obtain the set of translated texts for a specific locale.</li>
+          <li><code>translations4 (...locales)</code> obtains one or more sets of translated texts for multiple locales, or <code>'all'</code>.</li>
+        </ul>
+<pre class="code-static">[dev] cds repl
+> var texts = cds.i18n.labels.texts4('de')
+> texts.CreatedBy // or texts[&lt;key&gt;] in general
+> var { de, en, fr } = cds.i18n.labels.translations4('de','en','fr')
+> de.CreatedBy //> Angelegt von
+> en.CreatedBy //> Created by
+> var all = cds.i18n.labels.translations4('all')</pre>
+        <h3 id="i18nfiles">I18nFiles</h3>
+        <p>Instances of <code>I18nFiles</code> are used through <code>I18nBundle.files</code> to fetch and construct a lookup dictionary of i18n folders and files in a files-by-folders structure, by default from the neighborhood of <code>cds.model</code>'s sources. The constructor options:</p>
+<pre class="code-static">function I18nFiles (options: {
+  file?    : string   = cds.env.i18n.file, basename = file,
+  model?   : CSN      = cds.model
+  roots?   : string[] = [ cds.root, cds.home ],
+  leafs?   : string[] = model?.$sources.map(path.dirname) ?? roots,
+  folders? : string[] = cds.env.i18n.folders,
+})</pre>
+        <ul>
+          <li><code>file</code> / <code>basename</code>: the basename of <code>.properties</code> files to load translations from.</li>
+          <li><code>model</code>: the model whose <code>$sources</code>' neighborhood is searched.</li>
+          <li><code>roots</code>: the root directories up to which to recurse up the filesystem hierarchy.</li>
+          <li><code>leafs</code>: where to start fetching i18n folders recursively.</li>
+          <li><code>folders</code>: folder names to fetch i18n files from, relative or absolute.</li>
+        </ul>
+        <p>For example, this creates a bundle with the content read from <code>./_i18n/messages_*.properties</code> files in the current working directory: <code>cds.i18n.bundle4 ({ file:'messages', folders:['/_i18n'] })</code>. <code>files.locales()</code> returns an array of all locales for which translations have been found, like <code>[ '', 'de', 'en', 'fr', ... ]</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#at-key-" rel="noopener">at (key, ...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#defaults" rel="noopener">.defaults</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fallback" rel="noopener">.fallback</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#key4-csn" rel="noopener">key4 (csn)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nbundle" rel="noopener">I18nBundle</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#texts4-locale" rel="noopener">texts4 (locale)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#translations4-locales" rel="noopener">translations4 (locales)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#i18nfiles" rel="noopener">I18nFiles</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-roots" rel="noopener">roots</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#-leafs" rel="noopener">leafs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#locales" rel="noopener">locales()</a></p>
       </section>
 
       <section id="fetching-i18n-folders">
@@ -256,7 +304,7 @@ msg.for('OUT_OF_RANGE', {val:0,min:1,max:11}) //> 0 is not in range 1..11</pre>
         <p>By default <code>cds.i18n.folders</code> is <code>["_i18n","i18n"]</code>, relative names without a leading slash. Folders are fetched from the neighborhood of the current model's <code>$sources</code>: CAP takes the distinct source directories, processes them in reverse order, and checks each for a matching subfolder containing files with the bundle's basename; if none matches, it moves up the directory tree. Reverse order means entries in <code>app</code> override same entries in <code>db</code>.</p>
         <p>The reason is to find i18n content from reuse packages with zero configuration. A leading slash adds a static folder in the project's root, for example <code>"/app/browse/webapp/i18n"</code>, and plugins can push absolute folders:</p>
 <pre class="code-static">cds.i18n.folders .push (path.join(__dirname,'_i18n'))</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fetching-i18n-folders" rel="noopener">Fetching i18n Folders...</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#fetching-i18n-folders" rel="noopener">Fetching i18n Folders...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#from-models-neighborhood" rel="noopener">From Models' Neighborhood</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#from-static-project-folders" rel="noopener">From Static Project Folders</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#from-absolute-folders" rel="noopener">From Absolute Folders</a></p>
       </section>
 
       <section id="config">
@@ -269,7 +317,13 @@ msg.for('OUT_OF_RANGE', {val:0,min:1,max:11}) //> 0 is not in range 1..11</pre>
             <tr><td><code>cds.i18n.default_language</code></td><td>The locale used for default translations. Default: <code>"en"</code></td></tr>
           </tbody>
         </table>
-        <p>capire warns: do not switch defaults without proper evaluation. Changing these configurations affects all bundles provided by reuse packages you might use, including the ones provided by the CAP framework itself. The runtime's predefined message texts, such as <code>ASSERT_FORMAT</code>, <code>ASSERT_RANGE</code>, <code>ASSERT_ENUM</code>, <code>ASSERT_MANDATORY</code> and the HTTP status codes, can be translated in your own <code>_i18n/messages_&lt;locale&gt;.properties</code> files.</p>
+        <p>capire warns: do not switch defaults without proper evaluation. Changing these configurations affects all bundles provided by reuse packages you might use, including the ones provided by the CAP framework itself. The runtime's predefined message texts, such as <code>ASSERT_FORMAT</code>, <code>ASSERT_RANGE</code>, <code>ASSERT_ENUM</code>, <code>ASSERT_MANDATORY</code> and the HTTP status codes, can be translated in your own <code>_i18n/messages_&lt;locale&gt;.properties</code> files:</p>
+<pre class="code-static">MULTIPLE_ERRORS = Multiple errors occurred, see details below.
+ASSERT_FORMAT = Enter a value matching the pattern {1}.
+ASSERT_RANGE = Enter a value between {1} and {2}.
+ASSERT_ENUM = Enter one of the allowed values: {1}.
+ASSERT_MANDATORY = Provide the missing value.</pre>
+        <p>capire also warns to understand <code>cds.i18n.folders</code> before changing it: a cartesian product of all source directories with its entries is checked for directories containing files matching the bundle's basename.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#config" rel="noopener">Configuration Options</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-i18n#messages-texts" rel="noopener">Messages Texts</a></p>
         <div class="next-topics">
           <a href="../localized-data/"><strong>Localized Data</strong><span>Translations of the data itself, not just labels</span></a>

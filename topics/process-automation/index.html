@@ -91,7 +91,7 @@
         <h2>What the plugin is</h2>
         <p>The April 2026 release notes announce it: the Node.js plugin <code>@cap-js/process</code> is released as a first beta release. It can be used to interact with SAP Build Process Automation, to manage the lifecycle of processes and to retrieve information on running and finished processes.</p>
 <pre class="code-static">npm add @cap-js/process</pre>
-        <p>To connect to a real instance, log in to Cloud Foundry and bind it; process definitions are looked up in the <code>Public</code> environment by default. Imported processes give type safety and build-time validation.</p>
+        <p>That's it: the annotations and the generic <code>ProcessService</code> work without any binding to SAP Build Process Automation, and no process import is required to get started. To connect to a real instance, log in to Cloud Foundry (<code>cf login --sso</code>) and bind it; process definitions are looked up in the <code>Public</code> environment by default; for another one, create the service instance with the <code>environmentId</code> parameter. Imported processes give type safety and build-time validation.</p>
 <pre class="code-static">cds bind ProcessService -2 &lt;service-instance&gt;
 cds import --from process --name &lt;process_definition_id&gt;</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release notes</a>. In the README: <a href="https://github.com/cap-js/process#setup" rel="noopener">Setup</a></p>
@@ -105,7 +105,7 @@ cds import --from process --name &lt;process_definition_id&gt;</pre>
     on: 'UPDATE',
     if: (status = 'approved')
 }</pre>
-        <p>To start several processes from one entity, use qualifiers such as <code>@bpm.process.start #orderProcess</code>; each is evaluated independently.</p>
+        <p>To start several processes from one entity, use qualifiers such as <code>@bpm.process.start #orderProcess</code>; each is evaluated independently, with its own <code>id</code>, <code>on</code>, <code>if</code> and <code>inputs</code>. The <code>.if</code> annotation is available on all process operations: <code>start</code>, <code>cancel</code>, <code>suspend</code> and <code>resume</code>.</p>
         <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#starting-a-process" rel="noopener">Starting a Process</a>, <a href="https://github.com/cap-js/process#conditional-execution" rel="noopener">Conditional Execution</a></p>
       </section>
 
@@ -116,6 +116,8 @@ cds import --from process --name &lt;process_definition_id&gt;</pre>
           <li><strong><code>$self.field</code>:</strong> only the listed fields.</li>
           <li><strong><code>$self</code> alone:</strong> all scalar fields, combinable with compositions like <code>$self.items</code>.</li>
           <li><strong><code>{ path: $self.total, as: 'OrderAmount' }</code>:</strong> renames a field for the process.</li>
+          <li><strong><code>$self.items</code>:</strong> expands all direct attributes of the composition's child entity; <code>$self.items.product</code> picks single child fields.</li>
+          <li><strong>Deep paths</strong> like <code>$self.items.shipment.ID</code> control how deep cyclic relationships are traversed.</li>
         </ul>
 <pre class="code-static">inputs: [
     $self.ID,
@@ -136,7 +138,8 @@ entity MyEntity {
     key ID     : UUID;
         status : String;
 };</pre>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#cancelling-resuming-or-suspending-a-process" rel="noopener">Cancelling, Resuming, or Suspending a Process</a></p>
+        <p>With qualified annotations, a qualified business key such as <code>@bpm.process.businessKey #one</code> is resolved first; if there is none, the unqualified <code>@bpm.process.businessKey</code> is the fallback. This applies to start, suspend and resume too.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#multiple-business-key-annotations" rel="noopener">Multiple Business Key Annotations</a>, <a href="https://github.com/cap-js/process#cancelling-resuming-or-suspending-a-process" rel="noopener">Cancelling, Resuming, or Suspending a Process</a></p>
       </section>
 
       <section id="programmatic">
@@ -148,8 +151,11 @@ await processService.emit('start', {
   definitionId: 'eu12.myorg.myproject.myProcess',
   context: { orderId: '12345', amount: 100.0 },
 });</pre>
-        <p>Lifecycle events use <code>emit</code> and are processed asynchronously through the outbox (see <a href="../cds-queued/">cds.queued</a>); queries use <code>send</code> and return data synchronously. Status values are <code>RUNNING</code>, <code>SUSPENDED</code>, <code>CANCELLED</code>, <code>ERRONEOUS</code> and <code>COMPLETED</code>.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#programmatic-approach" rel="noopener">Programmatic Approach</a></p>
+        <p>Lifecycle events use <code>emit</code> and are processed asynchronously through the outbox (see <a href="../cds-queued/">cds.queued</a>); queries use <code>send</code> and return data synchronously. Status values are <code>RUNNING</code>, <code>SUSPENDED</code>, <code>CANCELLED</code>, <code>ERRONEOUS</code> and <code>COMPLETED</code>; without a status filter, all statuses except <code>CANCELLED</code> are returned.</p>
+        <p>The programmatic approaches work only in hybrid mode (against a real instance) and in production; the typed process service does not support local development yet. Locally, the generic <code>ProcessService</code> lets you set a business key in the header to execute the lifecycle operations. A process can also be imported from a model downloaded from SAP Build Process Automation: <code>cds import --from process ~/Downloads/&lt;your-process&gt;.json</code>; it writes the service to <code>./srv/external/</code> and the process definition JSON to <code>./srv/workflows/</code>. After importing, run <code>cds-typer</code> for TypeScript types.</p>
+        <h3 id="build-time-validation">Build-time validation</h3>
+        <p>Validation runs during <code>cds build</code> and produces errors, which stop the build, or warnings, which are logged. For example, <code>@bpm.process.start.id</code> and <code>@bpm.process.start.on</code> are mutually required, and <code>id</code> must be a string; with an imported process definition, the inputs are validated against it.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/process#programmatic-approach" rel="noopener">Programmatic Approach</a>, <a href="https://github.com/cap-js/process#build-time-validation" rel="noopener">Build-Time Validation</a></p>
         <div class="next-topics">
           <a href="../status-flows/"><strong>Status-transition flows</strong><span>Status changes modelled in CDS</span></a>
           <a href="../n8n/"><strong>n8n</strong><span>Trigger n8n workflows the same way</span></a>

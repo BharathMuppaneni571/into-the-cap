@@ -25,7 +25,7 @@ const MODEL = `service AdminService @(requires: ['ManageAuthors', 'ManageBooks']
   as projection on my.Authors;
 }`;
 
-function configFor(kind = 'mocked', custom = null) {
+function configFor(kind = 'mocked', custom = null, ams = null) {
   if (kind === 'dummy') return `{
   "cds": {
     "requires": {
@@ -40,7 +40,7 @@ function configFor(kind = 'mocked', custom = null) {
         "kind": "mocked",
         "users": {
           "author-admin": { "roles": [ "ManageAuthors" ] },
-          "book-admin": { "roles": [ "ManageBooks" ] }${custom ? `,\n          "dev": { "roles": [ ${custom.map((r) => `"${r}"`).join(', ')} ] }` : ''}
+          "book-admin": { "roles": [ "ManageBooks" ] }${custom ? `,\n          "dev": { "roles": [ ${custom.map((r) => `"${r}"`).join(', ')} ] }` : ''}${ams ? `,\n          "${ams}": { "policies": [ "${USERS[ams].policies[0]}" ] }` : ''}
         }
       }
     }
@@ -60,6 +60,10 @@ const USERS = {
   'author-admin': { roles: ['ManageAuthors'], from: 'package.json' },
   alice: { roles: ['admin'], tenant: 't1', from: 'pre-defined' },
   yves: { roles: ['internal-user'], from: 'pre-defined' },
+  // AMS local testing (capire cap-users#local-testing): policies assigned to mock users,
+  // the @sap/ams plugin decorates user.is with the CAP roles of the policy (basePolicies.dcl)
+  'content-manager': { roles: ['ManageAuthors', 'ManageBooks'], policies: ['cap.ContentManager'], from: 'ams' },
+  'stock-manager': { roles: ['ManageBooks'], policies: ['cap.StockManager'], from: 'ams' },
 };
 
 const ACTORS = [
@@ -116,7 +120,7 @@ function simulate(o) {
   const custom = o.user === 'dev' ? parseRoles(o.roles) : null;
   const anon = o.user === 'nobody';
   const known = USERS[o.user] || (custom ? { roles: custom, from: 'package.json' } : null);
-  const files = { config: configFor(kind, custom), model: MODEL };
+  const files = { config: configFor(kind, custom, USERS[o.user]?.from === 'ams' ? o.user : null), model: MODEL };
   const tables = (x = {}) => ({ db: { rows: BOOKS, ...x } });
   const body = method === 'PATCH' ? ['{ "stock": 5 }'] : method === 'POST' ? ['{ "ID": 252, "title": "Eleonora",', '  "stock": 555 }'] : [];
   const login = anon ? '(no Authorization header)' : `Authorization: Basic ${o.user}:`;
@@ -142,9 +146,12 @@ function simulate(o) {
   } else {
     user = { id: o.user, ...known };
     const line = known.from === 'pre-defined' ? '"kind": "mocked"' : `"${o.user}":`;
-    steps.push({ at: 'auth', token: { title: 'auth', meta: 'mocked', pill: o.user, lines: [`user ${o.user}`, known.from === 'pre-defined' ? 'a pre-defined mock user' : 'from package.json'] }, ghosts: g, notes: { auth: `Finds ${o.user}` }, tables: tables(), file: 'config', code: [line],
-      cap: known.from === 'pre-defined' ? `<code>${o.user}</code> isn't in <code>package.json</code>, but it\'s one of the pre-defined mock users shipped with <code>@sap/cds</code>, which are merged with your configuration.` : `Strategy <code>mocked</code> finds <code>${o.user}</code> in the configured mock users.`,
-      simple: `The guard finds ${o.user} on the guest list.` });
+    const ams = known.from === 'ams';
+    steps.push({ at: 'auth', token: { title: 'auth', meta: 'mocked', pill: o.user, lines: [`user ${o.user}`, known.from === 'pre-defined' ? 'a pre-defined mock user' : ams ? `policy ${known.policies[0]}` : 'from package.json', ...(ams ? [`@sap/ams adds: ${known.roles.join(', ')}`] : [])] }, ghosts: g, notes: { auth: `Finds ${o.user}` }, tables: tables(), file: 'config', code: [line],
+      cap: known.from === 'pre-defined' ? `<code>${o.user}</code> isn't in <code>package.json</code>, but it\'s one of the pre-defined mock users shipped with <code>@sap/cds</code>, which are merged with your configuration.`
+        : ams ? `Strategy <code>mocked</code> finds <code>${o.user}</code>, which has the AMS policy <code>${known.policies[0]}</code> assigned. Based on the user\'s assigned policies, the <code>@sap/ams</code> plugin determines the roles (${known.roles.map((r) => `<code>${r}</code>`).join(', ')}) to decorate the <code>user.is</code> function with additional roles.`
+          : `Strategy <code>mocked</code> finds <code>${o.user}</code> in the configured mock users.`,
+      simple: ams ? `The guard finds ${o.user} on the guest list, and the policy decides which teams the badge counts for.` : `The guard finds ${o.user} on the guest list.` });
   }
 
   // the CAP user
@@ -162,7 +169,7 @@ function simulate(o) {
       cap: why.cap, simple });
     const dim = ['requires', 'restrict', 'generic'].slice(['requires', 'restrict', 'generic'].indexOf(at) + 1);
     steps.push({ at: 'user:back', route: 'direct', token: { title: 'Error response', meta: status, pill: status, lines: status.startsWith('401') ? ['401', 'login required'] : ['403', 'Forbidden'] }, ghosts: g, dim, notes: { ...notes, ...Object.fromEntries(dim.map((d) => [d, 'Not run'])) }, tables: tables(), file: 'model', code: [],
-      cap: `The request is rejected with <code>${status}</code> and the database is never asked.${status.startsWith('401') ? ' In the log, mocked authentication reports <code>401 &gt; login required</code>.' : ''}`,
+      cap: `The request is rejected with <code>${status}</code> and the database is never asked.${status.startsWith('401') ? ' With user tracing on (<code>cds.log.levels.auth: "debug"</code>), the log shows <code>[basic] - 401 &gt; login required</code>.' : ''}`,
       simple: status.startsWith('401') ? 'The answer is: please log in first. The books are never touched.' : 'The answer is: not allowed. The books are never touched.' });
     return { steps, outcome: status, files, tone: 'fail' };
   };
@@ -171,7 +178,7 @@ function simulate(o) {
   const reqLine = "service AdminService @(requires: ['ManageAuthors', 'ManageBooks'])";
   if (!(has('ManageAuthors') || has('ManageBooks'))) {
     if (user.anon) return reject('requires', '401 Unauthorized', { lines: ['needs ManageAuthors', 'or ManageBooks', 'user: anonymous'], cap: 'The service needs <code>ManageAuthors</code> or <code>ManageBooks</code>. An anonymous user has neither and has never logged in.' }, 'The door needs a team role, and an unknown visitor has none.', reqLine, { requires: 'Fails: not logged in' });
-    return reject('requires', '403 Forbidden', { lines: ['needs ManageAuthors', 'or ManageBooks', `user has: ${user.roles.join(', ') || 'none'}`], cap: `The service needs <code>ManageAuthors</code> or <code>ManageBooks</code>. <code>${user.id}</code> has ${user.roles.length ? user.roles.map((r) => `<code>${r}</code>`).join(', ') : 'no roles'}${user.roles.includes('admin') ? ': <code>admin</code> is just another role name here, with no special meaning to CAP' : ''}${user.roles.includes('internal-user') ? ': a pseudo role for technical intra-application communication, not one of the two' : ''}.` }, `${user.id} has no role this door asks for.`, reqLine, { requires: 'Fails: role missing' });
+    return reject('requires', '403 Forbidden', { lines: ['needs ManageAuthors', 'or ManageBooks', `user has: ${user.roles.join(', ') || 'none'}`], cap: `The service needs <code>ManageAuthors</code> or <code>ManageBooks</code>. <code>${user.id}</code> has ${user.roles.length ? user.roles.map((r) => `<code>${r}</code>`).join(', ') : 'no roles'}${user.roles.includes('admin') ? ', and <code>admin</code> isn\'t one of the two roles the service requires' : ''}${user.roles.includes('internal-user') ? ': a pseudo role for technical intra-application communication, not one of the two' : ''}.` }, `${user.id} has no role this door asks for.`, reqLine, { requires: 'Fails: role missing' });
   }
   steps.push({ at: 'requires', token: { title: 'check', meta: '@requires', pill: 'passes', lines: ['needs ManageAuthors', 'or ManageBooks', user.dummy ? 'dummy user passes' : `user has: ${user.roles.join(', ')}`], em: [2] }, ghosts: g, notes: { requires: 'Passes' }, tables: tables(), file: 'model', code: [reqLine],
     cap: user.dummy ? 'The dummy user passes <code>@requires</code> without having any real role.' : `<code>${user.id}</code> has ${user.roles.filter((r) => r === 'ManageAuthors' || r === 'ManageBooks').map((r) => `<code>${r}</code>`).join(' and ')}, one of the roles the service requires.`,
@@ -224,7 +231,7 @@ export function mountCapUsers(stage) {
       summary: 'Pick a user, change their roles, switch the strategy',
       intro: 'Log in as one of the mock users, or as <code>dev</code> with roles you type, pick what to do with Books, and run it. The flow, the config and the model follow what you set.',
       fields: [
-        { id: 'user', label: 'Log in as', type: 'select', options: [['book-admin', 'book-admin (ManageBooks)'], ['author-admin', 'author-admin (ManageAuthors)'], ['alice', 'alice (pre-defined, admin, t1)'], ['yves', 'yves (pre-defined, internal-user)'], ['dev', 'dev (roles below)'], ['nobody', 'nobody, no login']] },
+        { id: 'user', label: 'Log in as', type: 'select', options: [['book-admin', 'book-admin (ManageBooks)'], ['author-admin', 'author-admin (ManageAuthors)'], ['alice', 'alice (pre-defined, admin, t1)'], ['yves', 'yves (pre-defined, internal-user)'], ['content-manager', 'content-manager (AMS policy cap.ContentManager)'], ['stock-manager', 'stock-manager (AMS policy cap.StockManager)'], ['dev', 'dev (roles below)'], ['nobody', 'nobody, no login']] },
         { id: 'roles', label: 'Roles of <code>dev</code>', type: 'text', hint: 'Comma-separated, like ManageBooks' },
         { id: 'method', label: 'Request', type: 'select', options: [['GET', 'GET all Books'], ['PATCH', 'PATCH Books(201)'], ['POST', 'POST a new book'], ['DELETE', 'DELETE Books(271)']] },
         { id: 'kind', label: 'Authentication strategy', type: 'select', options: [['mocked', 'mocked'], ['dummy', 'dummy']] },
@@ -237,6 +244,7 @@ export function mountCapUsers(stage) {
         { label: 'alice reads', values: { user: 'alice', method: 'GET' }, expect: '403 Forbidden', note: 'Her <code>admin</code> role isn\'t one the service requires.' },
         { label: 'yves deletes', values: { user: 'yves', method: 'DELETE' }, expect: '403 Forbidden', note: '<code>internal-user</code> is a pseudo role, not <code>ManageAuthors</code> or <code>ManageBooks</code>.' },
         { label: 'No login', values: { user: 'nobody', method: 'GET' }, expect: '401 Unauthorized', note: 'The fallback <code>cds.User.default</code> is anonymous.' },
+        { label: 'stock-manager deletes', values: { user: 'stock-manager', method: 'DELETE' }, expect: '204 No Content', note: 'Policy <code>cap.StockManager</code> assigns <code>ManageBooks</code>, so <code>stock-manager</code> can edit Books.' },
         { label: 'dev with ManageBooks', values: { user: 'dev', roles: 'ManageBooks', method: 'DELETE' }, expect: '204 No Content', note: 'The role name is all that counts, not who the user is.' },
         { label: 'Dummy strategy, no login', values: { user: 'nobody', kind: 'dummy', method: 'DELETE' }, expect: '204 No Content', note: '<code>dummy</code> passes all authorization checks. Only for development.' },
       ],
@@ -257,6 +265,12 @@ export function mountCapUsers(stage) {
           },
           hint: 'The PATCH has to pass <code>@requires</code> and fail at <code>@restrict</code>.', solution: { user: 'dev', roles: 'ManageAuthors', method: 'PATCH' },
           done: '<code>ManageAuthors</code> passes the service\'s <code>@requires</code>, and Books grants it <code>READ</code> only.' },
+        { id: 'cu-ams', title: 'A policy instead of a role',
+          task: 'Without typing any role, log in as a mock user that only has an AMS policy and make <code>PATCH Books(201)</code> end in <code>200 OK</code>.',
+          start: { user: 'author-admin', method: 'PATCH' }, outcome: '200 OK',
+          check: (v) => (USERS[v.user]?.from === 'ams' && v.kind === 'mocked' && v.method === 'PATCH' ? true : 'Pick one of the two users with an AMS policy, keep PATCH and the mocked strategy.'),
+          hint: 'Both base policies in <code>basePolicies.dcl</code> assign <code>ManageBooks</code>.', solution: { user: 'stock-manager', method: 'PATCH' },
+          done: 'capire: mock user <code>stock-manager</code> can edit <code>Books</code>, and <code>content-manager</code> has full access. The <code>@sap/ams</code> plugin injects the CAP roles of the assigned policy, and CAP authorizes as usual.' },
       ],
       run: (v) => simulate(v),
     },
@@ -269,6 +283,8 @@ export function mountCapUsers(stage) {
         why: 'Pseudo roles aren\'t assigned by user administrators, but are added by the runtime automatically on successful authentication.' },
       { q: 'What does <code>cds.User.default</code> point to, unless you override it?', options: ['<code>cds.User.Privileged</code>', '<code>cds.User.Anonymous</code>', 'The first mock user'], answer: 1,
         why: 'If a request couldn\'t be authenticated, the framework uses <code>cds.User.default</code>, which by default points to <code>cds.User.Anonymous</code>.' },
+      { q: 'What does <code>cds add xsuaa</code> generate for every role name in the CDS model?', options: ['One scope and one role template with the exact name of the CDS role', 'One role collection per user', 'Nothing: roles must be typed into xs-security.json by hand'], answer: 0,
+        why: 'capire: for every role name in the CDS model, one scope and one role template are generated with the exact name of the CDS role.' },
     ],
     quizHref: `${CU}`,
   });

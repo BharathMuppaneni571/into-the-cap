@@ -100,13 +100,23 @@
   }
 }</pre>
         <p><code>cds watch</code> then shows the MTX services being served in addition to your app services, for example <code>cds.xt.SaasProvisioningService { path: '/-/cds/saas-provisioning' }</code>, <code>cds.xt.DeploymentService</code>, <code>cds.xt.ModelProviderService</code>, <code>cds.xt.ExtensibilityService</code> and <code>cds.xt.JobsService</code>. Java-based projects require a sidecar setup.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#introduction-overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#getting-started" rel="noopener">Getting Started</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#introduction--overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#getting-started" rel="noopener">Getting Started</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#enable-mtx-functionality" rel="noopener">Enable MTX Functionality</a></p>
+      </section>
+
+      <section id="grow-as-you-go">
+        <h2>Grow as you go</h2>
+        <p>During development you rarely need to run your servers with MTX functionality enabled. Only do so when you really need it, for example, in certain tests or by using configuration profiles: put the three flags under a <code>[local-multitenancy]</code> and a <code>[production]</code> profile, and run with MTX on demand:</p>
+<pre class="code-static">cds watch --profile local-multitenancy</pre>
+        <p>For test suites in CI/CD pipelines, first run functional tests which use MTX in minimized setups, with local servers and in-memory databases; only in later phases run hybrid tests, for example tenant subscriptions with SAP HANA.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#grow-as-you-go" rel="noopener">Grow As You Go</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#enable-mtx-only-if-required" rel="noopener">Enable MTX Only if Required</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#testing-with-minimal-setup" rel="noopener">Testing With Minimal Setup</a></p>
       </section>
 
       <section id="sidecars">
         <h2>Sidecar setups</h2>
-        <p>An MTX sidecar is a standard, yet minimalistic Node.js CAP project, by default in <code>mtx/sidecar</code>, containing just a <code>package.json</code> with <code>"cds": { "profile": "mtx-sidecar" }</code>. For a sidecar, the ModelProviderService's <code>root</code> refers to the main app's model: usually <code>"../.."</code> during development, and <code>"_main"</code> in production.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#sidecars" rel="noopener">Sidecar Setups</a></p>
+        <p>An MTX sidecar is a standard, yet minimal Node.js CAP project, by default in <code>mtx/sidecar</code>, containing just a <code>package.json</code> with <code>"cds": { "profile": "mtx-sidecar" }</code>. For a sidecar, the ModelProviderService's <code>root</code> refers to the main app's model: usually <code>"../.."</code> during development, and <code>"_main"</code> in production.</p>
+        <p>Reasons to run the MTX services in a sidecar include Java-based projects, and scaling independently, as some operations, especially <code>upgrade</code>, are very resource-intensive. Test it locally with <code>cds watch mtx/sidecar</code> in one shell and <code>cds watch</code> in a second; the sidecar starts on port 4005, and you can see <code>model-provider/getCsn</code> requests in its trace log.</p>
+        <p>For production, run <code>cds build</code> in the project's root. Its <code>mtx-sidecar</code> build task runs a standard Node.js build for the sidecar, pre-compiles the main app's models, including all features, into <em>csn.json</em> files in the <code>_main</code> subfolder, and collects additional sources such as <em>.csv</em> and <em>i18n</em> files into <code>resources.tgz</code>. Test-drive that variant with <code>cds watch gen/mtx/sidecar --profile development,prod</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#sidecars" rel="noopener">Sidecar Setups</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#testing-sidecar-setups" rel="noopener">Testing Sidecar Setups</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#build-sidecar-for-production" rel="noopener">Build Sidecar for Production</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#test-drive-production-locally" rel="noopener">Test-Drive Production Locally</a></p>
       </section>
 
       <section id="conf">
@@ -122,7 +132,8 @@
           </tbody>
         </table>
         <p>Each service can also be configured individually under <code>cds.requires.&lt;service definition name&gt;</code>: <code>false</code> deactivates it, <code>true</code> activates it with defaults for embedded usage, a preset name such as <code>in-sidecar</code> or <code>from-sidecar</code> (a shortcut for <code>{ "kind": "rest" }</code>) uses a preset, and an object adds or overrides options like <code>model</code>, <code>impl</code> and <code>kind</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-shortcuts" rel="noopener">Shortcuts</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-individual" rel="noopener">Configuring Individual Services</a></p>
+        <p>The simplest configuration is profile-based: <code>"profile": "with-mtx-sidecar"</code> in the main app's <em>package.json</em> and <code>"profile": "mtx-sidecar"</code> in <em>mtx/sidecar/package.json</em>. Inspect the effective configuration with <code>cds env get requires</code> in the <em>mtx/sidecar</em> folder, adding <code>--profile</code> for other profiles.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-shortcuts" rel="noopener">Shortcuts</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#conf-individual" rel="noopener">Configuring Individual Services</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#presets" rel="noopener">Using Configuration Presets</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#inspecting-effective-configuration" rel="noopener">Inspecting Effective Configuration</a></p>
       </section>
 
       <section id="customization">
@@ -181,15 +192,47 @@ Content-Type: application/json
         <ul>
           <li><code>getCsn(tenant, toggles)</code>: the effective CSN for the tenant and feature toggles vector; <code>['*']</code> for all features. CAP runtimes call it to obtain the models to serve.</li>
           <li><code>getEdmx(tenant, toggles, service, locale)</code>: the EDMX document for a service, returned for OData <code>$metadata</code> requests.</li>
-          <li><code>getResources()</code>, <code>getExtensions(tenant)</code> and <code>isExtended(tenant)</code>.</li>
+          <li><code>getResources()</code>: a <em>.tar</em> archive containing CSV files, I18n files, as well as native database artifacts, required for deployment to databases. The DeploymentService calls it whenever it receives a <code>subscribe</code> or <code>upgrade</code> event.</li>
+          <li><code>getExtensions(tenant)</code>: a <em>parsed</em> CSN document containing all the extensions stored in <code>cds.xt.Extensions</code> for the given tenant.</li>
+          <li><code>isExtended(tenant)</code>: <code>true</code> if the given tenant has extensions applied.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#modelproviderservice" rel="noopener">ModelProviderService</a></p>
+        <p>Its <code>root</code> option specifies where to search for models and resources; the presets are <code>in-sidecar</code> and <code>from-sidecar</code>.</p>
+<pre class="code-static">POST /-/cds/model-provider/getCsn HTTP/1.1
+Content-Type: application/json
+
+{
+  "tenant": "t1",
+  "toggles": ["*"]
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#modelproviderservice" rel="noopener">ModelProviderService</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#model-provider-config" rel="noopener">Configuration</a></p>
       </section>
 
       <section id="extensibilityservice">
         <h2>ExtensibilityService</h2>
         <p>Allows to add and activate tenant-specific extensions at runtime, at <code>/-/cds/extensibility</code>. Configuration options are <code>element-prefix</code>, <code>namespace-blocklist</code> and <code>extension-allowlist</code>; without <code>extension-allowlist</code> configured, extensions are forbidden. <code>PUT Extensions/&lt;ID&gt;</code> creates a new tenant-specific extension, <code>GET</code> reads and <code>DELETE</code> removes one. See <a href="../extending-saas/">Extending SaaS Applications</a> for the full flow.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extensibilityservice" rel="noopener">ExtensibilityService</a></p>
+<pre class="code-static">PUT /-/cds/extensibility/Extensions/isbn-extension HTTP/1.1
+Content-Type: application/json
+
+{
+  "csn": ["using my.bookshop.Books from '_base/db/data-model';
+           extend my.bookshop.Books with { Z_ISBN: String };"],
+  "i18n": [{ "name": "i18n.properties", "content": "Books_stock=Stock" },
+           { "name": "i18n_de.properties", "content": "Books_stock=Bestand" }]
+}</pre>
+        <p>The body holds <code>csn</code>, an array of extension CDL or CSN to apply, and <code>i18n</code>, texts and translations; the response returns <code>ID</code>, the compiled extension <code>csn</code>, <code>i18n</code> and the <code>timestamp</code> of activation. <code>GET Extensions/&lt;ID&gt;</code> returns the tenant-specific extensions, and <code>DELETE Extensions/&lt;ID&gt;</code> deletes one. PUT and DELETE can run asynchronously with the <code>Prefer: respond-async</code> header; poll the job with the URL in the <code>Location</code> header, or a task with <code>GET /-/cds/jobs/pollTask(ID='&lt;taskID&gt;')</code>. Job and task status can be <code>QUEUED</code>, <code>RUNNING</code>, <code>FINISHED</code> and <code>FAILED</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extensibilityservice" rel="noopener">ExtensibilityService</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#get-extensions" rel="noopener">GET Extensions</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#put-extensions" rel="noopener">PUT Extensions</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#delete-extensions" rel="noopener">DELETE Extensions</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-restrictions" rel="noopener">Extension Restrictions</a></p>
+      </section>
+
+      <section id="extension-lifecycle">
+        <h2>Extension lifecycle and schema changes</h2>
+        <p>Activating a model extension changes the tenant's database schema. Extensions are applied with <code>cds.extend(baseCsn).with(extensions)</code>, which only <em>adds</em>: redefining an existing element fails to compile with <code>duplicate-definition</code>, and there is no remove operation. Each extension is stored under a <code>tag</code> in <code>cds.xt.Extensions</code> with its full CSN; pushing the same tag replaces that CSN. Every push, update, or delete recompiles the whole tenant model and deploys it; restriction violations and incompatible schema changes fail with <code>422</code> and roll back.</p>
+        <ul>
+          <li><strong>Removing or shrinking:</strong> on SQLite (local, <code>schema_evolution: 'auto'</code>) dropping a column or table is lossy and not performed (<code>def-unsupported-element-drop</code>, <code>def-unsupported-table-drop</code>). On SAP HANA a removed field drops the column together with its data; a removed entity's table stays behind as an orphan unless it matches <code>undeploy.json</code> or <code>auto_undeploy</code> is enabled.</li>
+          <li><strong>Changing a field's type:</strong> widening the same type is a lossless <code>ALTER</code>; anything else fails with <code>422</code>. On SAP HANA every type change is rejected. Add a new field instead of retyping.</li>
+          <li><strong>Reusing a dropped entity name:</strong> re-adding an entity with the same name hits the surviving table; a compatible shape reuses the table and any residual rows, otherwise it fails with <code>422</code>.</li>
+        </ul>
+        <p>The defaults are deliberately safe. <code>auto_undeploy</code>, an HDI deployer option in the DeploymentService's <code>hdi.deploy</code> configuration, undeploys every artifact missing from the deploy set, tables included, deleting their data; <code>upgrade.skipExtensionCheck: true</code> is a data-loss escape hatch.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#extension-lifecycle" rel="noopener">Extension Lifecycle and Schema Changes</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#additive" rel="noopener">Model Extensions Are Additive</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#activation" rel="noopener">Activation</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#removing" rel="noopener">Removing or Shrinking an Extension</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#type-changes" rel="noopener">Changing a Field's Type</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#orphan-entities" rel="noopener">Reusing a Dropped Entity Name</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#lifecycle-config" rel="noopener">Configuration</a></p>
       </section>
 
       <section id="deploymentservice">
@@ -216,6 +259,36 @@ Content-Type: application/json
 }</pre>
         <p>When upgrading all tenants with <code>"tenants": ["*"]</code>, only tenants with status <code>SUBSCRIBED</code> are included. <code>GET tenant/&lt;tenant&gt;</code> reports a tenant's status: <code>SUBSCRIBED</code>, <code>UNSUBSCRIBING</code> or <code>UNSUBSCRIPTION_FAILED</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#saasprovisioningservice" rel="noopener">SaasProvisioningService</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#get-tenant" rel="noopener">GET tenant</a></p>
+      </section>
+
+      <section id="upgrade-tenants">
+        <h2>Upgrade tenants as jobs</h2>
+        <p>Use the SaasProvisioningService's <code>upgrade</code> endpoint to upgrade tenant base models. <code>tenants</code> is a list of tenants, or <code>[*]</code> for all tenants; <code>options</code> passes HDI deployment options, prefixed with <code>_</code>. capire recommends executing the upgrades asynchronously:</p>
+<pre class="code-static">POST /-/cds/saas-provisioning/upgrade HTTP/1.1
+Content-Type: application/json
+Prefer: respond-async
+
+{
+  "tenants": ["t1", "t2"]
+}</pre>
+        <p>The response holds a job <code>ID</code>, <code>op: "upgrade"</code> and a task <code>ID</code> per tenant. Poll the job with the URL in the <code>Location</code> response header, or a tenant's task with <code>GET /-/cds/jobs/pollTask(ID='&lt;taskID&gt;')</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#upgrade-tenants--jobs" rel="noopener">upgrade [tenants] → Jobs</a></p>
+      </section>
+
+      <section id="t0">
+        <h2>The technical tenant t0</h2>
+        <p><code>t0</code> is a technical tenant used by <code>@sap/cds-mtxs</code>: a dedicated database container that stores operational metadata in <code>cds.xt.Tenants</code>, <code>cds.xt.Jobs</code> and <code>cds.xt.Tasks</code>. The application's domain model is <strong>not</strong> deployed to <code>t0</code>. It is automatically created or updated at startup of the MTX sidecar. Its name can be changed with <code>cds.requires.multitenancy.t0</code>, and with the DeploymentService option <code>lazyT0</code> it is only created together with the first subscription.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#about-technical-tenant-t0" rel="noopener">About technical Tenant t0</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li>June 2026: field annotation <code>@Common.FieldControl</code> is now also blocked by default for extensions. You can allow it by adding <code>"annotations": ["@Common.FieldControl"]</code> to the <code>extension-allowlist</code>. Annotations <code>@Capabilities.*</code> are now also blocked for extensions. The migration support from <code>@sap/cds-mtx</code> to <code>@sap/cds-mtxs</code> was removed. <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026</a></li>
+          <li>August 2026 (<code>@sap/cds-mtxs</code> 4.0.2): when updating from <code>@sap/cds-mtxs@&lt;3.6.0</code>, you now need to upgrade your tenant database before you can add new extensions. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></li>
+          <li>August and September 2026: <code>cds-mtx subscribe</code>, <code>unsubscribe</code>, and <code>upgrade</code> now take more than one tenant at once, also as space-separated lists. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></li>
+          <li>October 2026 (<code>@sap/cds-mtxs</code> 4.2.0): extensions can no longer expose internal entities such as <code>cds.xt.Extensions</code>, and entities and views in the namespaces <code>cds.outbox</code> and <code>cds.core</code> can no longer be extended. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></li>
+        </ul>
         <div class="next-topics">
           <a href="../multitenancy/"><strong>Multitenancy</strong><span>Subscribe tenants and see each request land in its own database</span></a>
           <a href="../feature-toggles/"><strong>Feature Toggles</strong><span>What getCsn's toggles vector selects</span></a>
@@ -227,6 +300,7 @@ Content-Type: application/json
       <p>On this page</p>
       <ul>
         <li><a href="#introduction-overview">Introduction and overview</a></li>
+        <li><a href="#grow-as-you-go">Grow as you go</a></li>
         <li><a href="#sidecars">Sidecar setups</a></li>
         <li><a href="#conf">Configuration</a></li>
         <li><a href="#customization">Customization</a></li>
@@ -234,8 +308,12 @@ Content-Type: application/json
         <li><a href="#roles">Technical roles</a></li>
         <li><a href="#modelproviderservice">ModelProviderService</a></li>
         <li><a href="#extensibilityservice">ExtensibilityService</a></li>
+        <li><a href="#extension-lifecycle">Extension lifecycle</a></li>
         <li><a href="#deploymentservice">DeploymentService</a></li>
         <li><a href="#saasprovisioningservice">SaasProvisioningService</a></li>
+        <li><a href="#upgrade-tenants">Upgrade tenants as jobs</a></li>
+        <li><a href="#t0">The technical tenant t0</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

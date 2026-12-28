@@ -104,7 +104,7 @@ await qd_srv.send('someEvent', { some: 'message' })</pre>
 const srv = cds.unqueued(qd_srv)</pre>
         <p>A queued service persists the request and returns after the message is stored, not after the remote operation finishes. Any return value from <code>send()</code> or <code>run()</code> is therefore not available to the caller.</p>
         <h3 id="by-configuration">Queueing through configuration</h3>
-        <p>Set the <code>outboxed</code> flag in the <em>outbound</em> service's configuration. <code>cds.MessagingService</code> and <code>cds.AuditLogService</code> are outboxed by default.</p>
+        <p>Set the <code>outboxed</code> flag in the <em>outbound</em> service's configuration, for example <code>cds.requires.messaging.outboxed</code>; every call from your handlers is then queued automatically. Outboxing required services by configuration is available in Node.js only. <code>cds.MessagingService</code> and <code>cds.AuditLogService</code> are outboxed by default, so messaging and audit log events are never lost because of transaction rollbacks. For business services a class-level flag is usually too coarse: prefer <code>cds.queued()</code> or <code>srv.schedule()</code> for finer control.</p>
 <pre class="code-static">{
   "requires": {
     "yourService": {
@@ -113,7 +113,7 @@ const srv = cds.unqueued(qd_srv)</pre>
     }
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#queueing-a-service" rel="noopener">Queueing a Service</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#queueing-a-service" rel="noopener">Queueing a Service</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#by-configuration" rel="noopener">By Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#auto-outboxed-services" rel="noopener">Auto-Outboxed Services</a></p>
       </section>
 
       <section id="guarantees">
@@ -130,7 +130,7 @@ const srv = cds.unqueued(qd_srv)</pre>
 
       <section id="scheduling">
         <h2>Scheduling</h2>
-        <p>New in cds 10: <code>srv.schedule()</code> queues like <code>cds.queued(srv).send()</code>, that is within the current transaction, dispatched after commit. But it <strong>upserts</strong> a singleton task keyed by event name (or by <code>.as(name)</code>) instead of inserting a new entry on every call:</p>
+        <p>New with the June 2026 release (cds 10): <code>srv.schedule()</code> queues like <code>cds.queued(srv).send()</code>, that is within the current transaction, dispatched after commit. But it <strong>upserts</strong> a singleton task keyed by event name (or by <code>.as(name)</code>) instead of inserting a new entry on every call:</p>
 <pre class="code-static">await srv.schedule('someEvent', { some: 'msg' })                       // execute asap
 await srv.schedule('someEvent', { some: 'msg' }).after('1h')           // delay
 await srv.schedule('someEvent', { some: 'msg' }).every('10m')          // recurrence
@@ -142,7 +142,7 @@ await srv.unschedule('someEvent')                                      // remove
 <pre class="code-static">await srv.schedule('replicate', { entity: 'Airports' }).every('10m')
   .as('replicate-airports')
 await srv.unschedule('replicate-airports')</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#scheduling" rel="noopener">Scheduling</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#scheduling" rel="noopener">Scheduling</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#scheduled-tasks" rel="noopener">Scheduled Tasks</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a></p>
       </section>
 
       <section id="callbacks">
@@ -181,8 +181,20 @@ srv.after('someEvent/#failed', (data, req) => {
             <tr><td><code>legacyLocking</code></td><td><code>false</code></td><td>Backward compatibility with <code>@sap/cds</code> v9. Planned for removal in a future release</td></tr>
           </tbody>
         </table>
-        <p>Disable event queues globally with <code>{ "cds": { "requires": { "queue": false } } }</code>, or for one service with <code>"outboxed": false</code>, for example to make <code>cds.MessagingService</code> emit immediately.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#configuration" rel="noopener">Configuration</a></p>
+        <p><code>cds.requires.queue</code> resolves to its default config automatically via <code>cds.env</code>. The <code>legacyLocking</code> flag controls cross-version compatibility for the queue's status check; capire's Locking section describes the version-by-version behavior and the rolling-upgrade caveat.</p>
+        <h3 id="disabling-the-queue">Disabling the queue</h3>
+        <p>Disable event queues globally:</p>
+<pre class="code-static">{ "cds": { "requires": { "queue": false } } }</pre>
+        <p>Or disable queueing for a specific service, for example to make <code>cds.MessagingService</code> emit immediately:</p>
+<pre class="code-static">{
+  "requires": {
+    "messaging": {
+      "kind": "enterprise-messaging",
+      "outboxed": false
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#configuration" rel="noopener">Configuration</a>, <a href="https://cap.cloud.sap/docs/node.js/event-queues#disabling-the-queue" rel="noopener">Disabling the Queue</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#locking" rel="noopener">Locking</a></p>
       </section>
 
       <section id="unrecoverable-errors">
@@ -233,17 +245,51 @@ this.on('delete', 'DeadOutboxMessages', async function (req) {
 
       <section id="troubleshooting">
         <h2>Troubleshooting</h2>
-        <p>To see what's currently queued, query <code>cds.outbox.Messages</code> directly:</p>
+        <h3 id="inspecting-cdsoutboxmessages">Inspecting <code>cds.outbox.Messages</code></h3>
+        <p>To see what's currently queued, query <code>cds.outbox.Messages</code> directly. The columns most useful for triage are <code>status</code>, <code>attempts</code>, <code>target</code>, <code>lastError</code>, and <code>lastAttemptTimestamp</code>:</p>
 <pre class="code-static">const db = await cds.connect.to('db')
 const messages = await SELECT.from('cds.outbox.Messages')
   .columns('ID', 'target', 'status', 'attempts', 'lastAttemptTimestamp', 'lastError')
   .orderBy('timestamp desc')</pre>
-        <p>To clear stuck messages programmatically, use <code>await DELETE.from('cds.outbox.Messages')</code>. If the table is missing and you've overwritten <code>requires.db.model</code>, add the outbox model path <code>"@sap/cds/srv/outbox"</code>; projects using the standard layout with <code>db</code>, <code>srv</code>, and <code>app</code> folders don't need this.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#troubleshooting" rel="noopener">Troubleshooting</a></p>
+        <p>For a managed view with bound <em>revive</em> and <em>delete</em> actions, see the <a href="#dead-letter-queue">dead letter queue</a> above.</p>
+        <h3 id="deleting-entries">Deleting entries</h3>
+        <p>To clear stuck messages programmatically:</p>
+<pre class="code-static">const db = await cds.connect.to('db')
+await DELETE.from('cds.outbox.Messages')</pre>
+        <h3 id="messages-table-not-found">Messages table not found</h3>
+        <p>If the <code>cds.outbox.Messages</code> table is missing from the database, the most common cause is insufficient model configuration in <code>package.json</code>. If you've overwritten <code>requires.db.model</code>, add the outbox model path:</p>
+<pre class="code-static">"requires": {
+  "db": { ...
+    "model": [..., "@sap/cds/srv/outbox"]
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/event-queues#troubleshooting" rel="noopener">Troubleshooting</a>, <a href="https://cap.cloud.sap/docs/node.js/event-queues#inspecting-cdsoutboxmessages" rel="noopener">Inspecting cds.outbox.Messages</a>, <a href="https://cap.cloud.sap/docs/node.js/event-queues#deleting-entries" rel="noopener">Deleting Entries</a>, <a href="https://cap.cloud.sap/docs/node.js/event-queues#messages-table-not-found" rel="noopener">Messages Table Not Found</a></p>
+      </section>
+
+      <section id="observability">
+        <h2>Observability</h2>
+        <p>Queue metrics are exported through OpenTelemetry, sourced from the <code>cds.outbox.Messages</code> table. For Node.js, add <code>@cap-js/telemetry</code> to your dependencies; the metrics are then emitted alongside CAP's other telemetry signals, scoped per microservice instance, outbox name, and tenant.</p>
+        <table>
+          <thead><tr><th>Metric</th><th>Description</th><th>Type</th></tr></thead>
+          <tbody>
+            <tr><td><code>cold</code> (<code>com.sap.cds.outbox.coldEntries</code>)</td><td>Entries that exhausted retries and won't be retried: the dead letter queue size.</td><td>Gauge</td></tr>
+            <tr><td><code>remaining</code> (<code>com.sap.cds.outbox.remainingEntries</code>)</td><td>Entries pending delivery.</td><td>Gauge</td></tr>
+            <tr><td><code>min</code> / <code>med</code> / <code>max storage time</code> (<code>com.sap.cds.outbox.{min,med,max}StorageTimeSeconds</code>)</td><td>How long entries have been sitting in the outbox, in seconds.</td><td>Gauge</td></tr>
+            <tr><td><code>incoming</code> (<code>com.sap.cds.outbox.incomingMessages</code>)</td><td>Messages submitted to the outbox.</td><td>Counter</td></tr>
+            <tr><td><code>outgoing</code> (<code>com.sap.cds.outbox.outgoingMessages</code>)</td><td>Messages successfully dispatched.</td><td>Counter</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/events/event-queues#observability" rel="noopener">Observability</a>, <a href="https://cap.cloud.sap/docs/guides/events/event-queues#operations" rel="noopener">Operations</a>, <a href="../telemetry/">Telemetry on this site</a></p>
         <div class="next-topics">
           <a href="../cds-spawn/"><strong>cds.spawn()</strong><span>In-memory background jobs, no persistence</span></a>
           <a href="../cds-connect/"><strong>cds.connect()</strong><span>Get the service you want to queue</span></a>
         </div>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <p>The December 2025 release notes say that event queue processing was consolidated into a default queue and custom queues (if configured), that the db-related guarantee was increased from at least once to exactly once, and that the technical data structure of <code>cds.outbox.Messages</code> got minor content changes. The current capire pages above don't describe custom queues; they still ask for idempotent handlers to tolerate rare crash windows or external side effects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025 release notes</a></p>
       </section>
     </article>
     <nav class="toc" aria-label="On this page">
@@ -257,6 +303,8 @@ const messages = await SELECT.from('cds.outbox.Messages')
         <li><a href="#unrecoverable-errors">Unrecoverable errors</a></li>
         <li><a href="#dead-letter-queue">Dead letter queue</a></li>
         <li><a href="#troubleshooting">Troubleshooting</a></li>
+        <li><a href="#observability">Observability</a></li>
+        <li><a href="#from-the-release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

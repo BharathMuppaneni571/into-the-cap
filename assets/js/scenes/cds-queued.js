@@ -320,6 +320,8 @@ export function mountQueued(stage) {
   });
 
   mountQuiz(document.querySelector('article.doc'), [
+    { q: 'You overwrote <code>requires.db.model</code> and now the <code>cds.outbox.Messages</code> table is missing. What do you add?', options: ['The model path @sap/cds/srv/outbox', 'cds.requires.queue: true'], answer: 0,
+      why: 'The most common cause is insufficient model configuration: if you\'ve overwritten <code>requires.db.model</code>, add the outbox model path <code>"@sap/cds/srv/outbox"</code>.' },
     { q: 'Your code emits on a queued service, then your transaction rolls back. What happens to the message?', options: ['It is sent anyway', 'It is rolled back too, and never sent'], answer: 1,
       why: 'Queued work is written in the same transaction as your business data: no phantom events, if the transaction rolls back, no message is sent.' },
     { q: 'Processing keeps failing until <code>maxAttempts</code> is reached. Where is the message now?', options: ['Deleted', 'Still in cds.outbox.Messages, as a dead letter'], answer: 1,

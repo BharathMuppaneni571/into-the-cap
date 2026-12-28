@@ -106,7 +106,7 @@ let csn = cds.compile(`entity Foo {}`)</pre>
         <p>Many properties of cds are references to submodules, which are lazy-loaded on first access to minimize bootstrapping time and memory consumption. The submodules are documented in separate documents:</p>
         <ul>
           <li><code>cds.model</code>, with <a href="../cds-compile/"><code>cds.resolve()</code>, <code>cds.load()</code>, <code>cds.parse()</code>, <code>cds.compile</code></a> and <a href="../cds-reflect/"><code>cds.linked()</code></a></li>
-          <li><code>cds.server</code>, <a href="../cds-serve/"><code>cds.serve()</code></a> with <code>cds.services</code>, <code>cds.middlewares</code>, <code>cds.protocols</code>, <code>cds.auth</code></li>
+          <li><a href="../cds-server/"><code>cds.server</code></a>, <a href="../cds-serve/"><code>cds.serve()</code></a> with <code>cds.services</code>, <code>cds.middlewares</code>, <code>cds.protocols</code>, <code>cds.auth</code></li>
           <li><a href="../cds-connect/"><code>cds.connect</code></a>, <a href="../cds-ql/"><code>cds.ql</code></a>, <a href="../transactions/"><code>cds.tx()</code></a>, <a href="../cds-log/"><code>cds.log()</code></a></li>
           <li><code>cds.env</code>, <code>cds.auth</code>, <code>cds.i18n</code>, <code>cds.test</code>, <a href="../cds-utils/"><code>cds.utils</code></a></li>
         </ul>
@@ -122,7 +122,7 @@ const Request = require('@sap/cds/lib/.../Request') // bad</pre>
         <p><code>cds.builtin.types</code> and <code>cds.linked.classes</code> provide access to the classes and prototypes of linked CSNs. The top-level properties <code>cds.Association</code>, <code>cds.Composition</code>, <code>cds.entity</code>, <code>cds.event</code>, <code>cds.type</code>, <code>cds.array</code>, <code>cds.struct</code> and <code>cds.service</code> are convenience shortcuts to their counterparts in <code>cds.linked.classes</code>:</p>
 <pre class="code-static">cds.entity === cds.linked.classes.entity</pre>
         <p>More on these in <a href="../cds-reflect/">Reflecting CDS Models</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#builtin-types-classes" rel="noopener">Builtin Types &amp; Classes</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#builtin-types--classes" rel="noopener">Builtin Types &amp; Classes</a></p>
       </section>
 
       <section id="core-classes">
@@ -155,10 +155,50 @@ const Request = require('@sap/cds/lib/.../Request') // bad</pre>
             <tr><td><code>cds.db</code></td><td>A shortcut to <code>cds.services.db</code>, the primary database connected to during bootstrapping.</td></tr>
           </tbody>
         </table>
+        <h3 id="cds-version">cds.version, cds.home and cds.root</h3>
+        <p>Use <code>cds.version</code>, for example, to write version specific code:</p>
+<pre class="code-static">const [major, minor] = cds.version.split('.').map(Number)
+if (major &lt; 6) // code for pre cds6 usage</pre>
+<pre class="code-static">[dev] cds repl
+> cds.home
+~/.npm/lib/node_modules/@sap/cds</pre>
+<pre class="code-static">// Print current project's package name
+let package_json = path.join (cds.root,'package.json')
+let { name, description } = require(package_json)
+console.log ({ name, description })</pre>
+        <h3 id="cds-cli">cds.cli</h3>
+        <p>If you log <code>cds.cli</code> in a project-local <code>server.js</code> and start your server with <code>cds watch</code>, you'd see an output like this:</p>
+<pre class="code-static">Trace : {
+  command: 'serve',
+  argv: [ 'all' ],
+  options: {
+    'with-mocks': true,
+    'in-memory?': true
+  }
+}</pre>
+        <p>For example, <code>cds-plugins</code> can use that to plug into different parts of the framework for different commands being executed.</p>
         <h3 id="cds-entities">cds.entities</h3>
 <pre class="code-static">const { Books, Authors } = cds.entities
 for (let each of cds.entities) //...
 for (let each of cds.entities ('sap.capire.bookshop')) //...</pre>
+        <h3 id="cds-env">cds.env</h3>
+<pre class="code-static">[dev] cds repl
+> cds.env.requires.auth
+{
+  kind: 'basic-auth',
+  strategy: 'mock',
+  users: {
+    alice: { tenant: 't1', roles: [ 'admin' ] },
+    bob: { tenant: 't1', roles: [ 'cds.ExtensionDeveloper' ] },
+    # ...,
+    '*': true
+  },
+  tenants: {
+    t1: { features: [ 'isbn' ] },
+    t2: { features: '*' }
+  }
+}</pre>
+        <p>More in <a href="../cds-env/">Project-Specific Configurations</a>.</p>
         <h3 id="cds-requires">cds.requires</h3>
 <pre class="code-static">{ "cds": {
   "requires": {
@@ -172,7 +212,14 @@ for (let each of cds.entities ('sap.capire.bookshop')) //...</pre>
 > cds.requires.ReviewsService      //> same as cds.requires.reviews
 > Object.keys(cds.env.requires) //> [ 'db', 'reviews' ]
 > Object.keys(cds.requires)     //> [ 'ReviewsService' ]</pre>
+        <p>The additional entries are useful for code that needs to securely access the service by cds definition name.</p>
         <p>As <code>cds.requires</code> is an overlay to <code>cds.env.requires</code>, it inherits all properties from there via prototype chain, so operations which only look at own properties, like <code>Object.keys()</code>, behave differently.</p>
+        <h3 id="cds-services">cds.services</h3>
+        <p>It's an <em>iterable</em> object, so it can be accessed in the following ways:</p>
+<pre class="code-static">let { CatalogService, db } = cds.services
+let all_services = [ ... cds.services ]
+for (let k in cds.services) //... k is a services's name
+for (let s of cds.services) //... s is an instance of cds.Service</pre>
         <h3 id="cds-model">cds.model, cds.app and cds.db</h3>
         <p>The built-in <code>server.js</code> initializes them like so:</p>
 <pre class="code-static">const csn = await cds.load('*')
@@ -181,17 +228,30 @@ cds.app = require('express')()
 cds.db = await cds.connect.to('db')</pre>
 <pre class="code-static">let books = await SELECT.from(Books) // is a shortcut for:
 let books = await cds.db.run ( SELECT.from(Books) )</pre>
-        <p>Starting from version 9.7.0, CAP Node.js supports version 5 of <code>express</code> in addition to version 4, with <code>express</code> as a standard dependency with an open range for both major versions.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#properties" rel="noopener">Properties</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-requires" rel="noopener">cds.requires</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-db" rel="noopener">cds.db</a></p>
+        <p>Starting from version 9.7.0, CAP Node.js supports version 5 of <code>express</code> in addition to version 4. With <code>express^5</code> support, <code>express</code> became a standard dependency (instead of an optional peer dependency) with an open range for both major versions 4 and 5 (that is, <code>^4 || ^5</code>). If you don't require a specific version (for example, due to custom middleware), you can remove your own <code>express</code> dependency. With <code>npm ls express</code>, you can verify the installed version(s) of <code>express</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#properties" rel="noopener">Properties</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-version" rel="noopener">cds.version</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-cli" rel="noopener">cds.cli</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-requires" rel="noopener">cds.requires</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-services" rel="noopener">cds.services</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-app" rel="noopener">cds.app</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-db" rel="noopener">cds.db</a></p>
       </section>
 
       <section id="methods">
         <h2>Methods</h2>
         <h3 id="cds-error">cds.error()</h3>
-        <p>A helper to construct new errors in various ways. If called without <code>new</code> the error is thrown immediately:</p>
-<pre class="code-static">let e = new cds.error ('message', { code, ... })
-let e = foo || cds.error (`Expected 'foo' to be truthy, but got: ${foo}`)
-let e = foo || cds.error.expected `${{foo}} to be truthy`</pre>
+<pre class="code-static">function cds.error (
+  status?  : number
+  message  : string | object,
+  details? : object
+  caller?  : function
+)</pre>
+        <p>This is a helper to construct new errors in various ways:</p>
+<pre class="code-static">let e = new cds.error ('message')
+let e = new cds.error ('message', { code, ... })
+let e = new cds.error ({ message, code, ... })</pre>
+        <p>If called without <code>new</code> the error is thrown immediately allowing code like that:</p>
+<pre class="code-static">let e = foo || cds.error (`Expected 'foo' to be truthy, but got: ${foo}`)</pre>
+        <p>You can also use <code>cds.error</code> with tagged template strings. In contrast to basic template strings, passed in objects are added using Node's <code>util.format()</code> instead of <code>toString()</code>:</p>
+<pre class="code-static">let e = foo || cds.error `Expected 'foo' to be truthy, but got: ${foo}`</pre>
+        <p>Method <code>cds.error.expected</code> allows to conveniently construct error messages as above:</p>
+<pre class="code-static">let e = foo || cds.error.expected `${{foo}} to be truthy`</pre>
+        <p>Optional argument <code>caller</code> can be a calling function to truncate the error stack. Default is <code>cds.error</code> itself, so it will never show up in the stacks.</p>
         <h3 id="cds-exit">cds.exit()</h3>
         <p>Provides a graceful shutdown for running servers, by first emitting <code>cds.emit('shutdown')</code> with handlers allowed to be <code>async</code> functions. If not running in a server, it calls <code>process.exit()</code>.</p>
 <pre class="code-static">cds.on('shutdown', async()=> fs.promises.rm('some-file.json'))
@@ -207,7 +267,8 @@ cds.exit() //> will run the above handlers before stopping the server</pre>
 cds.on('bootstrap', ...)
 cds.on('served', ...)
 cds.on('listening', ...)</pre>
-        <p>Event handlers execute synchronously in the order they are registered, with <code>served</code> and <code>shutdown</code> events as the only exceptions.</p>
+        <p>See the lifecycle events emitted by <a href="../cds-compile/"><code>cds.compile</code></a> and by <a href="../cds-server/"><code>cds.server</code></a>.</p>
+        <p>As it's Node's standard EventEmitter, event handlers execute synchronously in the order they are registered, with <code>served</code> and <code>shutdown</code> events as the only exceptions.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-facade#lifecycle-events" rel="noopener">Lifecycle Events</a></p>
         <div class="next-topics">
           <a href="../cds-compile/"><strong>Parsing and Compiling Models</strong><span>cds.compile, cds.load, cds.parse</span></a>

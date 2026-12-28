@@ -97,7 +97,9 @@
   dialect: 'postgres',
   kind: 'postgres'
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#setup-configuration" rel="noopener">Setup &amp; Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#auto-wired-configuration-in-node-js" rel="noopener">Auto-Wired Configuration in Node.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#setup--configuration" rel="noopener">Setup &amp; Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#auto-wired-configuration-in-nodejs" rel="noopener">Auto-Wired Configuration in Node.js</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>With CAP Node.js 10, the <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a> list the database packages <code>@cap-js/sqlite</code>, <code>@cap-js/hana</code> and <code>@cap-js/postgres</code> at version 3.x, and warn against mixing versions, for example <code>@sap/cds</code> 10.x with <code>@cap-js/hana</code> 2.x.</p>
       </section>
 
       <section id="provisioning">
@@ -120,13 +122,39 @@
           <li><strong>Your private <code>~/.cdsrc.json</code></strong>: to use the credentials on your local machine only, under <code>requires.db.[pg]</code>.</li>
           <li><strong>Project <code>.env</code> files</strong>: to share the same credentials with your team, for example <code>cds.requires.db.[pg].credentials.host = localhost</code>.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#configure-service-bindings-in-node-js" rel="noopener">Configure Service Bindings in Node.js</a>, <a href="../cds-bind/">Hybrid testing on this site</a></p>
+<pre class="code-static">{
+  "requires": {
+    "db": {
+      "[pg]": {
+        "kind": "postgres",
+        "credentials": {
+          "host": "localhost", "port": 5432,
+          "user": "postgres",
+          "password": "postgres",
+          "database": "postgres"
+        }
+      }
+    }
+  }
+}</pre>
+        <p>These examples use the <code>cds.env</code> profile <code>[pg]</code> to allow selectively testing with PostgreSQL from the command line, with <code>cds watch --profile pg</code>. The profile name can be freely chosen.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#configure-service-bindings-in-nodejs" rel="noopener">Configure Service Bindings in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#in-project-env-files" rel="noopener">In Project .env Files</a>, <a href="../cds-bind/">Hybrid testing on this site</a></p>
       </section>
 
       <section id="deployment">
         <h2>Deployment</h2>
-        <p>Deploy your database with <code>cds deploy</code>, or <code>cds deploy --profile pg</code>. For Cloud Foundry, <code>cds build --production</code> auto-generates a simple deployer app: it compiles the model into <code>gen/pg/db/csn.json</code>, copies the required <code>.csv</code> files into <code>gen/pg/db/data</code>, and adds a <code>gen/pg/package.json</code> whose start script is <code>cds-deploy</code>. Note the dash: the <code>cds</code> CLI executable isn't available there. <code>cds add postgres</code> adds the dependency and sets up deployment descriptors such as <code>mta.yaml</code> for the deployer app.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#using-cds-deploy" rel="noopener">Using cds deploy</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#with-a-deployer-app" rel="noopener">With a Deployer App</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#add-postgresql-deployment-configuration" rel="noopener">Add PostgreSQL Deployment Configuration</a></p>
+        <p>Deploy your database with <code>cds deploy</code>, or <code>cds deploy --profile pg</code>. For Cloud Foundry, <code>cds build --production</code> auto-generates a simple deployer app: it compiles the model into <code>gen/pg/db/csn.json</code>, copies the required <code>.csv</code> files into <code>gen/pg/db/data</code>, and adds a <code>gen/pg/package.json</code> whose start script is <code>cds-deploy</code>. Note the dash in <code>cds-deploy</code>: it's required as <code>@cds-dk</code> isn't used for deployment and runtime, so the <code>cds</code> CLI executable isn't available.</p>
+<pre class="code-static">{
+  "dependencies": {
+    "@sap/cds": "^10",
+    "@cap-js/postgres": "^3"
+  },
+  "scripts": {
+    "start": "cds-deploy"
+  }
+}</pre>
+        <p><code>cds add postgres</code> adds the <code>@cap-js/postgres</code> dependency to your <code>package.json</code>, sets up deployment descriptors such as <code>mta.yaml</code> to use a PostgreSQL instance deployer application, and wires up the PostgreSQL service to your deployer app and CAP backend. You can then package and deploy the application, for example using MTA-based deployment.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#using-cds-deploy" rel="noopener">Using cds deploy</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#with-a-deployer-app" rel="noopener">With a Deployer App</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#add-postgresql-deployment-configuration" rel="noopener">Add PostgreSQL Deployment Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#deploy" rel="noopener">Deploy</a></p>
       </section>
 
       <section id="schema-evolution">
@@ -141,7 +169,12 @@
         </ol>
         <p>Disable it with <code>cds.requires.db.schema_evolution = false</code>. Manually altering the database will most likely break automatic schema evolution.</p>
         <h3 id="limitations">Limitations</h3>
-        <p>Automatic schema evolution only allows changes without potential data loss. <strong>Allowed</strong>: adding entities and elements, increasing the length of Strings, increasing the size of Integers. <strong>Disallowed</strong>: removing entities or elements, changes to primary keys, all other type changes. During development, just drop and re-create your database, for example by killing it in Docker and re-creating it with <code>docker-compose</code>.</p>
+        <p>Automatic schema evolution only allows changes without potential data loss. <strong>Allowed</strong>: adding entities and elements, increasing the length of Strings, increasing the size of Integers. <strong>Disallowed</strong>: removing entities or elements, changes to primary keys, all other type changes. For example, these type changes are allowed:</p>
+<pre class="code-static">entity Foo {
+   anInteger : Int64;     // from former: Int32
+   aString : String(22);  // from former: String(11)
+}</pre>
+        <p>If you need to apply disallowed changes during development, just drop and re-create your database, for example by killing it in Docker and re-creating it with <code>docker-compose</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#schema-evolution" rel="noopener">Schema Evolution</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#limitations" rel="noopener">Limitations</a></p>
       </section>
 
@@ -164,13 +197,15 @@ CREATE TABLE sap_capire_bookshop_Foo (
   PRIMARY KEY(ID)
 );</pre>
         <p>With <code>--script</code> instead of <code>--dry</code>, changes that could lead to data loss are allowed too, as a starting point for a manual migration. Dangerous statements get a warning comment, like <code>-- [WARNING] this statement is lossy</code> before <code>ALTER TABLE sap_capire_bookshop_Books DROP price;</code>. Always check and, if necessary, adapt the generated script before you apply it.</p>
+        <p>If you use SQLite, ALTER TYPE commands are not necessary and so are not supported, as SQLite is essentially typeless (see <a href="../sqlite/">SQLite</a>).</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#dry-run-offline" rel="noopener">Dry-Run Offline</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#generate-scripts" rel="noopener">Generate Scripts</a></p>
       </section>
 
       <section id="migration">
         <h2>Migration from cds-pg</h2>
-        <p>To migrate former <code>cds-pg</code> databases, prepare them for schema evolution by running <code>cds deploy --model-only</code> once. It creates the <code>cds_model</code> table and fills it with the current model obtained through <code>cds compile '*'</code>; your <code>.cds</code> models are expected to reflect the deployed state. For SaaS apps, add <code>--model-only</code> to the deployer app's start script once, then remove it again. Multitenancy and extensibility aren't yet supported on PostgreSQL.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#migration-from-cds-pg-in-node-js" rel="noopener">Migration from cds-pg in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#mtx-support" rel="noopener">MTX Support</a></p>
+        <p>Thanks to CAP's database-agnostic <code>cds.ql</code> API, capire is confident that the new PostgreSQL service comes without breaking changes. To migrate former <code>cds-pg</code> databases, prepare them for schema evolution by running <code>cds deploy --model-only</code> once. It creates the <code>cds_model</code> table and fills it with the current model obtained through <code>cds compile '*'</code>; your <code>.cds</code> models are expected to reflect the deployed state. For SaaS apps, add <code>--model-only</code> to the deployer app's start script once, then remove it again. Multitenancy and extensibility aren't yet supported on PostgreSQL.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/postgres#migration-from-cds-pg-in-nodejs" rel="noopener">Migration from cds-pg in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#cds-deploy---model-only" rel="noopener">cds deploy --model-only</a>, <a href="https://cap.cloud.sap/docs/guides/databases/postgres#mtx-support" rel="noopener">MTX Support</a></p>
+        <p>capire's sections on Liquibase, classpath CSV files and connection data are for CAP Java and are left out here, as this site covers Node.js.</p>
         <div class="next-topics">
           <a href="../hana/"><strong>Using SAP HANA Cloud</strong><span>HDI artifacts and native objects</span></a>
           <a href="../databases/"><strong>Database integration</strong><span>SQLite, initial data, cds deploy</span></a>

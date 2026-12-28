@@ -81,7 +81,7 @@
           <div id="ft-code"></div>
         </div>
       </div>
-      <p class="simplified">the Fiori list is shown as a list of columns, the ratings are illustrative, and isbn values are empty because the feature only adds the column. The SQL is illustrative. The middleware scenario assumes the server.js from capire's Feature Vector Providers section.</p>
+      <p class="simplified">the Fiori list is shown as a list of columns, the ratings are illustrative, and isbn values are empty because the feature only adds the column. The SQL is illustrative. The middleware scenario assumes the server.js from capire's Feature Vector Providers section, and shows the <code>req.features</code> it sets as the only source of features for that request.</p>
     </div>
   </section>
 
@@ -93,7 +93,7 @@
 <pre class="code-static">npm add @sap/cds-mtxs</pre>
 <pre class="code-static">"cds": { "requires": { "toggles": true } }</pre>
         <p>capire's step-by-step exercises use the <code>bookstore</code> app of <code>github.com/capire/samples</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#enable-feature-toggles-in-node-js" rel="noopener">Enable Feature Toggles in Node.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#enable-feature-toggles-in-nodejs" rel="noopener">Enable Feature Toggles in Node.js</a></p>
       </section>
 
       <section id="adding-features">
@@ -137,12 +137,28 @@ annotate CatalogService.Books with @(
 
       <section id="test-drive">
         <h2>Test-drive locally</h2>
-        <p>Run <code>cds watch</code> and note the line reporting <code>serving cds.xt.ModelProviderService { path: '/-/cds/model-provider' }</code>: the ModelProviderService is used by the runtime to get feature-enhanced models. Then open Browse Books in three anonymous browser windows: carol sees the ISBN column, erin sees Ratings and ISBN, and fred sees no features, even though in the same tenant as erin.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#test-drive-locally-in-node-js" rel="noopener">Test-Drive Locally in Node.js</a></p>
+        <p>Run <code>cds watch</code> and note the line reporting <code>serving cds.xt.ModelProviderService { path: '/-/cds/model-provider' }</code>: the ModelProviderService is used by the runtime to get feature-enhanced models. To see the effects in the UIs, open three anonymous browser windows, one for each user to log in, open the SAP Fiori app at <code>http://localhost:4004/fiori-apps.html</code> and go to <em>Browse Books</em>:</p>
+        <ol>
+          <li>Log in as <code>carol</code> and see the <code>ISBN</code> column in the list.</li>
+          <li>Log in as <code>erin</code> and see the <code>Ratings</code> and <code>ISBN</code> columns in the list.</li>
+          <li>Log in as <code>fred</code>: no features for fred, even though in the same tenant as erin.</li>
+        </ol>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#test-drive-locally-in-nodejs" rel="noopener">Test-Drive Locally in Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#see-effects-in-sap-fiori-uis" rel="noopener">See Effects in SAP Fiori UIs</a></p>
       </section>
 
       <section id="model-provider-in-sidecar">
         <h2>Model provider in sidecar</h2>
+        <p>An MTX sidecar is a standard, yet minimalistic Node.js CAP project. By default it's added to a subfolder <em>mtx/sidecar</em> within your main project, containing just a <em>package.json</em> file:</p>
+<pre class="code-static">{
+  "name": "mtx-sidecar", "version": "0.0.0",
+  "dependencies": {
+    "@sap/cds": "^10",
+    "@sap/cds-mtxs": "^4",
+  },
+  "cds": {
+    "profile": "mtx-sidecar"
+  }
+}</pre>
         <p>In Node.js apps you usually don't consume services from the sidecar: the ModelProviderService is served both embedded in the main app and in the sidecar. For completeness, the <code>from-sidecar</code> preset tells the runtime to use the remote model provider:</p>
 <pre class="code-static">"cds":{
   "requires": {
@@ -150,19 +166,28 @@ annotate CatalogService.Books with @(
     "cds.xt.ModelProviderService": "from-sidecar"
   }
 }</pre>
-        <p>Then the main app sends <code>getCsn</code> requests to the sidecar, which reads and returns the main app's models.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#model-provider-in-sidecar" rel="noopener">Model Provider in Sidecar</a></p>
+        <p>To test-drive it locally, start the sidecar first, as the main app now depends on it, then the main app in a second shell:</p>
+<pre class="code-static">cds watch mtx/sidecar
+cds watch</pre>
+        <p>Using the app again, you can see in the trace logs that the main app sends <code>getCsn</code> requests to the sidecar, which in response to that reads and returns the main app's models: the models from two levels up the folder hierarchy as configured by <code>root: ../..</code> for development.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#model-provider-in-sidecar" rel="noopener">Model Provider in Sidecar</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#create-sidecar" rel="noopener">Create Sidecar</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#add-remote-service-link-to-sidecar" rel="noopener">Add Remote Service Link to Sidecar</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#test-drive-sidecar-locally" rel="noopener">Test-Drive Sidecar Locally</a></p>
       </section>
 
       <section id="feature-vector-providers">
         <h2>Feature vector providers</h2>
-        <p>Features can be toggled per request using the <code>req.features</code> property of the standard HTTP <code>req</code> object (not the CAP runtime's <code>req</code>). It's expected to contain an array of feature names, a comma-separated string, or an object with feature names as keys:</p>
+        <p>Features can be toggled per request using the <code>req.features</code> property of the standard HTTP <code>req</code> object (not the CAP runtime's <code>req</code>). It's expected to contain one of the following:</p>
+        <ul>
+          <li>An array with feature names, for example, <code>['isbn','reviews']</code>.</li>
+          <li>A string with comma-separated feature names, for example, <code>'isbn,reviews'</code>.</li>
+          <li>An object with keys being feature names, for example, <code>{isbn:true,reviews:true}</code>.</li>
+        </ul>
+        <p>So, to add support for a specific feature toggles management you can add a simple Express.js middleware, for example, in your <code>server.js</code>:</p>
 <pre class="code-static">const cds = require ('@sap/cds')
 cds.middlewares.add((req,res,next) => {
   req.features = req.headers.features || 'isbn'
   next()
 }, { before: 'ctx_model' })</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#feature-vector-providers-in-node-js" rel="noopener">Feature Vector Providers in Node.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#feature-vector-providers-in-nodejs" rel="noopener">Feature Vector Providers in Node.js</a></p>
       </section>
 
       <section id="feature-toggled-custom-logic">
@@ -176,7 +201,16 @@ if ('reviews' in features) {
   // specific coding when feature 'reviews' is enabled...
 }
 // common coding...</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#in-node-js" rel="noopener">Feature-Toggled Custom Logic in Node.js</a></p>
+        <p>Or alternatively:</p>
+<pre class="code-static">const { isbn, reviews } = cds.context.features
+if (isbn) {
+  // specific coding when feature 'isbn' is enabled...
+}
+if (reviews) {
+  // specific coding when feature 'reviews' is enabled...
+}
+// common coding...</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/feature-toggles#feature-toggled-custom-logic" rel="noopener">Feature-Toggled Custom Logic</a></p>
         <div class="next-topics">
           <a href="../mtxs/"><strong>MTX Services Reference</strong><span>ModelProviderService and friends</span></a>
           <a href="../extending-saas/"><strong>Extending SaaS Applications</strong><span>Extensions written by customers</span></a>

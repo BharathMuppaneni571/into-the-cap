@@ -96,7 +96,7 @@ let id = uuid() // generates a new UUID
 let uri = decodeURI("%E0%A4%A")
 let json = await fs.promises.readFile( path.join(cds.root,'package.json'), 'utf8')
 let pkg = await read ('package.json')</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#module-cds-utils" rel="noopener">Module cds.utils</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#module-cdsutils" rel="noopener">Module cds.utils</a></p>
       </section>
 
       <section id="values">
@@ -111,15 +111,31 @@ ms4('5s') //> 5000</pre>
 <pre class="code-static">const { uuid } = cds.utils
 let id = uuid() // generates a new UUID</pre>
         <h3 id="decodeuri-uri">decodeURI (uri), decodeURIComponent (uri)</h3>
-        <p>These are 'safe' variants for <code>decodeURI</code> and <code>decodeURIComponent</code> which in case of non-decodable input return the input string instead of throwing <code>URIErrors</code>. Instead of a <code>try</code>/<code>catch</code> around the standard function, you can simply write:</p>
+        <p>These are 'safe' variants for <code>decodeURI</code> and <code>decodeURIComponent</code> which in case of non-decodable input return the input string instead of throwing <code>URIErrors</code>. This allows simplifying our code. For example given we have to handle input like <code>let input = "%E0%A4%A"</code>, instead of this:</p>
+<pre class="code-static">let uri
+try {
+  uri = decodeURI(input)
+} catch {
+  uri = input
+}</pre>
+        <p>We can simply do this:</p>
 <pre class="code-static">const { decodeURI } = cds.utils
 let uri = decodeURI(input)</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#ms4-timespan-unit" rel="noopener">ms4()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#uuid" rel="noopener">uuid()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#decodeuri-uri" rel="noopener">decodeURI()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#ms4timespan-unit" rel="noopener">ms4()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#uuid" rel="noopener">uuid()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#decodeuri-uri" rel="noopener">decodeURI()</a></p>
       </section>
 
       <section id="local">
         <h2>local (filename)</h2>
-        <p>Returns a relative representation of <code>filename</code> to the original <code>process.cwd()</code>. CAP uses that to print filenames to stdout that you can click to open, for example in VS Code terminal output, regardless from where you started your server. Running bookshop from the parent folder prints <code>bookshop/srv/cat-service.cds</code>; from within the <em>bookshop</em> folder, <code>srv/cat-service.cds</code>.</p>
+        <p>Returns a relative representation of <code>filename</code> to the original <code>process.cwd()</code>. CAP uses that to print filenames to stdout that you can click to open, for example in VS Code terminal output, regardless from where you started your server. For example, if we run bookshop from the parent folder, filenames are correctly printed with a <code>bookshop/</code> prefix:</p>
+<pre class="code-static">[samples] cds run bookshop
+[cds] - loaded model from 5 file(s):
+
+  bookshop/srv/user-service.cds
+  bookshop/srv/cat-service.cds
+  bookshop/srv/admin-service.cds
+  bookshop/db/schema.cds
+...</pre>
+        <p>If we run it from within the <em>bookshop</em> folder, no prefixes show up: <code>srv/cat-service.cds</code> and so on.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#local-filename" rel="noopener">local (filename)</a></p>
       </section>
 
@@ -137,7 +153,13 @@ let uri = decodeURI(input)</pre>
 if (exists('server.js')) // ...
 // basically:
 if (file) return fs.existsSync (path.resolve (cds.root,file))</pre>
-        <p><code>isdir</code> and <code>isfile</code> return <code>undefined</code> or a fully resolved absolute filename, including recursively resolving symbolic links.</p>
+<pre class="code-static">const { isdir, fs } = cds.utils
+let dir = isdir ('app')
+if (dir) {
+   let entries = fs.readdirSync(dir)
+   ...
+}</pre>
+        <p><code>isdir</code> and <code>isfile</code> return <code>undefined</code> or a fully resolved absolute filename, including recursively resolving symbolic links. Relative filenames are resolved in relation to <code>cds.root</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#exists-file" rel="noopener">exists</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#isdir-file" rel="noopener">isdir</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#isfile-file" rel="noopener">isfile</a></p>
       </section>
 
@@ -163,14 +185,18 @@ await copy('db/data','dist/db/data')</pre>
           <thead><tr><th>Helper</th><th>From capire</th></tr></thead>
           <tbody>
             <tr><td><code>mkdirp (...path)</code></td><td>Creates a directory at the given path. Essentially uses <code>fs.promises.mkdir(...,{recursive:true})</code>.</td></tr>
-            <tr><td><code>rmdir (...path)</code></td><td>Deletes the directory at the given path, throwing an error if it doesn't exist.</td></tr>
+            <tr><td><code>rmdir (...path)</code></td><td>Deletes the directory at the given path, throwing an error if it doesn't exist. Essentially uses <code>fs.promises.rm(...,{recursive:true})</code>.</td></tr>
             <tr><td><code>rimraf (...path)</code></td><td>Deletes the directory at the given path, if exists, doing nothing, if not.</td></tr>
             <tr><td><code>rm (...path)</code></td><td>Deletes the file at the given path. Essentially uses <code>fs.promises.rm()</code>.</td></tr>
           </tbody>
         </table>
 <pre class="code-static">await mkdirp('dist','db','data')
+await mkdirp('dist/db/data')
+await rmdir('dist','db','data')
 await rmdir('dist/db/data')
-await rimraf('dist','db','data')</pre>
+await rimraf('dist','db','data')
+await rm('dist/db/data')</pre>
+        <p>Relative filenames are resolved in relation to <code>cds.root</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-mkdirp-path" rel="noopener">mkdirp</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rmdir-path" rel="noopener">rmdir</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rimraf-path" rel="noopener">rimraf</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-utils#async-rm-path" rel="noopener">rm</a></p>
       </section>
 
@@ -180,7 +206,14 @@ await rimraf('dist','db','data')</pre>
 <pre class="code-static">const { BRIGHT, RED, RESET, bg } = cds.utils.colors
 console.log(BRIGHT, RED, 'this is bright red text', RESET)
 console.log(bg.BLUE, 'this is text with a blue background', RESET)</pre>
-        <p>Formatting values are <code>RESET</code>, <code>BOLD</code>, <code>BRIGHT</code>, <code>DIMMED</code>, <code>ITALIC</code>, <code>UNDER</code>, <code>BLINK</code>, <code>FLASH</code>, <code>INVERT</code>; text and background colors include <code>RED</code>, <code>GREEN</code>, <code>YELLOW</code>, <code>BLUE</code> and their <code>LIGHT_</code> variants.</p>
+        <table>
+          <thead><tr><th>Category</th><th>Values</th></tr></thead>
+          <tbody>
+            <tr><td>Formatting</td><td><code>RESET</code>, <code>BOLD</code>, <code>BRIGHT</code>, <code>DIMMED</code>, <code>ITALIC</code>, <code>UNDER</code>, <code>BLINK</code>, <code>FLASH</code>, <code>INVERT</code></td></tr>
+            <tr><td>Text Colors</td><td><code>DEFAULT</code>, <code>BLACK</code>, <code>RED</code>, <code>GREEN</code>, <code>YELLOW</code>, <code>BLUE</code>, <code>PINK</code>, <code>CYAN</code>, <code>WHITE</code>, <code>LIGHT_GRAY</code>, <code>LIGHT_RED</code>, <code>LIGHT_GREEN</code>, <code>LIGHT_YELLOW</code>, <code>LIGHT_BLUE</code>, <code>LIGHT_PINK</code>, <code>LIGHT_CYAN</code>, <code>GRAY</code></td></tr>
+            <tr><td>Background Colors</td><td><code>DEFAULT</code>, <code>BLACK</code>, <code>RED</code>, <code>GREEN</code>, <code>YELLOW</code>, <code>BLUE</code>, <code>PINK</code>, <code>CYAN</code>, <code>WHITE</code>, <code>LIGHT_GRAY</code>, <code>LIGHT_RED</code>, <code>LIGHT_GREEN</code>, <code>LIGHT_YELLOW</code>, <code>LIGHT_BLUE</code>, <code>LIGHT_PINK</code>, <code>LIGHT_CYAN</code>, <code>LIGHT_WHITE</code></td></tr>
+          </tbody>
+        </table>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#colors" rel="noopener">colors</a></p>
       </section>
 
@@ -194,7 +227,7 @@ console.log(bg.BLUE, 'this is text with a blue background', RESET)</pre>
             <tr><td><code>fs</code></td><td><code>require('node:fs')</code></td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#shortcuts-to-node-js-modules" rel="noopener">Shortcuts to Node.js Modules</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-utils#shortcuts-to-nodejs-modules" rel="noopener">Shortcuts to Node.js Modules</a></p>
         <div class="next-topics">
           <a href="../cds-facade/"><strong>The cds Façade Object</strong><span>cds.root and the rest of the facade</span></a>
           <a href="../cds-log/"><strong>cds.log()</strong><span>Logging, another facade submodule</span></a>

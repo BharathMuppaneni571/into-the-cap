@@ -50,7 +50,7 @@ const ACTORS = [
       { id: 'evt', title: 'draft event', code: 'from the request', does: 'Names the step: NEW, EDIT, SAVE …',
         info: { what: 'CAP maps each request to a draft-specific event, or to a plain CRUD event when the request addresses active data with <code>IsActiveEntity=true</code>. <code>req.target</code> points to the active or the draft entity.',
           like: 'Reading the form type before deciding what to do with it.',
-          capire: 'In addition to the standard CRUD events, draft entities provide draft-specific events in the lifecycle of a draft.',
+          capire: 'In addition to the standard CRUD events, draft entities provide draft-specific events in the lifecycle of a draft, as outlined in the following subsections.',
           code: "const { Foo } = this.entities\nthis.before ('NEW', Foo.drafts, ...)\nthis.before ('EDIT', Foo, ...) //> note: refers to active entity\nthis.before ('PATCH', Foo.drafts, ...)\nthis.before ('SAVE', Foo.drafts, ...)\nthis.before ('DISCARD', Foo.drafts, ...)", href: `${NODE}#draft-specific-events` } },
       { id: 'lock', title: 'draft lock', code: '15min default', does: 'Blocks conflicting changes',
         info: { what: 'While a draft edits an active book, nobody can start a second draft for it or change it directly. The lock goes when the draft is saved or discarded, or others can reclaim it after the timeout.',
@@ -141,7 +141,7 @@ function simulate(o) {
   if (locked && ['edit', 'patcha', 'deletea'].includes(o.req)) {
     if (timedOut && o.req !== 'edit') throw new LabError('capire describes reclaiming a timed-out lock by creating an own draft, not what direct updates or deletes do then. Keep the idle time under 15 minutes, or send EDIT.');
     steps.push({ at: 'lock', token: { title: 'lock', meta: 'held', pill: 'lock', lines: ["alice's draft of 201", `idle ${o.minutes} min < 15 min`] }, ghosts: g, notes: { lock: 'Locked by alice' }, tables: t(rows0, { hi: ['201a', '201d'] }), code: ['draft_lock_timeout'], file: 'cfg',
-      cap: o.req === 'edit' ? 'alice\'s draft locks book 201: no other draft can be created for the same active instance.' : `alice's draft locks book 201: no direct updates or deletes to the active instance are allowed${o.user === 'alice' ? ', not even by alice' : ''}. Directly updating an active entity does not bypass draft locks.`,
+      cap: o.req === 'edit' ? 'alice\'s draft locks book 201: no other draft can be created for the same active instance.' : `alice's draft locks book 201: no direct updates or deletes to the active instance are allowed. Directly updating an active entity does not bypass draft locks.`,
       simple: 'Book 201 has a "being edited" sign on it, so this change is blocked.' });
     return reject('lock', 'locked by a draft', 'The request is refused to prevent lost updates. The active book and alice\'s draft stay as they are. capire doesn\'t show the exact error.', 'The answer says no. Nothing changes.', 'Rejected: locked by a draft', ['gen']);
   }
@@ -179,7 +179,7 @@ function simulate(o) {
     if (draft.stock < 0) {
       steps.push({ at: 'gen', token: { title: 'validation', meta: 'active rules', pill: 'check', lines: [`stock ${draft.stock}`, '@assert.range: [0, 1000]', 'ASSERT_RANGE'], em: [2] }, ghosts: g, notes: { gen: 'Invalid: rejects' }, tables: t(rows0, { hi: ['201d'] }), code: ['@assert.range'], file: 'model',
         cap: 'When a draft is saved, all validations for active entities run as usual. The draft\'s stock is out of range, so the activation is rejected.', simple: 'Before inking the copy onto the original, CAP checks it. The stock is not allowed.' });
-      return reject('gen', 'ASSERT_RANGE', 'Invalid data is rejected, so only valid data gets activated. The draft stays, so alice can fix it; the active book is unchanged.', 'Saving is refused. The draft stays so alice can fix it.', 'Rejected: ASSERT_RANGE');
+      return reject('gen', 'ASSERT_RANGE', 'Invalid data is rejected, so only valid data gets activated. The active book is unchanged.', 'Saving is refused. The real book stays as it was.', 'Rejected: ASSERT_RANGE');
     }
     rows = ACTIVE.map((r) => (r.k === '201a' ? { ...r, stock: draft.stock } : r)).concat([{ ...draft }]);
     x = { cells: { '201a': ['stock'] }, old: { '201a': { stock: 12 } }, struck: ['201d'] };

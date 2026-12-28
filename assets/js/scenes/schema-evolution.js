@@ -312,6 +312,7 @@ export function mountSchemaEvolution(stage) {
       { q: 'Why not use drop-create in production?', options: ['It is slow', 'It would result in data loss', 'It doesn\'t work on SQLite'], answer: 1, why: 'In production you can\'t use drop-create, as it would result in data loss.' },
       { q: 'What does automatic migration do with a lossy change?', options: ['Applies it with a warning', 'Aborts with errors', 'Ignores it'], answer: 1, why: 'CAP applies only non-lossy changes automatically; for lossy changes <code>cds deploy</code> aborts.' },
       { q: 'How should you rename a field in production?', options: ['Rename it in the model', 'Add a new field and migrate the data'], answer: 1, why: 'Renaming is a disallowed change; capire suggests adding new ones and migrating data instead.' },
+      { q: 'Which command captures the current state before you change the model?', options: ['cds deploy --dry --model-only -o former.csn', 'cds watch', 'cds build --for hana'], answer: 0, why: 'Step 1 of capire\'s workflow: capture the current state with <code>cds deploy --dry --model-only -o former.csn</code>, then generate a script with <code>--delta-from former.csn</code>.' },
       { q: 'Who handles schema evolution on SAP HANA?', options: ['CAP\'s auto migration', 'HDI'], answer: 1, why: 'When deploying to SAP HANA, the HANA Deployment Infrastructure (HDI) handles schema evolution automatically.' },
     ],
     quizHref: G,

@@ -104,20 +104,20 @@
       </section>
 
       <section id="cds-watch">
-        <h2>Using cds watch</h2>
-        <p>Preferably use <code>cds watch</code> in a TypeScript project as if it was a JavaScript project. It detects TypeScript mode based on a <code>tsconfig.json</code> and runs <code>cds-tsx</code> under the hood. The same applies to <code>cds serve</code>.</p>
+        <h2>Developing TypeScript projects: cds watch</h2>
+        <p>Since @sap/cds-dk 8.6.0, preferably use <code>cds watch</code> in a TypeScript project as if it was a JavaScript project. It detects TypeScript mode based on a <code>tsconfig.json</code> and runs <code>cds-tsx</code> under the hood. The same applies to <code>cds serve</code>.</p>
 <pre class="code-static">cap/sflight $ cds watch
 
 Detected tsconfig.json. Running with tsx.
 ...
 [cds] serving TravelService { impl: 'srv/travel-service.ts', path: '/processor' }
 ...</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#cds-watch" rel="noopener">Using cds watch</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#developing-typescript-projects" rel="noopener">Developing TypeScript Projects</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#cds-watch" rel="noopener">Using cds watch</a></p>
       </section>
 
       <section id="cds-tsx">
         <h2>Using cds-tsx and cds-ts</h2>
-        <p>Alternatively, use the <code>cds-tsx</code> CLI command instead of <code>cds</code> for automatic TypeScript transpilation. Under the hood, the tsx engine is used to run the files instead of the default <code>node</code> engine.</p>
+        <p>Alternatively, since @sap/cds-dk 8.2.0, use the <code>cds-tsx</code> CLI command instead of <code>cds</code> for automatic TypeScript transpilation. Under the hood, the tsx engine is used to run the files instead of the default <code>node</code> engine. Install it globally with <code>npm i -g tsx</code>.</p>
 <pre class="code-static">cds-tsx watch
 cds-tsx serve</pre>
         <p><strong>Not for production.</strong> Use <code>cds-watch</code> and <code>cds-tsx</code> / <code>tsx</code> during development only. For productive usage, always precompile TypeScript code to JavaScript for best performance and use <code>cds-serve</code> as usual.</p>
@@ -145,10 +145,15 @@ cds-ts serve</pre>
 
       <section id="building-typescript-projects">
         <h2>Building and running built projects</h2>
-        <p>A dedicated build task for <code>cds build</code> is provided as part of the <code>cds-typer</code> package. The artifacts deployed to the various cloud platforms are generated in the <code>gen/srv/</code> folder, so to test the application as it runs on the cloud, start it from there:</p>
+        <p>A dedicated build task for <code>cds build</code> is provided as part of the <code>cds-typer</code> package: having <code>cds-typer</code> as a dependency provides the <code>typescript</code> build task, which is automatically included in <code>cds build</code> if your project also depends on the <code>typescript</code> package. If you customize your build tasks, add it after the <code>nodejs</code> task:</p>
+<pre class="code-static">"tasks": [
+  { "for": "nodejs" },
+  { "for": "typescript" }
+]</pre>
+        <p>The build task expects, for example, all source files to be contained within the root directory; you can customize it with a <em>tsconfig.cdsbuild.json</em> in the project root. The artifacts deployed to the various cloud platforms are generated in the <code>gen/srv/</code> folder, so to test the application as it runs on the cloud, start it from there:</p>
 <pre class="code-static">cds build     # to create the js files
 cd gen/srv &amp;&amp; npm start</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#building-typescript-projects" rel="noopener">Building TypeScript Projects</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#running-built-projects-locally" rel="noopener">Running Built Projects Locally</a>, <a href="../cds-build/">Customizing cds build</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#building-typescript-projects" rel="noopener">Building TypeScript Projects</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#running-built-projects-locally" rel="noopener">Running Built Projects Locally</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#integrate-into-your-build-process" rel="noopener">Integrate Into Your Build Process</a>, <a href="../cds-build/">Customizing cds build</a></p>
       </section>
 
       <section id="typescript-apis-in-sap-cds">
@@ -163,8 +168,10 @@ function myHandler(req: Request) { }</pre>
  * @param { import('@sap/cds').Request } req
  */
 function myHandler(req) { }</pre>
-        <p>Import types through the <code>cds</code> facade class only. Never code against paths inside <code>@sap/cds/apis/</code>, such as <code>'@sap/cds/apis/events'</code>. As <code>@sap/cds</code> is a JavaScript library, typings aren't always up to date: expect a delay for typings related to the latest release, even gaps, and errors.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#typescript-apis-in-sap-cds" rel="noopener">TypeScript APIs in @sap/cds</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#type-imports" rel="noopener">Type Imports</a></p>
+        <p>Import types through the <code>cds</code> facade class only. Never code against paths inside <code>@sap/cds/apis/</code>, such as <code>'@sap/cds/apis/events'</code>. </p>
+        <h3 id="community">Community: help improve the types</h3>
+        <p>capire invites you to contribute and help complete the typings: the sources are on GitHub at <a href="https://github.com/cap-js/cds-types" rel="noopener">cap-js/cds-types</a>, where you can open a pull request or an issue. Still, as <code>@sap/cds</code> is a JavaScript library, typings aren't always up to date: expect a delay for typings related to the latest release, even gaps, and errors.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#typescript-apis-in-sapcds" rel="noopener">TypeScript APIs in @sap/cds</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#type-imports" rel="noopener">Type Imports</a>, <a href="https://cap.cloud.sap/docs/node.js/typescript#community" rel="noopener">Community</a></p>
       </section>
 
       <section id="generating-model-types-automatically">
@@ -183,6 +190,16 @@ function myHandler(req) { }</pre>
     })
 }}</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/typescript#generating-model-types-automatically" rel="noopener">Generating Model Types Automatically</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <p>Besides native TypeScript (above), CAP's 2026 changelog has these TypeScript-related items:</p>
+        <ul>
+          <li><code>cds watch</code> runs ESM projects with <code>tsx</code> again, so that <code>.js</code> imports are rewritten to <code>.ts</code> (@sap/cds-dk 9.9.1).</li>
+          <li><code>cds add react</code> and <code>cds add vue</code> generate TypeScript applications in TypeScript projects (@sap/cds-dk 10.2.0).</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../cds-typer/"><strong>CDS Typer</strong><span>Types generated from your model</span></a>
           <a href="../cds-build/"><strong>Customizing cds build</strong><span>Where the precompiled files go</span></a>
@@ -191,7 +208,7 @@ function myHandler(req) { }</pre>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#enable-typescript-support">Enable TypeScript support</a></li><li><a href="#native-typescript">Native TypeScript on Node.js 24</a></li><li><a href="#cds-watch">Using cds watch</a></li><li><a href="#cds-tsx">Using cds-tsx and cds-ts</a></li><li><a href="#testing-with-ts-jest">Testing with ts-jest</a></li><li><a href="#building-typescript-projects">Building and running</a></li><li><a href="#typescript-apis-in-sap-cds">TypeScript APIs in @sap/cds</a></li><li><a href="#generating-model-types-automatically">Generating model types</a></li></ul>
+      <ul><li><a href="#enable-typescript-support">Enable TypeScript support</a></li><li><a href="#native-typescript">Native TypeScript on Node.js 24</a></li><li><a href="#cds-watch">Developing: cds watch</a></li><li><a href="#cds-tsx">Using cds-tsx and cds-ts</a></li><li><a href="#testing-with-ts-jest">Testing with ts-jest</a></li><li><a href="#building-typescript-projects">Building and running</a></li><li><a href="#typescript-apis-in-sap-cds">TypeScript APIs in @sap/cds</a></li><li><a href="#generating-model-types-automatically">Generating model types</a></li><li><a href="#from-the-release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

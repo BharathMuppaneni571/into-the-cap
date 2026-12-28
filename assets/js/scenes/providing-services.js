@@ -364,6 +364,8 @@ export function mountProvidingServices(stage) {
       why: 'Services are facades to encapsulated domain data: the projection decides what the service shows, not what the domain table stores.' },
     { q: 'An entity is <code>@readonly</code>. Who may create entries through this service?', options: ['Only admins', 'Nobody', 'Any authenticated user'], answer: 1,
       why: '<code>@readonly</code> and <code>@insertonly</code> statically restrict allowed operations for all users; <code>@readonly</code> is the same as <code>@restrict: [{ grant:\'READ\' }]</code>.' },
+    { q: 'A service is annotated <code>@cds.autoexpose: false</code>. Is a composition target of its entities still auto-exposed?', options: ['Yes', 'No'], answer: 0,
+      why: 'The <code>@cds.autoexpose: false</code> annotation does not affect auto-exposure of composition targets. It only switches off auto-exposure of entities annotated with <code>@cds.autoexpose</code>.' },
   ], { href: 'https://cap.cloud.sap/docs/guides/services/providing-services' });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

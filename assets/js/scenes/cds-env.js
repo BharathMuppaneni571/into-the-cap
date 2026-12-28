@@ -34,7 +34,7 @@ const ACTORS = [
   { id: 'env', kind: 'service', title: 'cds.env', sub: 'getter, loads on first use', grow: 2.75,
     info: { what: 'One object with the effective configuration. On first use it reads every source in a fixed order; a source of higher order overwrites values from a lower one.',
       like: 'Layers of tracing paper: whatever is drawn on a higher sheet covers the sheets below.',
-      capire: '<code>cds.env</code> is actually a getter property, which on first usage loads settings from the following sources:', href: `${CAPIRE}#sources-for-cds-env` },
+      capire: '<code>cds.env</code> is actually a getter property, which on first usage loads settings from the following sources:', href: `${CAPIRE}#sources-for-cdsenv` },
     stations: [
       { id: 'static', title: 'static', code: 'orders 1 to 4', does: 'Defaults and checked-in project settings',
         info: { what: 'Built-in defaults from <code>@sap/cds</code>, your user defaults in <code>~/.cdsrc.json</code>, then the project\'s <code>.cdsrc.json</code> and the <code>cds</code> section of <code>package.json</code>. <code>[profile]</code> sections apply only when their profile is active.',

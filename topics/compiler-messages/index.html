@@ -61,7 +61,7 @@
         <div class="field">
           <span class="legend" id="cm-ch-l">Model</span>
           <div class="flow-choices" id="cm-choices" role="group" aria-labelledby="cm-ch-l">
-            <button type="button" data-sc="projection" aria-pressed="true">Projection with <code>*</code></button><button type="button" data-sc="enum" aria-pressed="false">Integer enum</button><button type="button" data-sc="composition" aria-pressed="false">Composition of aspect</button><button type="button" data-sc="length" aria-pressed="false">String length</button><button type="button" data-sc="typeof" aria-pressed="false">Type of a calculated field</button>
+            <button type="button" data-sc="projection" aria-pressed="true">Projection with <code>*</code></button><button type="button" data-sc="enum" aria-pressed="false">Integer enum</button><button type="button" data-sc="composition" aria-pressed="false">Composition of aspect</button><button type="button" data-sc="length" aria-pressed="false">String length</button><button type="button" data-sc="typeof" aria-pressed="false">Type of a calculated field</button><button type="button" data-sc="annotate" aria-pressed="false">Annotate typo (release notes)</button>
           </div>
         </div>
       </div>
@@ -78,7 +78,7 @@
           <div id="cm-code"></div>
         </div>
       </div>
-      <p class="simplified">the compiler's inner steps aren't described on capire; the picture groups them as reading the source and checking the definitions, and puts messages whose ID starts with <code>syntax-</code> on the reading step. capire doesn't show the exact console output of these messages, so the picture shows only the ID, the severity and the definition it is about. The string-length example is renamed <code>MyString</code>.</p>
+      <p class="simplified">the compiler's inner steps aren't described on capire; the picture groups them as reading the source and checking the definitions, and puts messages whose ID starts with <code>syntax-</code> on the reading step. capire doesn't show the exact console output of these messages, so the picture shows only the ID, the severity and the definition it is about. The string-length example is renamed <code>MyString</code>. IDs and severities are capire's; the compiler in <code>@sap/cds</code> 10.2.3 (cds-compiler 7.2.1) reports some differently, for example <code>ref-invalid-target</code> for foreign keys or an ON-condition on a composition of an aspect, and it may report other messages too: for capire's projection example it also warns <code>query-duplicate-reference</code>, before and after the fix. The picture shows only the messages capire explains.</p>
     </div>
   </section>
 
@@ -132,6 +132,7 @@ entity IsbnBook as projection on Book {
     // …
   } default #Action;
 };</pre>
+        <p>The background: CAP CDS has no implicit values for integer-like enums, because, if values are persisted, adding a new entry in-between existing ones would lead to issues during deserialization later on. Without data migration, existing action books would have changed their category. To avoid this scenario, always add explicit values to enums.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#type-missing-enum-value" rel="noopener">type-missing-enum-value</a></p>
       </section>
 
@@ -155,14 +156,30 @@ entity Model.Item : Item { };</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#type-unexpected-foreign-keys" rel="noopener">type-unexpected-foreign-keys</a></p>
       </section>
 
+      <section id="type-unexpected-on-condition">
+        <h2>type-unexpected-on-condition</h2>
+        <p>Severity Error. An ON-condition was specified in a composition-of-aspect.</p>
+<pre class="code-static">aspect Item {
+  key ID : UUID;
+  field : String;
+};
+entity Model {
+  key ID : UUID;
+  Item : Composition of Item on Item.ID = ID; // ✗
+};</pre>
+        <p>Compositions of aspects are managed by the compiler. Specifying an ON-condition is not supported. Remove the ON-condition and let the compiler handle the composition, or compose an entity that includes the aspect, as for the foreign keys above.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#type-unexpected-on-condition" rel="noopener">type-unexpected-on-condition</a></p>
+      </section>
+
       <section id="syntax-expecting-unsigned-int">
         <h2>syntax-expecting-unsigned-int</h2>
         <p>Severity Error. The compiler expects a safe non-negative integer here.</p>
 <pre class="code-static">type LengthIsUnsafe : String(9007199254740992); // ✗
 type NotAnInteger : String(42.1); // ✗</pre>
-        <p>In the erroneous example, the string length for the type <code>LengthIsUnsafe</code> is not a safe integer. It is too large. Likewise, the string length for the type <code>NotAnInteger</code> is a decimal. You have to provide a safe integer:</p>
+        <p>The last safe integer is <code>2^53 - 1</code> or <code>9007199254740991</code>. In the erroneous example, the string length for the type <code>LengthIsUnsafe</code> is not a safe integer. It is too large. Likewise, the string length for the type <code>NotAnInteger</code> is a decimal. You have to provide a safe integer:</p>
 <pre class="code-static">type LengthIsSafe : String(9007199254740991);
 type AnInteger : String(42);</pre>
+        <p>At other places, using unsafe integers (or non-integer numbers) is allowed: in annotation values, the value is then simply a string; in expressions, the <code>val</code> property in the CSN contains a string having a sibling <code>literal: 'number'</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#syntax-expecting-unsigned-int" rel="noopener">syntax-expecting-unsigned-int</a></p>
       </section>
 
@@ -209,7 +226,79 @@ entity Bar {
     }
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#def-missing-type" rel="noopener">def-missing-type</a>. The other messages are explained on capire's page.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#def-missing-type" rel="noopener">def-missing-type</a></p>
+      </section>
+
+      <section id="def-duplicate-autoexposed">
+        <h2>def-duplicate-autoexposed</h2>
+        <p>Severity Error. Two or more entities with the same name can't be auto-exposed in the same service. Auto-exposure uses the name of the entity to expose it in the service. It ignores the entity's namespace and context. This may lead to name collisions.</p>
+<pre class="code-static">entity ns.first.Foo {
+  key parent : Association to one ns.Base;
+};
+entity ns.second.Foo {
+  key parent : Association to one ns.Base;
+};
+entity ns.Base {
+  key id    : UUID;
+  to_first  : Composition of many  ns.first.Foo;
+  to_second : Composition of many ns.second.Foo;
+}
+service ns.MyService {
+  entity BaseView as projection on ns.Base; // ✗
+};</pre>
+        <p>Both composition targets are auto-exposed as <code>Foo</code>. Explicitly expose one or more entities under a name that does not exist in the service, yet; the compiler picks them up and redirects all associations:</p>
+<pre class="code-static">  entity first.Foo as projection on ns.first.Foo;
+  entity second.Foo as projection on ns.second.Foo;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#def-duplicate-autoexposed" rel="noopener">def-duplicate-autoexposed</a></p>
+      </section>
+
+      <section id="redirected-to-unrelated">
+        <h2>redirected-to-unrelated</h2>
+        <p>Severity Error. The redirected target doesn't originate from the original target.</p>
+<pre class="code-static">entity Main {
+    key id : Integer;
+    toMain : Association to Main;
+}
+entity Secondary {
+    key id : Integer;
+}
+entity InvalidRedirect as projection on Main {
+    id,
+    toMain: redirected to Secondary, // ✗
+};</pre>
+        <p>You must redirect the association to an entity that originates from the original target. If that isn't feasible, redefine the association using a mixin clause.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages#redirected-to-unrelated" rel="noopener">redirected-to-unrelated</a></p>
+      </section>
+
+      <section id="other-messages">
+        <h2>The other messages</h2>
+        <table>
+          <thead><tr><th>ID</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td><code>anno-duplicate-unrelated-layer</code></td><td>An annotation is assigned multiple times through unrelated layers.</td></tr>
+            <tr><td><code>anno-missing-rewrite</code></td><td>A propagated annotation containing expressions can't be rewritten and would end up with invalid paths.</td></tr>
+            <tr><td><code>def-upcoming-virtual-change</code></td><td>The behavior of <code>@sap/cds-compiler</code> v6 will change for a selected element.</td></tr>
+            <tr><td><code>extend-repeated-intralayer</code></td><td>The order of elements of an artifact may not be stable due to multiple extensions in the same layer (for example in the same file).</td></tr>
+            <tr><td><code>extend-unrelated-layer</code></td><td>Unstable element order due to extensions for the same artifact in unrelated layers.</td></tr>
+            <tr><td><code>file-unexpected-case-mismatch</code></td><td>The filename of a <code>using</code> statement does not match the file's actual name on disk.</td></tr>
+            <tr><td><code>redirected-to-ambiguous</code></td><td>The redirected target originates more than once from the original target through direct or indirect sources of the redirected target.</td></tr>
+            <tr><td><code>redirected-to-complex</code></td><td>The redirected target is a complex view, for example, contains a JOIN or UNION.</td></tr>
+            <tr><td><code>rewrite-not-supported</code></td><td>The compiler isn't able to rewrite ON conditions for some associations. They have to be explicitly defined by the user.</td></tr>
+            <tr><td><code>rewrite-undefined-key</code></td><td>The compiler isn't able to rewrite an association's foreign keys, because the redirected target is missing elements to match them.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/compiler/messages" rel="noopener">Compiler Messages</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>Not on the Compiler Messages page: since the November 2025 release, an <code>annotate</code> statement with an invalid target is an error instead of a warning when it assigns a security annotation, <code>@restrict</code>, <code>@requires</code> or <code>@ams</code>. Other annotations with an invalid target still get a warning.</p>
+<pre class="code-static">annotate Books:genres with @ams.attributes: {
+  Genre: (genre.name)
+};
+// Error[ext-undefined-element-sec]: Element "genres" has not been found</pre>
+        <p>The release notes strongly recommend to fix these errors, and allow downgrading the error to a warning with <code>cds.cdsc.severities.ext-undefined-element-sec:Warning</code>. The April 2026 notes repeat it for cds-compiler 6.5: correct the target, or remove the statement if it's obsolete.</p>
+        <p class="on-capire">Release notes: <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025, Security Annotations</a>, <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026, Annotate with invalid target</a></p>
         <div class="next-topics">
           <a href="../cdl/"><strong>CDL</strong><span>The language the compiler reads</span></a>
           <a href="../cds-compile/"><strong>cds.compile</strong><span>Compile models from Node.js</span></a>
@@ -223,9 +312,14 @@ entity Bar {
         <li><a href="#wildcard-excluding-one">wildcard-excluding-one</a></li>
         <li><a href="#type-missing-enum-value">type-missing-enum-value</a></li>
         <li><a href="#type-unexpected-foreign-keys">type-unexpected-foreign-keys</a></li>
+        <li><a href="#type-unexpected-on-condition">type-unexpected-on-condition</a></li>
         <li><a href="#syntax-expecting-unsigned-int">syntax-expecting-unsigned-int</a></li>
         <li><a href="#check-proper-type-of">check-proper-type-of</a></li>
         <li><a href="#def-missing-type">def-missing-type</a></li>
+        <li><a href="#def-duplicate-autoexposed">def-duplicate-autoexposed</a></li>
+        <li><a href="#redirected-to-unrelated">redirected-to-unrelated</a></li>
+        <li><a href="#other-messages">The other messages</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

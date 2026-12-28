@@ -141,7 +141,10 @@ class Book {
     └── bookshop/
       ├── index.js
       └── index.ts</pre>
-        <p>Each <code>index.ts</code> holds the types of one namespace, with a singular and a plural export for each entity. The names come from a heuristic that assumes entities are named with English plural nouns; <code>@singular</code> and <code>@plural</code> override it.</p>
+        <p>Each <code>index.ts</code> holds the types of one namespace, with a singular and a plural export for each entity.</p>
+        <h3 id="fine-tuning">Fine tuning</h3>
+        <p><strong>Singular/ Plural.</strong> The derivation of the singular and plural names uses a heuristic that assumes entities are named with an English noun in plural form, following capire's naming conventions. Even for names that follow them, the heuristic can fail: specify custom identifiers with the <code>@singular</code> or <code>@plural</code> annotations.</p>
+        <p><strong>Strict property checks in JavaScript projects.</strong> Add the <code>checkJs: true</code> setting to your <em>jsconfig.json</em> or <em>tsconfig.json</em>. Referencing properties in generated types that are not explicitly defined is then considered an error.</p>
         <p>The <code>typer</code> facet maps the subpath <code>#cds-models/</code> to that folder. Like <code>cds.entities(…)</code>, the imports need the CDS runtime, so require them inside your service's <code>init()</code>; static top-level imports work with the option <code>useEntitiesProxy</code> (since 0.26.0), but the entities can still only be used once the runtime is booted.</p>
 <pre class="code-static">class CatalogService extends cds.ApplicationService { init(){
   const { Book } = require('#cds-models/sap/capire/bookshop')
@@ -154,7 +157,7 @@ class CatalogService extends cds.ApplicationService { async init(){
   // ✅ works both at design time and at runtime
   const { Book } = await import('#cds-models/sap/capire/bookshop')
 }}</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#emitted-type-files" rel="noopener">About the Emitted Type Files</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#subpath-imports" rel="noopener">Subpath Imports</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#singular-plural" rel="noopener">Singular/ Plural</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-typer#emitted-type-files" rel="noopener">About the Emitted Type Files</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#subpath-imports" rel="noopener">Subpath Imports</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#fine-tuning" rel="noopener">Fine Tuning</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#singular-plural" rel="noopener">Singular/ Plural</a>, <a href="https://cap.cloud.sap/docs/tools/cds-typer#strict-property-checks-in-javascript-projects" rel="noopener">Strict Property Checks in JavaScript Projects</a></p>
       </section>
 
       <section id="usage-options">

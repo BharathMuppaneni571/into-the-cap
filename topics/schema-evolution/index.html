@@ -97,6 +97,7 @@ DROP TABLE IF EXISTS sap_capire_bookshop_Genres;
 CREATE TABLE sap_capire_bookshop_Authors ...;
 CREATE TABLE sap_capire_bookshop_Books ...;
 CREATE TABLE sap_capire_bookshop_Genres ...;</pre>
+        <p>In addition to dropping and recreating tables in-place, you can and should also drop and recreate the entire database or schema, depending on the database system in use. This ensures a clean state that fully reflects the current CDS model.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#drop-create-in-development" rel="noopener">Drop-Create in Development</a></p>
       </section>
 
@@ -117,7 +118,7 @@ CREATE TABLE sap_capire_bookshop_Foo (
   ID VARCHAR(36) NOT NULL,
   PRIMARY KEY(ID)
 );</pre>
-        <p>The full script also drops and re-creates the affected views. If you use SQLite, <code>ALTER ... TYPE</code> commands are not necessary and so, are not supported, as SQLite is essentially typeless.</p>
+        <p>The full script also drops and re-creates the affected views. If you use SQLite, <code>ALTER ... TYPE</code> commands are not necessary and so, are not supported, as SQLite is essentially typeless: statements for changing the type or length of a column don't show up in migration scripts for SQLite.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#schema-evolution-by-cap" rel="noopener">Schema Evolution by CAP</a></p>
       </section>
 
@@ -131,11 +132,18 @@ CREATE TABLE sap_capire_bookshop_Foo (
           <li>Reducing the length of strings or binary fields</li>
           <li>Reducing the precision of numeric fields</li>
         </ul>
-        <p>When <code>cds deploy --script</code> detects such changes, it prints a warning and adds corresponding comments to the script:</p>
+        <p>When <code>cds deploy --script</code> detects such changes, it prints a warning and adds corresponding comments to the script, which you then review and address manually. capire's example renames <code>descr</code> to <code>details</code>:</p>
+<pre class="code-static">entity Books { ...
+   descr : localized String(2000);    //> rename former `descr` ...
+   details : localized String(2000);  //> ... to `details`
+}</pre>
 <pre class="code-static">[WARNING] db/schema.cds:4:8: Dropping elements leads to data loss (in entity:“sap.capire.bookshop.Books”/element:“descr”)
+[WARNING] db/schema.cds:4:24: Dropping elements leads to data loss (in entity:“sap.capire.bookshop.Books.texts”/element:“descr”)
 [WARNING] Found potentially lossy changes - check generated SQL statements</pre>
 <pre class="code-static">-- [WARNING] this statement is lossy
-ALTER TABLE sap_capire_bookshop_Books DROP descr;</pre>
+ALTER TABLE sap_capire_bookshop_Books DROP descr;
+-- [WARNING] this statement is lossy
+ALTER TABLE sap_capire_bookshop_Books_texts DROP descr;</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#disallowed-changes" rel="noopener">Disallowed Changes</a></p>
       </section>
 
@@ -148,13 +156,15 @@ ALTER TABLE sap_capire_bookshop_Books DROP descr;</pre>
       "schema_evolution": "auto"
    }
 }}}</pre>
-        <p>This enables automatic schema migration when you run <code>cds deploy</code> in production-like environments. Whenever <code>cds deploy</code> succeeds, CAP stores the resulting state of the schema in an internal table. Before applying changes, it compares the new state of the models with the stored state and translates the differences into SQL statements. CAP applies only non-lossy changes automatically; if it detects lossy changes, <code>cds deploy</code> aborts with respective errors.</p>
+        <p>This enables automatic schema migration when you run <code>cds deploy</code> in production-like environments. Whenever <code>cds deploy</code> succeeds, CAP stores the resulting state of the schema in an internal table. Before applying changes, it compares the new state of the models with the stored state and translates the differences into SQL statements. CAP applies only non-lossy changes automatically; if it detects lossy changes, <code>cds deploy</code> aborts with respective errors and includes comments in the generated SQL script.</p>
+        <p>On PostgreSQL, capire's PostgreSQL guide describes automatic schema evolution on every <code>cds deploy</code>, based on the model stored in table <code>cds_model</code>, and how to switch it off with <code>cds.requires.db.schema_evolution = false</code>: see <a href="../postgres/#schema-evolution">Using PostgreSQL</a>. For SQLite setup, see <a href="../sqlite/">SQLite</a>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#automatic-migration" rel="noopener">Automatic Migration</a></p>
       </section>
 
       <section id="schema-evolution-by-hdi">
         <h2>Schema evolution by HDI</h2>
-        <p>When deploying to SAP HANA, the HANA Deployment Infrastructure (HDI) handles schema evolution automatically. HDI manages the lifecycle of database artifacts and applies necessary schema changes based on the deployed CDS models, creating, altering, or dropping database objects as needed. capire's SAP HANA guide explains it in the section HDI Schema Evolution.</p>
+        <p>When deploying to SAP HANA, the HANA Deployment Infrastructure (HDI) handles schema evolution automatically. HDI manages the lifecycle of database artifacts and applies necessary schema changes based on the deployed CDS models, creating, altering, or dropping database objects as needed. capire's SAP HANA guide explains it in the section HDI Schema Evolution; on this site, see <a href="../hana/#hdi-schema-evolution">SAP HANA Cloud</a>.</p>
+        <p>For Java-based CAP projects, capire also describes Liquibase; this site covers Node.js and leaves it out.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/schema-evolution#schema-evolution-by-hdi" rel="noopener">Schema Evolution by HDI</a></p>
         <div class="next-topics">
           <a href="../cdl-to-ddl/"><strong>CDL to DDL</strong><span>How the CREATE statements are compiled</span></a>

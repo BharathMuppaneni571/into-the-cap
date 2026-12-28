@@ -44,7 +44,7 @@
     <header class="topic-head">
       <code class="pkg">Node.js</code>
       <h1>Best Practices</h1>
-      <p class="lead">From generic Node.js best practices like dependency management and error handling to CAP-specific topics: tips and tricks to improve the developer experience and avoid common pitfalls, based on common customer issues.</p>
+      <p class="lead">From generic Node.js best practices like dependency management and error handling to CAP-specific topics like transaction handling and testing: tips and tricks to improve the developer experience and avoid common pitfalls, based on common customer issues.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/best-practices" rel="noopener">capire, Node.js, Best Practices</a>.</p>
     </header>
   </div>
@@ -99,7 +99,10 @@ npm update   # update it with latest versions
 git add package-lock.json # add it to version control
 
 # conduct all test and vulnerability checks</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#dependencies" rel="noopener">Managing Dependencies</a></p>
+        <p>capire's tip: run <code>npm update</code> frequently to receive latest fixes regularly; tools like renovate or GitHub's dependabot can help you automate this process. If both your package and a consuming package reuse the same CDS models, loading those models would fail, because it's impossible to automatically merge the two versions.</p>
+        <h3 id="additional-advice">Additional advice</h3>
+        <p><strong>Using <em>npm-shrinkwrap.json</em></strong>: only if you want to publish CLI tools or other 'sealed' production packages to npm. Unlike <em>package-lock.json</em>, it <em>does</em> get packaged and published to npm registries.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#dependencies" rel="noopener">Managing Dependencies</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#additional-advice" rel="noopener">Additional Advice</a></p>
       </section>
 
       <section id="securing-your-application">
@@ -119,6 +122,22 @@ module.exports = cds.server // > delegate to default server.js</pre>
           <li><strong>CSRF token</strong>: enable CSRF token handling through the App Router, which requires a CSRF token by default for all protected routes and all methods except HEAD and GET. A manual implementation is possible; such a token request must never be cacheable.</li>
           <li><strong>CORS</strong>: if not running in production, CAP's built-in <em>server.js</em> allows all origins. For production, add CORS to your CAP server, or configure it in the App Router. Avoid configuring CORS in both places.</li>
         </ul>
+<pre class="code-static">cds.on('bootstrap', app => {
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives()
+          // custom settings
+        }
+      }
+    })
+  )
+})</pre>
+        <h3 id="cross-site-request-forgery-csrf-token">Cross-Site Request Forgery (CSRF) token</h3>
+        <p>For a SAPUI5 (SAP Fiori/SAP Fiori Elements) developer, CSRF token handling is transparent: in case the server rejects the request with <em>403</em> and <em>"X-CSRF-Token: required"</em>, the UI sends a <em>HEAD</em> request to the service document to fetch a new token. With a manual implementation, also add handlers for each CSRF protected method and path; with SAP Fiori Elements, requests are sent as batch requests using <em>POST</em>. capire warns that this request must never be cacheable: always set the cache-control headers to <code>no-store, no-cache, must-revalidate, proxy-revalidate</code>. capire's tip: use App Router CSRF handling when scaling Node.js VMs horizontally, which ensures consistency across instances.</p>
+        <h3 id="cross-origin-resource-sharing-cors">Cross-Origin Resource Sharing (CORS)</h3>
+        <p>With CORS the server that hosts the UI can tell the browser about servers it trusts to provide resources, and "preflight" requests tell the browser if the cross-origin server will process a request with a specific method and a specific origin. For production, you can add CORS to your CAP server as follows:</p>
 <pre class="code-static">const ORIGINS = { 'https://example.com': 1 }
 cds.on('bootstrap', app => app.use ((req, res, next) => {
   if (req.headers.origin in ORIGINS) {
@@ -128,7 +147,8 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
   }
   next()
 })</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#securing-your-application" rel="noopener">Securing Your Application</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#cross-origin-resource-sharing-cors" rel="noopener">CORS</a></p>
+        <p>The App Router has full support for CORS, so CORS can also be configured in the App Router configuration. capire warns: avoid configuring CORS in both App Router and CAP server; centralizing CORS settings in one location decreases complexity, and thus, improves security.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#securing-your-application" rel="noopener">Securing Your Application</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#content-security-policy-csp" rel="noopener">CSP</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#cross-site-request-forgery-csrf-token" rel="noopener">CSRF Token</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#cross-origin-resource-sharing-cors" rel="noopener">CORS</a></p>
       </section>
 
       <section id="availability-checks">
@@ -143,7 +163,12 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
 
       <section id="error-handling">
         <h2>Error handling</h2>
-        <p>capire distinguishes programming errors, which need to be fixed, from operational errors, which need to be handled. For programming errors: <strong>let it crash</strong>. Fail loudly, don't program in a defensive way, and never attempt to catch and handle unexpected errors: you should never keep an app running after such an event, especially in multitenant apps that bear the risk of information disclosure.</p>
+        <h3 id="error-types">Error types</h3>
+        <ul>
+          <li><strong>Programming errors</strong> occur because of some programming mistakes (for example, <code>cannot read 'foo' of undefined</code>). They need to be fixed.</li>
+          <li><strong>Operational errors</strong> occur during the operation (for example, when a request is sent to an erroneous remote system). They need to be handled.</li>
+        </ul>
+        <p> For programming errors: <strong>let it crash</strong>. Fail loudly, don't program in a defensive way, and never attempt to catch and handle unexpected errors: you should never keep an app running after such an event, especially in multitenant apps that bear the risk of information disclosure.</p>
         <p><strong>Don't hide origins of errors</strong>: augment instead of replacing details, and re-throw the same object.</p>
 <pre class="code-static">try {
   // something
@@ -154,7 +179,8 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
   // re-throw same object
   throw e
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#error-handling" rel="noopener">Error Handling</a></p>
+        <p>In rare cases, throwing a new error is necessary, for example, if the original error has sensitive details that should not be propagated any further. This should be kept to an absolute minimum. capire's further readings: Error Handling in Node.js, Let It Crash, Don't Catch Exceptions, and Report And Die.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#error-handling" rel="noopener">Error Handling</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#error-types" rel="noopener">Error Types</a>, <a href="https://cap.cloud.sap/docs/node.js/best-practices#further-readings" rel="noopener">Further Readings</a></p>
       </section>
 
       <section id="timestamps">
@@ -164,6 +190,7 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
   const now = req.timestamp;
   req.data.createdAt = now;
 });</pre>
+        <p>Internally the timestamp is a JavaScript <code>Date</code> object, that is converted to the right format when sent to the database. So if a date string is needed, the best solution is to initialize a <code>Date</code> object, that is then translated to the correct UTC string for the database.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#timestamps" rel="noopener">Timestamps</a></p>
       </section>
 
@@ -171,20 +198,36 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
         <h2>Decimals and Int64 as strings</h2>
         <p><code>Decimal</code> and <code>Int64</code> values are always returned as <strong>strings</strong>, not JavaScript numbers. JavaScript's <code>Number</code> type cannot represent these values without risk of losing precision, so CAP aligns all databases (HANA, PostgreSQL, and SQLite) on this behavior. Do arithmetic in the database:</p>
 <pre class="code-static">await UPDATE(Books).set('stock = stock + 1').where({ ID: 1 })</pre>
-        <p>Calculations on <code>Decimal</code> / <code>Int64</code> fields in JavaScript should be avoided, as integer arithmetic can exceed JavaScript's safe range and silently lose precision.</p>
+        <p>Calculations on <code>Decimal</code> / <code>Int64</code> fields in JavaScript should be avoided, as integer arithmetic can exceed JavaScript's safe range: multiplication or addition on integer fields can produce values beyond <code>Number.MAX_SAFE_INTEGER</code> and silently lose precision.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#decimals-int64" rel="noopener">Decimals and Int64 as Strings</a></p>
       </section>
 
       <section id="custom-streaming-beta">
         <h2>Custom streaming (beta)</h2>
-        <p>Media data can be served from custom handlers of the type <code>READ</code>, <code>action</code>, or <code>function</code>. When calling <code>req.reply</code>, you can pass a <code>stream.Readable</code> with options for the content disposition headers:</p>
+        <p>Media data can be served from custom handlers of the type <code>READ</code>, <code>action</code>, or <code>function</code>. Actions and functions support the same set of media data annotations, on a type or directly on the return type:</p>
+<pre class="code-static">@(Core.MediaType: 'text/csv', Core.ContentDisposition.Filename: 'Books.csv')
+type csv:  LargeBinary;
+entity Books { ... } actions {
+  function csvExport () returns csv;
+}</pre>
+        <p>When calling <code>req.reply</code>, you can pass a <code>stream.Readable</code> with options for the content disposition headers:</p>
 <pre class="code-static">srv.on('READ', 'Books', (req, next) => {
   req.reply(myReadable, {
     mimetype: 'image/jpeg', // > optional
     filename: 'cover.jpg', // > optional
   })
 })</pre>
-        <p>Alternatively return the readable with <code>mimetype</code> and <code>filename</code> assigned to it. The runtime also respects manually set header values, and falls back to annotations or defaults. For <code>protocol: rest</code>, stream responses are only available for operations.</p>
+        <p>Alternatively, return the readable directly with <code>mimetype</code> and <code>filename</code> assigned to it:</p>
+<pre class="code-static">srv.on('READ', 'Books', (req, next) => {
+  if (coverImageIsRequested) {
+    return Object.assign(myReadable, {
+      mimetype: 'image/jpeg', // > optional
+      filename: 'cover.jpg', // > optional
+    })
+  }
+  return next()
+})</pre>
+        <p>For compatibility, a result object with <code>value</code> (the readable) and <code>$mediaContentType</code>, <code>$mediaContentDispositionFilename</code> and <code>$mediaContentDispositionType</code> works too. The runtime also respects manually set header values, for example <code>cds.context.http?.res.setHeader('content-type', 'image/jpeg')</code>, and if no content information is provided, it falls back to annotations or, as a last resort, defaults from context. For <code>protocol: rest</code>, stream responses are only available for operations.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#custom-streaming-beta" rel="noopener">Custom Streaming</a></p>
       </section>
 
@@ -206,6 +249,8 @@ cds.on('bootstrap', app => app.use ((req, res, next) => {
   return resultSet
 })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#custom-count" rel="noopener">Custom $count</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p><a href="https://cap.cloud.sap/docs/releases/2026/jan26" rel="noopener">January 2026</a>: CAP Node.js now supports version 5 of express besides version 4, and express is a standard dependency. If you don't require a specific version, you can remove your own express dependency. If you so far didn't have an own dependency to express, express^4 was used and now express^5 is used, which might break code that worked with express APIs; add an explicit dependency (<code>npm add express@4</code>) to force version 4.</p>
         <div class="next-topics">
           <a href="../cds-server/"><strong>Bootstrapping servers</strong><span>Where bootstrap middlewares are mounted</span></a>
           <a href="../event-handlers/"><strong>srv.on, before, after</strong><span>How custom handlers fit in</span></a>

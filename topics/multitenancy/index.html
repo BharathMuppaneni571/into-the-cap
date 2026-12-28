@@ -184,6 +184,7 @@ await ds.upgrade('t1')</pre>
 <pre class="code-static">cds add hana,xsuaa  # add required production services
 cds add portal      # as an option to serve UIs, if any
 cds add mta         # to enable MTA based deployments
+# or, for Kyma: cds add kyma  # to enable Kyma/Helm based deployments
 
 cds up</pre>
         <p>For manual setups that don't run <code>cds-mtx upgrade *</code> as a Cloud Foundry hook (as set up by <code>cds add multitenancy</code>), deploy the MTX sidecar with a single instance for the initial rollout, so that the metadata container <code>t0</code> stays unique.</p>
@@ -201,6 +202,7 @@ Content-Type: application/json
 
 { "tenants": ["t1"] }</pre>
 <pre class="code-static">cf run-task ‹app› --name "upgrade-all" --command "cds-mtx upgrade '*'"</pre>
+        <p>On Kyma, the Kubernetes job is configured as <code>mtx-upgrade</code> in <code>values.yaml</code>, with bindings to <code>saas-registry</code> (when using XSUAA) or <code>subscription-manager</code> (when using IAS) and <code>service-manager</code>, the sidecar image, and the command <code>cds-mtx upgrade '*'</code>. Very large projects might need to increase resources or limit parallelism of tenant upgrades.</p>
         <h3 id="hybrid">Test-drive in hybrid setup</h3>
         <p>Bind the SaaS app and the MTX sidecar to the cloud services of a Cloud Foundry deployment with <code>cds bind</code>, build with <code>cds build --production</code>, then run both with <code>--profile hybrid</code>:</p>
 <pre class="code-static">cds bind -a bookshop-srv
@@ -239,9 +241,9 @@ cds watch --profile hybrid</pre>
         <ul>
           <li><strong>cds 10 (June 2026):</strong> <code>@sap/cds</code> 10 goes with <code>@sap/cds-mtxs</code> 4; don't mix it with <code>@sap/cds-mtxs</code> 3.x. The migration support from <code>@sap/cds-mtx</code> to <code>@sap/cds-mtxs</code> (<code>cds migrate</code>) was removed. For extensions, the field annotation <code>@Common.FieldControl</code> is now also blocked by default.</li>
           <li><strong>October 2026, beta:</strong> the MTX sidecar can shorten tenant upgrades by deploying artifacts directly through the HDI SQL APIs, with <code>cds.features.native_hdi_deploy: true</code>; the <code>@sap/hdi-deploy</code>-based implementation remains the default. Applications with many tenants can use version 2 of the SAP BTP Service Manager API with <code>cds.features.service_manager_v2: true</code>; v1 remains the default.</li>
-          <li><strong>October 2026:</strong> you can prevent Service Manager or HANA TMS v2 from being used even if a binding exists, with <code>cds.multiTenancy.serviceManager.enabled: false</code> and <code>cds.multiTenancy.hanaMtService.enabled: false</code>.</li>
+          <li><strong>January 2026:</strong> for multitenant Kyma applications, <code>cds add multitenancy</code> now adds the <code>mtx-upgrade</code> Kubernetes job, automatically executed on each deployment.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jan26" rel="noopener">January 2026 release</a></p>
       </section>
 
       <section id="saas-dependencies">
@@ -256,7 +258,9 @@ cds watch --profile hybrid</pre>
     "portal": true
   }
 }</pre>
-        <p>For other services, add a <code>subscriptionDependency</code> entry. It names the property of <code>cds.requires['my-service'].credentials</code> that holds the desired <code>xsappname</code>:</p>
+        <p>The Boolean values in <code>mtx/sidecar/package.json</code> activate the default configuration in <code>@sap/cds-mtxs</code>.</p>
+        <h3 id="additional-services">Additional services</h3>
+        <p>In CAP Node.js, for a service that isn't supported out of the box, use a custom <code>subscriptionDependency</code> entry in your application's or CAP plugin's <em>package.json</em>. It specifies the property name of the credentials value with the desired <code>xsappname</code>, starting from <code>cds.requires['my-service'].credentials</code>. Usually it's just <code>"xsappname"</code>, but JavaScript objects interpreted as a key path are also allowed, such as <code>{ "uaa": "xsappname" }</code> in the defaults for <code>portal</code>:</p>
 <pre class="code-static">"cds": {
   "requires": {
     "my-service": {
@@ -264,7 +268,8 @@ cds watch --profile hybrid</pre>
     }
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a></p>
+        <p>Alternatively, overriding the <code>dependencies</code> handler of the SaasProvisioningService gives you full flexibility for any custom implementation.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/multitenancy/#saas-dependencies" rel="noopener">SaaS Dependencies</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/#additional-services" rel="noopener">Additional Services</a>, <a href="https://cap.cloud.sap/docs/guides/multitenancy/mtxs#get-dependencies" rel="noopener">GET dependencies</a></p>
       </section>
 
       <section id="custom-handlers">

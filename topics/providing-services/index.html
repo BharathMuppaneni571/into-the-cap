@@ -152,8 +152,15 @@ service CatalogService @(path:'/browse') {
   }
 }
 @cds.autoexpose entity SomeCodeList {...}</pre>
+        <p>The CDS reference adds that composition targets are auto-exposed without an annotation. To switch off auto-exposure of entities annotated with <code>@cds.autoexpose</code> in a service, annotate the service with <code>@cds.autoexpose: false</code>:</p>
+<pre class="code-static">@cds.autoexpose: false
+service Zoo {
+  // ...
+  // Bar and Car are not auto-exposed in this service
+}</pre>
+        <p>The <code>@cds.autoexpose: false</code> annotation does not affect auto-exposure of composition targets. It came with the <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release</a>, which names API services exported via <code>cds export</code> as a use case, where shared entities such as reuse types from <code>@sap/cds/common</code> would otherwise be duplicated in consumer models.</p>
         <p>The Authorization guide adds that explicitly auto-exposed entities can be accessed directly, but only as <code>@readonly</code>, so that value lists are readable at the service level.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#auto-exposed-entities" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization" rel="noopener">Authorization</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/providing-services#auto-exposed-entities" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#auto-expose" rel="noopener">CDL, Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#switch-off-auto-exposure" rel="noopener">Switch Off Auto-Exposure</a>, <a href="https://cap.cloud.sap/docs/guides/security/authorization#events-and-auto-expose" rel="noopener">Authorization, Events to Auto-Exposed Entities</a></p>
       </section>
 
       <section id="redirected-associations">

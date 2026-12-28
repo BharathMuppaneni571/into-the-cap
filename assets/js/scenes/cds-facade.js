@@ -157,7 +157,7 @@ function evaluate(v) {
   const e = String(v.expr).trim().replace(/;$/, '').replace(/\s+/g, ' ');
   const cfgLine = v.mapped ? "reviews: { service: 'ReviewsService' }" : 'reviews: { }';
   const P = {
-    'cds.version': { via: 'prop', row: null, value: "'10.2.3'", cap: '<code>cds.version</code> returns the version of the <code>@sap/cds</code> package from which the current instance of the facade was loaded. 10.2.3 is the version this site was checked with.' },
+    'cds.version': { via: 'prop', row: null, value: 'the @sap/cds version string', cap: '<code>cds.version</code> returns the version of the <code>@sap/cds</code> package from which the current instance of the <code>cds</code> facade module was loaded, as a string. For example, use that to write version specific code: <code>cds.version.split(\'.\').map(Number)</code>.' },
     'cds.home': { via: 'prop', value: "'~/.npm/lib/node_modules/@sap/cds'", cap: '<code>cds.home</code> returns the pathname of the <code>@sap/cds</code> installation folder; the value is capire\'s example.' },
     'cds.root': { via: 'prop', value: 'process.cwd()', cap: '<code>cds.root</code> is the project root used by all CAP runtime file access. By default this is <code>process.cwd()</code>, but can be set to a different root folder.' },
     'cds.cli.command': { via: 'prop', value: `'${v.started === 'cds watch' ? 'serve' : v.started.split(' ')[1]}'`, cap: `<code>cds.cli.command</code> is <code>'${v.started === 'cds watch' ? 'serve' : v.started.split(' ')[1]}'</code> for <code>${v.started}</code>.${v.started === 'cds watch' ? ' <code>cds watch</code> is normalized to <code>serve</code>.' : ''}` },

@@ -24,10 +24,10 @@ const SOURCE_LABEL = {
 const INFO = {
   app: { what: 'Your JavaScript, for example in <code>server.js</code> or <code>cds repl</code>. It hands a CDL string to <code>cds.compile()</code>, or parses it and calls one of the <code>cds.compile.to</code> processors.',
     like: 'Handing a handwritten recipe to a print shop and saying which format you want back.',
-    capire: 'This is the central function to compile models from files or in-memory sources to CSN.', href: `${CAP}#cds-compile` },
+    capire: 'This is the central function to compile models from files or in-memory sources to CSN.', href: `${CAP}#cds-compile-` },
   srv: { what: 'The compile API of the <code>cds</code> facade. A model goes in as CDL, it becomes CSN, and the processors render it for a target.',
     like: 'A print shop: it reads the recipe, fills in what was only referenced, and prints it in the format you asked for.',
-    capire: 'Depending on the variants, the method returns a Promise or a sync value.', href: `${CAP}#cds-compile` },
+    capire: 'Depending on the variants, the method returns a Promise or a sync value.', href: `${CAP}#cds-compile-` },
   parse: { what: 'The CDL text is parsed into a model in CSN, the object notation. Nothing is resolved yet: an <code>extend</code> stays an extension, a projection has no elements of its own.',
     like: 'Typing up the handwritten recipe exactly as it is, without cooking anything yet.',
     capire: 'Parses a source string in CDL syntax and returns it as a parsed model according to the CSN spec.', code: 'let csn = cds.parse.cdl (`entity Foo{}`)', href: `${CAP}#parse-cdl` },
@@ -39,7 +39,7 @@ const INFO = {
     capire: 'Minifies a given CSN model by removing all unused types and aspects, as well as all entities tagged with <code>@cds.persistence.skip:\'if-unused\'</code>.', code: "let csn = await cds.load('*').then(cds.minify)", href: `${CAP}#cds-minify` },
   to: { what: 'A model processor: it takes CSN and renders SQL DDL, an EDMX document, CDL source, or YAML.',
     like: 'The printer that prints the same recipe as a poster, a booklet or a card.',
-    capire: 'Following are a collection of model processors which take a CSN as input and compile it to a target output.', code: "cds.compile(csn).to.sql ({dialect:'sqlite'}) //> fluent\ncds.compile.to.sql (csn, {dialect:'sqlite'}) //> direct", href: `${CAP}#cds-compile-to` },
+    capire: 'Following are a collection of model processors which take a CSN as input and compile it to a target output.', code: "cds.compile(csn).to.sql ({dialect:'sqlite'}) //> fluent\ncds.compile.to.sql (csn, {dialect:'sqlite'}) //> direct", href: `${CAP}#cds-compile-to-` },
   out: { what: 'What your code gets back: a CSN object, an array of SQL statements, or a string.', like: 'The printed copy you collect at the counter.' },
   table: { what: 'One row per definition, statement or section in the output. The full output is in the <code>output</code> tab of the code panel.', like: 'The table of contents of the printed copy.' },
 };
@@ -243,6 +243,8 @@ function quiz() {
       why: '<code>using from</code> clauses are not resolved in this usage. Pass an object with multiple named sources to have them resolved.' },
     { q: 'What does <code>cds.minify()</code> remove?', options: ['All views', 'Unused types and aspects, and entities tagged @cds.persistence.skip:\'if-unused\'', 'Doc comments'], answer: 1,
       why: 'It removes all unused types and aspects, as well as all entities tagged with <code>@cds.persistence.skip:\'if-unused\'</code>.' },
+    { q: 'You want to add custom Fiori annotations to the model before it is compiled to EDMX. Which lifecycle event do you handle?', options: ['compile.for.runtime', 'compile.to.dbx', 'compile.to.edmx'], answer: 2,
+      why: '<code>compile.to.edmx</code> is emitted every time before the model is compiled to edmx. This is the right place to add custom transformations to the model, for example, to add custom Fiori annotations.' },
   ];
 }
 

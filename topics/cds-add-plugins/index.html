@@ -107,9 +107,12 @@ cds.import(...)</pre>
 <pre class="code-static">// cds-plugin.js
 cds.add?.register?.('postgres', require('./lib/add')) // ...or inline:
 cds.add?.register?.('postgres', class extends cds.add.Plugin {})</pre>
+        <p>Typically integrations are for deployment descriptors (<code>cds add mta</code> and <code>cds add kyma</code>), security descriptors (<code>cds add xsuaa</code>), or changes that might impact your plugin configuration (<code>cds add multitenancy</code>).</p>
         <p>Step 2 is the <code>run</code> method, which copies a <em>pg.yaml</em> Docker configuration into the project. Step 3 is the <code>combine</code> method, executed when any <code>cds add</code> command is run: it merges an <em>mta.yml.hbs</em> template, with Mustache replacements, into the project's <em>mta.yaml</em>. Step 4 does the same for Kyma's <em>chart/values.yaml</em> when <code>hasHelm</code> is set. Step 5 adds the <code>--out</code> option.</p>
         <p>Similar to <code>npx -p</code>, the <code>--package/-p</code> option (beta) installs a package from an npm registry before running the command:</p>
 <pre class="code-static">cds add my-facet -p @cap-js-community/example</pre>
+        <p>To test your plugin straight from a GitHub branch, for example branch <code>cds-add</code>:</p>
+<pre class="code-static">cds add my-facet -p @cap-js-community/example@git+https://github.com/cap-js-community/example#cds-add</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#create-a-plugin-from-scratch" rel="noopener">Create a Plugin from Scratch</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#built-in" rel="noopener">Built-in</a></p>
       </section>
 
@@ -118,11 +121,11 @@ cds.add?.register?.('postgres', class extends cds.add.Plugin {})</pre>
         <table>
           <thead><tr><th>Method</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>register(name, impl)</code></td><td>Register a plugin for <code>cds add</code> by providing a name and plugin implementation.</td></tr>
+            <tr><td><code>register(name, impl)</code></td><td>Register a plugin for <code>cds add</code> by providing a name and plugin implementation, inline as a class extending <code>cds.add.Plugin</code>, or loaded with the standard Node.js <code>require</code> mechanism.</td></tr>
             <tr><td><code>run()</code></td><td>Invoked when <code>cds add</code> is run for your plugin. Do any modifications that are not depending on other plugins and must be run once only. In contrast to <code>combine</code>, <code>run</code> is not invoked when other <code>cds add</code> commands are run.</td></tr>
             <tr><td><code>combine()</code></td><td>Invoked when <code>cds add</code> is run for other plugins. Do any modifications with dependencies on other plugins, typically enhancing the <em>mta.yaml</em> for Cloud Foundry or <em>values.yaml</em> for Kyma, or adding roles to an <em>xs-security.json</em>.</td></tr>
             <tr><td><code>options()</code></td><td>Specify custom options for your plugin, following the Node.js <code>util.parseArgs</code> structure, with an additional <code>help</code> field for <code>cds add help</code>.</td></tr>
-            <tr><td><code>requires()</code></td><td>Specify other plugins that need to be run as a prerequisite. Use this feature sparingly.</td></tr>
+            <tr><td><code>requires()</code></td><td>Specify other plugins that need to be run as a prerequisite, for example <code>return ['xsuaa']</code> runs <code>cds add xsuaa</code> before the plugin is run. Use this feature sparingly: having to specify hard-wired dependencies could point to a lack of coherence in the plugin.</td></tr>
           </tbody>
         </table>
 <pre class="code-static">async combine() {
@@ -140,12 +143,22 @@ cds.add?.register?.('postgres', class extends cds.add.Plugin {})</pre>
         <h3 id="readproject">readProject()</h3>
         <p>Retrieves a project descriptor for the productive environment. Any plugin provided by <code>cds add</code> can be availability-checked; the properties are prefixed by <code>has</code> or <code>is</code> and converted to camel-case, for example <code>hasHana</code> or <code>hasHtml5Repo</code>.</p>
 <pre class="code-static">const { isJava, hasMta, hasPostgres } = cds.add.readProject()</pre>
+        <table>
+          <thead><tr><th>facet</th><th>properties</th></tr></thead>
+          <tbody>
+            <tr><td><code>hana</code></td><td><code>hasHana</code> or <code>isHana</code></td></tr>
+            <tr><td><code>html5-repo</code></td><td><code>hasHtml5Repo</code> or <code>isHtml5Repo</code></td></tr>
+          </tbody>
+        </table>
         <h3 id="merge">merge(from).into(file, o?)</h3>
         <p>A uniform convenience API for merging JSON and YAML files. For YAML, comments are preserved. Without extra semantics, it merges maps and de-duplicates flat arrays:</p>
 <pre class="code-static">const config = { cds: { requires: { db: 'postgres' } } }
 cds.add.merge(config).into('package.json')</pre>
-        <p>Options add Mustache replacements (<code>with</code>) and semantics for nested arrays (<code>additions</code>, <code>relationships</code>), using the entries of <code>cds.add.registries</code>, such as <code>registries.mta.srv4(srvPath)</code>. <code>mvn.add()</code> exists for Java projects, which this site leaves out.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#utilities-api" rel="noopener">Utilities API</a></p>
+        <p>For example, merging a source with <code>"z": ["a", "b"]</code> into a target with <code>"z": ["b", "c"]</code> gives <code>"z": ["a", "b", "c"]</code>, and keys from both maps are kept. <code>cds.add.merge</code> performs AST-level merging, so even comments in both your template and the user's YAML are preserved.</p>
+        <p>Options add Mustache replacements (<code>with</code>) and semantics for nested arrays (<code>additions</code>, <code>relationships</code>), using the entries of <code>cds.add.registries</code>, such as <code>registries.mta.srv4(srvPath)</code>:</p>
+<pre class="code-static">const { srv4, approuter } = cds.add.registries.mta</pre>
+        <p> <code>mvn.add()</code> exists for Java projects, which this site leaves out.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#utilities-api" rel="noopener">Utilities API</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#registries" rel="noopener">.registries</a></p>
       </section>
 
       <section id="best-practices">
@@ -158,6 +171,17 @@ cds.add.merge(config).into('package.json')</pre>
           <li><strong>Embrace grow-as-you-go and separate concerns.</strong> All-in-the-box templates bring maintainability and cost overhead. Decrease dependencies between plugins wherever possible.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#checklist-for-production" rel="noopener">Checklist for Production</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-add#best-practices" rel="noopener">Best Practices</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <p>The list of built-in plugins is in the <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-add" rel="noopener">cds add reference</a>. These newer built-in features are in CAP's 2026 changelog:</p>
+        <ul>
+          <li><code>cds add ai</code> adds out-of-the-box AI integration with <code>@cap-js/ai</code> via the SAP BTP AI Core service (@sap/cds-dk 10.0.0, June 2026); a <code>--plan</code> option sets the AI Core service plan in <em>mta.yaml</em> (10.1.0).</li>
+          <li><code>cds add react</code> or <code>cds add vue</code> without <code>--into</code> scaffolds the Vite app directly into <em>app/</em>, and <code>cds watch</code> mounts it at <code>/</code> (10.0.0).</li>
+          <li><code>cds add</code> accepts space-separated features in addition to comma-separated, for example <code>cds add xsuaa hana nodejs</code> (10.1.0), and supports <code>--workspace &lt;folder&gt;</code> to add features to a project in a workspace folder (10.2.0).</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../cds-build/"><strong>Customizing cds build</strong><span>Where generated files belong instead</span></a>
           <a href="../cds-plugins/"><strong>CDS Plugin Packages</strong><span>How cds-plugin.js files are loaded</span></a>
@@ -166,7 +190,7 @@ cds.add.merge(config).into('package.json')</pre>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#install-cds-dk">CDS design-time APIs</a></li><li><a href="#create-a-plugin-from-scratch">Create a plugin from scratch</a></li><li><a href="#plugin-api">Plugin API</a></li><li><a href="#utilities-api">Utilities API</a></li><li><a href="#best-practices">Checklist and best practices</a></li></ul>
+      <ul><li><a href="#install-cds-dk">CDS design-time APIs</a></li><li><a href="#create-a-plugin-from-scratch">Create a plugin from scratch</a></li><li><a href="#plugin-api">Plugin API</a></li><li><a href="#utilities-api">Utilities API</a></li><li><a href="#best-practices">Checklist and best practices</a></li><li><a href="#from-the-release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

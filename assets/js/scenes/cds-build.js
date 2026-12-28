@@ -67,7 +67,7 @@ const ACTORS = [
           capire: 'A build plugin is a Node.js module complying to the CDS plugin architecture. It must be registered to the CDS build system inside a top-level cds-plugin.js file.',
           code: "cds.build?.register?.('my-plugin',\n  class extends cds.build.Plugin {\n    async build() { /* ... */ }\n  }\n)", href: `${API}#add-build-logic` } },
       { id: 'hana', title: 'hana', code: "for: 'hana'", does: 'Writes HDI artifacts to gen/db',
-        info: { what: 'Generates the SAP HANA Deployment Infrastructure (HDI) artifacts: <code>.hdbtable</code>, <code>.hdbview</code>, <code>.hdbtabledata</code> for CSV content, and technical files like <code>.hdiconfig</code>.',
+        info: { what: 'Generates the HDI artifacts for SAP HANA: <code>.hdbtable</code>, <code>.hdbview</code>, <code>.hdbtabledata</code> for CSV content, and technical files like <code>.hdiconfig</code>.',
           like: 'The box for the storeroom shelves.',
           capire: 'SAP HANA Development Infrastructure (HDI) artifacts', href: `${GUIDE}#build-task-types` } },
       { id: 'sidecar', title: 'mtx-sidecar', code: "for: 'mtx-sidecar'", does: 'Builds the MTX sidecar',
@@ -254,6 +254,8 @@ export function mountCdsBuild(stage) {
       why: 'The CDS build system auto-detects all required build tasks by invoking the static method <code>hasTask</code> on each registered build plugin. It returns true by default.' },
     { q: 'Why does capire write <code>cds.build?.register?.(...)</code> with question marks?', options: ['cds.build is undefined outside build scenarios or without @sap/cds-dk', 'It makes the build faster'], answer: 0,
       why: '<code>cds.build</code> will be <code>undefined</code> in non-build CLI scenarios or if the <code>@sap/cds-dk</code> package isn\'t installed.' },
+    { q: 'Your plugin needs a CSN model <em>without</em> toggled features, to pass on to <code>to.edmx</code>. Which method gives it?', options: ['this.model()', 'this.baseModel()'], answer: 1,
+      why: 'If feature toggles are enabled, <code>model()</code> also includes any toggled feature enhancements. To get a CSN model without features, use the method <code>baseModel()</code> instead.' },
   ], { href: GUIDE });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

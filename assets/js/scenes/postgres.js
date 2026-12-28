@@ -53,15 +53,15 @@ const ACTORS = [
   { id: 'dev', kind: 'user', title: 'Developer', sub: 'terminal', outCaption: 'Runs', inCaption: 'Done', grow: 0.8, min: 150,
     info: { what: 'You, with <code>@cap-js/postgres</code> installed and PostgreSQL running locally in Docker (<code>docker-compose -f pg.yml up -d</code>).',
       like: 'A shopkeeper rearranging the shelves after the stock list changed.',
-      capire: 'The <code>@cap-js/postgres</code> package uses <code>cds-plugin</code> technique to auto-configure your application and use a PostgreSQL database for production.', href: `${PG}#auto-wired-configuration-in-node-js` } },
+      capire: 'The <code>@cap-js/postgres</code> package uses <code>cds-plugin</code> technique to auto-configure your application and use a PostgreSQL database for production.', href: `${PG}#auto-wired-configuration-in-nodejs` } },
   { id: 'env', kind: 'service', title: 'cds.env', sub: '[pg] profile', grow: 1.05,
     info: { what: 'The effective configuration. The <code>[pg]</code> profile of <code>@cap-js/postgres</code> comes with default credentials that match capire\'s Docker setup.', like: 'The address book: which shop, which key.',
-      capire: 'The <code>@cds-js/postgres</code> comes with default credentials under profile <code>[pg]</code> that match the defaults used in the docker setup.', href: `${PG}#using-defaults-with-pg-profile` },
+      capire: 'The <code>@cds-js/postgres</code> comes with default credentials under profile <code>[pg]</code> that match the defaults used in the docker setup.', href: `${PG}#using-defaults-with-pg-profile-1` },
     stations: [
       { id: 'profile', title: 'requires.db', code: "kind: 'postgres'", does: 'Picks Postgres and its credentials',
         info: { what: '<code>cds.requires.db</code> resolves to the PostgreSQL service and its credentials, from the profile, a private <code>~/.cdsrc.json</code>, or a project <code>.env</code> file.',
           like: 'Looking up the address before you drive there.',
-          capire: 'For local development provide the credentials using a suitable <code>cds env</code> technique.', code: CREDS, href: `${PG}#configure-service-bindings-in-node-js` } },
+          capire: 'For local development provide the credentials using a suitable <code>cds env</code> technique.', code: CREDS, href: `${PG}#configure-service-bindings-in-nodejs` } },
     ] },
   { id: 'dep', kind: 'service', title: 'cds deploy', sub: 'schema evolution', grow: 1.9,
     info: { what: 'Deploys the model. When you redeploy after changing your CDS models, automatic schema evolution is applied.', like: 'Rearranging the shelves without throwing away the goods.',
@@ -330,6 +330,8 @@ export function mountPostgres(stage) {
       why: 'Both generate the statements into a file. <code>--script</code> also allows changes that could lead to data loss.' },
     { q: 'You altered a table by hand in psql. What does capire warn?', options: ['Nothing', 'It will most likely break automatic schema evolution'], answer: 1,
       why: 'Manually altering the database will most likely break automatic schema evolution!' },
+    { q: 'Why does the generated deployer app start with <code>cds-deploy</code>, with a dash?', options: ['The cds CLI executable isn\'t available there', 'It is an alias for cds watch'], answer: 0,
+      why: 'capire: the dash is required as we don\'t use <code>@cds-dk</code> for deployment and runtime, so the <code>cds</code> CLI executable isn\'t available.' },
   ], { href: PG });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

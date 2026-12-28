@@ -166,7 +166,7 @@ const ACTORS = [
   { id: 'db', kind: 'db', title: 'cds.i18n', sub: 'bundle', grow: 1.6, min: 270, inCaption: 'Key and locale in', outCaption: 'Text out',
     info: { what: 'The i18n bundle. <code>.at(key, locale)</code> looks a text up in the requested locale first, then in the default language, then in the default fallback file without a language suffix.',
       like: 'A phrase binder with one tab per language, and a master tab at the back.',
-      capire: 'This is the central method to look up localized texts for given keys and locales, with <code>at</code> and <code>for</code> being synonyms.', href: `${R}#at-key` },
+      capire: 'This is the central method to look up localized texts for given keys and locales, with <code>at</code> and <code>for</code> being synonyms.', href: `${R}#at-key-` },
     table: { name: '_i18n/', key: 'file', columns: ['file', 'text'], rows: [],
       info: { what: 'The files this lookup checks, in order: the requested language, the default language, then the default fallback. The lit row is the one that answered.',
         like: 'The tabs of the binder the clerk flips through.', capire: 'The <em>default fallback</em> bundle (that is, <em>i18n.properties</em>), then ...', href: `${G}#merging-algorithm` } } },

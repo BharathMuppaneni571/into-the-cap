@@ -212,6 +212,7 @@ const ACTORS = [
 
 function simulate(o) {
   if (o.inputs === 'alias') throw new LabError('Field aliases are not supported by @cap-js/n8n; rename fields in the n8n workflow if needed.');
+  if (o.test && o.profile === 'development') throw new LabError('In the development profile the plugin only logs triggers; the README enables useTestWebhook for a profile that sends requests, like hybrid. What the log shows with it isn\'t described, so it isn\'t modelled.');
   const files = { ann: annotation(o), pkg: pkg(o) };
   const steps = [];
   const author = { ...AUTHOR, placeOfBirth: o.place };
@@ -316,6 +317,12 @@ export function mountN8n(stage) {
           check: (v, r) => (r.summary?.includes('/webhook-test/') ? true : 'The request still goes to /webhook.'),
           hint: 'There is a flag for the test URL.', solution: { profile: 'hybrid', test: true },
           done: 'useTestWebhook only specifies on which URL the webhook is triggered; workflow and execution queries still use /api/v1.' },
+        { id: 'nn-london', title: 'Only London-born authors',
+          task: 'The trigger has <code>if: (placeOfBirth = \'London\')</code> and stays quiet. Make it fire for a new author, without removing the condition.',
+          start: { cond: 'london', place: 'Paris' }, outcome: 'Logged, not sent',
+          check: (v) => (v.cond === 'london' ? true : 'Keep the if condition.'),
+          hint: 'The condition is checked against the entity state after the event.', solution: { cond: 'london', place: 'London' },
+          done: 'In general, the state of the entity after the event was executed is used to check against the condition; for DELETE, the state immediately before the deletion.' },
       ],
       run: (v) => simulate({ ...DEF, ...v }),
     },
@@ -326,6 +333,8 @@ export function mountN8n(stage) {
         why: 'Triggers are delivered asynchronously after the transaction succeeds. A later network or n8n failure does not roll back the committed business change; CAP retries per its queue configuration.' },
       { q: 'Without <code>inputs</code>, what does the payload contain?', options: ['All direct entity attributes', 'Only the key', 'The entity with its associations expanded'], answer: 0,
         why: 'By default, all direct entity attributes are sent; associations are not expanded unless you list $self.<association>.' },
+      { q: 'Which <code>path</code> does <code>n8n.trigger()</code> accept?', options: ['A relative webhook path like book-created', 'Any absolute URL'], answer: 0,
+        why: 'path is required and must be a relative webhook path. Absolute URLs, protocol-relative URLs, newline characters, and .. path segments are rejected.' },
     ],
     quizHref: CAP,
   });

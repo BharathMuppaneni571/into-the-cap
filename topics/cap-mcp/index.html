@@ -147,16 +147,29 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
   at: [ ..., '/mcp/browse' ],
   ...
 }</pre>
-        <p>Start an MCP client such as OpenCode or Claude Code in a secondary terminal and enter prompts like <code>list books</code> or <code>order wuthering heights</code>.</p>
+        <h3 id="using-opencode-or-alike">Using OpenCode, or alike</h3>
+        <p>Assumed you have Claude Code or OpenCode installed, start either one in a secondary terminal, for example <code>opencode</code>. capire installs them like this:</p>
+<pre class="code-static">npm install -global opencode-ai
+brew install claude-code
+code --install-extension anthropic.claude-code</pre>
+        <p>Then interact with your CAP services using natural language, entering prompts like <code>list books</code> or <code>order wuthering heights</code>, and answer the questions that OpenCode asks you back.</p>
         <h3 id="autowired-mcp-clients">Autowired MCP clients</h3>
-        <p>Whenever you start your CAP application with <code>cds watch</code>, all served MCP endpoints are automatically registered with local MCP clients like Claude Code and OpenCode, so you can run queries from them without any additional configuration. You can opt out with <code>cds.mcp.autowire: false</code>.</p>
+        <p>Whenever you start your CAP application with <code>cds watch</code>, all served MCP endpoints are automatically registered with local MCP clients like Claude Code and OpenCode, so you can run queries from them without any additional configuration. OpenCode indicates connected MCP servers in its bottom line, and <code>/status</code> shows details. The endpoints are written to the clients' configuration files, <code>~/.claude.json</code> and <code>~/.config/opencode/opencode.json</code>, for example:</p>
+<pre class="code-static">"cds:CatalogService": {
+  "type": "http",
+  "url": "http://localhost:4004/mcp/browse",
+  "headers": {
+    "Authorization": "Basic YWxpY2U6"
+  }
+}</pre>
+        <p>You can opt out with <code>cds.mcp.autowire: false</code>.</p>
         <h3 id="inspect-log-output">Inspect log output</h3>
         <p>For a <code>list books</code> prompt, you should see log output similar to this:</p>
 <pre class="code-static">[mcp] - CatalogService describe { entities: [ 'Books' ] }
 [mcp] - CatalogService query {
   cql: 'SELECT ID, title, author, genre, stock, price, currency_code FROM Books'
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#autowired-mcp-clients" rel="noopener">Autowired MCP Clients</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#inspect-log-output" rel="noopener">Inspect Log Output</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#run-with-cds-watch" rel="noopener">Run with cds watch</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#using-opencode-or-alike" rel="noopener">Using OpenCode, or alike</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#autowired-mcp-clients" rel="noopener">Autowired MCP Clients</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#inspect-log-output" rel="noopener">Inspect Log Output</a></p>
       </section>
 
       <section id="served-out-of-the-box">
@@ -165,8 +178,8 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
         <table>
           <thead><tr><th>Tool</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>describe</code></td><td>Returns information about the entities and their elements exposed by the service, and about unbound actions and functions. The optional parameter <code>entities</code> restricts the output to a single entity, the optional parameter <code>actions</code> to a single action/function.</td></tr>
-            <tr><td><code>query</code></td><td>Reads data. It expects a single parameter <code>cql</code>, which contains the query in CQL syntax to be executed.</td></tr>
+            <tr><td><code>describe</code></td><td>Returns information about the entities and their elements exposed by the service, and about unbound actions and functions. The optional parameter <code>entities</code> restricts the output to a single entity, the optional parameter <code>actions</code> to a single action/function. The tool provides an enum that lists all available entities, actions and functions.</td></tr>
+            <tr><td><code>query</code></td><td>Reads data. It expects a single parameter <code>cql</code>, which contains the query in CQL syntax to be executed. LLMs can generate this query based on natural language prompts.</td></tr>
             <tr><td><code>call</code></td><td>Calls unbound actions or functions. The required parameter <code>action</code> is an enum of all of them; <code>parameters</code> must contain all required parameters.</td></tr>
           </tbody>
         </table>
@@ -176,9 +189,9 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
     title, genre
   }
 }</pre>
-        <p>You can use <code>cds compile</code> to generate a Server Card for your MCP server, and the MCP Inspector (<code>npx @modelcontextprotocol/inspector</code>) to inspect the tools, with <em>streamable-http</em> as transport type and the endpoint, for example <code>http://localhost:4004/mcp/browse</code>.</p>
+        <p>As common LLMs are trained for SQL very well, they are quick to understand and generate CQL queries. You can use <code>cds compile</code> to generate a Server Card for your MCP server (not required for it to function), and the MCP Inspector (<code>npx @modelcontextprotocol/inspector</code>) to inspect the tools, with <em>streamable-http</em> as transport type and the endpoint, for example <code>http://localhost:4004/mcp/browse</code>.</p>
 <pre class="code-static">cds compile srv/cat-service.cds --to mcp</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#served-out-of-the-box" rel="noopener">Served out of the box</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-describe-service" rel="noopener">describe</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-query-entity" rel="noopener">query</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-call-action" rel="noopener">call</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#generate-server-card" rel="noopener">Generate Server Card</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#served-out-of-the-box" rel="noopener">Served out of the box</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-describe-service" rel="noopener">describe</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-query-entity" rel="noopener">query</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#-call-action" rel="noopener">call</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#generate-server-card" rel="noopener">Generate Server Card</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#inspect-the-tools" rel="noopener">Inspect the Tools</a></p>
       </section>
 
       <section id="configuration">
@@ -206,11 +219,19 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
         <h2>Current limitations</h2>
         <ul>
           <li><strong>Authorization with XSUAA:</strong> out-of-the-box support with PKCE is being worked on, but is not fully implemented yet.</li>
-          <li><strong>Query and actions only:</strong> the tools focus on reading data and calling <em>unbound</em> actions and functions only. Any data changes need to be implemented via unbound actions for now, like <code>submitOrder</code> in the stage above.</li>
-          <li><strong>Prompt injection attacks:</strong> the MCP adapter does not perform any input validation or output validation to prevent prompt injection attacks. Connect only to trusted MCP agents.</li>
-          <li><strong>API governance:</strong> there is no automatic rate limiting, no specific audit logging of agent actions, no approval workflows for sensitive operations, and no policy enforcement layer. Put appropriate controls in place before productive use.</li>
+          <li><strong>Query and actions only:</strong> the tools focus on reading data and calling <em>unbound</em> actions and functions only. Any data changes need to be implemented via unbound actions for now, like <code>submitOrder</code> in the stage above. Future versions of the adapter may add support for data changes using CREATE, UPDATE, and DELETE operations.</li>
+          <li><strong>Prompt injection attacks:</strong> the MCP adapter does not perform any input validation or output validation to prevent prompt injection attacks. Agents can potentially be manipulated by data returned from the service to execute unintended actions. For any deployment ensure you use infrastructure and practices that mitigate prompt injection risks and connect only to trusted MCP agents.</li>
+          <li><strong>API governance:</strong> there is no automatic rate limiting, no specific audit logging of agent actions, no approval workflows for sensitive operations, and no policy enforcement layer. Before using MCP in a productive environment, put appropriate controls in place, for example by using MCP Gateway of SAP Integration Suite or by integrating with SAP Agent Gateway (not GA yet).</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#current-limitations" rel="noopener">Current Limitations</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#current-limitations" rel="noopener">Current Limitations</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#authorization-with-xsuaa" rel="noopener">Authorization with XSUAA</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#query-and-actions-only" rel="noopener">Query and Actions Only</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#prompt-injection-attacks" rel="noopener">Prompt Injection Attacks</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-mcp#api-governance" rel="noopener">API Governance</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li>June 2026: a new MCP protocol adapter, released as Beta: install the plugin and annotate services with <code>@mcp</code>, "just another protocol" for your services. Automatic client configuration is supported for Claude Code and OpenCode. <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026</a></li>
+          <li>October 2026: the <code>@cap-js/mcp-server</code> package, for AI-assisted development, gives coding assistants documentation results matched to your project's CAP runtime. <code>search_docs</code> now searches both by meaning and by the words in your query; the default embedding model has changed to BAAI/bge-small-en-v1.5; set <code>RERANK_ENABLED=true</code> to let a second local model compare candidate documentation passages with your query (disabled by default). <code>search_model</code> now refreshes the model when CDS files or project configuration changes, without polling. capire doesn't describe these yet. <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026</a></li>
+        </ul>
       </section>
 
       <section id="sap-api-policy">
@@ -232,6 +253,7 @@ annotate CatalogService.Books with @mcp.instructions: 'Specific hints about book
         <li><a href="#served-out-of-the-box">Served out of the box</a></li>
         <li><a href="#configuration">Configuration</a></li>
         <li><a href="#current-limitations">Current limitations</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
         <li><a href="#sap-api-policy">SAP API Policy</a></li>
       </ul>
     </nav>

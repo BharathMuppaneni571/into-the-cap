@@ -104,7 +104,16 @@ cds env ?             #> get help</pre>
   data: [ 'db/data', 'db/csv', 'test/data' ],
   kind: 'sqlite'
 }</pre>
-        <p>The <code>cds eval</code> and <code>cds repl</code> commands give programmatic access to the same settings through <code>cds.env</code>.</p>
+<pre class="code-static">> cds env ls requires.db
+
+requires.db.credentials.url = ':memory:'
+requires.db.data = [ 'db/data', 'db/csv', 'test/data' ]
+requires.db.impl = '@cap-js/sqlite'
+requires.db.kind = 'sqlite'
+requires.db.pool.evictionRunIntervalMillis = 0
+requires.db.pool.max = 1
+requires.db.pool.min = 1</pre>
+        <p>Alternatively, you can also use the <code>cds eval</code> or <code>cds repl</code> CLI commands to access the <code>cds.env</code> property, which provides programmatic access to the effective settings, for example <code>cds -e .env.requires.db</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#cli" rel="noopener">CLI cds env Command</a></p>
       </section>
 
@@ -113,6 +122,7 @@ cds env ?             #> get help</pre>
         <p>The <code>cds env</code> command and all configuration-related tasks in Node.js-based tools and runtimes are backed by the <code>cds.env</code> module, accessed through the central <code>cds</code> facade:</p>
 <pre class="code-static">const cds = require('@sap/cds')
 console.log (cds.env.requires.sql)</pre>
+        <p>This would print the same output as the one above for <code>cds env get requires.sql</code>. <code>cds.env</code> provides one-stop convenient and transparent access to the effective configuration read from various sources, including global defaults, static, project-specific configuration as well as dynamic settings from process environment and service bindings. Different environments, for example, dev vs prod can be identified and selected by profiles.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#cds-env" rel="noopener">The cds.env Module</a></p>
       </section>
 
@@ -136,7 +146,7 @@ console.log (cds.env.requires.sql)</pre>
             <tr><td>12</td><td><code>~/.cds-services.json</code></td><td>service bindings for development profile</td></tr>
           </tbody>
         </table>
-        <p>The settings are merged into <code>cds.env</code> starting from lower to higher order: properties specified in a source of higher order overwrite the value from a lower order. Private files are for you only and should not be checked into your source code management. capire's example:</p>
+        <p><code>./</code> represents a project's root directory, <code>~/</code> a user's home directory. The settings are merged into <code>cds.env</code> starting from lower to higher order: properties specified in a source of higher order overwrite the value from a lower order. Private files are for you only and should not be checked into your source code management. capire's example:</p>
 <pre class="code-static">// .cdsrc.json
 { "requires": { "db": { "kind": "sql", "model": "./db", "credentials": { "url": ":memory:" } } } }
 // package.json
@@ -154,7 +164,7 @@ cds.env = { ...,
     }
   }
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#sources-for-cds-env" rel="noopener">Sources for cds.env</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#sources-for-cdsenv" rel="noopener">Sources for cds.env</a></p>
       </section>
 
       <section id="programmatic-settings">
@@ -179,6 +189,10 @@ cds.env.requires.sql.credentials = { database:'my.sqlite' }</pre>
     "db": "sql"
   }
 }</pre>
+        <p>Alternatively, in <code>.cdsrc.json</code> in your project root:</p>
+<pre class="code-static">"requires": {
+  "db": "sql"
+}</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#project-settings" rel="noopener">Project Configuration</a></p>
       </section>
 
@@ -196,7 +210,7 @@ cds.env.requires.sql.credentials = { database:'my.sqlite' }</pre>
 <pre class="code-static">cds_requires_db_kind = sql
 cds.requires.db.kind = sql
 cds.requires.db = { "kind": "sql" }</pre>
-        <p>The dot notation can only be used in <code>.env</code> files, because the dot is not a valid environment variable character. The use of <code>default-env.json</code> is deprecated; use <code>cds bind</code>.</p>
+        <p>The dot (<code>.</code>) notation can only be used in <code>.env</code> files, because the dot is not a valid environment variable character. You can use it here if your config string contains underscore (<code>_</code>) characters. The use of <code>default-env.json</code> is deprecated; use <code>cds bind</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#process-env" rel="noopener">Process Environment</a>, <a href="../cds-bind/">Hybrid testing</a></p>
       </section>
 
@@ -206,7 +220,13 @@ cds.requires.db = { "kind": "sql" }</pre>
 <pre class="code-static">CDS_CONFIG='{"requires":{"db":{"kind":"sqlite"}}}' cds serve
 CDS_CONFIG=./my-cdsrc.json cds serve
 CDS_CONFIG=/etc/secrets/cds cds serve</pre>
-        <p>For a directory, each file and folder adds a property with its name: a file's value is its string content, or a parsed substructure if it contains JSON starting with <code>[</code> or <code>{</code>.</p>
+        <p>For a directory, each file and folder adds a property with its name: a file's value is its string content, or a parsed substructure if it contains JSON starting with <code>[</code> or <code>{</code>. For a directory an object is added and the algorithm continues there:</p>
+<pre class="code-static">/etc/secrets/cds/requires/auth/kind: xsuaa
+/etc/secrets/cds/requires/auth/credentials/clientid: capapp
+/etc/secrets/cds/requires/auth/credentials/clientsecret: dlfed4XYZ
+/etc/secrets/cds/requires/db:
+  { kind: "hana", "credentials": { "user": "hana-user" } }</pre>
+        <p>results in <code>requires.auth</code> with <code>kind: "xsuaa"</code> and its <code>credentials</code>, and <code>requires.db</code> with <code>kind: "hana"</code> and <code>credentials: { user: "hana-user" }</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#env-cds-config" rel="noopener">CDS_CONFIG env variable</a></p>
       </section>
 
@@ -217,8 +237,16 @@ CDS_CONFIG=/etc/secrets/cds cds serve</pre>
   "serviceA": { "kind": "serviceB", "myProperty": "my overwritten property" },
   "serviceB": { "kind": "hana", "myProperty": "my property", "myOtherProperty": "my other property" }
 }</pre>
-        <p><code>serviceA</code> then has <code>myOtherProperty</code> from serviceB, and <code>impl</code> from hana.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#services" rel="noopener">Required Services</a>, <a href="../cds-connect/">cds.connect()</a></p>
+        <p><code>serviceA</code> will have the following properties:</p>
+<pre class="code-static">{
+  "kind": "serviceB",
+  "myProperty": "my overwritten property",
+  "myOtherProperty": "my other property", // from serviceB
+  "impl": "[...]/hana/Service.js", // from hana
+  "use": "hana" // where impl is defined
+}</pre>
+        <p>Find details about the individual options in <a href="../cds-connect/">cds.connect</a>, specifically Configuring Required Services and Service Bindings.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-env#services" rel="noopener">Required Services</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-env#prototype-chained-along-kind-references" rel="noopener">Prototype-Chained Along .kind References</a>, <a href="../cds-connect/">cds.connect()</a></p>
       </section>
 
       <section id="profiles">
@@ -258,10 +286,24 @@ const { myoption } = cds.env.for('my-app')</pre>
           <a href="../cds-bind/"><strong>Hybrid testing</strong><span>cds bind and the hybrid profile</span></a>
         </div>
       </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> lists these configuration flags for <code>@sap/cds</code> 10.0.0 (June 2026). capire's configuration page doesn't list them:</p>
+        <ul>
+          <li><code>cds.features.ieee754compatible</code>: Changed to <em>true</em> to return strings for Decimal/Int64 for all db services.</li>
+          <li><code>cds.features.compat_texts_entities</code>: Changed to <em>false</em> and will be removed in an upcoming version.</li>
+          <li><code>cds.i18n.fatjson</code>: Changed to <em>false</em> and will be removed in an upcoming version.</li>
+          <li><code>cds.env.features.compat_srv_getters</code>: New, default <code>false</code>: opts into the deprecated function-call API for <code>srv.entities</code>, <code>srv.events</code>, <code>srv.types</code>, and <code>srv.actions</code>. Will be removed with cds^11.</li>
+          <li><code>cds.env.features.bulk_inserts_via_rest</code>: REST adapter: bulk <code>POST</code> of multiple entries is now dispatched as a single <code>INSERT</code>. Set it to <code>false</code> to revert to the legacy per-entry dispatch. Will be removed with cds^11.</li>
+          <li><code>cds.env.features.legacy_srv_results</code>: Set to <code>true</code> to opt out of generic CRUD handlers returning arrays with an <code>.affected</code> property. Will be removed with cds^11.</li>
+        </ul>
+        <p>Removed in 10.0.0: the legacy compat flag <code>cds.features.compat_save_drafts</code> (use <code>['CREATE', 'UPDATE', 'UPSERT']</code> instead of the <code>SAVE</code> event for <code>.drafts</code>), and the legacy compat flag for the <code>ASSERT_NOT_NULL</code> error code of <code>@mandatory</code> validation (use <code>ASSERT_MANDATORY</code>).</p>
+        <p>In 10.2.0 (October 2026), <code>cds.env</code> can also load config from a file <code>cap.yaml</code>, behind the opt-in flag <code>cds.features.cap_yaml</code>, which is <code>false</code> by default.</p>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#cli">The cds env command</a></li><li><a href="#cds-env">The cds.env module</a></li><li><a href="#sources-for-cds-env">Sources for cds.env</a></li><li><a href="#programmatic-settings">Programmatic settings</a></li><li><a href="#defaults">Global defaults</a></li><li><a href="#project-settings">Project configuration</a></li><li><a href="#private-project-settings">Private project settings</a></li><li><a href="#process-env">Process environment</a></li><li><a href="#env-cds-config">CDS_CONFIG</a></li><li><a href="#services">Required services</a></li><li><a href="#profiles">Configuration profiles</a></li><li><a href="#app-specific-settings">App-specific settings</a></li></ul>
+      <ul><li><a href="#cli">The cds env command</a></li><li><a href="#cds-env">The cds.env module</a></li><li><a href="#sources-for-cds-env">Sources for cds.env</a></li><li><a href="#programmatic-settings">Programmatic settings</a></li><li><a href="#defaults">Global defaults</a></li><li><a href="#project-settings">Project configuration</a></li><li><a href="#private-project-settings">Private project settings</a></li><li><a href="#process-env">Process environment</a></li><li><a href="#env-cds-config">CDS_CONFIG</a></li><li><a href="#services">Required services</a></li><li><a href="#profiles">Configuration profiles</a></li><li><a href="#app-specific-settings">App-specific settings</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

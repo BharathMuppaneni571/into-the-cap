@@ -272,6 +272,8 @@ export function mountCdsRequest(stage) {
       why: 'capire shows both lines as equivalent. A numeric <code>code</code> without <code>status</code> is used as the status.' },
     { q: 'Where do <code>req.info()</code> messages travel?', options: ['In the error body', 'In a response header, with a successful response'], answer: 1,
       why: 'They are collected in <code>req.messages</code> and returned in an HTTP response header, for example <code>sap-messages</code>, instead of the body.' },
+    { q: 'An OData request <code>GET Books?$filter=ID eq 201</code> comes in. What is <code>req.subject</code>?', options: ["{ ref: [{ id: 'AdminService.Books' }] }", "{ ref: [{ id: 'AdminService.Books', where: [ID = 201] }] }"], answer: 0,
+      why: 'The target of a request is equivalent to the <code>source</code> of a query, so additional query options such as OData\'s <code>$filter</code> are not considered.' },
   ], { href: CAPIRE });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

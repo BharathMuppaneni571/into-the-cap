@@ -57,7 +57,7 @@ const INFO = {
     capire: 'By extending an entity with an aspect, you add all the aspect\'s fields, actions, and annotations to the entity.', code: 'entity Books : cuid, managed { … }\n// is the same as\nentity Books {}\nextend Books with cuid;\nextend Books with managed;\nextend Books with { … }', href: `${CAP}cds/cdl#includes` },
   sql: { what: 'The effective entity becomes one table. Nothing in it says which aspect an element came from.',
     like: 'The finished dish: you can\'t see which card each ingredient came from.',
-    capire: 'Declared entities become tables, projected entities become views', href: `${CAP}guides/databases/cdl-to-ddl#entities-tables-views` },
+    capire: 'Declared entities become tables, projected entities become views', href: `${CAP}guides/databases/cdl-to-ddl#entities--tables--views` },
   db: { what: 'The database, SQLite here, where table <code>Books</code> is created.', like: 'The kitchen where the dish is served.',
     capire: 'Databases are deployed based on the entity definitions in your CDS models.', href: `${CAP}guides/databases/cdl-to-ddl` },
   table: { what: 'One row per column of the new table. The <code>from</code> column is only a label on this page, so you can see where each element came from.', like: 'A list of ingredients with a sticky note on each.' },
@@ -279,6 +279,10 @@ export function mountAspects(stage) {
       why: 'capire: use keyword <code>aspect</code> to declare definitions that are only meant to be used in such extensions, not as types for elements.' },
     { q: 'How many tables does <code>Books : cuid, managed</code> produce?', options: ['One', 'Three: one per aspect plus Books'], answer: 0,
       why: 'Consumers always see effective models: the separation into aspects is fully transparent, and the effective entity becomes one table.' },
+    { q: 'Users and Groups share a <code>name</code> key. Which strategy does capire prefer for mapping such a hierarchy to tables?', options: ['Table per leaf class', 'Table per class', 'Single table with a discriminator element'], answer: 2,
+      why: 'capire: put everything into a single table and an additional type discriminator element, like <code>kind</code>. Simple model, no UNIONs, no excess JOINs. CDS intentionally doesn\'t provide any automatic mapping of inheritance hierarchies.' },
+    { q: 'Why does capire prefer separate reuse aspects over one <em>max base class</em>?', options: ['Consumers pick only the aspects they need, and the aspects don\'t depend on each other', 'Base classes are not supported in CDS'], answer: 0,
+      why: 'Single base classes combine several independent aspects, and consumers have to take them all. Separate reuse aspects allow freedom of choice and distributed ownership. <code>abstract entity</code> still works, but is deprecated.' },
   ], { href: `${CAP}cds/cdl#aspects` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

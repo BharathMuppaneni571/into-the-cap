@@ -176,13 +176,13 @@ const INFO = {
     capire: 'Sources are commonly provided in files with <code>.cds</code> extensions and get compiled into CSN representations.', href: `${CAP}cds/cdl` },
   srv: { what: 'The cds compiler. It reads your CDL, writes it down as CSN, and from CSN produces SQL for the database you deploy to.',
     like: 'A translator who first writes a clean copy of your recipe, then translates that copy into the kitchen\'s own language.',
-    capire: 'CDS compilation to database-specific DDLs is handled by the <code>cds compile</code> command, which is part of the <code>cds</code> CLI.', code: 'cds compile db/schema.cds --to sql', href: `${CAP}guides/databases/cdl-to-ddl#using-cds-compile` },
+    capire: 'CDS compilation to database-specific DDLs is handled by the <code>cds compile</code> command, which is part of the <code>cds</code> CLI.', code: 'cds compile db/schema.cds --to sql', href: `${CAP}guides/databases/cdl-to-ddl#using-cds-compile-` },
   csn: { what: 'The parse step turns each definition into a plain JavaScript object in CSN. Every other output, like SQL or OData, is made from this.',
     like: 'Copying a handwritten note neatly into a form, one box per piece of information.',
     capire: 'CSN (pronounced as "<em>Season</em>") is a notation for compact representations of CDS models', href: `${CAP}cds/csn` },
   sql: { what: 'The SQL step writes <code>CREATE TABLE</code> and <code>CREATE VIEW</code> statements. Names lose their dots, structs are flattened and associations get foreign key columns.',
     like: 'A builder turning a floor plan into a list of walls to put up.',
-    capire: 'Declared entities become tables, projected entities become views', code: 'cds compile db/schema.cds --to sql --dialect sqlite', href: `${CAP}guides/databases/cdl-to-ddl#entities-tables-views` },
+    capire: 'Declared entities become tables, projected entities become views', code: 'cds compile db/schema.cds --to sql --dialect sqlite', href: `${CAP}guides/databases/cdl-to-ddl#entities--tables--views` },
   db: { what: 'The database the DDL runs on, SQLite here. After deploying, it holds empty tables shaped like your entities.',
     like: 'An empty filing cabinet, built with one drawer per entity.',
     capire: 'Databases are deployed based on the entity definitions in your CDS models.', href: `${CAP}guides/databases/cdl-to-ddl` },
@@ -362,6 +362,10 @@ export function mountCdl(stage) {
       why: 'Elements with structured types are flattened into their parent entities, with the struct name used as a prefix for the contained elements.' },
     { q: 'Is a <code>namespace</code> a definition of its own in CSN?', options: ['Yes, with kind "namespace"', 'No, it only prefixes the names'], answer: 1,
       why: 'capire: a namespace is not an object of its own. There is no corresponding definition in CSN.' },
+    { q: 'A view selects <code>genre : Genre</code> from <code>Books</code>. Where does <code>genre</code> inherit its annotations from?', options: ['From Books:genre', 'From type Genre: the explicit cast cuts off the inheritance from Books'], answer: 1,
+      why: 'capire: an explicit cast in the select clause cuts off the inheritance; <code>BooksList.genre</code> would inherit from type <code>Genre</code>.' },
+    { q: 'Two projections on <code>my.Books</code> are in one service. How do you tell auto-redirection which one to use?', options: ['<code>@cds.redirection.target: true</code> on the preferred one', '<code>@cds.autoexpose</code> on the preferred one'], answer: 0,
+      why: 'The boolean annotation <code>@cds.redirection.target</code> with value <code>true</code> makes an entity a preferred redirection target; <code>false</code> excludes it. <code>redirected to</code> also resolves the ambiguity.' },
   ], { href: `${CAP}cds/cdl` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

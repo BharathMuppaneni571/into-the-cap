@@ -465,6 +465,10 @@ export function mountCommonTypes(stage) {
       why: 'capire: the service provider runtimes automatically fill in UUID-typed keys with auto-generated UUIDs.' },
     { q: 'An Addresses entity has <code>country : Country</code>. Which column does the table get?', options: ['country', 'country_code', 'country_ID'], answer: 1,
       why: 'Country is a managed association to the code list, whose key element is <code>code</code>, so the foreign key column is <code>country_code</code>.' },
+    { q: 'You define <code>entity Regions : sap.common.CodeList { key code : String(5); }</code>. Is it auto-exposed in services with associations to it?', options: ['Only if you annotate it', 'Yes: it inherits @cds.autoexpose from sap.common.CodeList'], answer: 1,
+      why: 'capire: Regions inherits all elements and annotations from the base definition sap.common.CodeList, for example the <code>@cds.autoexpose</code> annotation.' },
+    { q: 'Burma (BU) was renamed to Myanmar (MM). How does capire keep BU out of pick lists without deleting it?', options: ['Delete BU from the code list', 'Add validTo and a pick list projection with where validTo >= $now'], answer: 1,
+      why: 'Outdated entries have to remain as targets for references from historic records. A <code>CountriesPickList</code> projection with <code>where validTo &gt;= $now</code> serves the value help.' },
   ], { href: COMMON });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

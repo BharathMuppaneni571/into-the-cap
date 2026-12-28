@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-topic="joule-integration" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration to Joule (Into the CAP)</title>
+<meta name="description" content="Follow the four directions capire names for CAP MCP services and CAP agents in SAP Joule Work and SAP Joule Studio, the Joule Studio runtime and the SAP MCP Gateway. capire marks the guide as under construction.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJoule } from '../../assets/js/scenes/joule-integration.js';
+  mountJoule(document.getElementById('jo-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Native AI</span></nav>
+    <header class="topic-head">
+      <code class="pkg">under construction</code>
+      <h1>Integration to Joule</h1>
+      <p class="lead">The CAP-level AI features seamlessly integrate with SAP Joule Work and SAP Joule Studio, providing a unified environment for developing, deploying, and managing AI-driven agents, and facilitating seamless collaboration between human users and AI agents.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration" rel="noopener">capire, Guides, Native AI, Integration to Joule</a>. capire marks this guide as under construction.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jo-stage" aria-labelledby="jo-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jo-h">Four paths into Joule</h2>
+          <p>Pick a path. The yellow card follows it from you, through Joule, to your CAP app, and lands on the capire section that describes it. The yellow line is that section in the guide's outline, or the annotation on the CAP side.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jo-ch-l">Path</span>
+          <div class="flow-choices" id="jo-choices" role="group" aria-labelledby="jo-ch-l">
+            <button type="button" data-sc="work-mcp" aria-pressed="true">MCP services in Joule Work</button>
+            <button type="button" data-sc="studio-mcp" aria-pressed="false">MCP services in Joule Studio</button>
+            <button type="button" data-sc="agents" aria-pressed="false">CAP agents in Joule</button>
+            <button type="button" data-sc="runtime" aria-pressed="false">Runtime and gateway</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jo-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jo-code"></div>
+        </div>
+      </div>
+      <p class="simplified">capire's guide names directions, not APIs or setup steps. The picture draws each direction as a path; how Joule connects to your app, and where the SAP MCP Gateway sits, is not documented yet. Only the CAP side, the @mcp and @agent annotations, works as documented in the MCP adapter and CAP-level Agents guides.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="under-construction">
+        <h2>Under construction</h2>
+        <p>capire's own note on the guide: <em>This guide is currently empty, yet we still decided to publish it to provide early visibility into (a) the fact that we are actively working in these areas, of course, (b) some hints about the preliminary ideas and approaches we are exploring, and (c) the directions we are heading with Joule integration overall.</em></p>
+        <p>What exists today is the CAP side: services annotated with <code>@mcp</code>, explained in <a href="../cap-mcp/">Model Context Protocol Adapter</a>, and services annotated with <code>@agent</code>, explained in <a href="../cap-agents/">CAP-level Agents</a>. The <a href="../xtravels-sample/">XTravels sample</a> names Joule Work as one of the AI clients that consume MCP services.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration" rel="noopener">Integration to Joule</a></p>
+      </section>
+
+      <section id="why-cap-level-agents--ai">
+        <h2>Why CAP-level agents and AI?</h2>
+        <p>capire: <em>Understand the benefits and rationale behind using CAP-level agents within the Joule ecosystem, and how they nicely complement and promote the capabilities of SAP Joule Work and Joule Studio.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#why-cap-level-agents--ai" rel="noopener">Why CAP-level Agents &amp; AI?</a></p>
+      </section>
+
+      <section id="using-cap-mcp-services-in-sap-joule-work">
+        <h2>Using CAP MCP services in SAP Joule Work</h2>
+        <p>capire: <em>Use CAP MCP Services from SAP Joule Work as your AI client.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#using-cap-mcp-services-in-sap-joule-work" rel="noopener">Using CAP MCP Services in SAP Joule Work</a></p>
+      </section>
+
+      <section id="using-cap-mcp-services-in-sap-joule-studio">
+        <h2>Using CAP MCP services in SAP Joule Studio</h2>
+        <p>capire: <em>Build agents in SAP Joule Studio that interact with MCP services provided by CAP applications, e.g., from Joule Studio-built agents, leveraging Joule Studio's unique intent-based development capabilities.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#using-cap-mcp-services-in-sap-joule-studio" rel="noopener">Using CAP MCP Services in SAP Joule Studio</a></p>
+      </section>
+
+      <section id="using-cap-agents-in-sap-joule-work--studio">
+        <h2>Using CAP agents in SAP Joule Work and Studio</h2>
+        <p>capire: <em>Similar to using MCP services, CAP agents can be leveraged within both SAP Joule Work and Studio to enable intelligent interactions and automation, with delegated decision-making and execution of sub-tasks to CAP-based sub agents.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#using-cap-agents-in-sap-joule-work--studio" rel="noopener">Using CAP Agents in SAP Joule Work / Studio</a></p>
+      </section>
+
+      <section id="deploying-cap-apps-to-sap-joule-studio-runtime">
+        <h2>Deploying CAP apps to SAP Joule Studio runtime</h2>
+        <p>capire: <em>By deploying CAP applications to the SAP Joule Studio runtime, you can leverage the full capabilities of CAP-level agents and MCP services within the Joule ecosystem. Not the least will you benefit from reduced TCO (Total Cost of Ownership) and improved operational efficiency.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#deploying-cap-apps-to-sap-joule-studio-runtime" rel="noopener">Deploying CAP Apps to SAP Joule Studio Runtime</a></p>
+      </section>
+
+      <section id="governance-with-sap-mcp-gateway">
+        <h2>Governance with SAP MCP Gateway</h2>
+        <p>capire: <em>The SAP MCP Gateway provides governance capabilities for managing and monitoring CAP-level agents and MCP services within the Joule ecosystem. It ensures compliance with organizational policies, security standards, and operational best practices, enabling reliable and controlled AI-driven interactions.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/joule-integration#governance-with-sap-mcp-gateway" rel="noopener">Governance with SAP MCP Gateway</a></p>
+        <div class="next-topics">
+          <a href="../cap-mcp/"><strong>Model Context Protocol Adapter</strong><span>The CAP side of MCP services</span></a>
+          <a href="../cap-agents/"><strong>CAP-level Agents</strong><span>The CAP side of agents</span></a>
+          <a href="../xtravels-sample/"><strong>The XTravels Sample for AI</strong><span>MCP services and agents working together</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#under-construction">Under construction</a></li>
+        <li><a href="#why-cap-level-agents--ai">Why CAP-level agents and AI?</a></li>
+        <li><a href="#using-cap-mcp-services-in-sap-joule-work">MCP services in Joule Work</a></li>
+        <li><a href="#using-cap-mcp-services-in-sap-joule-studio">MCP services in Joule Studio</a></li>
+        <li><a href="#using-cap-agents-in-sap-joule-work--studio">CAP agents in Joule</a></li>
+        <li><a href="#deploying-cap-apps-to-sap-joule-studio-runtime">Joule Studio runtime</a></li>
+        <li><a href="#governance-with-sap-mcp-gateway">SAP MCP Gateway</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

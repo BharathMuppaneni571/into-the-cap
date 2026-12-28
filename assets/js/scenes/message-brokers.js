@@ -131,7 +131,7 @@ function simulate(v) {
   if (K.local && v.where === 'cloud') throw new LabError('capire describes local-messaging for one Node.js process, especially for automated tests. Pick "locally".');
   if ((v.kind === 'event-broker' || v.kind === 'advanced-event-mesh') && (pp || sp || qn || v.format !== 'default')) throw new LabError(`For ${v.kind}, capire points to the plugin's setup guide for options. The picture models prefixes, queue names and CloudEvents for the Event Mesh kinds only.`);
   if (v.format === 'cloudevents' && !K.em) throw new LabError('capire documents the CloudEvents default prefixes for the SAP Event Mesh kinds (enterprise-messaging and enterprise-messaging-shared).');
-  if (K.http && v.where === 'hybrid' && v.kind !== 'event-broker') throw new LabError(`For local tests, capire recommends ${v.kind === 'event-mesh' ? 'event-mesh-shared' : 'enterprise-messaging-shared'}, to avoid the complexity of HTTP-based messaging. The picture doesn't model webhooks to your machine.`);
+  if (K.http && v.where === 'hybrid' && v.kind !== 'event-broker') throw new LabError(`For local tests, capire uses ${v.kind === 'event-mesh' ? 'event-mesh-shared, best suited for local hybrid testing' : 'enterprise-messaging-shared, which uses AMQP by default and requires much less setup for local tests than the HTTP-based production variant'}. The picture doesn't model webhooks to your machine.`);
   if (v.kind === 'advanced-event-mesh' && v.where === 'hybrid') throw new LabError('capire leaves local setups for advanced event mesh to the plugin\'s setup guide.');
 
   const ce = v.format === 'cloudevents';
@@ -199,16 +199,16 @@ function simulate(v) {
 
   S.push({ at: 'on', token: { title: 'msg.data', meta: 'received', pill: 'msg', lines: [['subject', `'${sid}'`], ['rating', String(rating)]] }, ghosts: g1,
     notes: { on: sub === onName ? 'Handler runs' : `Subscribed as ${sub.length > 18 ? 'prefix + topic' : sub}` }, tables: T(), file: 'recv', code: [`messaging.on('${onTopic}'`, 'const { subject, rating } = msg.data'],
-    cap: `The bookstore registered its handler on <code>${onTopic}</code>; the subscription <code>${sub}</code> was created automatically${subP ? `, with the <code>subscribePrefix</code> in front` : ''}. ${K.local ? '' : `Handling all broker-specific handshaking and acknowledgments is done by the <code>${v.kind}</code> implementation.`}`,
+    cap: `The bookstore registered its handler on <code>${onTopic}</code>; the subscription <code>${sub}</code> was created automatically${subP ? `, with the <code>subscribePrefix</code> in front` : ''}. ${K.em ? `Handling all broker-specific handshaking and acknowledgments is done by the <code>${v.kind}</code> implementation.` : ''}`,
     simple: 'The bookstore picks up the note and reads it.' });
   const UPDATED = BOOKS.map((b) => (b.ID === sid ? { ...b, rating } : b));
   S.push({ at: 'db', token: { title: 'SQL', meta: 'to the db', pill: 'UPDATE', lines: ['UPDATE Books', 'SET rating = ?', 'WHERE ID = ?', `[${rating}, ${sid}]`], em: [3] }, ghosts: g1, active: ['on'],
     tables: T(UPDATED, { cells: { [sid]: ['rating'] }, old: { [sid]: { rating: 4 } } }), file: 'recv', code: ['return cds.run(UPDATE(Books, subject).with({ rating }))'],
     cap: `The handler updates the book: in row ${sid}, <code>rating</code> goes from 4 to ${rating}.`,
     simple: `The bookstore writes 4.5 next to book ${sid}.` });
-  S.push({ at: 'queue', route: 'direct', token: { title: 'acknowledged', meta: 'consumed', pill: 'ack', lines: ['all handlers succeeded:', 'message acknowledged'] }, ghosts: { ...g1, db: { title: 'Updated', meta: 'Books', lines: [`rating ${rating}`] } },
+  S.push({ at: 'queue', route: 'direct', token: { title: 'acknowledged', meta: 'consumed', pill: 'ack', lines: K.local ? ['all handlers succeeded', 'same process'] : ['all handlers succeeded:', 'message acknowledged'] }, ghosts: { ...g1, db: { title: 'Updated', meta: 'Books', lines: [`rating ${rating}`] } },
     notes: { queue: K.local ? 'Done' : 'Acknowledged' }, tables: T(UPDATED), file: 'recv', code: [`messaging.on('${onTopic}'`],
-    cap: 'Once all handlers are executed successfully, the message is acknowledged. Neither app\'s code mentions the broker: changing the <code>kind</code> is a configuration change.',
+    cap: `${K.local ? 'The handler has run inside the same process.' : 'Once all handlers are executed successfully, the message is acknowledged.'} Neither app\'s code mentions the broker: changing the <code>kind</code> is a configuration change.`,
     simple: 'The bookstore says "got it", and the note is crossed off.' });
   return out('Done: Books updated, message acknowledged');
 }
@@ -351,6 +351,8 @@ export function mountMessageBrokers(stage) {
       why: 'The <code>enterprise-messaging-shared</code> variant uses AMQP by default and requires much less setup for local tests than the HTTP-based production variant.' },
     { q: 'Why can\'t you receive SAP Cloud Application Event Hub events on your local machine?', options: ['It sends events via HTTP', 'It needs Java', 'It has no queues'], answer: 0,
       why: 'Since it sends events via HTTP, you won\'t be able to receive events locally unless you use a tunneling service. capire recommends <code>local-messaging</code> for local testing.' },
+    { q: 'Your app is authenticated with XSUAA and uses <code>kind: enterprise-messaging</code>. What must you grant to SAP Event Mesh?', options: ['The scope $XSAPPNAME.emcallback', 'Nothing, webhooks need no scope'], answer: 0,
+      why: 'SAP Event Mesh needs the scope <code>$XSAPPNAME.emcallback</code> to be able to trigger the handshake and send messages to the webhook.' },
   ], { href: `${MSG}#message-brokers` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

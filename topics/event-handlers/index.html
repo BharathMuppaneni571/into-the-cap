@@ -88,9 +88,34 @@
 
   <div class="wrap topic-body">
     <article class="doc">
+      <section id="custom-service-providers">
+        <h2>Custom service providers</h2>
+        <p>As most use cases are covered by generic runtimes, the need for custom coding is greatly reduced. capire's tip: always prefer declarative techniques, like <a href="../status-flows/">status flows</a> or <a href="../constraints/">declarative constraints</a>, before resorting over to programmatic and hence imperative options.</p>
+        <p>In Node.js, the easiest way to add custom implementations for services is through equally named <em>.js</em> files placed next to a service definition's <em>.cds</em> file:</p>
+<pre class="code-static">./srv
+  - cat-service.cds  # service definitions
+  - cat-service.js   # service implementation
+...</pre>
+        <p>Within your custom implementations, you can register event handlers like that:</p>
+<pre class="code-static">module.exports = function (){
+  this.on ('submitOrder', (req)=>{...}) //> custom actions
+  this.on ('CREATE',`Books`, (req)=>{...})
+  this.before ('UPDATE',`*`, (req)=>{...})
+  this.after ('READ',`Books`, (books)=>{...})
+}</pre>
+        <p>More ways to provide implementations, like subfolders <code>lib/</code> or <code>handlers/</code>, <code>@impl</code>, or a subclass of <code>cds.ApplicationService</code>, are in <a href="../cds-service/">Core Services</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/custom-code#custom-service-providers" rel="noopener">Custom Service Providers</a>, <a href="https://cap.cloud.sap/docs/guides/services/custom-code#custom-event-handlers" rel="noopener">Custom Event Handlers</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#implementing-services" rel="noopener">Implementing Services</a></p>
+      </section>
+
       <section id="srv-on-before-after">
         <h2>srv.on, before, after()</h2>
         <p>Handlers are registered for an event, optionally an entity, and a handler function:</p>
+<pre class="code-static">function srv.on/before/after (
+  event   : string | string[] | '*',
+  entity? : CSN definition | CSN definition[] | string | string[] | '*',
+  handler : function
+)</pre>
+        <p>In general following this scheme: <code>&lt;hook:on|before|after&gt;</code>, <code>&lt;event&gt;</code>, <code>[&lt;entity&gt;]</code> → handler function.</p>
 <pre class="code-static">this.on ('READ',[Books,Authors], req => {...})
 this.after ('READ',Books, books => {...})
 this.after ('each',Books, book => {...})
@@ -210,6 +235,7 @@ return req.results</pre>
 
       <section id="req">
         <h2>The req object</h2>
+        <p>Event handlers all get a uniform Request/Event Message context object as their primary argument, which, among others, provides access to the <code>event</code> name, the <code>target</code> entity, if any, the <code>query</code> in CQN format for CRUD requests, the <code>data</code> payload, the <code>user</code>, if identified/authenticated, and the <code>tenant</code> using your SaaS application, if enabled.</p>
         <p>Request handlers receive a <code>cds.Request</code>, which extends <code>cds.Event</code> and inherits from <code>cds.EventContext</code>. A selection, in capire's words:</p>
         <table>
           <thead><tr><th>Property or method</th><th>From capire</th></tr></thead>
@@ -228,7 +254,7 @@ return req.results</pre>
             <tr><td><code>req.warn()</code>, <code>req.info()</code>, <code>req.notify()</code></td><td>Record messages to be sent back to the client</td></tr>
           </tbody>
         </table>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">Class cds.Request</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">Class cds.Request</a>, <a href="https://cap.cloud.sap/docs/guides/services/custom-code#handler-impls" rel="noopener">Within Event Handlers</a></p>
         <div class="next-topics">
           <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>What the generic handler sends to the database</span></a>
           <a href="../common-types/"><strong>Common Types and Aspects</strong><span>Values the generic handlers fill in for you</span></a>
@@ -238,6 +264,7 @@ return req.results</pre>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
       <ul>
+        <li><a href="#custom-service-providers">Custom service providers</a></li>
         <li><a href="#srv-on-before-after">srv.on, before, after()</a></li>
         <li><a href="#arguments">Which events and entities</a></li>
         <li><a href="#srv-before-request">srv.before (request)</a></li>

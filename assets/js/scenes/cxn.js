@@ -44,6 +44,7 @@ function tokenize(src, Err) {
       if (KEYWORDS.includes(w)) t.push({ k: 'kw', v: w });
       else if (w === 'null') t.push({ k: 'kw', v: 'null' });
       else if (w === 'true' || w === 'false') t.push({ k: 'val', v: { val: w === 'true' } });
+      else if (w === 'new') throw new Err('The instantiation syntax for spatial functions, new ST_Point(…), isn\'t modelled in this lab.');
       else if (['case', 'when', 'then', 'else', 'end', 'distinct', 'over'].includes(w)) throw new Err(`'${w}' isn't modelled in this lab. Try the ternary form a ? b : c instead of case.`);
       else t.push({ k: 'id', v: w });
       i += w.length; continue;
@@ -78,6 +79,7 @@ function parseExpr(src, Err) {
         p++;
         if (peek()?.k === ')') { p++; return { func: segs[0], args: [] }; }
         if (peek()?.k === 'op' && peek().v === '*' && t[p + 1]?.k === ')') { p += 2; return { func: segs[0], args: ['*'] }; }
+        if (peek()?.k === 'id' && t[p + 1]?.k === ':') throw new Err('Arguments in references, like foo(p:x).bar, aren\'t modelled in this lab. Named function arguments use =>.');
         if (peek()?.k === 'id' && t[p + 1]?.k === '=>') {
           const named = {};
           for (;;) {
@@ -163,7 +165,7 @@ const INFO = {
     capire: 'Parses a source string in CQL expression syntax and returns it as a parsed expression according to the CQN Expressions spec.', code: 'let cxn1 = cds.parse.expr (`foo.bar > 9`)\nlet cxn2 = cds.parse.expr `foo.bar > 9`', href: 'https://cap.cloud.sap/docs/node.js/cds-compile#parse-cxl' },
   srv: { what: 'The expression parser. Every part of the text becomes a small plain object, or a plain string for operators and keywords.',
     like: 'Someone who writes down what you said as separate cards, one per word or number.',
-    capire: 'Expressions in CDS definitions and queries can be one of: val, ref, xpr, func, list, param, sym, SELECT.', href: CAP },
+    capire: 'Expressions in CDS definitions and queries can be one of:', code: 'expr = // one of...\n  val    |   // literal values\n  ref    |   // references or functions\n  xpr    |   // operator expressions\n  func   |   // function calls\n  list   |   // lists/tupels\n  param  |   // binding parameters\n  sym    |   // enum symbol\n  SELECT     // subqueries', href: CAP },
   read: { what: 'The text is read part by part: literals, names, function calls, parentheses, operators and keywords.',
     like: 'Listening to the sentence and noting each word.',
     capire: 'CQN intentionally doesn\'t aim to understand the individual operators and related expressions. It captures them as arbitrary sequences, in the same lexical structure and order they\'re written in the source.', href: `${CAP}#operators` },
@@ -362,7 +364,9 @@ export function mountCxn(stage) {
     { q: 'How are parentheses around a sub-expression represented?', options: ["As '(' and ')' strings", 'As a nested xpr'], answer: 1,
       why: 'Parentheses <code>( ... )</code> around sub-expressions are represented as nested <code>xpr</code>.' },
     { q: 'Why are operators plain strings in CXN?', options: ['To stay open to any kind of operators and keywords', 'Because CAP evaluates them later'], answer: 0,
-      why: 'This \'ignorance\' allows us to stay open to any kind of operators and keywords, for example native extensions of underlying database dialects.' },
+      why: 'This \'ignorance\' allows us to stay open to any kind of operators and keywords. For example, we can easily express native extensions of underlying database dialects.' },
+    { q: 'How does <code>cds.parse.expr</code> represent the method style call <code>shape.ST_Area()</code>?', options: ["As {ref:['shape','ST_Area']}", "As an xpr with '.' as operator"], answer: 1,
+      why: 'Method style function calls and instantiation syntax for spatial functions are represented as <code>{xpr:...}</code> with <code>.</code> and <code>new</code> as operators.' },
   ], { href: CAP });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

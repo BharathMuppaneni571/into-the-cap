@@ -20,8 +20,14 @@ const MSG = {
     why: 'Enum definitions that aren\'t based on string-types do not get implicit values. They have therefore to be defined explicitly in the model.', fix: 'Explicitly assign a value or change the type to a string if the values are not important in your model.' },
   'type-unexpected-foreign-keys': { sev: 'Error', sum: 'Foreign keys were specified in a composition-of-aspect.',
     why: 'Compositions of aspects are managed by the compiler. Specifying a foreign key list is not supported.', fix: 'Either remove the explicit list of foreign keys and let the compiler handle the composition, or use a composition of entity instead.' },
+  'type-unexpected-on-condition': { sev: 'Error', sum: 'An ON-condition was specified in a composition-of-aspect.',
+    why: 'Compositions of aspects are managed by the compiler. Specifying an ON-condition is not supported.', fix: 'Remove the ON-condition and let the compiler handle the composition.' },
+  'ext-undefined-element-sec': { sev: 'Error', sum: 'An <code>annotate</code> statement for <code>@restrict</code>, <code>@requires</code> or <code>@ams</code> has a target that doesn\'t exist.', rel: true,
+    why: 'The compiler typically emits a warning when an annotation cannot be applied because its target is invalid. For the security annotations <code>@restrict</code>, <code>@requires</code> and <code>@ams</code>, invalid annotate statements now result in an error instead of a warning (release notes, November 2025 and April 2026).', fix: 'Correct the target, or remove the statement if it\'s obsolete. capire\'s release notes also allow downgrading it with <code>cds.cdsc.severities.ext-undefined-element-sec:Warning</code>.' },
+  'ext-undefined-element': { sev: 'Warning', sum: 'The annotation can\'t be applied: its target is invalid.', rel: true,
+    why: 'The compiler typically emits a warning when an annotation cannot be applied because its target is invalid. <code>@title</code> isn\'t a security annotation, so this stays a warning.', fix: 'Correct the target: <code>Books:genre</code>, not <code>Books:genres</code>.' },
   'syntax-expecting-unsigned-int': { sev: 'Error', sum: 'The compiler expects a safe non-negative integer here.',
-    why: 'The string length must be a safe integer: not too large, and not a decimal.', fix: 'You have to provide a safe integer.' },
+    why: 'The last safe integer is 2^53 - 1 or 9007199254740991. The string length must be a safe integer: not too large, and not a decimal.', fix: 'You have to provide a safe integer.' },
   'check-proper-type-of': { sev: 'Info', sum: 'An element in a type of expression doesn\'t have proper type information.',
     why: '<code>ViewFoo:calculatedField</code> is a calculated field without an explicit type. The element still inherits <code>ViewFoo:calculatedField</code>\'s annotations and other properties but won\'t have a proper type, which is required by some backends.', fix: 'Assign an explicit type to <code>ViewFoo:calculatedField</code>.' },
 };
@@ -51,6 +57,16 @@ entity IsbnBook as projection on Book {
   }
   if (v.case === 'composition') {
     const toEntity = v.target === 'entity';
+    if (v.on && v.keys) throw new LabError('Use either the foreign keys { ID } or the ON-condition, not both.');
+    if (v.on && toEntity) throw new LabError('capire\'s page shows the ON-condition only on the composition of the aspect, so a composition of Model.Item with an ON-condition isn\'t modelled here.');
+    if (v.on) return { code: `aspect Item {
+  key ID : UUID;
+  field : String;
+};
+entity Model {
+  key ID : UUID;
+  Item : Composition of Item on Item.ID = ID;
+};`, line: 'Composition of', id: 'type-unexpected-on-condition', where: 'Model:Item' };
     return { code: `aspect Item {
   key ID : UUID;
   field : String;
@@ -59,6 +75,15 @@ entity Model {
   key ID : UUID;
   Item : Composition of ${toEntity ? 'Model.Item' : 'Item'}${v.keys ? ' { ID }' : ''};
 };${toEntity ? '\nentity Model.Item : Item { };' : ''}`, line: 'Composition of', id: !toEntity && v.keys ? 'type-unexpected-foreign-keys' : null, where: 'Model:Item' };
+  }
+  if (v.case === 'annotate') {
+    const typo = v.anTarget === 'genres';
+    const sec = v.anno === '@ams.attributes';
+    return { code: `entity Books {
+  key ID : Integer;
+  genre  : String;
+}
+annotate Books:${v.anTarget} with ${sec ? '@ams.attributes: {\n  Genre: (genre)\n}' : "@title: 'Genre'"};`, line: `annotate Books:`, id: typo ? (sec ? 'ext-undefined-element-sec' : 'ext-undefined-element') : null, where: `Books:${v.anTarget}` };
   }
   if (v.case === 'length') {
     const t = String(v.length).trim();
@@ -83,7 +108,7 @@ entity Bar {
 
 const ACTORS = [
   { id: 'you', kind: 'app', title: 'Your model', sub: '.cds source', outCaption: 'CDL in', inCaption: 'What to fix', grow: 1, min: 200,
-    info: { what: 'The CDL you wrote. Each of the five examples is one of capire\'s erroneous examples, with a switch that turns it into capire\'s fix.',
+    info: { what: 'The CDL you wrote. Each example is one of capire\'s erroneous examples, with a switch that turns it into capire\'s fix; the annotate example is from the release notes.',
       like: 'An essay you hand in for proofreading.',
       capire: 'This page lists selected error messages and explanations on how to fix them.', href: CM } },
   { id: 'cmp', kind: 'service', title: 'CDS compiler', sub: 'cds compile, cds watch', grow: 2.6,
@@ -115,7 +140,7 @@ const ACTORS = [
 function simulate(v) {
   const m = model(v);
   const S = [];
-  const t = (rows, x = {}) => ({ msgs: { rows, empty: 'No messages', ...x } });
+  const t = (rows, x = {}) => ({ msgs: { rows, empty: 'None of these messages', ...x } });
   const short = m.code.split('\n').find((l) => l.includes(m.line)).trim();
   S.push({ at: 'you', token: { title: 'CDL', meta: 'your model', pill: '.cds', lines: [short] }, tables: t([]), code: [m.line],
     cap: m.id ? 'You compile a model with one of capire\'s erroneous examples in it. The yellow line is the one the message will be about.' : 'You compile the model with capire\'s fix applied.',
@@ -129,17 +154,17 @@ function simulate(v) {
       cap: m.id ? MSG[m.id].sum : 'The definition is accepted as it is.', simple: m.id ? 'The compiler spots a problem in what the model means.' : 'The model makes sense.' });
   }
   if (!m.id) {
-    S.push({ at: 'you:back', route: 'direct', dim: ['report'], token: { title: 'result', meta: 'compiled', pill: 'clean', lines: ['no messages'] }, tables: t([]), code: [],
-      cap: 'No message: this is capire\'s fixed version of the example.', simple: 'Nothing to fix.' });
-    return { steps: S, outcome: 'No messages', code: m.code };
+    S.push({ at: 'you:back', route: 'direct', dim: ['report'], token: { title: 'result', meta: 'fixed', pill: 'fixed', lines: ['message gone'] }, tables: t([]), code: [],
+      cap: v.case === 'annotate' ? 'The target exists, so the annotation is applied and no message about it is reported.' : 'The message is gone: this is capire\'s fixed version of the example.', simple: 'That problem is fixed.' });
+    return { steps: S, outcome: 'Fixed', code: m.code };
   }
   const M = MSG[m.id];
   const row = [{ id: m.id, severity: M.sev, at: m.where }];
   S.push({ at: 'report', token: { title: M.sev, meta: 'message', pill: m.id, lines: [['id', m.id], ['severity', M.sev]], em: [0] }, tables: t([]), code: [m.line],
-    cap: `The compiler reports <code>${m.id}</code> with severity ${M.sev}.${M.sev === 'Info' ? ' The message\'s severity is Info but may be raised to Error in the SQL, SAP HANA, and OData backends.' : ''}`,
+    cap: `The compiler reports <code>${m.id}</code> with severity ${M.sev}.${M.sev === 'Info' && m.id === 'check-proper-type-of' ? ' The message\'s severity is Info but may be raised to Error in the SQL, SAP HANA, and OData backends.' : ''}${M.rel ? ' This one is from the release notes, not from capire\'s Compiler Messages page.' : ''}`,
     simple: `It writes a note: ${m.id}, and how serious it is: ${M.sev}.` });
   S.push({ at: 'msgs', token: { title: 'message', meta: M.sev, pill: M.sev, lines: [m.id, ['at', m.where]] }, tables: t(row, { fresh: [m.id] }), code: [m.line],
-    cap: 'The message lands in the output. Its ID is what you look up on capire\'s Compiler Messages page.', simple: 'The note is added to the list.' });
+    cap: M.rel ? 'The message lands in the output, with its ID and severity.' : 'The message lands in the output. Its ID is what you look up on capire\'s Compiler Messages page.', simple: 'The note is added to the list.' });
   S.push({ at: 'msgs:back', token: { title: 'explanation', meta: 'capire', pill: 'why', html: `<span>${M.why}</span>` }, tables: t(row, { hi: [m.id] }), code: [m.line],
     cap: M.why, simple: 'capire explains why the compiler complains.' });
   S.push({ at: 'you:back', token: { title: 'fix', meta: 'capire', pill: 'fix', html: `<span>${M.fix}</span>` }, tables: t(row, { hi: [m.id] }), code: [m.line],
@@ -147,24 +172,28 @@ function simulate(v) {
   return { steps: S, outcome: `${M.sev}: ${m.id}`, code: m.code };
 }
 
-const DEFAULTS = { case: 'projection', excluding: false, base: 'Integer', values: false, target: 'aspect', keys: true, length: '9007199254740992', typed: false };
+const DEFAULTS = { case: 'projection', excluding: false, base: 'Integer', values: false, target: 'aspect', keys: true, on: false, length: '9007199254740992', typed: false, anno: '@ams.attributes', anTarget: 'genres' };
 const SCEN = {
   projection: { ...DEFAULTS },
   enum: { ...DEFAULTS, case: 'enum' },
   composition: { ...DEFAULTS, case: 'composition' },
   length: { ...DEFAULTS, case: 'length' },
   typeof: { ...DEFAULTS, case: 'typeof' },
+  annotate: { ...DEFAULTS, case: 'annotate' },
 };
 const PRESETS = [
   { label: 'Wildcard plus a replaced element', values: {}, expect: 'Info: wildcard-excluding-one', note: 'isbn as id replaces id from *.' },
-  { label: 'With excluding { id }', values: { excluding: true }, expect: 'No messages', note: 'capire\'s fix.' },
+  { label: 'With excluding { id }', values: { excluding: true }, expect: 'Fixed', note: 'capire\'s fix.' },
   { label: 'Integer enum without values', values: { case: 'enum' }, expect: 'Warning: type-missing-enum-value', note: 'Non-string enums get no implicit values.' },
-  { label: 'String enum without values', values: { case: 'enum', base: 'String' }, expect: 'No messages', note: 'String enums get implicit values.' },
+  { label: 'String enum without values', values: { case: 'enum', base: 'String' }, expect: 'Fixed', note: 'String enums get implicit values.' },
   { label: 'Foreign keys on composition of aspect', values: { case: 'composition' }, expect: 'Error: type-unexpected-foreign-keys', note: 'Managed by the compiler.' },
-  { label: 'Composition of entity with keys', values: { case: 'composition', target: 'entity' }, expect: 'No messages', note: 'capire\'s fix: Model.Item.' },
+  { label: 'Composition of entity with keys', values: { case: 'composition', target: 'entity' }, expect: 'Fixed', note: 'capire\'s fix: Model.Item.' },
   { label: 'String(42.1)', values: { case: 'length', length: '42.1' }, expect: 'Error: syntax-expecting-unsigned-int', note: 'A decimal.' },
-  { label: 'String(9007199254740991)', values: { case: 'length', length: '9007199254740991' }, expect: 'No messages', note: 'The largest safe integer.' },
+  { label: 'String(9007199254740991)', values: { case: 'length', length: '9007199254740991' }, expect: 'Fixed', note: 'The largest safe integer.' },
   { label: 'Calculated field without type', values: { case: 'typeof' }, expect: 'Info: check-proper-type-of', note: 'Bar:e gets no proper type.' },
+  { label: 'ON-condition on composition of aspect', values: { case: 'composition', keys: false, on: true }, expect: 'Error: type-unexpected-on-condition', note: 'Managed by the compiler, like the foreign keys.' },
+  { label: 'Typo in an @ams annotate target', values: { case: 'annotate' }, expect: 'Error: ext-undefined-element-sec', note: 'From the release notes: an error for security annotations.' },
+  { label: 'Same typo with @title', values: { case: 'annotate', anno: '@title' }, expect: 'Warning: ext-undefined-element', note: 'Other annotations: a warning, as printed by @sap/cds 10.2.3.' },
 ];
 
 export function mountCompilerMessages(stage) {
@@ -192,16 +221,19 @@ export function mountCompilerMessages(stage) {
 
   mountLab(stage, {
     summary: 'Break the model in several ways and read the messages',
-    intro: 'Pick one of capire\'s five examples, then flip its switches: each one is the difference between capire\'s erroneous example and its fix.',
+    intro: 'Pick one of capire\'s examples, then flip its switches: each one is the difference between capire\'s erroneous example and its fix. The last model is the example from the release notes.',
     fields: [
-      { id: 'case', label: 'Model', type: 'select', options: [['projection', 'Projection with *'], ['enum', 'Enum'], ['composition', 'Composition'], ['length', 'String length'], ['typeof', 'Type of a calculated field']] },
+      { id: 'case', label: 'Model', type: 'select', options: [['projection', 'Projection with *'], ['enum', 'Enum'], ['composition', 'Composition'], ['length', 'String length'], ['typeof', 'Type of a calculated field'], ['annotate', 'Annotate (release notes)']] },
       { id: 'excluding', label: 'Projection: <code>excluding { id }</code>', type: 'toggle' },
       { id: 'base', label: 'Enum: base type', type: 'select', options: ['Integer', 'String'] },
       { id: 'values', label: 'Enum: explicit values', type: 'toggle' },
       { id: 'target', label: 'Composition of', type: 'select', options: [['aspect', 'aspect Item'], ['entity', 'entity Model.Item']] },
       { id: 'keys', label: 'Composition: foreign keys <code>{ ID }</code>', type: 'toggle' },
+      { id: 'on', label: 'Composition: <code>on Item.ID = ID</code>', type: 'toggle' },
       { id: 'length', label: 'String length', type: 'text', hint: 'Like 42, 42.1 or 9007199254740992' },
       { id: 'typed', label: 'Calculated field: <code>: Integer</code>', type: 'toggle' },
+      { id: 'anno', label: 'Annotate: annotation', type: 'select', options: ['@ams.attributes', '@title'] },
+      { id: 'anTarget', label: 'Annotate: target element', type: 'select', options: [['genres', 'Books:genres (typo)'], ['genre', 'Books:genre']] },
     ],
     defaults: DEFAULTS,
     presets: PRESETS,
@@ -215,19 +247,19 @@ export function mountCompilerMessages(stage) {
     challenges: [
       { id: 'cm-keys', title: 'Keep the foreign keys',
         task: 'You need the explicit foreign key list <code>{ ID }</code>. Get rid of the Error without removing it.',
-        start: { case: 'composition' }, outcome: 'No messages',
+        start: { case: 'composition' }, outcome: 'Fixed',
         check: (v) => (v.case === 'composition' && v.keys ? true : 'Keep the composition model and its { ID }.'),
         hint: 'Foreign keys are fine on one kind of composition target.', solution: { case: 'composition', target: 'entity' },
         done: 'If you need to specify foreign keys, use a composition of an entity instead: <code>Composition of Model.Item { ID }</code> with <code>entity Model.Item : Item { }</code>.' },
       { id: 'cm-enum', title: 'Keep Integer, lose the warning',
         task: 'The <code>category</code> enum must stay an <code>Integer</code>. Make the warning go away.',
-        start: { case: 'enum' }, outcome: 'No messages',
+        start: { case: 'enum' }, outcome: 'Fixed',
         check: (v) => (v.case === 'enum' && v.base === 'Integer' ? true : 'Keep the enum on Integer.'),
         hint: 'Non-string enums don\'t get implicit values.', solution: { case: 'enum', values: true },
         done: 'Explicitly assign a value to each entry, like <code>Fiction = 1; Action = 2;</code>. Explicit values also keep persisted data stable when entries are added later.' },
       { id: 'cm-length', title: 'The longest safe length',
         task: 'Give <code>MyString</code> the largest string length the compiler accepts.',
-        start: { case: 'length' }, outcome: 'No messages',
+        start: { case: 'length' }, outcome: 'Fixed',
         check: (v) => (v.case === 'length' && String(v.length).trim() === String(MAX) ? true : 'Not quite the largest: one more and it is too large.'),
         hint: 'capire\'s fixed example uses exactly that number.', solution: { case: 'length', length: String(MAX) },
         done: '<code>String(9007199254740991)</code> is capire\'s safe example; <code>9007199254740992</code> is too large.' },
@@ -243,6 +275,8 @@ export function mountCompilerMessages(stage) {
       why: 'It lists selected error messages and explanations on how to fix them; it is not a complete list of all compiler messages, and message IDs are not finalized yet.' },
     { q: 'A projection uses <code>*</code> and <code>isbn as id</code>. How do you fix the Info message?', options: ['Remove *', 'Add <code>excluding { id }</code>'], answer: 1,
       why: 'Add the replaced element to the list of wildcard excludes: <code>} excluding { id };</code>.' },
+    { q: 'Since the November 2025 release, what does an <code>annotate</code> with a misspelled target and <code>@restrict</code>, <code>@requires</code> or <code>@ams</code> cause?', options: ['A warning, as for other annotations', 'An error: ext-undefined-element-sec'], answer: 1,
+      why: 'Release notes: for security annotations, invalid annotate statements now result in an error instead of a warning. It can be downgraded with <code>cds.cdsc.severities.ext-undefined-element-sec:Warning</code>.' },
   ], { href: CM });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

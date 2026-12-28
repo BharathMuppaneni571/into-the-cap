@@ -89,9 +89,9 @@
     <article class="doc">
       <section id="introduction--overview">
         <h2>Introduction and overview</h2>
-        <p>Vector embeddings turn data like text, images, and audio into numeric vector values that capture semantic meaning. Common use cases include semantic search across unstructured content, recommendations based on similarity, similarity search for finding similar records to a given one, Retrieval-Augmented Generation (RAG) fueling AIs with knowledge from your data, and content classification.</p>
-        <p>capire focuses on embeddings stored and calculated within the database. You can also calculate embeddings externally and store them in the database, for example using the SAP Cloud SDK for AI.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#introduction--overview" rel="noopener">Introduction &amp; Overview</a></p>
+        <p>Vector embeddings turn data like text, images, and audio into numeric vector values that capture semantic meaning. Common use cases include semantic search across unstructured content, recommendations based on similarity, similarity search for finding similar records to a given one, Retrieval-Augmented Generation (RAG) fueling AIs with knowledge from your data, and content classification, for example tagging products by categories. The key steps follow below: add a <code>Vector</code> element, fill it, and use it in queries.</p>
+        <p>capire focuses on embeddings stored and calculated within the database. You can also calculate embeddings externally and store them in the database, for example using the SAP Cloud SDK for AI to call SAP AI Core services for generating embeddings.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#introduction--overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#what--use-cases" rel="noopener">What – Use Cases</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#how--key-steps" rel="noopener">How – Key Steps</a></p>
       </section>
 
       <section id="adding-embeddings">
@@ -101,7 +101,7 @@
   embedding : Vector;
 }</pre>
         <p>Use <code>Vector</code> without specifying a dimension to simplify changing the embedding model. If you specify a vector dimension, make sure it matches the embedding model (for example, 768 for <em>SAP_GXY.20250407</em>).</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-vector-elements" rel="noopener">Using Vector Elements</a>, <a href="../builtin-types/">Built-in types</a> on this site</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#adding-embeddings" rel="noopener">Adding Embeddings</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-vector-elements" rel="noopener">Using Vector Elements</a>, <a href="../builtin-types/">Built-in types</a> on this site</p>
       </section>
 
       <section id="filling-embeddings">
@@ -114,7 +114,7 @@
     'DOCUMENT', 'SAP_GXY.20250407'
   ) stored;
 }</pre>
-        <p>A stored (on-write) calculated element <strong>cannot</strong> reference localized elements. Instead, embed the default language and use a <strong>multilingual embedding model</strong> so that queries in other languages still match.</p>
+        <p>Using <code>stored</code> calculated elements ensures that the embedding is persisted in the database, and recalculated whenever the source data changes through CREATE or UPDATE operations. A stored (on-write) calculated element <strong>cannot</strong> reference localized elements. Instead, embed the default language and use a <strong>multilingual embedding model</strong> so that queries in other languages still match.</p>
         <h3 id="using-batch-processing">Using batch processing</h3>
         <p>Batch processing generates or updates embeddings for recently updated records, for example in a job during off-peak hours:</p>
 <pre class="code-static">const lastModified = new Date(Date.now() - 24 * 60 * 60 * 1000); // 1 day ago
@@ -125,7 +125,13 @@ await UPDATE (Incidents) .with ({
     'DOCUMENT', 'SAP_GXY.20250407'
   )`
 }) .where`modifiedAt > ${lastModified}`;</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-calculated-elements" rel="noopener">Using Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-batch-processing" rel="noopener">Using Batch Processing</a></p>
+        <p>The same update in SQL:</p>
+<pre class="code-static">UPDATE Incidents SET embedding = vector_embedding(
+  'Title: ' || title || ', Summary: ' || summary,
+  'DOCUMENT', 'SAP_GXY.20250407'
+)
+WHERE modifiedAt > ?;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#filling-embeddings" rel="noopener">Filling Embeddings</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-calculated-elements" rel="noopener">Using Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-batch-processing" rel="noopener">Using Batch Processing</a></p>
       </section>
 
       <section id="using-embeddings">
@@ -141,12 +147,12 @@ const incidents = await SELECT.from`Incidents`
           <tbody>
             <tr><td><code>cosine_similarity (vector1, vector2) =&gt; Double in [-1,1]</code></td><td>Computes the cosine of the angle between the vectors, comparing their direction. With modern embedding models, the result is between 0 (no similarity) and 1 (semantic match).</td></tr>
             <tr><td><code>l2distance (vector1, vector2) =&gt; Double &gt;= 0</code></td><td>Computes the Euclidean distance (L2 norm). The closer the result to 0, the higher the semantic similarity; for L2-normalized vectors it is between 0 and 2.</td></tr>
-            <tr><td><code>l2normalize (vector) =&gt; Vector</code></td><td>Normalizes the length of <code>vector</code> to 1.0 while preserving the direction.</td></tr>
+            <tr><td><code>l2normalize (vector) =&gt; Vector</code></td><td>Normalizes the length of <code>vector</code> to 1.0 while preserving the direction. This improves floating-point precision and upper-bounds the resulting <code>l2distance</code> to 2.0, preventing distance overflow during comparisons.</td></tr>
             <tr><td><code>vector_embedding (text, text_type, embedding_model) =&gt; Vector</code></td><td>Creates a vector embedding of the given <code>text</code> using the <code>embedding_model</code>. A variant takes a <code>remote_source</code> as fourth argument.</td></tr>
           </tbody>
         </table>
-        <p>Both vectors of a comparison must have the same dimension and come from the same embedding model configuration.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#query-for-similarity" rel="noopener">Query for Similarity</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#cosine_similarity" rel="noopener">cosine_similarity</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#l2distance" rel="noopener">l2distance</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#l2normalize" rel="noopener">l2normalize</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#vector_embedding" rel="noopener">vector_embedding</a></p>
+        <p>Both vectors of a comparison must have the same dimension and come from the same embedding model configuration. On SQLite (and H2), <code>vector_embedding</code> is emulated for local testing (marked Beta on capire); it is not supported on PostgreSQL.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#using-embeddings" rel="noopener">Using Embeddings</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#query-for-similarity" rel="noopener">Query for Similarity</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#cosine_similarity" rel="noopener">cosine_similarity</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#l2distance" rel="noopener">l2distance</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#l2normalize" rel="noopener">l2normalize</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#vector_embedding" rel="noopener">vector_embedding</a></p>
       </section>
 
       <section id="test-drive-locally">
@@ -159,19 +165,19 @@ const incidents = await SELECT.from`Incidents`
   @huggingface/hub \
   @huggingface/tokenizers \
   onnxruntime-node</pre>
-        <p>No configuration is needed: the plugin redirects the standard <code>sqlite</code> (and <code>sqlite:memory</code>) database and downloads a default embedding model on first start. The same query runs unchanged on SAP HANA and SQLite: on SQLite the model-name argument to <code>vector_embedding</code> is ignored and the locally configured model is used.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#with-sqlite-or-h2" rel="noopener">With SQLite or H2</a></p>
+        <p>No configuration is needed: the plugin redirects the standard <code>sqlite</code> (and <code>sqlite:memory</code>) database and downloads a default embedding model on first start. Both the on-write calculated element and the query-time <code>vector_embedding</code> calls then run locally against that model. The same query runs unchanged on SAP HANA and SQLite: on SQLite the model-name argument to <code>vector_embedding</code> is ignored and the locally configured model is used.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#test-drive-locally" rel="noopener">Test-drive Locally</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#with-sqlite-or-h2" rel="noopener">With SQLite or H2</a>. For the local database itself, see <a href="../sqlite/">SQLite</a>.</p>
       </section>
 
       <section id="sap-hana">
         <h2>SAP HANA</h2>
-        <p>Choose an embedding model that fits your use case and data, for example English or multilingual text; the model determines the number of dimensions. On SAP HANA:</p>
+        <p>Choose an embedding model that fits your use case and data, for example English or multilingual text; the model determines the number of dimensions of the resulting output vector. Use the SAP Generative AI Hub for unified consumption of embedding models and LLMs across vendors; <em>SAP_GXY.20250407</em> is one of the embedding models from SAP HANA NLP. capire notes a pending configuration option to make model selection more flexible, for example with alias names or a default model. On SAP HANA:</p>
         <ul>
           <li>Native vector engine with built-in support</li>
           <li>Type mapping: <code>cds.Vector</code> to <code>REAL_VECTOR</code></li>
           <li><code>vector_embedding</code> uses embedding models from the NLP extension or an SAP AI Core remote source</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#sap-hana" rel="noopener">SAP HANA</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#sap-hana" rel="noopener">SAP HANA</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#choose-an-embedding-model" rel="noopener">Choose an Embedding Model</a>, <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#hana-vector-engine-support" rel="noopener">HANA Vector Engine Support</a></p>
       </section>
 
       <section id="postgresql">
@@ -180,14 +186,16 @@ const incidents = await SELECT.from`Incidents`
           <li>Requires the pgvector extension: <code>CREATE EXTENSION IF NOT EXISTS vector;</code></li>
           <li>Vectors are stored in the native <code>vector</code> type.</li>
           <li>CAP provides no built-in <code>vector_embedding</code> implementation. Compute embeddings in your application layer or define your own <code>vector_embedding</code> database function.</li>
-          <li>For Node.js, the <code>pgvector</code> npm package is required when reading vector columns from query results or passing vector values as parameters.</li>
+          <li>For Node.js, the <code>pgvector</code> npm package is required when reading vector columns from query results or passing vector values as parameters from the client (<code>npm install pgvector</code>). It is not needed if vectors are generated entirely within the database using functions like <code>vector_embedding()</code>.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/embeddings#postgresql" rel="noopener">PostgreSQL</a></p>
       </section>
 
       <section id="ai-plugin">
         <h2>The AI plugin</h2>
-        <p>On capire's Plugins page, the AI plugin (<code>@cap-js/ai</code>) provides out-of-the-box UI field recommendations powered by SAP RPT-1. It automatically detects fields with <code>@Common.ValueList</code> or <code>@cds.odata.valuelist</code> annotations and provides recommendations in SAP Fiori draft-enabled UIs without requiring custom handlers. It also embeds SAP AI Core as a standard CAP service following the Calesi pattern.</p>
+        <p>On capire's Plugins page, the AI plugin (<code>@cap-js/ai</code>) provides out-of-the-box UI field recommendations powered by SAP RPT-1. It automatically detects fields with <code>@Common.ValueList</code> or <code>@cds.odata.valuelist</code> annotations and provides recommendations in SAP Fiori draft-enabled UIs without requiring custom handlers. It also embeds SAP AI Core as a standard CAP service following the Calesi pattern, with automatic service binding resolution and tenant-aware access including managed resource groups and deployments.</p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a> introduce the AI Core plugin <code>@cap-js/ai</code> (Alpha) and add for its UI field recommendations: recommendations can be suppressed per field via <code>@UI.RecommendationState: 0</code>, or enabled conditionally with an expression, and you can extend or override the built-in behavior via standard CAP event handlers.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#ai" rel="noopener">Plugins, AI</a></p>
         <div class="next-topics">
           <a href="../builtin-types/"><strong>Built-in types</strong><span>Where Vector sits among the core types</span></a>

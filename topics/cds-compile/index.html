@@ -158,7 +158,7 @@ let csn = cds.compile(`
   { min:true, flavor:'parsed', docs:true, locations:true, messages }
 )</pre>
         <p>capire points out what this example shows: <code>messages</code> is filled with a compiler warning about the double comment, <code>docs:true</code> leads to a <code>doc</code> field in the CSN for entity <code>Foo</code>, <code>min:true</code> discards the unused type <code>T</code>, and <code>flavor:'parsed'</code> does not resolve <code>Bar</code>'s elements from <code>Foo</code>. The stage's <em>min, docs, messages</em> choice runs it with the default flavor; the lab lets you add <code>flavor:'parsed'</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile" rel="noopener">cds.compile (...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#additional-options" rel="noopener">Additional Options</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile-" rel="noopener">cds.compile (...)</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#additional-options" rel="noopener">Additional Options</a></p>
       </section>
 
       <section id="cds-compile-to">
@@ -171,8 +171,8 @@ cds.compile.to.sql (csn, {dialect:'sqlite'}) //> direct</pre>
           <tbody>
             <tr><td><code>.json()</code></td><td>Renders the given model to a formatted JSON string. Option <code>indents</code> is the indent as passed to <code>JSON.stringify</code>.</td></tr>
             <tr><td><code>.yaml()</code></td><td>Renders the given model to a formatted JSON or YAML string.</td></tr>
-            <tr><td><code>.edm()</code>, <code>.edmx()</code></td><td>Compiles and returns an OData v4 EDM, respectively EDMX model object for the passed in model, which is expected to contain at least one service definition. With more than one service, use <code>{service:'Catalog'}</code> to choose exactly one, or <code>{service:'all'}</code>, which returns a generator that yields <code>[ edm, {file, suffix} ]</code> for each service.</td></tr>
-            <tr><td><code>.hana()</code></td><td>Generates <code>hdbtable/hdbview</code> output. Returns a generator function that produces <code>[ content, {file} ]</code> for each artifact. <code>.hdbtable()</code> is deprecated: use <code>cds.compile.to.hana</code> instead.</td></tr>
+            <tr><td><code>.edm()</code>, <code>.edmx()</code></td><td>Compiles and returns an OData v4 EDM, respectively EDMX model object for the passed in model, which is expected to contain at least one service definition. With more than one service, use <code>{service:'Catalog'}</code> to choose exactly one, or <code>{service:'all'}</code>, which returns a generator that yields <code>[ edm, {file, suffix} ]</code> for each service. Other accepted options are the same as documented for <code>cds.compile</code>.</td></tr>
+            <tr><td><code>.hana()</code></td><td>Generates <code>hdbtable/hdbview</code> output. Returns a generator function that produces <code>[ content, {file} ]</code> for each artifact: <code>content</code> holds the SQL DDL statements for the <code>.hdb*</code> artifacts, and <code>file</code> is the filename. Additional data for <code>.hdbmigrationtable</code> files is calculated if a <code>beforeImage</code> parameter is passed in; this is only relevant for build tools. Since @sap/cds 8.0.0. <code>.hdbtable()</code> is deprecated: use <code>cds.compile.to.hana</code> instead.</td></tr>
             <tr><td><code>.sql()</code></td><td>Generates SQL DDL statements for the given model. The default returns an array with the generated statements.</td></tr>
             <tr><td><code>.cdl()</code></td><td>Reconstructs CDL source code for the given csn model.</td></tr>
           </tbody>
@@ -188,7 +188,7 @@ cds.compile.to.sql (csn, {dialect:'sqlite'}) //> direct</pre>
   service CatalogService { entity Bar as projection on Foo; }
 `)
 cds.compile(csn).to.sql({dialect:'hana', names:'quoted', as:'str'})</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile-to" rel="noopener">cds.compile.to ...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#edmx" rel="noopener">.edmx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#hana" rel="noopener">.hana()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#sql" rel="noopener">.sql()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-compile-to-" rel="noopener">cds.compile.to ...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#edmx" rel="noopener">.edmx()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#hana" rel="noopener">.hana()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#sql" rel="noopener">.sql()</a></p>
       </section>
 
       <section id="cds-load">
@@ -221,7 +221,12 @@ const csn = await cds.load(['db','srv'])</pre>
 let csn2 = cds.parse.cdl `entity Foo{}`
 let csn3 = cds.parse `entity Foo{}`  //> shortcut to the above
 let cqn1 = cds.parse.cql (`SELECT * from Foo`)
-let cxn1 = cds.parse.expr (`foo.bar > 9`)</pre>
+let cqn2 = cds.parse.cql `SELECT * from Foo`
+let cxn1 = cds.parse.expr (`foo.bar > 9`)
+let cxn2 = cds.parse.expr `foo.bar > 9`
+let xpr = cds.parse.xpr (`foo.bar > 9`)
+let ref = cds.parse.ref (`foo.bar`)</pre>
+        <p><code>cds.parse.cdl()</code>, <code>cds.parse.cql()</code> and <code>cds.parse.expr()</code> each support tagged template strings as well as plain string arguments.</p>
         <p>See <a href="../cqn/">Query Notation (CQN)</a> and <a href="../cxn/">Expression Notation (CXN)</a> for what the parsed queries and expressions look like.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-parse" rel="noopener">cds.parse()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cdl" rel="noopener">cds.parse.cdl()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cql" rel="noopener">cds.parse.cql()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-compile#parse-cxl" rel="noopener">cds.parse.expr()</a></p>
       </section>
@@ -247,18 +252,21 @@ let cxn1 = cds.parse.expr (`foo.bar > 9`)</pre>
 > cds.env.roots             // + schema and services in cwd
 > cds.resolve('*',false)    // + models in cds.env.requires
 > cds.resolve('*')          // > the resolved existing files
+> cds.resolve(['db'])       // > the resolved existing files
+> cds.resolve(['db','srv']) // > the resolved existing files
 > cds.resolve('none')       // > undefined</pre>
+        <p>Try this in <code>cds repl</code> launched from your project root to see it in action.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#cds-resolve" rel="noopener">cds.resolve()</a></p>
       </section>
 
       <section id="lifecycle-events">
         <h2>Lifecycle events</h2>
-        <p>These events are emitted via the <code>cds</code> facade object. Handlers execute synchronously in the order they are registered, and several of these events could be emitted for the same model, so ensure your handlers are idempotent.</p>
+        <p>These lifecycle events are emitted via the <code>cds</code> facade object during the server bootstrapping process; register handlers with <code>cds.on()</code>. As Node's standard EventEmitter is used, handlers execute <strong>synchronously</strong> in the order they are registered, and several of these events could be emitted for the same model, so ensure your handlers are idempotent.</p>
         <table>
           <thead><tr><th>Event</th><th>From capire</th></tr></thead>
           <tbody>
             <tr><td><code>compile.for.runtime</code></td><td>Emitted every time before the model is compiled for usage in Node.js or Java runtime. This is the right place to, for example, add custom elements required at runtime.</td></tr>
-            <tr><td><code>compile.to.dbx</code></td><td>Emitted every time before database-specific artifacts, that is, SQL DDL scripts, are generated from the model.</td></tr>
+            <tr><td><code>compile.to.dbx</code></td><td>Emitted every time before database-specific artifacts, that is, SQL DDL scripts, are generated from the model. This is the right place to, for example, add custom elements required in your persistence.</td></tr>
             <tr><td><code>compile.to.edmx</code></td><td>Emitted every time before the model is compiled to edmx. This is the right place to add custom transformations to the model, for example, to add custom Fiori annotations.</td></tr>
           </tbody>
         </table>
@@ -267,6 +275,16 @@ cds.on('compile.for.runtime', ...)
 cds.on('compile.to.dbx', ...)
 cds.on('compile.to.edmx', ...)</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-compile#lifecycle-events" rel="noopener">Lifecycle Events</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <p>These items are in CAP's 2026 changelog; this capire page doesn't describe them yet.</p>
+        <ul>
+          <li><strong>Any input to <code>parse</code></strong> (cds-compiler 7.2.0, October 2026): <code>parse.cdl</code>, <code>parse.cql</code> and <code>parse.expr</code> now convert all input to a string, so you can pass, for example, a <code>Buffer</code>.</li>
+          <li><strong>Minify before build</strong> (@sap/cds-dk 10.2.0, October 2026): <code>cds build</code> minifies the model before compilation for <code>nodejs</code> and <code>java</code> build tasks if <code>cds.env.build.minify</code> is set to <code>true</code>. The entry warns that this can cause compilation errors if model types used in custom code aren't otherwise referenced in the model.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../cds-reflect/"><strong>Reflecting CDS Models</strong><span>Turn the compiled CSN into linked definitions</span></a>
           <a href="../csn/"><strong>Core Schema Notation (CSN)</strong><span>What the compiled model looks like</span></a>
@@ -283,6 +301,7 @@ cds.on('compile.to.edmx', ...)</pre>
         <li><a href="#cds-minify">cds.minify()</a></li>
         <li><a href="#cds-resolve">cds.resolve()</a></li>
         <li><a href="#lifecycle-events">Lifecycle events</a></li>
+        <li><a href="#from-the-release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

@@ -190,6 +190,12 @@ export function mountTypescript(stage) {
         check: (v) => (v.code === 'enum' && v.runner === 'watch' ? true : 'Keep the enum and cds watch.'),
         hint: 'Enums need a compiler or loader. When does cds watch use a loader?', solution: { tsconfig: true, code: 'enum' },
         done: 'With a <code>tsconfig.json</code>, <code>cds watch</code> runs tsx, a loader that transforms the enum.' },
+      { id: 'ts-prod', title: 'Run it as in production',
+        task: 'Start the project the way capire recommends for productive usage, with the correct handler code.',
+        start: { runner: 'tsx' }, outcome: 'precompiled JS: served',
+        check: (v) => (v.code === 'ok' ? true : 'Use the handler with correct types.'),
+        hint: 'For productive usage, TypeScript is never run through a loader.', solution: { runner: 'build' },
+        done: 'For productive usage, always precompile TypeScript code to JavaScript for best performance; to test it as it runs on the cloud, start it from <code>gen/srv</code>.' },
     ],
     run: (v) => simulate(v),
     onRun(r) {

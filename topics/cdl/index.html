@@ -121,7 +121,7 @@ entity Authors : primary {
         <p>Keywords are <em>case-insensitive</em>, but are most commonly used in lowercase notation. Identifiers are <em>case-significant</em>, that is, <code>Foo</code> and <code>foo</code> would identify different things. Identifiers have to comply to <code>/^[$A-Za-z_]\w*$/</code> or be enclosed in <code>![</code>...<code>]</code>:</p>
 <pre class="code-static">type ![Delimited Identifier] : String;</pre>
         <blockquote><p>Delimited identifiers in general, but in particular non-ASCII characters, should be avoided as much as possible, for reasons of interoperability.</p></blockquote>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#keywords-identifiers" rel="noopener">Keywords &amp; Identifiers</a>. The built-in types have <a href="../builtin-types/">their own page here</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#keywords--identifiers" rel="noopener">Keywords &amp; Identifiers</a>. The built-in types have <a href="../builtin-types/">their own page here</a>.</p>
       </section>
 
       <section id="literals">
@@ -258,7 +258,7 @@ entity Employees {
 }
 type Gender : String enum { male; female; non_binary = 'non-binary'; }</pre>
         <p>Default values can also be specified in custom type definitions, like <code>type CreatedAt : Timestamp default $now;</code>, and for an element with an enum type you can use the enum symbol, like <code>status : Status default #open;</code>. To reference elements of other artifacts, use <code>:</code>, as in <code>firstname: Author:firstname;</code>, which needs no <code>type of</code>. To enforce your enum values during runtime, use the <code>@assert.range</code> annotation; for localized enum values, model them as a code list.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#entities" rel="noopener">Entity Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#types" rel="noopener">Type Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements" rel="noopener">Virtual Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#calculated-elements" rel="noopener">Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#enums" rel="noopener">Enums</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#entity-definitions" rel="noopener">Entity Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#type-definitions" rel="noopener">Type Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#virtual-elements" rel="noopener">Virtual Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#calculated-elements" rel="noopener">Calculated Elements</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#default-values" rel="noopener">Default Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#enums" rel="noopener">Enums</a></p>
       </section>
 
       <section id="views">
@@ -269,13 +269,137 @@ entity Foo2 as select from Employees { * };
 entity Foo as projection on Bar {...}</pre>
         <p>Currently, the restrictions of <code>as projection on</code> compared to <code>as select from</code> are: no explicit, manual <code>JOINs</code>, no explicit, manual <code>UNIONs</code>, and no sub selects in from clauses.</p>
         <p>By default views inherit all properties and annotations from their primary underlying base entity. Each element inherits all properties from the respective base element, except the <code>key</code> property, which is only inherited if no explicit <code>key</code> is set in the query and all key elements of the primary base entity and of explicitly joined entities are selected. CAP does not enforce uniqueness for key elements of a view or projection.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#views" rel="noopener">Views &amp; Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-inferred-signatures" rel="noopener">Views with Inferred Signatures</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#views--projections" rel="noopener">Views &amp; Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#views-with-inferred-signatures" rel="noopener">Views with Inferred Signatures</a></p>
       </section>
 
-      <section id="more-on-capire">
-        <h2>More on capire</h2>
-        <p>The CDL page also covers views with parameters, runtime views, associations and compositions, annotations, aspects with <code>extend</code> and <code>annotate</code>, and services with actions, functions and events. They aren't drawn on this page yet.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#aspects" rel="noopener">Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#services" rel="noopener">Services</a></p>
+      <section id="annotations">
+        <h2>Annotations</h2>
+        <p>Annotations in CDL are prefixed with an <code>@</code> character and can be placed before a definition, after the defined name or at the end of simple definitions. Multiple annotations can be placed in each spot separated by whitespaces or enclosed in <code>@(...)</code> and separated by commas; for annotations at the <code>@inner</code> position, only the syntax <code>@(...)</code> is available.</p>
+<pre class="code-static">@before entity Foo @inner {
+  @before simpleElement @inner : String @after;
+  @before structElement @inner { /* elements */ }
+}</pre>
+        <h3 id="annotation-values">Annotation values</h3>
+        <p>Values can be literals, references, or expressions. If no value is given, the default value is <code>true</code>:</p>
+<pre class="code-static">@aFlag //= true, if no value is given
+@aBoolean: false
+@aString: 'foo'
+@anInteger: 11
+@aDecimal: 11.1
+@aSymbol: #foo
+@aReference: foo.bar
+@anArray: [ /* can contain any kind of value */ ]
+@anExpression: ( foo.bar * 17 )  // expression, see next section</pre>
+        <p>In CSN, <code>@aSymbol</code> becomes <code>{"#":"foo"}</code> and <code>@aReference</code> becomes <code>{"=":"foo.bar"}</code>. In contrast to references in expressions, plain references aren't checked, resolved, or rewritten by CDS parsers or linkers. They're interpreted and evaluated only on consumption-specific modules.</p>
+        <h3 id="expressions-as-annotation-values">Expressions as annotation values</h3>
+        <p>In order to use an expression as an annotation value, it must be enclosed in parentheses. Syntactically, the same expressions are supported as in a select item or in the where clause of a query, except subqueries. The expression can also be a single reference or a simple value:</p>
+<pre class="code-static">@anExpression: ( foo.bar * 11 )
+@aRefExpr: ( foo.bar )
+@aValueExpr: ( 11 )</pre>
+        <p>Advantages: syntax and references are checked by the compiler, code completion, automatic path rewriting in propagated annotations, and automatic translation of expressions in OData annotations. Elements that are not available to the compiler, for example the OData draft decoration, can't be used in annotation expressions.</p>
+        <h3 id="records">Records as syntax shortcuts</h3>
+        <p>Annotations in CDS are flat lists of key-value pairs assigned to a target. The record syntax <code>{key:&lt;value&gt;, ...}</code> is a shortcut notation that applies a common prefix to nested annotations. These are equivalent, and all become <code>"@Common.foo.bar": true, "@Common.foo.car": "wheels"</code>:</p>
+<pre class="code-static">@Common.foo.bar
+@Common.foo.car: 'wheels'
+
+@Common: { foo.bar, foo.car: 'wheels' }
+
+@Common.foo: { bar, car: 'wheels' }</pre>
+        <h3 id="annotation-propagation">Annotation propagation</h3>
+        <p>Annotations are inherited from types and base types to derived types, entities, and elements as well as from elements of underlying entities in case of views:</p>
+<pre class="code-static">using Books from './bookshop-model';
+entity BooksList as select from Books {
+  ID, genre : Genre, title,
+  author.name as author
+};</pre>
+        <ul>
+          <li><code>BooksList</code> would inherit annotations from <code>Books</code>, <code>BooksList:ID</code> from <code>Books:ID</code>, <code>BooksList:author</code> from <code>Books:author.name</code>, and <code>BooksList.genre</code> from type <code>Genre</code>.</li>
+          <li>Entity-level properties and annotations are inherited from the <strong>primary</strong> underlying source entity, here <code>Books</code>.</li>
+          <li>Each element that can <strong>unambiguously</strong> be traced back to a single source element, inherits that element's properties.</li>
+          <li>An explicit <strong>cast</strong> in the select clause cuts off the inheritance, as for <code>genre</code>.</li>
+        </ul>
+        <p>If the annotation value is an expression, the compiler rewrites references inside it during propagation, for example when a referenced element is renamed in a projection:</p>
+<pre class="code-static">entity E {
+  @Common.Text: (text)
+  code : Integer;
+  text : String;
+}
+entity P as projection on E {
+  code,
+  text as descr
+}
+// propagated to P:code as @Common.Text: (descr)</pre>
+        <p>Where automatic rewriting doesn't work, you get a compiler error with message ID <code>anno-missing-rewrite</code>; overwrite the annotation with the correct expression in the new location. The <a href="../annotations/">Annotations</a> and <a href="../aspects/">Aspects</a> pages here cover <code>annotate</code>, <code>extend</code> and named aspects.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-syntax" rel="noopener">Annotation Syntax</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-values" rel="noopener">Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#expressions-as-annotation-values" rel="noopener">Expressions as Annotation Values</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#records-as-syntax-shortcuts" rel="noopener">Records as Syntax Shortcuts</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#annotation-propagation" rel="noopener">Annotation Propagation</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#propagation" rel="noopener">Propagation of expressions</a></p>
+      </section>
+
+      <section id="services">
+        <h2>Services: redirected and auto-exposed entities</h2>
+        <h3 id="auto-redirected-associations">(Auto-) redirected associations</h3>
+        <p>When exposing related entities, associations are automatically redirected. This ensures that clients can navigate between projected entities as expected:</p>
+<pre class="code-static">service AdminService {
+  entity Books as projection on my.Books;
+  entity Authors as projection on my.Authors;
+  //&gt; AdminService.Authors.books refers to AdminService.Books
+}</pre>
+        <p>Auto-redirection fails if a target can't be resolved unambiguously, that is, when there is more than one projection with the same minimal 'distance' to the source, like <code>ListOfBooks</code> and <code>Books</code> both on <code>my.Books</code>. Resolve it with <code>redirected to</code>, or with the boolean annotation <code>@cds.redirection.target</code>: <code>true</code> makes an entity a preferred redirection target, <code>false</code> excludes it as target for auto-redirection.</p>
+<pre class="code-static">service AdminService {
+  entity ListOfBooks as projection on my.Books;
+  entity Books as projection on my.Books;
+  entity Authors as projection on my.Authors { *,
+    books : redirected to Books //&gt; resolved ambiguity
+  };
+}
+service AdminService {
+  @cds.redirection.target: true
+  entity ListOfBooks as projection on my.Books;
+  entity Books as projection on my.Books;
+  entity Authors as projection on my.Authors;
+}</pre>
+        <h3 id="auto-exposed-entities">Auto-exposed entities</h3>
+        <p>Annotate entities with <code>@cds.autoexpose</code> to auto-expose them in services that contain entities with associations referring to them. Composition targets are auto-exposed without an annotation. To switch off auto-exposure of entities annotated with <code>@cds.autoexpose</code> in a service, annotate the service with <code>@cds.autoexpose: false</code>; it does not affect auto-exposure of composition targets.</p>
+<pre class="code-static">@cds.autoexpose: false
+service Zoo {
+  // ...
+  // Bar and Car are not auto-exposed in this service
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#auto--redirected-associations" rel="noopener">(Auto-) Redirected Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#resolving-ambiguities" rel="noopener">Resolving Ambiguities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#using-cdsredirectiontarget-annotations" rel="noopener">Using @cds.redirection.target</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#auto-expose" rel="noopener">Auto-Exposed Entities</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#switch-off-auto-exposure" rel="noopener">Switch Off Auto-Exposure</a>. Also on capire: <a href="https://cap.cloud.sap/docs/cds/cdl#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#actions" rel="noopener">Actions and Functions</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#events" rel="noopener">Events</a>.</p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>Language features from the release notes that capire's CDL page doesn't show yet. The examples compile with <code>@sap/cds</code> 10.2.3.</p>
+        <h3 id="rn-date-now">Date default $now (February 2026)</h3>
+        <p>Use <code>$now</code> to define the current day as default value for elements of type <code>Date</code>; the day is taken in UTC.</p>
+<pre class="code-static">entity Approvals {
+  dayOfApproval: Date default $now;
+}</pre>
+        <h3 id="rn-enum-symbols">Enum symbols in annotation expressions (December 2025)</h3>
+<pre class="code-static">status : String(1) enum { Open = 'O'; Accepted = 'A'; Canceled = 'X'; };
+@Common.FieldControl: (status = #Accepted ? #ReadOnly : #Mandatory)
+bookingFee : Decimal(16,3) default 0;</pre>
+        <h3 id="rn-derived-enums">Extending derived enums (April 2026)</h3>
+        <p>Add enum values to a derived enum type via <code>extend</code>. The new value is available only in the derived type:</p>
+<pre class="code-static">type Colors : String enum { red; green; blue }
+type Colory : Colors;
+extend Colory with enum { yellow }
+// yellow is in Colory, not in Colors</pre>
+        <h3 id="rn-extend-view-clauses">Extending views with CQL clauses (April and September 2026)</h3>
+        <p>Views can be extended with <code>where</code>, <code>group by</code>, <code>having</code>, <code>order by</code> and <code>limit</code>; since September 2026 also when the view already has a <code>where</code> or <code>having</code>, combined with <code>and</code>:</p>
+<pre class="code-static">entity PremiumBooks as select from Books where price &gt; 11;
+extend PremiumBooks with where title like '%of%';
+// effective: where price &gt; 11 and title like '%of%'</pre>
+        <h3 id="rn-nested-keys">Keys in nested projections (September 2026)</h3>
+<pre class="code-static">entity BooksWithAuthor as projection on Books {
+  key ID,
+  author.{
+    key ID as authorID,
+    name,
+    dateOfBirth
+  }
+}</pre>
+        <p>The cds-compiler 7.1.0 changelog also lists publishing an association with an empty filter: for a managed association, this turns it into an unmanaged one.</p>
+        <p class="on-capire">Release notes: <a href="https://cap.cloud.sap/docs/releases/2026/feb26" rel="noopener">February 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025</a>, <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../cql/"><strong>Query Language (CQL)</strong><span>Path expressions unfold into joins</span></a>
           <a href="../builtin-types/"><strong>Core / Built-in Types</strong><span>One type, mapped to SQL and OData</span></a>
@@ -292,7 +416,9 @@ entity Foo as projection on Bar {...}</pre>
         <li><a href="#comments">Comments</a></li>
         <li><a href="#entities">Entities and types</a></li>
         <li><a href="#views">Views and projections</a></li>
-        <li><a href="#more-on-capire">More on capire</a></li>
+        <li><a href="#annotations">Annotations</a></li>
+        <li><a href="#services">Redirection, auto-exposure</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

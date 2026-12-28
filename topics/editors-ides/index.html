@@ -96,7 +96,8 @@
           <li>Recommended extensions in addition: REST Client, SQLite Viewer, Rainbow CSV and ESLint.</li>
         </ol>
         <p>To run services, open the integrated terminal and use one of the <code>cds serve</code> variants, for example <code>cds watch</code>, or launch <em>cds run</em> from the Debug view with the configurations you get from <code>cds init</code>. Add breakpoints in your service implementations by clicking in the gutter, and restart with the Debug view's restart button.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#vscode" rel="noopener">Visual Studio Code</a></p>
+        <p>With the ESLint extension and CDS Lint set up via <code>cds add lint</code>, you also see CDS Lint reports in the editor; in SAP Business Application Studio the extension comes preinstalled. See <a href="../cds-lint/">CDS Lint</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-editors#vscode" rel="noopener">Visual Studio Code</a>, <a href="https://cap.cloud.sap/docs/tools/cds-lint/#cds-lint-vscode" rel="noopener">CDS Lint in VS Code</a></p>
       </section>
 
       <section id="intellij">
@@ -160,6 +161,7 @@ entity Books {};
         <h2>Recent changes</h2>
         <ul>
           <li><strong>June 2026:</strong> CAP Project Explorer (beta) arrives as a new sidebar view in VS Code, to navigate to definitions, implementations and references.</li>
+          <li><strong>July 2026:</strong> the VS Code extension (10.0.2) adds syntax highlighting for CQL strings within the tagged template string following <code>cds.ql</code>, and the Project Explorer shows all configuration files, including defaults.</li>
           <li><strong>September 2026:</strong> version 3 of the CDS IntelliJ plugin adds CDS 10 language support and the formatting options <code>annotationInNewLine</code>, <code>asProjectionInNewLine</code>, <code>conditionInNewLine</code> and <code>maxAlignmentWhitespace</code>, configurable in the IDE's CDS code style or in <code>.cdsprettier.json</code>. The VS Code extension (10.1) adds CQL template literal language features (beta) for <code>cds.ql</code> tagged template literals, behind opt-in settings, and the formatting option <code>maxAlignmentWhitespace</code>.</li>
           <li><strong>October 2026:</strong> the CAP Project Explorer automatically refreshes when definitions change, and a new toggle links it with the editor. The <code>@cap-js/mcp-server</code> package (MCP for CAP development) gives coding assistants documentation results matched to your project's CAP runtime.</li>
         </ul>

@@ -81,7 +81,7 @@
           <div id="cl-code"></div>
         </div>
       </div>
-      <p class="simplified">five sample books, with <code>genre</code> as a plain column instead of the bookshop's association. Native SQL is shown only where capire states it: for <code>!=</code> and <code>?:</code>. For the other functions, capire guarantees the result but doesn't list each database's SQL, so the card says the compiler picks the native equivalent. Results are computed in your browser following capire's definitions.</p>
+      <p class="simplified">five sample books, with <code>genre</code> as a plain column instead of the bookshop's association. Native SQL is shown only where capire states it: for <code>!=</code> and <code>?:</code>; PostgreSQL gets capire's standard SQL translation. capire doesn't say what the functions return for <code>null</code>, so the lab refuses a function on the empty genre. For the other functions, capire guarantees the result but doesn't list each database's SQL, so the card says the compiler picks the native equivalent. Results are computed in your browser following capire's definitions.</p>
     </div>
   </section>
 
@@ -95,8 +95,8 @@
 
       <section id="standard-operators">
         <h2>Standard operators</h2>
-        <p>Most native SQL operators are supported in CQL as-is, like these from the SQL92 standard: arithmetic <code>+ - * / %</code>, comparison <code>&lt; &gt; &lt;= &gt;= = &lt;&gt;</code>, logical <code>AND OR NOT</code>, and <code>IN</code>, <code>LIKE</code>, <code>BETWEEN</code>, <code>IS NULL</code>, <code>IS NOT NULL</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#standard-operators" rel="noopener">Standard Operators</a></p>
+        <p>Most native SQL operators are supported in CQL as-is, like these from the SQL92 standard: arithmetic <code>+ - * / %</code>, comparison <code>&lt; &gt; &lt;= &gt;= = &lt;&gt;</code>, logical <code>AND OR NOT</code>, and <code>IN</code>, <code>LIKE</code>, <code>BETWEEN</code>, <code>IS NULL</code>, <code>IS NOT NULL</code>. These standardized operators are guaranteed to work across all supported databases with feature parity. In addition, CQL provides the extended operators below.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#standard-operators" rel="noopener">Standard Operators</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#standard-sql-operators" rel="noopener">Standard SQL Operators</a></p>
       </section>
 
       <section id="bivalent-and-operators">
@@ -106,8 +106,8 @@
 --> false, true, true, false
 SELECT 1 = null, 1 &lt;&gt; null, null = null, null &lt;&gt; null;
 --> null, null, null, null</pre>
-        <p>So <code>SELECT from Books where genre.name != 'Science Fiction'</code> includes the books with an unspecified genre; with <code>&lt;&gt;</code> they would be excluded. This is consistent with JavaScript, Java and OData semantics, implemented as <code>IS NOT</code> in SQLite, <code>IS DISTINCT FROM</code> in standard SQL, and an equivalent polyfill in SAP HANA. Prefer <code>==</code> and <code>!=</code> in most cases.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#bivalent-and-operators" rel="noopener">Bivalent == and != Operators</a></p>
+        <p>In other words, CQL's <code>x == null</code> is <code>true</code> if <code>x</code> is <code>null</code>, otherwise <code>false</code>; SQL's <code>x = null</code> is <code>null</code> for all <code>x</code>. So <code>SELECT from Books where genre.name != 'Science Fiction'</code> includes the books with an unspecified genre; with <code>&lt;&gt;</code> they would be excluded. This is consistent with JavaScript, Java and OData semantics, implemented as <code>IS NOT</code> in SQLite, <code>IS DISTINCT FROM</code> in standard SQL, and an equivalent polyfill in SAP HANA. Prefer <code>==</code> and <code>!=</code> in most cases to avoid unexpected <code>null</code> results; only use <code>=</code> and <code>&lt;&gt;</code> if you really want SQL's three-valued logic.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#bivalent--and--operators" rel="noopener">Bivalent == and != Operators</a></p>
       </section>
 
       <section id="ternary-operator">
@@ -119,8 +119,8 @@ from Books;</pre>
   ELSE 'affordable'
 END as priceCategory
 FROM Books;</pre>
-        <p>The compiler translates it to <code>CASE WHEN ... THEN ... ELSE ... END</code> in standard SQL, or <code>IF(..., ..., ...)</code> in SAP HANA.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#ternary-operator" rel="noopener">Ternary ?: Operator</a></p>
+        <p>CQL supports the ternary conditional operator <code>condition ? expr1 : expr2</code>: it evaluates <code>condition</code> and returns <code>expr1</code> if it's true, otherwise <code>expr2</code>. The compiler translates it to <code>CASE WHEN ... THEN ... ELSE ... END</code> in standard SQL, or <code>IF(..., ..., ...)</code> in SAP HANA.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#ternary--operator" rel="noopener">Ternary ?: Operator</a></p>
       </section>
 
       <section id="portable-functions">
@@ -131,12 +131,15 @@ FROM Books;</pre>
           <tbody>
             <tr><td>String</td><td><code>concat(x,y,...)</code>, <code>length(x)</code>, <code>trim(x)</code>, <code>tolower(x)</code>, <code>toupper(x)</code>, <code>contains(x,substring)</code>, <code>startswith(x,substring)</code>, <code>endswith(x,substring)</code>, <code>indexof(x,substring)</code>, <code>substring(x,start, length)</code>, <code>matchespattern(x,pattern)</code></td></tr>
             <tr><td>Numeric</td><td><code>ceil(x)</code>, <code>ceiling(x)</code>, <code>floor(x)</code>, <code>round(x)</code></td></tr>
-            <tr><td>Date / time</td><td><code>date(x)</code>, <code>time(x)</code>; <code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>; <code>years_between</code>, <code>months_between</code>, <code>days_between</code>, <code>seconds_between</code></td></tr>
+            <tr><td>Date / time</td><td><code>date(x)</code> → <code>yyyy-MM-dd</code> strings, <code>time(x)</code> → <code>HH:mm:ss</code> strings; <code>year(x)</code>, <code>month(x)</code>, <code>day(x)</code>, <code>hour(x)</code>, <code>minute(x)</code>, <code>second(x)</code> → integer; <code>years_between(x,y)</code>, <code>months_between(x,y)</code>, <code>days_between(x,y)</code>, <code>seconds_between(x,y)</code> → number</td></tr>
             <tr><td>Aggregate</td><td><code>avg(x)</code>, <code>average(x)</code>, <code>min(x)</code>, <code>max(x)</code>, <code>sum(x)</code>, <code>count(x)</code></td></tr>
           </tbody>
         </table>
-        <p>The <code>||</code> operator concatenates strings too. <code>indexof()</code> and the <code>start</code> of <code>substring()</code> are zero-based; <code>indexof()</code> returns <code>-1</code> if not found; a negative <code>start</code> counts from the end; without <code>length</code>, <code>substring()</code> returns the rest of the string. <code>round()</code> with more than one argument may behave differently depending on the database.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#portable-functions" rel="noopener">Standard Functions</a></p>
+        <p>In addition to <code>concat()</code>, CAP supports the common <code>||</code> operator for string concatenation; these two queries are equivalent:</p>
+<pre class="code-static">SELECT concat (firstName,' ',lastName) as fullName from Authors;
+SELECT firstName || ' ' || lastName as fullName from Authors;</pre>
+        <p> <code>indexof()</code> and the <code>start</code> of <code>substring()</code> are zero-based; <code>indexof()</code> returns <code>-1</code> if not found; a negative <code>start</code> counts from the end; without <code>length</code>, <code>substring()</code> returns the rest of the string. <code>round()</code> with more than one argument may behave differently depending on the database.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#standard-functions" rel="noopener">Standard Functions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#string-functions" rel="noopener">String Functions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#numeric-functions" rel="noopener">Numeric Functions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#date--time-functions" rel="noopener">Date / Time Functions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/cap-level-dbs#aggregate-functions" rel="noopener">Aggregate Functions</a></p>
       </section>
 
       <section id="native-functions">

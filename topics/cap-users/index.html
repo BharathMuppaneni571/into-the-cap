@@ -82,7 +82,7 @@
           <div id="cu-code"></div>
         </div>
       </div>
-      <p class="simplified">two example mock users, <code>book-admin</code> and <code>author-admin</code>, are configured in the shape capire documents; <code>alice</code> and <code>yves</code> are pre-defined mock users. Only <code>Books</code> is shown, with three sample rows. The SQL is illustrative, and error responses are shortened to the status code.</p>
+      <p class="simplified">two example mock users, <code>book-admin</code> and <code>author-admin</code>, are configured in the shape capire documents; <code>alice</code> and <code>yves</code> are pre-defined mock users, and <code>content-manager</code> and <code>stock-manager</code> carry the AMS policies of capire's local testing example (the roles they get come from <code>basePolicies.dcl</code>). Only <code>Books</code> is shown, with three sample rows. The SQL is illustrative, and error responses are shortened to the status code.</p>
     </div>
   </section>
 
@@ -159,6 +159,88 @@
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#model-references" rel="noopener">Model References</a></p>
       </section>
 
+      <section id="roles-assignment-ams">
+        <h2>Role assignment with AMS</h2>
+        <p>CAP applications that use the Identity Authentication Service (IAS) for authentication can leverage the Authorization Management Service (AMS). Unlike tokens issued by XSUAA, IAS tokens only contain static user information and cannot directly provide CAP roles. AMS acts as a central service to define access policies that include CAP roles and additional filter criteria for instance-based authorizations. capire notes that authorizations for technical users can't be addressed by AMS policies yet.</p>
+        <ol>
+          <li>IAS-Authentication is performed independently as a pre-step.</li>
+          <li>The plugin injects <strong>user roles and filters</strong> according to AMS policies assigned to the current request user.</li>
+          <li>CAP performs the authorization on the basis of the CDS authorization model and the injected user claims.</li>
+        </ol>
+        <h3 id="adding-ams-support-1">Adding AMS support for Node.js</h3>
+        <p>AMS is transparent to CAP application code and can be easily consumed via plugin dependency:</p>
+<pre class="code-static">cds add ams</pre>
+        <p>This automatically adds required configuration for AMS, taking into account the concrete application context (tenant mode and runtime environment etc.). If required, it also runs the new <code>cds add ias</code> command to configure the project for IAS authentication. It adds <code>@sap/ams</code> and <code>@sap/xssec</code> as dependencies and <code>@sap/ams-dev</code> as a dev dependency.</p>
+        <p><code>@sap/ams</code> integrates into the CAP framework to handle incoming requests. Based on the user's assigned policies, the user's roles are determined to decorate the <code>user.is</code> function with additional roles. The framework then authorizes the request as usual based on the user's roles. For local development, <code>@sap/ams-dev</code> compiles the DCL files to Data Control Notation (DCN) files in <code>gen/dcn</code>. At build time, <code>@sap/ams</code> validates <code>ams.attributes</code> annotations against the DCL schema, generates policies from the CDS model, and generates a deployer application to upload the DCL base policies.</p>
+        <h3 id="attributes-for-ams">CAP roles and attributes for AMS</h3>
+        <p>You can simply reuse existing CAP roles for AMS; there is no need to modify the CDS model. A CAP role describes a capability on technical domain level defined by application developers, while an AMS policy reflects a coarser-grained business role on application level defined by user administrators. Domain attributes that user administrators may filter on are predefined with the <code>@ams</code> annotation:</p>
+<pre class="code-static">annotate AdminService.Books with @ams.attributes: {
+  Genre: (genre.name)
+};</pre>
+        <p>The value of the AMS attribute needs to point to a single-value property of the target entity (paths are supported). capire's tip: choose attributes exposed to AMS carefully; they should have cross-sectional semantics in the domain.</p>
+        <h3 id="policies">Base policies</h3>
+        <p>CAP roles and attribute filters cannot be directly assigned to business users. Instead, the application defines AMS base policies. For Node.js, after the application is built, the <em>ams/dcl</em> folder holds the generated <em>schema.dcl</em> and a <em>basePolicies.dcl</em> file in a package called <em>cap</em>, which you can modify:</p>
+<pre class="code-static">POLICY StockManager {
+  ASSIGN ROLE ManageBooks WHERE Genre IS NOT RESTRICTED;
+}
+
+POLICY ContentManager {
+  ASSIGN ROLE ManageAuthors;
+  ASSIGN ROLE ManageBooks;
+}</pre>
+        <h3 id="local-testing">Local testing</h3>
+        <p>Before the policies are deployed, you can assign them to mock users and run locally with <code>cds watch</code>. Refer to fully qualified policy names including the package name:</p>
+<pre class="code-static">"auth": {
+  "[development]": {
+    "kind": "mocked",
+    "users": {
+      "content-manager": { "policies": [ "cap.ContentManager" ] },
+      "stock-manager": { "policies": [ "cap.StockManager" ] }
+    }
+  }
+}</pre>
+        <p>Mock user <code>content-manager</code> has full access to <code>Books</code> and <code>Authors</code>; <code>stock-manager</code> can read <code>Books</code> and <code>Authors</code> and can edit <code>Books</code> (but not <code>Authors</code>). Try both in the lab above. Custom policies in the pre-defined package <code>local</code> (files in <code>./ams/dcl/local/</code>) are ignored during deployment, for example:</p>
+<pre class="code-static">POLICY StockManagerFiction {
+    USE cap.StockManager RESTRICT Genre IN ('Mystery', 'Fantasy');
+}</pre>
+        <h3 id="ams-deployment">Cloud deployment and tracing</h3>
+        <p><code>cds add ams</code> adds a policy deployer task to the MTA (path <code>gen/policies</code>, command <code>npx --package=@sap/ams deploy-dcl</code>). Deploy with <code>cds up</code>, then assign base or custom policies to IAS users in the Administrative Console of the IAS tenant. Several microservices sharing the same IAS instance need a common folder structure the deployer task operates on. A valid plugin configuration logs:</p>
+<pre class="code-static">[ams] - AMS Plugin loaded.
+[ams] - Added AMS middleware after 'auth' middleware.</pre>
+        <p>For details about the policy evaluation at request time, set <code>cds.log.levels.ams</code> to <code>"DEBUG"</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#roles-assignment-ams" rel="noopener">Role Assignment with AMS</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#adding-ams-support-1" rel="noopener">Adding AMS Support for Node.js</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#attributes-for-ams" rel="noopener">CAP Attributes for AMS</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#policies" rel="noopener">Prepare Base Policies</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#local-testing" rel="noopener">Local Testing</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#ams-deployment" rel="noopener">Cloud Deployment</a></p>
+      </section>
+
+      <section id="xsuaa-roles">
+        <h2>Role assignment with XSUAA</h2>
+        <p>Information about roles and attributes can be made available to the XSUAA platform service. This information enables the respective JWT tokens to be constructed and sent with the requests for authenticated users.</p>
+        <h3 id="generate-security-descriptor">Generate security descriptor</h3>
+        <p>Derive scopes, attributes, and role templates from the CDS model with <code>cds add xsuaa</code>. This generates an <em>xs-security.json</em> file:</p>
+<pre class="code-static">{
+  "scopes": [
+    { "name": "$XSAPPNAME.admin", "description": "admin" }
+  ],
+  "attributes": [
+    { "name": "level", "description": "level", "valueType": "s" }
+  ],
+  "role-templates": [
+    { "name": "admin", "scope-references": [ "$XSAPPNAME.admin" ], "description": "generated" }
+  ]
+}</pre>
+        <p>For every role name in the CDS model, one scope and one role template are generated with the exact name of the CDS role. Re-generate it on model changes with <code>cds compile srv --to xsuaa &gt; xs-security.json</code>. Roles modeled in CDS may contain characters considered invalid by the XSUAA service. If you modify the file manually, make sure that the scope names exactly match the role names in the CDS model, as these scope names will be checked at runtime.</p>
+        <h3 id="publish-security-descriptor">Publish security descriptor</h3>
+        <p>If there's no <em>mta.yaml</em> present, run <code>cds add mta</code>. It creates an <em>mta.yaml</em> with an <code>xsuaa</code> service (plan <code>application</code>, <code>path: ./xs-security.json</code>) and adds it to the <code>requires</code> section of your backend. Inline configuration in the <em>mta.yaml</em> <code>config</code> block and the <em>xs-security.json</em> file are merged; if there are conflicts, the MTA security configuration has priority.</p>
+        <h3 id="xsuaa-assign">Assign roles in SAP BTP Cockpit</h3>
+        <p>By creating a service instance of the <code>xsuaa</code> service, all the roles from the <em>xs-security.json</em> file are already added to your subaccount. A user administrator then creates a role collection (under <em>Security</em> &gt; <em>Role Collections</em>), adds the application's roles and the users to it, and saves. If a user attribute isn't set for a user in the identity provider, the user has no restriction for this attribute; the <code>valueRequired</code> property of an attribute in <em>xs-security.json</em> controls whether that unrestricted access is possible.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#xsuaa-roles" rel="noopener">Role Assignment with XSUAA</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#generate-security-descriptor" rel="noopener">Generate Security Descriptor</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#publish-security-descriptor" rel="noopener">Publish Security Descriptor</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#xsuaa-assign" rel="noopener">Assign Roles in SAP BTP Cockpit</a></p>
+      </section>
+
+      <section id="developing-with-users">
+        <h2>Developing with CAP users</h2>
+        <p>CAP is not tied to any specific authentication method, nor to concrete user information such as that provided by IAS or XSUAA. Instead, an abstract user representation is attached to the request, and both authorization enforcement and domain logic can depend on properties of the current user. capire warns: avoid writing custom code against the raw authentication information such as dedicated XSUAA properties, as this undermines the decoupling between authentication strategy and your business logic.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#developing-with-users" rel="noopener">Developing with CAP Users</a></p>
+      </section>
+
       <section id="reflection">
         <h2>Reflection in Node.js</h2>
         <p>An instance of <code>cds.User</code> representing the current principal is available from the current request context in <code>req.user</code>. Similarly, the identifier of the user's tenant is available from <code>req.tenant</code>:</p>
@@ -215,6 +297,7 @@ const yetAnotherUser = new cds.User({id: user.id, roles: user.roles, attr: user.
   "yves":  { "roles": [ "internal-user" ] }
   "*":     true //> all other logins are allowed as well
 }</pre>
+        <p>To restrict the additional logins, overwrite the defaults, for example with <code>"*": false</code> to not allow other users than the ones specified. The pre-defined mock users can be deactivated by using kind <code>basic</code> instead of <code>mocked</code>; in that case configure users yourself.</p>
         <p>To trace the request user during development, set <code>cds.log.levels.auth</code> to <code>"debug"</code>. For mock users, the output looks like <code>[basic] - 401 &gt; login required</code> and <code>[basic] - authenticated: { user: 'alice', tenant: ..., features: [ ... ] }</code>. Refrain from activating user tracing in productive systems. The <code>dummy</code> strategy creates a user that passes all authorization checks; it's meant for temporarily disabling <code>@requires</code> and <code>@restrict</code> at development time.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/authentication#mock-users" rel="noopener">Pre-defined Mock Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-tracing" rel="noopener">Tracing</a>, <a href="https://cap.cloud.sap/docs/node.js/authentication#dummy" rel="noopener">Dummy Authentication</a></p>
       </section>
@@ -233,7 +316,8 @@ const yetAnotherUser = new cds.User({id: user.id, roles: user.roles, attr: user.
   },
   cds.middlewares.ctx_model()
 ]</pre>
-        <p>capire warns: be very careful when redefining <code>$user</code>, because the user name is frequently stored with business data, for example with the <code>managed</code> aspect.</p>
+        <p>If you intend to manipulate the <code>cds.context.tenant</code> as well, the new middleware must run before <code>cds.context.model</code> is set for the current request.</p>
+        <p>capire warns: be very careful when redefining <code>$user</code> and customizing <code>cds.middlewares</code>, because the user name is frequently stored with business data, for example with the <code>managed</code> aspect, and might introduce migration efforts. In case you require even more control, you can replace the authentication middleware with a fully <a href="https://cap.cloud.sap/docs/node.js/authentication#custom" rel="noopener">Custom Authentication</a>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#customizing-users" rel="noopener">Customizing Users</a></p>
       </section>
 
@@ -246,14 +330,20 @@ const yetAnotherUser = new cds.User({id: user.id, roles: user.roles, attr: user.
     // call remote CAP service
   })
 })</pre>
-        <p>For regular background tasks, pass the context to <code>cds.spawn</code>, and to call a public service without sharing the request user, run in a context whose principal is the anonymous user:</p>
+        <p>To call out to an external service using a technical user without propagating the named user, create a new root transaction from within an <code>.after</code> handler:</p>
+<pre class="code-static">srv.after('*', srv.entities.Books, async (res, req) => {
+  await srv.tx({ user: cds.User.privileged }, async tx => {
+    // call technical service
+  })
+})</pre>
+        <p>For regular background tasks, pass the context to <code>cds.spawn</code>, and to call a public service without sharing the request user, run in a context whose principal is the anonymous user. capire warns about resource bottlenecks in tenant looping: avoid iterating through all subscriber tenants, and prefer a task-based approach which processes specific subscriber tenants selectively.</p>
 <pre class="code-static">cds.spawn({ user: cds.User.privileged, tenant: 'tenant1', every: '1h' }, async tx => {
     await persistenceService.run(SELECT.from(Books))
 })
 cds.tx({ user: cds.User.anonymous }, async tx => {
   // Perform operations anonymously
 })</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-users" rel="noopener">Switching Users</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-users" rel="noopener">Switching Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-to-technical-user" rel="noopener">Switching to Technical User</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-to-subscriber-tenant" rel="noopener">Switching to a Specific Technical Tenant</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#switching-to-anonymous-user" rel="noopener">Switching to Anonymous User</a></p>
       </section>
 
       <section id="user-propagation">
@@ -262,19 +352,38 @@ cds.tx({ user: cds.User.anonymous }, async tx => {
 <pre class="code-static">const authInfo = cds.context.user.authInfo  // @sap/xssec SecurityContext
 const token = authInfo.token                // @sap/xssec Token
 const jwtToken = token.jwt                  // string</pre>
-        <p>For remote APIs, capire's tip is to always prefer CAP's Remote Services over natively consuming the Cloud SDK. See <a href="../remote-authentication/">Outbound authentication</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-propagation" rel="noopener">User Propagation</a></p>
+        <p>capire warns that the <code>cds.User.authInfo</code> property depends on the authentication library that you use; CAP does not guarantee its content, so use it with caution and always pin your dependencies.</p>
+        <p>For remote APIs, CAP's Remote Services offer an easy and declarative way to define client-side representations, managing connection setup, including authentication and user propagation. Under the hood CAP utilizes the BTP Destinations and <code>@sap-cloud-sdk/connectivity</code>:</p>
+<pre class="code-static">{
+  "cds": {
+    "requires": {
+      "SomeReuseService": {
+        "kind": "odata",
+        "model": "srv/external/SomeReuseService",
+        "credentials": {
+          "destination": "some-reuse-service",
+          "path": "/reuse/odata/api",
+        }
+      }
+    }
+  }
+}</pre>
+        <p>capire's tip: always prefer using Remote Services over natively consuming Cloud SDK. See <a href="../remote-authentication/">Outbound authentication</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-propagation" rel="noopener">User Propagation</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#user-token" rel="noopener">Non-CAP Libraries</a>, <a href="https://cap.cloud.sap/docs/guides/security/cap-users#remote-services" rel="noopener">Remote Services</a></p>
       </section>
 
       <section id="pitfalls">
         <h2>Pitfalls</h2>
         <ul>
           <li><strong>Don't write custom code against user types of an identity service (XSUAA / IAS).</strong> Use CAP's user abstraction layer (<code>req.user</code> in Node.js).</li>
-          <li><strong>Don't try to propagate named user context in asynchronous requests.</strong> Use technical users for such scenarios.</li>
-          <li><strong>Don't mix CAP Roles for business and technical users.</strong></li>
-          <li><strong>Don't mix AMS Policy level with CAP Role level.</strong></li>
+          <li><strong>Don't try to propagate named user context in asynchronous requests.</strong> This can happen when using the Outbox pattern or Messaging. Use technical users for such scenarios.</li>
+          <li><strong>Don't mix CAP Roles for business and technical users.</strong> Business user roles reflect how end users interact with the application; technical user roles are intended for system-level operations.</li>
+          <li><strong>Don't mix AMS Policy level with CAP Role level.</strong> AMS policies operate at the business level, while CAP roles are defined at the technical domain level.</li>
+          <li><strong>Don't choose entity attributes as AMS Attributes whose relevance is too small.</strong> Such attributes should have a broad, domain-wide relevance; typically, only a limited number of attributes (less than 10) meet this criterion.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/cap-users#pitfalls" rel="noopener">Pitfalls</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> lists for <code>@sap/cds</code> 10.0.0 (June 2026) the removal of the legacy compat option <code>cds.User.tokenInfo</code> (use <code>cds.User.authInfo.token</code> instead) and of <code>cds.context.http.req.authInfo</code> (use <code>cds.context.user.authInfo</code> instead); for 10.2.0 (October 2026), that the <code>internal-user</code> role is granted to IAS and XSUAA technical users only for the provider tenant; and for <code>@sap/cds-dk</code> 10.1.0 (September 2026), that <code>cds add ams</code> generates an ExtensionDeveloper policy for extensibility projects.</p>
         <div class="next-topics">
           <a href="../security/"><strong>Authentication and authorization</strong><span>@requires, @restrict and instance-based rules</span></a>
           <a href="../remote-authentication/"><strong>Outbound authentication</strong><span>Who CAP is when it calls another service</span></a>
@@ -289,6 +398,9 @@ const jwtToken = token.jwt                  // string</pre>
         <li><a href="#user-types">User types</a></li>
         <li><a href="#roles">Roles</a></li>
         <li><a href="#model-references">Model references</a></li>
+        <li><a href="#roles-assignment-ams">Role assignment with AMS</a></li>
+        <li><a href="#xsuaa-roles">Role assignment with XSUAA</a></li>
+        <li><a href="#developing-with-users">Developing with CAP users</a></li>
         <li><a href="#reflection">Reflection in Node.js</a></li>
         <li><a href="#cds-user">cds.User</a></li>
         <li><a href="#mock-users">Mock users during development</a></li>

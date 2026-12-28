@@ -90,7 +90,7 @@
     <article class="doc">
       <section id="preliminaries">
         <h2>Preliminaries</h2>
-        <p>This guide builds on the <em>CAP-level Service Integration</em> guide, in particular importing APIs and consumption views, and uses the XTravels sample. Clone <code>capire/xtravels</code>, <code>capire/xflights</code> and <code>capire/s4</code> into <code>cap/samples</code>, then turn that folder into a root for npm workspaces:</p>
+        <p>This guide builds on the <em>CAP-level Service Integration</em> guide, in particular importing APIs and consumption views, and uses the XTravels sample. Clone <code>capire/xtravels</code>, <code>capire/xflights</code> and <code>capire/s4</code> into <code>cap/samples</code>, then turn that folder into a root for <code>npm workspaces</code>, which optimizes the <code>npm install</code> locally:</p>
 <pre class="code-static">echo '{"workspaces":["xflights","xtravels","s4"]}' > package.json
 npm install</pre>
         <h3 id="motivation">Motivation</h3>
@@ -137,7 +137,19 @@ Replicated 727 entries { for: 'sap.capire.s4.Customers', via: 'odata' }</pre>
   '$select': 'BusinessPartner,PersonFullName,LastChangeDate',
   '$filter': 'LastChangeDate gt 2024-12-31'
 }</pre>
-        <p>The Fiori UI now displays customer data from S/4 as well as flight data from xflights. The guide lists more topics, like initial and delta loads, on-demand replication, event-driven updates and HANA virtual tables, as headings still to come.</p>
+        <p>The xflights HCQL request arrives as a CQN <code>SELECT</code> (shortened here):</p>
+<pre class="code-static">[hcql] - GET /hcql/data/ {
+  SELECT: {
+    from: { ref: [ 'sap.capire.flights.FlightsService.Flights' ] },
+    columns: [ { ref: [ 'ID' ], as: 'ID' }, ... ],
+    where: [
+      { ref: [ 'modifiedAt' ] },
+      '>',
+      { val: '2026-01-28T17:38:28.929Z' }
+    ]
+  }
+}</pre>
+        <p>Finally, the Fiori UI displays customer data from S/4 as well as flight data from xflights, thanks to the data federation implemented above.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/data-federation#test-drive-locally" rel="noopener">Test Drive Locally</a></p>
         <div class="next-topics">
           <a href="../inner-loops/"><strong>Inner-loop development</strong><span>Mock, connect and test the XTravels services</span></a>

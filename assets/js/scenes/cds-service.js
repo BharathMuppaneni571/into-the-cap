@@ -26,7 +26,7 @@ const ACTORS = [
   { id: 'srv', kind: 'service', title: 'BooksService', sub: 'cds.Service', grow: 2.75,
     info: { what: 'A service instance. Whatever API you call, it ends up as an event or a request handed to <code>srv.dispatch()</code>, then <code>srv.handle()</code>.',
       like: 'One order desk behind many entrances.',
-      capire: 'Every active thing in CAP is a service, and class <code>cds.Service</code> is the base class for all of which.', href: `${CAPIRE}#cds-service` },
+      capire: 'Every active thing in CAP is a service, and class <code>cds.Service</code> is the base class for all of which.', href: `${CAPIRE}#cdsservice` },
     stations: [
       { id: 'build', title: 'new Request', code: 'or new cds.Event', does: 'Turns the call into a request or event',
         info: { what: '<code>srv.run()</code> and the CRUD-style methods build a <code>cds.Request</code> with a query; <code>srv.send()</code> builds one with method and path; <code>srv.emit()</code> builds a <code>cds.Event</code>.',

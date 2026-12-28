@@ -91,7 +91,7 @@
       <section id="introduction">
         <h2>Introduction and overview</h2>
         <p>The SaaS provider deploys an extensible application and provides a guide and a project template. The SaaS customer subscribes and authorizes extension developers, who start an extension project, develop and test their extension and then activate it. capire uses the <strong>XTravels</strong> sample, a modular application composed from reuse packages and set up as a local npm workspace, with multitenancy enabled by <code>cds add multitenancy</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#introduction-overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prerequisites" rel="noopener">Prerequisites</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#introduction--overview" rel="noopener">Introduction &amp; Overview</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prerequisites" rel="noopener">Prerequisites</a></p>
       </section>
 
       <section id="prep-as-provider">
@@ -115,6 +115,22 @@
         </ul>
         <p>The provider then ships template projects (ideally with a pre-filled <code>.base/</code> base model), reference logic for local runs and an extension guide, and deploys the application.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-provider" rel="noopener">As a SaaS Provider</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#restrictions" rel="noopener">Restrict Extension Points</a></p>
+      </section>
+
+      <section id="templates">
+        <h2>Template projects for your customers</h2>
+        <p>To jumpstart your customers with extension projects, it's beneficial to provide a template project. A good template <strong>starts clean, runs immediately, and documents intent</strong>: after cloning it, the extension developer's first two commands should be <code>npm install</code> and <code>cds watch</code>. Create it as a new CAP project, outside the base app's workspace, and add the extension facet:</p>
+<pre class="code-static">cds init xtravels-ext --nodejs
+cd xtravels-ext
+cds add extension</pre>
+        <p><code>cds add extension</code> scaffolds the extension project structure: it adds <code>extends</code> and <code>workspaces: [ ".base" ]</code> to your <em>package.json</em> and prepares the <code>.base/</code> folder to hold the pulled base model. In capire's walkthrough, <code>extends</code> is changed to <code>@capire/xtravels</code> and <code>cds.server.port</code> is set to <code>4006</code>.</p>
+        <p>To pull the base model locally, capire starts the sidecar (<code>cds watch</code> in <code>mtx/sidecar</code>, on :4005) and the host (<code>cds watch --with-mtx</code>, on :4114), subscribes the tenants <code>t1</code> and <code>t1-ext</code> as mock user <code>yves</code>, and pulls as <code>bob</code>:</p>
+<pre class="code-static">cds subscribe t1 --to http://localhost:4005 -u yves:
+cds subscribe t1-ext --to http://localhost:4005 -u yves:
+cds pull --from http://localhost:4005 -u bob: -s t1-ext
+npm install</pre>
+        <p>When you use <code>cds pull</code> the model is <strong>minified</strong> (<code>@cds.minify</code>): external and reuse entities keep only the elements, and code lists the exposed services actually reference. So copied test data must match the columns of the pulled model. The template also ships test data under <code>test/data/</code>, ideally a <strong>pre-filled <code>.base/</code></strong> so no pull is needed, and reference wiring in <code>srv/server.js</code>: <code>cds pull</code> delivers the SaaS app's model but not its server-side handler code, so a standalone <code>cds watch</code> runs with generic handlers only. On a model-only tenant this file is packaged but never executed.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#templates" rel="noopener">Provide Template Projects</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#local-setup" rel="noopener">Set Up the Extension Project Locally</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#pull-base" rel="noopener">Pull the Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#template-base" rel="noopener">Ship a Pre-Filled Base Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#reference-wiring" rel="noopener">Provide Reference Logic for Local Runs</a></p>
       </section>
 
       <section id="extension-restrictions">
@@ -149,6 +165,25 @@ entity x_CostCenters : sap.common.CodeList { // Value Help
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#prep-as-operator" rel="noopener">As a SaaS Customer</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-extension" rel="noopener">Push to Test Tenant</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data" rel="noopener">Add Data</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#push-to-prod" rel="noopener">Activate the Extension</a></p>
       </section>
 
+      <section id="write-extension">
+        <h2>Write the extension and test-drive it locally</h2>
+        <p>The extension lives in <em>app/extensions.cds</em> and <em>app/fiori.cds</em>. New entities are added in <code>x_travels.ext</code>, the dedicated namespace allowed by the provider. To conduct an initial test, run it locally with <code>cds watch</code>:</p>
+<pre class="code-static">cds watch</pre>
+        <p>This command starts a local Node.js application server serving your extension along with the base model and supplied test data stored in an in-memory database. It doesn't include any custom application logic though. The template's <code>cds.server.port: 4006</code> makes it serve at <code>http://localhost:4006</code>. Add local test data for the new fields in <code>test/data/sap.capire.travels-Travels.csv</code>, and the code list in <code>db/data/x_travels.ext-x_CostCenters.csv</code>. Then open the Travels Fiori preview in a new private browser window and log in as <code>bob</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#write-extension" rel="noopener">Write the Extension</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#test-locally" rel="noopener">Test-Drive Locally</a></p>
+      </section>
+
+      <section id="add-data-to-extensions">
+        <h2>Add data to extensions</h2>
+        <p>Ship <em>(real) initial data</em> for your extension by placing <code>.csv</code> files under <code>db/data/</code>, named after the fully qualified entity name, for example <code>x_travels.ext-x_CostCenters.csv</code>. Initial data behaves differently per database:</p>
+        <ul>
+          <li><strong>SQLite (local <code>cds watch</code>):</strong> CSV files are loaded with an <code>UPSERT</code>, so a file that lists only the primary key plus your <em>new</em> columns updates just those columns of the matching rows.</li>
+          <li><strong>SAP HANA (production):</strong> CSV files are deployed as <code>.hdbtabledata</code>. The deployment takes exclusive ownership of that data and overwrites it on every redeployment, and you must provide the <strong>full</strong> set of columns and rows.</li>
+        </ul>
+        <p>So don't ship data for writeable entities like <code>Travels</code> to production. To pre-populate a writeable column, use a model <code>default</code>, as <code>x_CostCenter</code> does.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data" rel="noopener">Add Data</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#add-data-to-extensions" rel="noopener">Add Data to Extensions</a></p>
+      </section>
+
       <section id="extension-lifecycle">
         <h2>Extension lifecycle and schema changes</h2>
         <p>Extensions are applied with <code>cds.extend(baseCsn).with(extensions)</code>, which only adds: redefining an existing element fails with <code>duplicate-definition</code>, and there is no remove operation. Every push recompiles the whole tenant model and deploys it; restriction violations and incompatible schema changes fail with <code>422</code> and roll back.</p>
@@ -174,7 +209,49 @@ annotate TravelService.Travels with @UI.LineItem: [
   { Value: x_CostCenter.name },
   ...
 ];</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#about-extension-models" rel="noopener">About Extension Models</a></p>
+        <p>Following the <code>extend</code> directive you can extend existing entities with new fields and associations, create new entities, add compositions, supply default values, range checks or enum checks, define mandatory checks and new unique constraints. In the service, new composition targets are included automatically, and new entities like <code>x_Approvers</code> and <code>x_CostCenters</code> are autoexposed in a read-only way; expose them explicitly with <code>extend service TravelService with { … }</code> to change that. The <code>... up to</code> syntax for array-valued annotations means you only add the delta, not the complete array.</p>
+        <p>To externalize translatable texts, create an <em>i18n/i18n.properties</em> file. Properties files must be placed in the <code>i18n</code> folder. If an entry with the same key exists in the SaaS application, the translation of the extension has preference.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#about-extension-models" rel="noopener">About Extension Models</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#extending-the-data-model" rel="noopener">Extending the Data Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#extending-the-service-model" rel="noopener">Extending the Service Model</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#extending-ui-annotations" rel="noopener">Extending UI Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#extending-array-values" rel="noopener">Extending Array Values</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#semantic-ids" rel="noopener">Semantic IDs</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#localizable-texts" rel="noopener">Localizable Texts</a></p>
+      </section>
+
+      <section id="app-router">
+        <h2>Configuring the App Router</h2>
+        <p>In a deployed multitenant SaaS application, the App Router needs a route to the MTX Sidecar, so the CDS command-line utilities can connect without needing to authenticate again. If you haven't used both <code>cds add multitenancy</code> and <code>cds add approuter</code>, add it yourself:</p>
+<pre class="code-static">{
+  "routes": [
+    {
+      "source": "^/-/cds/.*",
+      "destination": "mtx-api",
+      "authenticationType": "none"
+    }
+  ]
+}</pre>
+        <p>This ensures that the App Router doesn't try to authenticate requests to MTX Sidecar, which would fail. Instead, the Sidecar authenticates requests itself.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#app-router" rel="noopener">Configuring App Router</a></p>
+      </section>
+
+      <section id="cds-login">
+        <h2>Simplify your workflow with cds login</h2>
+        <p>Run <code>cds login --save-refresh-token</code> once to save both the access token and refresh token for later use. The command fetches tokens using OAuth2 from XSUAA. It also stores settings for the current project, such as the app URL and tenant subdomain. Afterwards you can omit the passcode, the app URL, and the tenant subdomain:</p>
+<pre class="code-static">cds pull
+# develop your extension
+cds push</pre>
+        <ul>
+          <li><strong>Where tokens are stored:</strong> in the desktop keyring by default (libsecret on Linux, Keychain Access on macOS, or Credential Vault on Windows), which needs <code>npm i -g keytar</code>. Append <code>--plain</code> to write to a plain-text file instead.</li>
+          <li><strong>Refreshing tokens:</strong> access tokens expire; with <code>--save-refresh-token</code> subsequent commands can obtain a new access token after expiry. When the refresh token expires, log in again.</li>
+          <li><strong>Cleaning up:</strong> <code>cds logout</code> removes locally saved authentication data; append <code>--delete-settings</code> to include saved project settings.</li>
+          <li><strong>Overriding:</strong> <code>cds push --to &lt;production-app-url&gt; -s &lt;production-subdomain&gt;</code> overrides the saved target for this command only.</li>
+        </ul>
+        <p>In case something unexpected happens, set the variable <code>DEBUG=cli</code> in your shell environment before re-running the corresponding command.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#cds-login" rel="noopener">Simplify Your Workflow With cds login</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#where-tokens-are-stored" rel="noopener">Where Tokens Are Stored</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#how-to-login" rel="noopener">How to Login</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#simplified-workflow" rel="noopener">Simplified Workflow</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#refreshing-tokens" rel="noopener">Refreshing Tokens</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#cleaning-up" rel="noopener">Cleaning Up</a>, <a href="https://cap.cloud.sap/docs/guides/extensibility/customization#debugging" rel="noopener">Debugging</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li>June 2026 (<code>@sap/cds</code> 10.0.0): the new annotation <code>@cds.minify: false</code> allows to avoid minification of definitions that would otherwise be removed. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></li>
+          <li>October 2026 (<code>@sap/cds-mtxs</code> 4.2.0): when an <code>extension-allowlist</code> is configured, CSV data uploaded with tenant extensions is now validated against it. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></li>
+        </ul>
         <div class="next-topics">
           <a href="../mtxs/"><strong>MTX Services Reference</strong><span>The services behind cds push</span></a>
           <a href="../feature-toggles/"><strong>Feature Toggles</strong><span>Provider-built features, toggled per tenant</span></a>
@@ -187,10 +264,16 @@ annotate TravelService.Travels with @UI.LineItem: [
       <ul>
         <li><a href="#introduction">Introduction and overview</a></li>
         <li><a href="#prep-as-provider">As a SaaS provider</a></li>
+        <li><a href="#templates">Template projects</a></li>
         <li><a href="#extension-restrictions">Extension restrictions</a></li>
         <li><a href="#prep-as-operator">As a SaaS customer</a></li>
+        <li><a href="#write-extension">Write and test-drive</a></li>
+        <li><a href="#add-data-to-extensions">Add data to extensions</a></li>
         <li><a href="#extension-lifecycle">Extension lifecycle and schema changes</a></li>
         <li><a href="#about-extension-models">About extension models</a></li>
+        <li><a href="#app-router">Configuring the App Router</a></li>
+        <li><a href="#cds-login">cds login</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

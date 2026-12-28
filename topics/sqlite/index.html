@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-topic="sqlite" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using SQLite for Development (Into the CAP)</title>
+<meta name="description" content="Set up @cap-js/sqlite, start cds watch on an in-memory database or deploy a db.sqlite file, and see when SQLite fits production, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountSqlite } from '../../assets/js/scenes/sqlite.js';
+  mountSqlite(document.getElementById('sq-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><a href="../databases/">Databases</a><span aria-hidden="true">/</span><span>SQLite</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@cap-js/sqlite</code>
+      <h1>Using SQLite for Development</h1>
+      <p class="lead">CAP provides extensive support for SQLite, which allows projects to speed up development by magnitudes at minimized costs. We strongly recommend using this option as much as possible during development and testing.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">capire, Guides, Databases, SQLite</a>. Node.js only: the CAP Java setup on that page is left out here.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="sq-stage" aria-labelledby="sq-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="sq-h">Set up SQLite, start the app, watch the data land</h2>
+          <p>Pick a command. The yellow card is what the command does on its way. The yellow line is the command, setting or log line in play.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="sq-ch-l">Command</span>
+          <div class="flow-choices" id="sq-choices" role="group" aria-labelledby="sq-ch-l">
+            <button type="button" data-sc="add" aria-pressed="false">cds add sqlite, MTA project</button>
+            <button type="button" data-sc="memory" aria-pressed="true">cds watch, in memory</button>
+            <button type="button" data-sc="restart" aria-pressed="false">Restart, in memory</button>
+            <button type="button" data-sc="deploy" aria-pressed="false">cds deploy to db.sqlite</button>
+            <button type="button" data-sc="file" aria-pressed="false">Restart, db.sqlite</button>
+            <button type="button" data-sc="prod" aria-pressed="false">sqlite:memory in production</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="sq-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Command wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Result wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="sq-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the table shows three columns of the Books table and five sample books; the real bookshop loads four CSV files. The change of book 201's stock to 11 stands for any change made while the app runs. The <code>db.sqlite</code> deploy line follows the pattern of capire's other SQLite logs, and the package version is left out.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="using-sqlite-for-development">
+        <h2>Using SQLite for Development</h2>
+        <p>CAP provides extensive support for <a href="https://www.sqlite.org/index.html" rel="noopener">SQLite</a>, which allows projects to speed up development by magnitudes at minimized costs. capire strongly recommends using this option as much as possible during development and testing.</p>
+        <p>For how CAP talks to databases in general, see <a href="../databases/">Database integration</a> and <a href="../database-service/">cds.DatabaseService</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite" rel="noopener">Using SQLite for Development</a></p>
+      </section>
+
+      <section id="setup-for-sqlite">
+        <h2>Setup for SQLite</h2>
+        <h3 id="using-cds-add-sqlite">Using cds add sqlite</h3>
+        <p>Run this to set up SQLite in your CAP project:</p>
+<pre class="code-static">cds add sqlite</pre>
+        <p>Essentially this is doing the following, for a Node.js project:</p>
+        <ul>
+          <li>For CAP Node.js projects, it adds the <code>@cap-js/sqlite</code> package.</li>
+          <li>If MTA deployment is used, it adds an SQLite service to the <code>mta.yaml</code> file.</li>
+        </ul>
+        <p>capire's tip: using <code>cds add sqlite</code> is the recommended way to set up SQLite in your CAP projects, as it covers both CAP Node.js and CAP Java projects in one step, as well as requisite additions for MTA deployment, if applicable.</p>
+        <h3 id="manual-setup-for-nodejs">Manual setup for Node.js</h3>
+        <p>Run this if you want to manually set up SQLite for CAP Node.js projects, instead of using <code>cds add sqlite</code>:</p>
+<pre class="code-static">npm add @cap-js/sqlite -D</pre>
+        <p><strong>Plug &amp; play configuration:</strong> the <code>@cap-js/sqlite</code> package uses the <code>cds-plugin</code> technique to auto-configure your application for using an in-memory SQLite database by default for the development profile. No further configuration is necessary.</p>
+        <p>More on how plugins configure themselves: <a href="../cds-plugins/">CDS Plugin Packages</a>. More on <code>cds add</code>: <a href="../cds-cli/">CDS command line</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#using-cds-add-sqlite" rel="noopener">Using cds add sqlite</a>, <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#manual-setup-for-nodejs" rel="noopener">Manual Setup for Node.js</a></p>
+      </section>
+
+      <section id="using-in-memory-databases">
+        <h2>Using in-memory databases</h2>
+        <p>Using in-memory databases is the most recommended option for local inner-loop development as well as for test pipelines. They are fast, require no setup, are automatically reset on each application start, and minimize resource usage and costs.</p>
+        <h3 id="in-cap-nodejs-projects">In CAP Node.js projects</h3>
+        <p>Node.js projects don't require any build steps to prepare SQLite usage. Instead all necessary artifacts are created on-the-fly when running <code>cds watch</code>, indicated by the log output like this:</p>
+<pre class="code-static">[cds] - connect to db > sqlite { url: ':memory:' }
+  > init from db/data/sap.capire.bookshop-Authors.csv
+  > init from db/data/sap.capire.bookshop-Books.csv
+  > init from db/data/sap.capire.bookshop-Books.texts.csv
+  > init from db/data/sap.capire.bookshop-Genres.csv
+/> successfully deployed to in-memory database.</pre>
+        <p>Where the CSV files come from: <a href="../initial-data/">Adding initial data</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#using-in-memory-databases" rel="noopener">Using In-Memory Databases</a>, <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#in-cap-nodejs-projects" rel="noopener">In CAP Node.js Projects</a></p>
+      </section>
+
+      <section id="using-persistent-databases">
+        <h2>Using persistent databases</h2>
+        <p>You can also use persistent SQLite databases. In this case, the database is deployed and initialized by <code>cds deploy</code> and not by the CAP runtimes. For a Node.js project, follow these steps:</p>
+        <ol>
+          <li>Specify a database filename in your <code>db</code> configuration as follows:
+<pre class="code-static">{ "cds": { "requires": {
+   "db": {
+      "kind": "sqlite",
+      "credentials": { "url": "db.sqlite" }
+   }
+}}}</pre></li>
+          <li>Run <code>cds deploy</code>:
+<pre class="code-static">cds deploy</pre></li>
+        </ol>
+        <p><strong>Redeploy on changes:</strong> remember to always redeploy your database whenever you change your models or your data. Just run <code>cds deploy</code> again to do so.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#using-persistent-databases" rel="noopener">Using Persistent Databases</a></p>
+      </section>
+
+      <section id="using-sqlite-in-production">
+        <h2>Using SQLite in production?</h2>
+        <p>SQLite is mostly intended to speed up development, but is not fit for production. This is not because of limited warranties or lack of support, but rather because of suitability.</p>
+        <p>A major criterion is this: cloud applications are usually served by server clusters, in which each server is connected to a shared database. SQLite could only be used in such setups with the persistent database file accessed through a network file system. This is rarely available and results in slow performance. Hence, an enterprise client-server database is a more fitting choice for these scenarios.</p>
+        <p><strong>Warning:</strong> SQLite only has limited support for concurrent database access due to its very coarse lock granularity. This makes it badly suited for applications with high concurrency.</p>
+        <p>There can be scenarios where SQLite might also be used in production, not as the primary database of a business application, but for edge cases, such as using SQLite as in-memory caches. Since <code>@sap/cds</code> 10.1.0, configure the <code>sqlite:memory</code> preset for such cases, which runs an in-memory SQLite database in all profiles, including production:</p>
+<pre class="code-static">{ "cds": { "requires": {
+   "db": "sqlite:memory"
+}}}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/sqlite#using-sqlite-in-production" rel="noopener">Using SQLite in Production?</a></p>
+        <div class="next-topics">
+          <a href="../hana/"><strong>Using SAP HANA Cloud</strong><span>The database for production</span></a>
+          <a href="../postgres/"><strong>Using PostgreSQL</strong><span>Another enterprise database option</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#using-sqlite-for-development">Using SQLite for Development</a></li>
+        <li><a href="#setup-for-sqlite">Setup for SQLite</a></li>
+        <li><a href="#using-in-memory-databases">Using in-memory databases</a></li>
+        <li><a href="#using-persistent-databases">Using persistent databases</a></li>
+        <li><a href="#using-sqlite-in-production">Using SQLite in production?</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

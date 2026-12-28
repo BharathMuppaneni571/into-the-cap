@@ -93,7 +93,7 @@
         <p>A model is a thing that describes something. For example, a data model describes the type structure (commonly also called 'schema') of data.</p>
         <h3 id="representations">Representations</h3>
         <p>Models can come in different representations, which follow different syntaxes. For example, we use the CDL syntax for human-readable representations of CDS models, while CSN is an object notation, that is a special form of syntax, used for machine-readable representations of CDS models.</p>
-        <p>One meta-level further: in a Node.js process at runtime CSN representations are just native in-memory JavaScript objects, when shared they are serialized to JSON format, which can in turn be translated to YAML, and so forth.</p>
+        <p>One meta-level further: in a Node.js process at runtime CSN representations are just native in-memory JavaScript objects, when shared they are serialized to JSON format, which can in turn be translated to YAML, and so forth. When CSN objects are created at runtime, they could be plain JavaScript code.</p>
         <h3 id="reflections">Reflections</h3>
         <p>CDS models can be compiled to other languages, that play in the same fields, yet not covering the same information, but rather with some loss of information. capire calls these 'reflections':</p>
         <ul>
@@ -134,13 +134,45 @@ console.log (cds.compile.to.yaml (model))</pre>
         quantity: Integer;
     }
 `)</pre>
-        <h3 id="from-cds-source-files">From .cds source files and .json files</h3>
-<pre class="code-static">cds.get('./some.cds') .then (cds.compile.to.yaml) .then (console.log)
+        <h3 id="from-cds-source-files">From .cds source files</h3>
+<pre class="code-static">// some.cds source file
+entity Products {
+    key ID: Integer;
+    title: localized String(11);
+    description: localized String;
+}
+entity Orders {
+    product: Association to Products;
+    quantity: Integer;
+}</pre>
+        <p>Read/parse it, and do something with it, for example:</p>
+<pre class="code-static">const cds = require('@sap/cds')
+cds.get('./some.cds') .then (cds.compile.to.yaml) .then (console.log)</pre>
+        <p>Which is equivalent to: <code>cds ./some.cds -2 yaml</code> using the CLI.</p>
+        <h3 id="from-json-files">From .json files</h3>
+<pre class="code-static">{"definitions": {
+    "Products": {
+        "kind": "entity",
+        "elements": {
+            "ID": { "type": "Integer", "key": true },
+            "title": { "type": "String", "length": 11, "localized": true },
+            "description": { "type": "String", "localized": true }
+        }
+    },
+    "Orders": {
+        "kind": "entity",
+        "elements": {
+            "product": { "type": "Association", "target": "Products" },
+            "quantity": { "type": "Integer" }
+        }
+    }
+}}</pre>
+<pre class="code-static">const cds = require('@sap/cds')
 cds.get('./some.json') .then (cds.compile.to.yaml) .then (console.log)</pre>
-        <p>The first is equivalent to <code>cds ./some.cds -2 yaml</code> using the CLI.</p>
+        <p>The JSON file holds the same definitions as the object in plain coding: CSN, serialized to JSON. Nothing has to be parsed from CDL.</p>
         <h3 id="from-other-frontends">From other frontends</h3>
         <p>You can add any other frontend instead of using CDL; it's just about generating the respective CSN structures, most easily as <em>.json</em>. Different parties already added frontends such as ABAP CDS 2 csn, OData EDMX 2 csn, Fiori annotation.xml 2 csn, i18n properties files 2 csn and Java/JPA models 2 csn.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/models#what-is-a-cds-model" rel="noopener">What is a CDS Model?</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/models#what-is-a-cds-model" rel="noopener">What is a CDS Model?</a>, <a href="https://cap.cloud.sap/docs/cds/models#from-cds-source-files" rel="noopener">From .cds Source Files</a>, <a href="https://cap.cloud.sap/docs/cds/models#from-json-files" rel="noopener">From .json Files</a>, <a href="https://cap.cloud.sap/docs/cds/models#from-other-frontends" rel="noopener">From Other Frontends</a></p>
       </section>
 
       <section id="processing-models">

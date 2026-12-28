@@ -113,15 +113,20 @@ service CatalogService {}
           <li>The shortcuts <code>@rest</code>, <code>@odata</code>, <code>@graphql</code> are only supported for services served at only one protocol.</li>
           <li><code>@protocol</code> has precedence over the shortcuts.</li>
           <li>The default protocol is OData V4.</li>
+          <li><code>@protocol: 'none'</code> will treat the service as <em>internal</em>.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-protocols" rel="noopener">cds.protocols</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#protocol" rel="noopener">@protocol</a></p>
+        <p>Similar to the configuration of the GraphQL Adapter, you can plug in your own protocol. The <code>impl</code> property must point to the implementation of your protocol adapter.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-serve#cds-protocols" rel="noopener">cds.protocols</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#protocol" rel="noopener">@protocol</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-serve#custom-protocol-adapter" rel="noopener">Custom Protocol Adapter</a></p>
       </section>
 
       <section id="queries-at-runtime">
         <h2>GraphQL queries become CQN</h2>
-        <p>An OData or GraphQL request is essentially a query which arrives at a service interface. Respective protocol adapters translate these into machine-readable runtime representations of CAP queries (CQN), which are then forwarded to and processed by target services. capire's example, in four notations:</p>
+        <p>An OData or GraphQL request is essentially a query which arrives at a service interface. Respective protocol adapters translate these into machine-readable runtime representations of CAP queries (CQN), which are then forwarded to and processed by target services. capire's example, including CQL over http:</p>
 <pre class="code-static">-- CQL
 SELECT from Books { ID, title, author { name }}
+
+-- CQL /http
+GET Books { ID, title, author { name }}
 
 -- GraphQL
 POST query {
@@ -133,7 +138,14 @@ POST query {
 }
 
 -- OData
-GET Books?$select=ID,title&amp;$expand=author($select=name)</pre>
+GET Books?$select=ID,title&amp;$expand=author($select=name)
+
+-- ⇒  CAP Query (in CQN)
+{ SELECT: { from: {ref:['Books']},
+    columns: [ 'ID', 'title', {ref:['author']},
+      expand:[ 'name' ]
+    }]
+}}</pre>
         <p>capire's rough comparison of the query languages:</p>
         <table>
           <thead><tr><th>Feature</th><th>CQL</th><th>GraphQL</th><th>OData</th><th>SQL</th></tr></thead>
@@ -142,7 +154,12 @@ GET Books?$select=ID,title&amp;$expand=author($select=name)</pre>
             <tr><td>Flat projections</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
             <tr><td>Nested projections</td><td>yes</td><td>yes</td><td>yes</td><td></td></tr>
             <tr><td>Navigation</td><td>yes</td><td>(yes)</td><td>yes</td><td></td></tr>
-            <tr><td>Filtering, sorting, pagination, aggregation</td><td>yes</td><td></td><td>yes</td><td>yes</td></tr>
+            <tr><td>Filtering</td><td>yes</td><td></td><td>yes</td><td>yes</td></tr>
+            <tr><td>Sorting</td><td>yes</td><td></td><td>yes</td><td>yes</td></tr>
+            <tr><td>Pagination</td><td>yes</td><td></td><td>yes</td><td>yes</td></tr>
+            <tr><td>Aggregation</td><td>yes</td><td></td><td>yes</td><td>yes</td></tr>
+            <tr><td>Denormalization</td><td>yes</td><td></td><td></td><td>yes</td></tr>
+            <tr><td>Native SQL</td><td>yes</td><td></td><td></td><td>yes</td></tr>
           </tbody>
         </table>
         <p>We can regard CQL as a superset of the other query languages, which enables us to translate from and to all of them.</p>
@@ -153,6 +170,12 @@ GET Books?$select=ID,title&amp;$expand=author($select=name)</pre>
         <h2>From the plugin's README</h2>
         <p>capire links the plugin's repository for details. Its README, not capire itself, says: <code>npm add @cap-js/graphql</code> registers a GraphQL endpoint at <code>/graphql</code>; annotate the services you want to serve, using <code>@graphql</code> or <code>@protocol: 'graphql'</code>; then run your server as usual, for example with <code>cds watch</code>. Among its current limitations: actions and functions are not yet supported, and CDS annotations like <code>@readonly</code> aren't considered during schema generation.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#graphql-adapter" rel="noopener">GraphQL Adapter</a>, which links the plugin's repository</p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>Since <code>@cap-js/ord</code> 1.5.0 (September 2026), the ORD plugin supports generating ORD resource definitions for OData, REST, GraphQL, MCP, and INA protocols.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026 release notes</a>; see also the <a href="../ord/">ORD topic</a>.</p>
         <div class="next-topics">
           <a href="../protocols/"><strong>Service protocols</strong><span>OData, REST and how services are served</span></a>
           <a href="../cql/"><strong>CQL</strong><span>The superset all queries translate to</span></a>
@@ -166,6 +189,7 @@ GET Books?$select=ID,title&amp;$expand=author($select=name)</pre>
         <li><a href="#cds-protocols">Serving GraphQL next to OData and REST</a></li>
         <li><a href="#queries-at-runtime">GraphQL queries become CQN</a></li>
         <li><a href="#readme">From the plugin's README</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

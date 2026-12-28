@@ -44,7 +44,7 @@ const ACTORS = [
   { id: 'mtx', kind: 'service', title: 'MTX services', sub: '@sap/cds-mtxs', grow: 3.1,
     info: { what: 'Standard CAP services from <code>@sap/cds-mtxs</code>. They run in the same Node.js server as your app or in a sidecar, and can all be consumed via REST APIs.',
       like: 'The building management: reception, caretaker and the archive of floor plans.',
-      capire: 'The <code>@sap/cds-mtxs</code> package provides a set of CAP services which implement <em><strong>multitenancy</strong></em>, <em>features toggles</em> and <em>extensibility</em> (<em>\'MTX\'</em> stands for these three functionalities).', href: `${MTXS}#introduction-overview` },
+      capire: 'The <code>@sap/cds-mtxs</code> package provides a set of CAP services which implement <em><strong>multitenancy</strong></em>, <em>features toggles</em> and <em>extensibility</em> (<em>\'MTX\'</em> stands for these three functionalities).', href: `${MTXS}#introduction--overview` },
     stations: [
       { id: 'saas', title: 'SaasProvisioning\u200bService', code: '/-/cds/saas-provisioning', does: 'Takes SaaS registry calls, hands them on',
         info: { what: 'A façade for the DeploymentService, shaped like the API the SAP BTP SaaS Provisioning service expects. It runs subscribe, upgrade and unsubscribe as jobs.',
@@ -163,7 +163,7 @@ function simulate(o) {
   steps.push({ at: 'deploy', token: { title: 'unsubscribe', meta: kind === 'hana' ? 'SAP HANA' : 'SQLite', pill: 'unsubscribe', lines: [`unsubscribe ('${t}')`, kind === 'hana' ? 'dispose HDI container' : `delete ${dbName(t, kind)}`] }, ghosts: g, notes: { saas: 'Handed on', deploy: `Frees ${t}` }, tables: T(), file: 'hooks', code: [],
     cap: `The implementations free required resources: ${kind === 'hana' ? 'they dispose the tenant-specific HDI container' : 'they dispose the tenant-specific SQLite database'}.`, simple: 'The caretaker clears out the flat.' });
   steps.push({ at: 'db', token: { title: 'tenant database', meta: t, pill: 'freed', lines: [dbName(t, kind), 'disposed'] }, ghosts: g, active: ['deploy'], tables: T({ struck: [t] }), file: 'hooks', code: [],
-    cap: `Tenant <code>${t}</code>'s database is gone, together with its data.`, simple: 'The flat is empty.' });
+    cap: `Tenant <code>${t}</code>'s ${kind === 'hana' ? 'HDI container' : 'database'} is disposed.`, simple: 'The flat is empty.' });
   steps.push({ at: 'app:back', token: { title: 'result', meta: 'unsubscribed', pill: 'done', lines: [`tenant ${t} removed`] }, ghosts: g, tables: { db: { rows: rows0.filter((r) => r.tenant !== t) } }, file: 'req', code: [],
     cap: 'The tenant is unsubscribed.', simple: 'The family has moved out.' });
   return { steps, outcome: `Unsubscribed ${t}`, files, tone: 'ok' };

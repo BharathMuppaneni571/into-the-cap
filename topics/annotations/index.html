@@ -89,7 +89,7 @@
 
   <div class="wrap topic-body">
     <article class="doc">
-      <p>Learn more about the syntax of annotations on the <a href="../cdl/#more-on-capire">CDL page</a> and in <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">capire's Annotations section</a>.</p>
+      <p>Learn more about the syntax of annotations on the <a href="../cdl/#annotations">CDL page</a> and in <a href="https://cap.cloud.sap/docs/cds/cdl#annotations" rel="noopener">capire's Annotations section</a>.</p>
       <section id="general-purpose">
         <h2>General purpose</h2>
         <table class="an-tbl">
@@ -159,6 +159,15 @@
             <tr id="cds-search"><td><code>@cds.search</code></td><td>see <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#searching-data" rel="noopener">Search Capabilities</a></td></tr>
           </tbody>
         </table>
+        <h3 id="autoexpose-false">Switching off auto-exposure: @cds.autoexpose: false</h3>
+        <p>Entities annotated with <code>@cds.autoexpose</code>, such as the code lists from <code>@sap/cds/common</code>, are auto-exposed in services that contain entities with associations referring to them. To switch off auto-exposure of such entities in one service, annotate the service with <code>@cds.autoexpose: false</code>:</p>
+<pre class="code-static">@cds.autoexpose: false
+service Zoo {
+  // ...
+  // Bar and Car are not auto-exposed in this service
+}</pre>
+        <p>The <code>@cds.autoexpose: false</code> annotation does not affect auto-exposure of composition targets. It arrived with the October 2026 release (cds-compiler 7.2.0).</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#switch-off-auto-exposure" rel="noopener">Switch Off Auto-Exposure</a>, <a href="https://cap.cloud.sap/docs/cds/cdl#auto-expose" rel="noopener">Auto-Exposed Entities</a>. Release notes: <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026, Service Auto-Exposure</a></p>
       </section>
 
       <section id="persistence">

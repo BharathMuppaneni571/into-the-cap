@@ -81,7 +81,7 @@
           <div id="oa-code"></div>
         </div>
       </div>
-      <p class="simplified">one entity set, Books, and only the operations and fields that the annotations on this page change. The real document also holds schemas for every element, query options such as $top and $filter, $batch and more; the table shows a summary, not the JSON. The stations are a way of picturing the mapping capire describes, not the compiler's internal steps.</p>
+      <p class="simplified">one entity set, Books, and only the operations and fields that the annotations on this page change. The real document also holds schemas for every element, query options such as $top and $filter, $batch and more; the table shows a summary, not the JSON. The lab puts <code>@Core.Description</code> on the <code>stock</code> property, where it lands on a Property. The stations are a way of picturing the mapping capire describes, not the compiler's internal steps.</p>
     </div>
   </section>
 
@@ -123,6 +123,8 @@
             <tr><td><code>Description</code></td><td>Schema, EntityContainer</td><td><code>info.title</code></td></tr>
             <tr><td><code>Example</code></td><td>Property</td><td><code>example</code> of Schema Object</td></tr>
             <tr><td><code>Immutable</code></td><td>Property</td><td>omit from Update structure</td></tr>
+            <tr><td><code>LongDescription</code></td><td>Property</td><td><code>description</code> of Schema Object</td></tr>
+            <tr><td><code>Permissions:Read</code></td><td>Property</td><td>omit read-only properties from Create and Update structures</td></tr>
             <tr><td><code>LongDescription</code></td><td>Schema, EntityContainer</td><td><code>info.description</code></td></tr>
             <tr><td><code>SchemaVersion</code></td><td>Schema</td><td><code>info.version</code></td></tr>
           </tbody>
@@ -137,6 +139,12 @@
             <tr><td><code>UpdateRestrictions/Updatable</code></td><td>EntitySet, Singleton</td><td><code>PATCH</code> operation for modifying an existing entity</td></tr>
             <tr><td><code>DeleteRestrictions/Deletable</code></td><td>EntitySet, Singleton</td><td><code>DELETE</code> operation for deleting an existing entity</td></tr>
             <tr><td><code>FilterRestrictions/Filterable</code></td><td>EntitySet</td><td><code>$filter</code> system query option for <code>GET</code> operation</td></tr>
+            <tr><td><code>CountRestrictions/Countable</code></td><td>EntitySet</td><td><code>$count</code> system query option for <code>GET</code> operation</td></tr>
+            <tr><td><code>ExpandRestrictions/Expandable</code></td><td>EntitySet, Singleton</td><td><code>$expand</code> system query option for <code>GET</code> operations</td></tr>
+            <tr><td><code>SearchRestrictions/Searchable</code></td><td>EntitySet</td><td><code>$search</code> system query option for <code>GET</code> operation</td></tr>
+            <tr><td><code>SortRestrictions/Sortable</code></td><td>EntitySet</td><td><code>$orderby</code> system query option for <code>GET</code> operation</td></tr>
+            <tr><td><code>IndexableByKey</code></td><td>EntitySet</td><td><code>GET</code>, <code>PATCH</code>, and <code>DELETE</code> operations for a single entity within an entity set</td></tr>
+            <tr><td><code>KeyAsSegmentSupported</code></td><td>EntityContainer</td><td><code>paths</code> URL templates use key-as-segment style instead of parenthesis style</td></tr>
             <tr><td><code>TopSupported</code>, <code>SkipSupported</code></td><td>EntitySet</td><td><code>$top</code>, <code>$skip</code> system query options for <code>GET</code> operation</td></tr>
             <tr><td><code>BatchSupport/Supported</code></td><td>EntityContainer</td><td><code>Batch</code> Support for the service</td></tr>
           </tbody>
@@ -145,6 +153,28 @@
         <ul>
           <li><strong>Validation:</strong> <code>AllowedValues</code>, <code>Exclusive</code>, <code>Maximum</code>, <code>Minimum</code> and <code>Pattern</code> on properties map to <code>enum</code>, <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, <code>maximum</code>, <code>minimum</code> and <code>pattern</code> of the Schema Object.</li>
           <li><strong>Authorization:</strong> <code>Authorizations</code> and <code>SecuritySchemes</code> on the EntityContainer map to <code>securitySchemes</code> and <code>security</code>.</li>
+          <li>An example of a CDS service annotated with the Authorization annotations:
+<pre class="code-static">annotate MyService with @(
+  Authorization: {
+    Authorizations: [
+      { $Type : 'Authorization.Http', Name : 'Basic', Scheme : 'basic' },
+      { $Type : 'Authorization.Http', Name : 'JWT',   Scheme : 'bearer', BearerFormat : 'JWT' },
+      { $Type : 'Authorization.OAuth2ClientCredentials', Name : 'OAuth2',
+        Scopes     : [{
+          Scope      : 'some_scope',
+          Description: 'Scope description'
+        }],
+        RefreshUrl : 'https://some.host/oauth/token/refresh',
+        TokenUrl   : 'https://some.host/oauth/token'
+      },
+    ],
+    SecuritySchemes: [
+      { Authorization : 'Basic' },
+      { Authorization : 'JWT', RequiredScopes : [] },
+      { Authorization : 'OAuth2' },
+    ]
+  }
+);</pre></li>
           <li><strong>Common:</strong> <code>Label</code> on an EntitySet or Singleton is the <code>name</code> of the Tag Object.</li>
           <li><strong>OpenAPI:</strong> <code>externalDocs</code> and <code>Extensions</code> (the sap-defined <code>x-sap</code> extensions) on the EntityContainer.</li>
         </ul>
@@ -159,7 +189,7 @@
       }
     }
 );</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#core-annotations" rel="noopener">Core</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#capabilities" rel="noopener">Capabilities</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#validation" rel="noopener">Validation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#authorization" rel="noopener">Authorization</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#annotations" rel="noopener">Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#core-annotations" rel="noopener">Core</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#capabilities" rel="noopener">Capabilities</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#validation" rel="noopener">Validation</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#authorization" rel="noopener">Authorization</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#common" rel="noopener">Common</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/openapi#openapi" rel="noopener">OpenAPI</a></p>
       </section>
 
       <section id="faq">

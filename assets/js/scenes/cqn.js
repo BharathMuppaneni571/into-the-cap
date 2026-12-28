@@ -173,10 +173,10 @@ const INFO = {
     capire: 'CQN is a canonical plain object representation of CDS queries.', href: `${CAP}#introduction` },
   build: { what: 'Parsing CQL or calling the builder gives a plain object with one key, <code>SELECT</code>, <code>INSERT</code>, <code>UPSERT</code>, <code>UPDATE</code> or <code>DELETE</code>, and the query\'s parts inside.',
     like: 'Writing the order on the standard form: every order looks the same, however you placed it.',
-    capire: 'For example, the following three snippets all construct the same query object.', code: "let query = cds.ql `SELECT from Foo`\nlet query = SELECT.from (ref`Foo`)\nlet query = {SELECT:{from:[{ref:['Foo']}]}}", href: `${CAP}#introduction` },
+    capire: 'For example, the following three snippets all construct the same query object:', code: "let query = cds.ql `SELECT from Foo`\nlet query = SELECT.from (ref`Foo`)\nlet query = {SELECT:{from:[{ref:['Foo']}]}}", href: `${CAP}#introduction` },
   run: { what: 'The query object is executed. Here it goes to the primary database, which turns it into SQL.',
     like: 'The storeroom reads the form and fetches what it asks for.',
-    capire: 'Such queries can be executed with <code>cds.run</code>.', code: 'let results = await cds.run (query)', href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-run-query' },
+    capire: 'Such queries can be executed with <code>cds.run</code>:', code: 'let results = await cds.run (query)', href: 'https://cap.cloud.sap/docs/node.js/core-services#srv-run-query' },
   db: { what: 'The primary database with a <code>Books</code> table.', like: 'The storeroom.' },
   table: { what: 'Sample rows from the bookshop\'s <code>Books</code>.', like: 'A shelf of index cards.' },
 };
@@ -388,6 +388,19 @@ function scenarios() {
     ];
   }
   {
+    const q = { UPDATE: { entity: { ref: ['Books'] }, with: { stock: { xpr: [{ ref: ['stock'] }, '-', { val: 1 }] } }, where: [{ ref: ['ID'] }, '=', { val: 201 }] } };
+    const tok = { title: 'UPDATE', meta: 'CQN object', pill: 'UPDATE', lines: lines(q), tree: true };
+    const g = { app: { ...tok, title: 'Sent' } };
+    const rows = BOOKS.map((b) => (b.ID === 201 ? { ...b, stock: 11 } : b));
+    S.with = [
+      { at: 'app', token: tok, tables: { db: { rows: BOOKS } }, code: [], file: 'cqn', cqn: cqnText(q), cap: 'Your code builds <code>UPDATE(\'Books\').with(\'stock = stock - 1\').where({ID:201})</code>. The new value is an expression, not a plain value.', simple: 'Your code asks to take one off the stock of book 201.' },
+      { at: 'build', token: tok, ghosts: g, notes: { build: 'UPDATE with with' }, tables: { db: { rows: BOOKS } }, code: [], file: 'cqn', cqn: cqnText(q), cap: 'The change goes into <code>with</code>, not <code>data</code>: property <code>with</code> is very similar to <code>data</code>, with the difference to also allow expressions as values. Here the value is an <code>xpr</code>.', simple: 'The form says: new stock is the old stock minus one.' },
+      { at: 'run', token: tok, ghosts: g, notes: { run: 'Runs it' }, tables: { db: { rows: BOOKS } }, code: [], file: 'cqn', cqn: cqnText(q), cap: '<code>cds.run</code> hands it to the database.', simple: 'The form goes to the database.' },
+      { at: 'db', token: { ...tok, pill: 'Books' }, ghosts: g, active: ['run'], tables: { db: { rows, cells: { 201: ['stock'] }, old: { 201: { stock: 12 } } } }, code: [], file: 'cqn', cqn: cqnText(q), cap: 'Row 201 matches; the expression is worked out on its own <code>stock</code>: 12 becomes 11.', simple: 'Book 201 now has 11 in stock instead of 12.' },
+      { at: 'app:back', route: 'direct', token: { title: 'done', meta: '1 row', pill: 'updated', lines: ['1 row updated'] }, ghosts: g, tables: { db: { rows } }, code: [], file: 'cqn', cqn: cqnText(q), cap: 'The update is done.', simple: 'Your code hears that it worked.' },
+    ];
+  }
+  {
     const q = { DELETE: { from: { ref: ['Books'] }, where: [{ ref: ['ID'] }, '=', { val: 271 }] } };
     const tok = { title: 'DELETE', meta: 'CQN object', pill: 'DELETE', lines: lines(q), tree: true };
     const g = { app: { ...tok, title: 'Sent' } };
@@ -495,6 +508,10 @@ export function mountCqn(stage) {
       why: 'capire: the three snippets, parsed CQL, the query builder and a plain object, all construct the same query object.' },
     { q: 'Which INSERT property takes records with name-value pairs, including deep inserts?', options: ['values', 'rows', 'entries'], answer: 2,
       why: '<code>entries</code> allows input data to be specified as records with name-value pairs, including deep inserts. <code>values</code> and <code>rows</code> need <code>columns</code>.' },
+    { q: 'An <code>UPDATE</code> sets <code>stock</code> to <code>stock - 1</code>. Which property holds that change?', options: ['data', 'with'], answer: 1,
+      why: 'Property <code>with</code> specifies the changes to be applied to the data, very similar to property <code>data</code> with the difference to also allow expressions as values.' },
+    { q: 'What does the <code>one</code> property of a <code>SELECT</code> do?', options: ['Limits the database to one table', 'Reads a single row object instead of an array'], answer: 1,
+      why: 'The <code>one</code> property causes a single row object to be read instead of an array.' },
   ], { href: CAP });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

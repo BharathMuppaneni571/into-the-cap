@@ -104,23 +104,38 @@
     cherryDetails : Composition of CherryDetails;
     mangoDetails  : Composition of MangoDetails;
 }</pre>
-        <p><code>Fruit</code> is like an <em>interface</em> to all children. For the details of a certain child, follow the composition or build a specific view, such as <code>view Banana as select from Fruit { … } where type = 'banana'</code>. Good, de-normalized: put the details into aspects of one <code>Fruit</code> entity. This results in a single, sparsely populated DB table, which is not an issue using modern databases with variable page sizes.</p>
+        <p><code>Fruit</code> is like an <em>interface</em> to all children. For the details of a certain child, follow the composition or build a specific view, such as <code>view Banana as select from Fruit { … } where type = 'banana'</code>. Good, de-normalized: put the details into aspects of one <code>Fruit</code> entity:</p>
+<pre class="code-static">aspect apple  { appleDetails  : appleDetailsType; };
+aspect banana { bananaDetails : bananaDetailsType;};
+aspect cherry { cherryDetails : cherryDetailsType;};
+aspect mango  { mangoDetails  : mangoDetailsType; };
+entity Fruit : apple, banana, cherry, mango, cuid, managed {
+    type        : String enum { apple; banana; cherry; mango };
+    description : String;
+    vendor      : Association to one Vendor;
+}</pre>
+        <p>This results in a single, sparsely populated DB table, which is not an issue using modern databases with variable page sizes; the optimizer takes care of it. Rules of thumb: come up with a good <strong>general</strong> approach, with less specific associations and a less complicated model; the normalized or de-normalized <code>Fruit</code> entities have the advantage that there is only one association to <code>Vendor</code> to be provided.</p>
         <h3 id="view-building">View building</h3>
 <pre class="code-static">view FruitsByVendor as select from Fruit {
   ID, description, vendor
 } where vendor.description = 'TopFruitCompany';</pre>
         <p>You have less associations to be built and no UNIONs in your queries, compared with a <code>FruitsByVendor</code> that does <code>select from Apples UNION select from Bananas UNION …</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#avoid-union" rel="noopener">Avoid UNION</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#polymorphism" rel="noopener">Polymorphism</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/performance#avoid-union" rel="noopener">Avoid UNION</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#polymorphism" rel="noopener">Polymorphism</a>, <a href="https://cap.cloud.sap/docs/guides/databases/performance#view-building" rel="noopener">View Building</a></p>
       </section>
 
       <section id="avoid-join">
         <h2>Avoid JOIN</h2>
         <p>capire uses <code>OrdersHeaders</code> and their <code>OrdersItems</code> as an example. Bad: a static view using a JOIN of both. Good: a dynamic entity, where you can query each field individually, including following the association to the items on demand:</p>
 <pre class="code-static">entity OrderItemsViewAssoc as projection on OrdersHeaders;</pre>
-        <p>When retrieving <code>OrderItemsViewAssoc</code> via OData, you get only the <code>OrdersHeaders</code> without the corresponding <code>Items</code> by default. A JOIN will not be executed until you explicitly use the OData feature <code>$expand</code>:</p>
+        <p>When retrieving <code>OrderItemsViewAssoc</code> via OData, you get only the <code>OrdersHeaders</code> without the corresponding <code>Items</code> by default. A JOIN will not be executed until you explicitly use the OData feature <code>$expand</code>. Additionally, property lists and filters give better control of the projection of data you fetch:</p>
 <pre class="code-static">GET http://localhost/odata/OrderItemsViewAssoc?$expand=Items&amp;$select=OrderNo,Items/title</pre>
         <h3 id="sorting">Sorting and filtering</h3>
-        <p>Good: first sort on the <code>OrdersItems</code> and then join back to the <code>OrdersHeaders</code> with the help of an association. Bad: sort on the right table after a JOIN, which can lead to performance issues. The same is true for filtering:</p>
+        <p>Good: first sort on the <code>OrdersItems</code> and then join back to the <code>OrdersHeaders</code> with the help of an association. Bad: sort on the right table after a JOIN, which can lead to performance issues.</p>
+<pre class="code-static">view SortedOrdersAssoc as select {*, Header.OrderNo, Header.buyer, Header.currency } as Flatten
+from (
+  select from OrdersItems {*} order by OrdersItems.title
+);</pre>
+        <p>What is true for sorting is also valid for filtering:</p>
 <pre class="code-static">view FilteredOrdersAssoc as select {*, Header.OrderNo, Header.buyer, Header.currency } as Flatten
 from (
   select from OrdersItems {*}
@@ -132,16 +147,25 @@ from (
 
       <section id="calculated-fields">
         <h2>Calculated fields</h2>
-        <p>Database operations on calculated fields cannot leverage any DB indexes. This impacts performance significantly, as calculated fields cause full table scans. Typical examples are string concatenation, formatting, algebra, dynamic calculations and case statements. In order of preference:</p>
+        <p>Database operations on calculated fields cannot leverage any DB indexes. This impacts performance significantly, as calculated fields cause full table scans. Typical examples are string concatenation (<code>PrintedName = concat (FirstName, LastName)</code>), formatting (an IBAN with spaces in between), algebra (<code>FinalPrice = Rebate * ListPrice</code>), dynamic calculations (<code>Age = dynamicFunction(DateOfBirth)</code>) and case statements. Use options one and two as the preferred way, three and four as fallback:</p>
         <ol>
-          <li>Do the calculation on the UI with help of field controls or dedicated custom controls.</li>
+          <li>Do the calculation on the UI with help of field controls or dedicated custom controls. This applies to all kinds of string concatenation and formatting.</li>
           <li>Pre-calculate using CDS <a href="https://cap.cloud.sap/docs/cds/cdl#on-write" rel="noopener">on write</a> calculated fields.</li>
-          <li>If possible, use CDS <a href="https://cap.cloud.sap/docs/cds/cdl#on-read" rel="noopener">on read</a> calculated fields.</li>
+          <li>Some calculations are dynamic in nature. If possible, use CDS <a href="https://cap.cloud.sap/docs/cds/cdl#on-read" rel="noopener">on read</a> calculated fields.</li>
           <li>As a very last resort, use event handlers on <em>read</em>.</li>
         </ol>
-        <p>Disable sorting and filtering on live calculated fields with <code>@Capabilities.<wbr>SortRestrictions.<wbr>NonSortableProperties</code>, beware of hidden sorting (UI) and hidden filtering (authorization checks), and don't use live calculated fields in <code>where</code> clauses.</p>
+        <p>Disable sorting and filtering on live calculated fields with <code>@Capabilities.<wbr>SortRestrictions.<wbr>NonSortableProperties</code>, beware of hidden sorting (UI) and hidden filtering (authorization checks), and don't use live calculated fields in <code>where</code> clauses, as in JOIN conditions or association filtering.</p>
         <h3 id="case-statement">Case statement: calculation on write</h3>
-        <p>Case statements are expensive, since they can't leverage indices and require explicit materialization; sorting or filtering forces a full table scan. If re-modelling isn't possible, pre-calculate on write (once) instead of on read (many times):</p>
+        <p>Case statements are expensive, since they can't leverage indices and require explicit materialization; sorting or filtering forces a full table scan. Case statements are often results of porting legacy data models. Bad, an explicit case statement on read:</p>
+<pre class="code-static">entity OrdersItemsView as projection on OrdersItems {
+    *,
+    case
+       when quantity > 500 then 'Large'
+       when quantity > 100 then 'Medium'
+       else 'Small'
+    end as category : String
+};</pre>
+        <p>If re-modelling isn't possible, pre-calculate on write (once) instead of on read (many times), as a redundant attribute filled at write:</p>
 <pre class="code-static">extend my.OrdersItems with {
     category: String = case
        when quantity > 500 then 'Large'
@@ -161,7 +185,7 @@ from (
 
       <section id="legacy-systems">
         <h2>Legacy systems</h2>
-        <p>Each conversion, case statement, or unnecessary data parsing causes a performance impact. capire's summary:</p>
+        <p>Legacy systems emulate data types like string-encoded booleans (<code>“X” = true</code>, <code>“ ” = false</code>) or emulated decimal numbers, which is unnecessary with modern infrastructure and its native data types. They also often used UNIONs to save hard drive space, avoid database JOINs, or accommodate new features without refactoring: don't take over such patterns into newly implemented applications. Each conversion, case statement, or unnecessary data parsing causes a performance impact; each conversion to a native data type is a chance to simplify the model and the application logic. CAP already separates the "DB" layer (persistency model) from the "SRV" layer (service / consumption model), so abstraction layers like <code>I_COSTCENTER</code> views are replaced by the CDS services. capire's summary:</p>
         <table>
           <thead><tr><th>Legacy</th><th>Re-model, from capire</th></tr></thead>
           <tbody>

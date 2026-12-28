@@ -222,6 +222,8 @@ export function mountCdsModels(stage) {
       why: 'SQL DDL is a reflection: it covers the persistence model interface only, so only flat tables and views.' },
     { q: 'CXL is to CXN as CQL is to…', options: ['CSN', 'CQN'], answer: 1,
       why: 'The same principles apply to queries: CQL is a syntax for human-readable representations, CQN an object notation for machine-readable ones.' },
+    { q: 'Which CLI call is equivalent to <code>cds.get(\'./some.cds\') .then (cds.compile.to.yaml) .then (console.log)</code>?', options: ['<code>cds ./some.cds -2 yaml</code>', '<code>cds deploy ./some.cds</code>'], answer: 0,
+      why: 'capire: Which is equivalent to: cds ./some.cds -2 yaml using the CLI.' },
   ], { href: CAP });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

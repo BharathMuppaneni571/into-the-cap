@@ -93,7 +93,7 @@
 cds add react --into catalog   # React</pre>
         <p>Now simply start the dev server, and open <code>http://localhost:4004</code> to see your running applications:</p>
 <pre class="code-static">cds watch</pre>
-        <p>From <code>cds help add</code>: <code>--into</code> (or <code>-i</code>) is the name of the app folder in <code>app/</code>, for example <code>catalog</code> becomes <code>app/catalog</code>; omit it for a single-UI scenario where the Vite app sits directly in <code>app/</code>. <code>--ts</code> and <code>--js</code> override the inferred project type and generate a TypeScript or JavaScript app.</p>
+        <p>From <code>cds help add</code> in <code>@sap/cds-dk</code> 10.2.2, not capire: <code>--into</code> (or <code>-i</code>) is the name of the app folder in <code>app/</code>, for example <code>catalog</code> becomes <code>app/catalog</code>; omit it for a single-UI scenario where the Vite app sits directly in <code>app/</code>. <code>--ts</code> and <code>--js</code> override the inferred project type and generate a TypeScript or JavaScript app.</p>
         <p>Other popular UI libraries like Svelte could follow the same pattern but don't have <code>cds add</code> support for now.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/vue-react#example-project" rel="noopener">Example project</a>, <a href="https://cap.cloud.sap/docs/tools/cds-cli#cds-add" rel="noopener">cds add</a></p>
       </section>
@@ -106,7 +106,7 @@ if (o.favicon)   app.use ('/favicon.ico', o.favicon)  //> if none in ./app
 if (o.index)     app.get ('/',o.index)                //> if none in ./app and not in prod</pre>
         <p>Unless replaced by a custom <code>index.html</code> in the <code>app/</code> folder, CAP serves a generic welcome page at the root of the server. The default generic <code>index.html</code> page is not served if <code>NODE_ENV</code> is set to <code>production</code>. Set <code>cds.server.index: true</code> to activate it explicitly also in production-like test environments, for example for deployed PoCs. You must not do this in real production environments.</p>
         <p>The UI talks to your services like any other client: besides Fiori UIs, CAP services can be consumed from any UI frontends using standard AJAX requests. The tiny sample's <code>CatalogService</code> is served at <code>/odata/v4/catalog</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-server-js" rel="noopener">Built-in server.js</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#toggle-generic-index-page" rel="noopener">Toggle generic index page</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#serving-uis" rel="noopener">Serving UIs</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-serverjs" rel="noopener">Built-in server.js</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#toggle-generic-index-page" rel="noopener">Toggle generic index page</a>, <a href="https://cap.cloud.sap/docs/get-started/bookshop#serving-uis" rel="noopener">Serving UIs</a></p>
       </section>
 
       <section id="next-up">
@@ -124,6 +124,16 @@ cds up</pre>
         <h2>UI5 Dev Server</h2>
         <p>The UI5 Dev Server is a CDS server plugin that enables the integration of UI5 (UI5 freestyle or Fiori elements) tooling-based projects into the CDS server via the UI5 tooling express middlewares. It allows you to serve dynamic UI5 resources, including TypeScript implementations for UI5 controls, which get transpiled to JavaScript by the plugin automatically. Available for Node.js, in the <a href="https://github.com/ui5-community/ui5-ecosystem-showcase/tree/main/packages/cds-plugin-ui5#cds-plugin-ui5" rel="noopener">cds-plugin-ui5</a> repository.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#ui5-dev-server" rel="noopener">UI5 Dev Server</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li><code>@sap/cds-dk</code> 10.0 (June 2026): <code>cds add react|vue</code> without <code>--into</code> scaffolds the Vite app directly into <code>app/</code>, and <code>cds watch</code> mounts it at <code>/</code>.</li>
+          <li><code>@sap/cds-dk</code> 10.2 (October 2026): <code>cds add react</code> generates strict, typechecked Vite applications with access to <code>#cds-models</code>, and <code>cds add react</code> and <code>cds add vue</code> generate relative frontend asset paths for deployment below any URL.</li>
+          <li><code>@sap/cds</code> 10.2 (October 2026): the generic index page is redesigned with services as top-level grouping, and entity links on it open as a paginated HTML table.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../cds-serve/"><strong>cds.serve</strong><span>How services are served</span></a>
           <a href="../fiori-drafts/"><strong>SAP Fiori</strong><span>Fiori UIs and drafts</span></a>
@@ -137,6 +147,7 @@ cds up</pre>
         <li><a href="#serving-the-app-folder">What the server serves</a></li>
         <li><a href="#next-up">Next up: deploy</a></li>
         <li><a href="#ui5-dev-server">UI5 Dev Server</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

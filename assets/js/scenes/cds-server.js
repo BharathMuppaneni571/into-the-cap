@@ -129,7 +129,7 @@ function simulate(o) {
     simple: o.h_bootstrap ? 'The shop opens. Your own door is put in first, then the standard ones.' : 'The shop opens and the standard doors are put in.' });
   // loaded
   if (o.h_loaded) ran.push('loaded');
-  steps.push({ at: 'load', token: { title: 'cds.model', meta: 'compiled', pill: 'loaded', lines: ['[cds] - model loaded from 5 file(s):', '  srv/cat-service.cds', '  srv/admin-service.cds', '  db/schema.cds …'] }, ghosts: g, notes: { load: o.h_loaded ? 'Your handler ran' : 'Event emitted' }, tables: tbl(), code: ["cds.emit ('loaded', cds.model)"], file: 'builtin',
+  steps.push({ at: 'load', token: { title: 'cds.model', meta: 'compiled', pill: 'loaded', lines: ["cds.load('*') .then (cds.minify)", '  srv/cat-service.cds', '  srv/admin-service.cds', '  db/schema.cds …'] }, ghosts: g, notes: { load: o.h_loaded ? 'Your handler ran' : 'Event emitted' }, tables: tbl(), code: ["cds.emit ('loaded', cds.model)"], file: 'builtin',
     cap: `The models are loaded with <code>cds.load('*')</code>, minified and compiled into <code>cds.model</code>, and <code>loaded</code> is emitted${o.h_loaded ? ', which runs your handler' : ''}.`, simple: 'CAP reads all the model files.' });
   // connect
   if (o.h_connect) ran.push('connect');

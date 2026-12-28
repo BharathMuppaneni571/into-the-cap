@@ -198,7 +198,10 @@ aspect temporal {
         <li><a href="#common-reuse-types">Common reuse types</a></li>
         <li><a href="#common-code-lists">Common code lists</a></li>
         <li><a href="#localized-data">Aspects for localized data</a></li>
-        <li><a href="#more-on-capire">More on capire</a></li>
+        <li><a href="#initial-data">Providing initial data</a></li>
+        <li><a href="#adapting-to-your-needs">Adapting to your needs</a></li>
+        <li><a href="#own-code-lists">Adding own code lists</a></li>
+        <li><a href="#code-lists-with-validity">Code lists with validity</a></li>
       </ul>
     </nav>
   </div>
@@ -266,7 +269,7 @@ entity Addresses {
         <h3 id="type-timezone">Type Timezone</h3>
 <pre class="code-static">type Timezone : Association to sap.common.Timezones;</pre>
         <p>For each of these, it's the same as for <code>Country</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#common-reuse-types" rel="noopener">Common Reuse Types</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#code-types" rel="noopener">Common Reuse Types</a></p>
       </section>
 
       <section id="common-code-lists">
@@ -296,7 +299,9 @@ CREATE TABLE sap_common_Countries (
   code NVARCHAR(3),
   PRIMARY KEY(code)
 );</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-codelist" rel="noopener">Aspect CodeList</a>, <a href="https://cap.cloud.sap/docs/cds/common#entity-countries" rel="noopener">Entity Countries</a></p>
+        <h3 id="minimalistic-design">Minimalistic design</h3>
+        <p>The models for code lists are intentionally minimalistic to keep the entry barriers as low as possible: a unique code and localizable fields for name and full name or descriptions. ISO alpha codes for languages, countries, and currencies were chosen because they are most common, most efficient (they are also frequently displayed on UIs), guarantee minimal entry barriers, and guarantee best support, for example by readable foreign keys. The assumption is that about 80% of all apps don't need more; if you do, adapt and extend the base models as shown below.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-codelist" rel="noopener">Aspect CodeList</a>, <a href="https://cap.cloud.sap/docs/cds/common#entity-countries" rel="noopener">Entity Countries</a>, <a href="https://cap.cloud.sap/docs/cds/common#minimalistic-design" rel="noopener">Minimalistic Design</a></p>
       </section>
 
       <section id="localized-data">
@@ -306,13 +311,121 @@ CREATE TABLE sap_common_Countries (
   key locale: sap.common.Locale;
 }
 type sap.common.Locale : String(14) @title: '{i18n>LanguageCode}';</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#aspect-textsaspect" rel="noopener">Aspect TextsAspect</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#texts-aspects" rel="noopener">Aspect TextsAspect</a></p>
       </section>
 
-      <section id="more-on-capire">
-        <h2>More on capire</h2>
-        <p>These parts of the page aren't drawn here yet: providing initial data (CSV files, translated texts, the <code>@sap/cds-common-content</code> package) and adapting code lists to your needs (detailed ISO fields, protecting entries, different foreign keys, mapping to SAP S/4HANA or ABAP table signatures, your own code lists, code lists with validity).</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#providing-initial-data" rel="noopener">Providing Initial Data</a>, <a href="https://cap.cloud.sap/docs/cds/common#adapting-to-your-needs" rel="noopener">Adapting to Your Needs</a></p>
+      <section id="initial-data">
+        <h2>Providing initial data</h2>
+        <p>Provide initial data for the code lists by placing CSV files in a folder called <code>data</code> next to your data models, and translations in the <code>_texts</code> files:</p>
+<pre class="code-static">// db/data/sap.common-Countries.csv
+code;name;descr
+AU;Australia;Commonwealth of Australia
+CA;Canada;Canada
+...
+// db/data/sap.common-Countries_texts.csv
+code;locale;name;descr
+AU;de;Australien;Commonwealth Australien
+CA;de;Kanada;Canada
+...</pre>
+        <p>You can use Excel or similar tools to maintain these files; capire shows them maintained in Numbers on a Mac. Package <code>@sap/cds-common-content</code> provides prebuilt data for the entities <code>Countries</code>, <code>Currencies</code>, <code>Languages</code>, and <code>Timezones</code>:</p>
+<pre class="code-static">npm add @sap/cds-common-content --save</pre>
+<pre class="code-static">using from '@sap/cds-common-content';</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#providing-initial-data" rel="noopener">Providing Initial Data</a>, <a href="https://cap.cloud.sap/docs/cds/common#add-translated-texts" rel="noopener">Add Translated Texts</a>, <a href="https://cap.cloud.sap/docs/cds/common#using-tools-like-excel" rel="noopener">Using Tools like Excel</a>, <a href="https://cap.cloud.sap/docs/cds/common#prebuilt-data" rel="noopener">Using Prebuilt Content Package</a></p>
+      </section>
+
+      <section id="adapting-to-your-needs">
+        <h2>Adapting to your needs</h2>
+        <p>The predefined definitions are minimalistic by intent. As <code>@sap/cds/common</code> is also just a CDS model, you can apply all the standard features of CDS, especially <a href="../aspects/">Aspects</a>, to adapt and extend these definitions, in your project or in reuse packages shared with several consuming projects.</p>
+        <h3 id="iso-3166-1-fields">Adding detailed fields as of ISO 3166-1</h3>
+<pre class="code-static">using { sap.common.Countries } from '@sap/cds/common';
+extend Countries {
+  numcode : Integer; //&gt; ISO 3166-1 three-digit numeric codes
+  alpha3 : String(3); //&gt; ISO 3166-1 three-letter alpha codes
+  alpha4 : String(4); //&gt; ISO 3166-3 four-letter alpha codes
+  independent : Boolean;
+  status : String(111);
+  statusRemark : String(1111);
+  remarkPart3 : String(1111);
+}</pre>
+        <p>Value lists in SAP Fiori automatically search in the new text fields as well.</p>
+        <h3 id="protecting-certain-entries">Protecting certain entries</h3>
+        <p>Some application logic might have to be hard-coded against certain entries in code lists, so these must be protected against changes and removal. For a code list of payment methods where <code>Main</code> and <code>Travel</code> are required, capire's programmatic solution in Node.js is a custom handler:</p>
+<pre class="code-static">entity PaymentMethods : sap.common.CodeList {
+  code : String(11);
+}</pre>
+<pre class="code-static">srv.on ('DELETE', 'PaymentMethods', req=&gt;{
+  const entry = req.query.DELETE.where[2].val
+  if (['Main','Travel'].includes(entry))
+    return req.reject(403, 'these entries must not be deleted')
+})</pre>
+        <h3 id="different-foreign-keys">Using different foreign keys</h3>
+        <p>To reference the latest code list entries without adjusting foreign keys, use numeric ISO codes for foreign keys instead of the alpha codes:</p>
+<pre class="code-static">namespace your.common;
+using { sap.common.Countries } from '@sap/cds/common';
+extend Countries {
+  numcode : Integer; //&gt; ISO 3166-1 three-digit numeric codes
+}
+type Country : Association to Countries { numcode };</pre>
+        <h3 id="mapping-to-s4">Mapping to SAP S/4HANA or ABAP table signatures</h3>
+<pre class="code-static">using { sap.common.Countries } from '@sap/cds/common';
+entity Countries4GFN as projection on Countries {
+  code as CountryCodeAlpha2,
+  name as CountryShortName,
+  // ...
+}
+entity Countries4ABAP as projection on Countries {
+  code as LAND,
+  // ...
+}</pre>
+        <p>These views are updatable on SAP HANA and many other databases, and can be exposed through OData services to ease integration with SAP S/4HANA or older ABAP backends.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#adapting-to-your-needs" rel="noopener">Adapting to Your Needs</a>, <a href="https://cap.cloud.sap/docs/cds/common#adding-detailed-fields-as-of-iso-3166-1" rel="noopener">Adding Detailed Fields as of ISO 3166-1</a>, <a href="https://cap.cloud.sap/docs/cds/common#protecting-certain-entries" rel="noopener">Protecting Certain Entries</a>, <a href="https://cap.cloud.sap/docs/cds/common#using-different-foreign-keys" rel="noopener">Using Different Foreign Keys</a>, <a href="https://cap.cloud.sap/docs/cds/common#mapping-to-sap-s4hana-or-abap-table-signatures" rel="noopener">Mapping to SAP S/4HANA or ABAP Table Signatures</a></p>
+      </section>
+
+      <section id="own-code-lists">
+        <h2>Adding own code lists</h2>
+        <p>capire adds support for subdivisions, regions as of ISO 3166-2, to countries.</p>
+        <h3 id="new-code-list-entity">Defining a new code list entity</h3>
+<pre class="code-static">using sap from '@sap/cds/common';
+
+// new code list for regions
+entity Regions : sap.common.CodeList {
+  key code : String(5); // ISO 3166-2 alpha5 codes, like DE-BW
+  country  : Association to sap.common.Countries;
+}
+
+// bi-directionally associate Regions with Countries
+extend sap.common.Countries {
+  regions : Composition of many Regions on regions.country = $self;
+}</pre>
+        <p><code>Regions</code> inherits all elements and annotations from <code>sap.common.CodeList</code>: for example <code>@cds.autoexpose</code>, which ensures that <code>Regions</code> is auto-exposed in any OData service that has exposed entities with associations to it, and the localization of <code>name</code> and <code>descr</code>.</p>
+        <h3 id="new-reuse-type">Defining and using a new reuse type</h3>
+<pre class="code-static">// Define an own reuse type referring to Regions
+type Region : Association to Regions;
+
+using { Country, Region } from './your-common.4.2';
+entity Addresses {
+  street  : String;
+  town    : String;
+  country : Country; //&gt; pre-defined reuse type
+  region  : Region; //&gt; your custom reuse type
+}</pre>
+        <p>These elements receive the same support from built-in generic features as the predefined reuse types.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#adding-own-code-lists" rel="noopener">Adding Own Code Lists</a>, <a href="https://cap.cloud.sap/docs/cds/common#defining-a-new-code-list-entity" rel="noopener">Defining a New Code List Entity</a>, <a href="https://cap.cloud.sap/docs/cds/common#defining-a-new-reuse-type" rel="noopener">Defining a New Reuse Type</a>, <a href="https://cap.cloud.sap/docs/cds/common#using-the-new-reuse-type-and-code-list" rel="noopener">Using the New Reuse Type and Code List</a></p>
+      </section>
+
+      <section id="code-lists-with-validity">
+        <h2>Code lists with validity</h2>
+        <p>Even ISO codes may change over time, for example when Burma was renamed to Myanmar in 1989: a new entry <code>MM</code> next to <code>BU</code>. With the default definitions you choose between (a) adjusting foreign keys for records so that they always reflect the current state, and (b) keeping foreign keys as is, where old records reflect the state effective at the time they were created or valid.</p>
+        <h3 id="exclude-outdated-entries">Excluding outdated entries from pick lists</h3>
+        <p>Outdated entries have to remain as targets for references from historic records, but you'd exclude them from pick lists when entering new data:</p>
+<pre class="code-static">using { sap.common.Countries } from '@sap/cds/common';
+extend Countries with { validTo: Date default '9999-12-31'; }
+// fill validTo: BU Burma 1989-06-18, MM Myanmar 9999-12-31
+
+// in your service definition:
+entity CountriesPickList as projection on sap.common.Countries where validTo &gt;= $now;</pre>
+        <p><code>Countries</code> serves all standard requests; <code>CountriesPickList</code> is built for the value help only and gives only the records that are valid right now. A <code>@Common.ValueList</code> annotation with <code>CollectionPath: 'CountriesPickList'</code> puts it on the UI.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/common#code-lists-with-validity" rel="noopener">Code Lists with Validity</a>, <a href="https://cap.cloud.sap/docs/cds/common#accommodating-changes" rel="noopener">Accommodating Changes</a>, <a href="https://cap.cloud.sap/docs/cds/common#exclude-outdated-entries-from-pick-lists-optional" rel="noopener">Exclude Outdated Entries from Pick Lists</a></p>
         <div class="next-topics">
           <a href="../event-handlers/"><strong>Event handlers</strong><span>Where generic and custom handlers run</span></a>
           <a href="../providing-services/"><strong>Define Provided Services</strong><span>Exposing Books, minus createdBy</span></a>

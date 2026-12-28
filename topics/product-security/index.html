@@ -44,7 +44,7 @@
     <header class="topic-head">
       <code class="pkg">secure by default</code>
       <h1>Product Security Overview</h1>
-      <p class="lead">CAP is designed to support tenant isolation, to secure communication and authentication, and to resist untrusted input. Where possible, CAP default configuration matches the secure by default principle; several security aspects still need application-specific configuration.</p>
+      <p class="lead">CAP provides several features to ensure data protection that meet industry standards and regulatory requirements. Where possible, CAP default configuration matches the secure by default principle; several security aspects still need application-specific configuration.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/data-protection" rel="noopener">capire, Guides, Product Security Overview</a>, with <a href="https://cap.cloud.sap/docs/guides/services/served-ootb#implicit-pagination" rel="noopener">Implicit Pagination</a>.</p>
     </header>
   </div>
@@ -92,7 +92,11 @@
       <section id="secure-communications">
         <h2>Secure communications</h2>
         <p>Integrity and confidentiality of data being transferred between any communication endpoints needs to be guaranteed. SAP BTP exclusively establishes encrypted communication channels based on HTTPS/TLS: the platform's API gateway resp. ingress router provides TLS endpoints and forwards to the backing services via HTTP. The HTTP endpoints of microservices are only accessible for the router in terms of network technology (perimeter security). It's mandatory for public clients to authenticate the server and to verify the server's identity.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-communications" rel="noopener">Secure Communications</a></p>
+        <h3 id="outbound">Outbound and internal communication</h3>
+        <p>As platform services and other applications deployed to BTP are only accessible via exposed TLS router endpoints, outbound connections are automatically secured as well; technical clients have to validate the server certificate. capire warns: the CAP application needs to ensure adequate protection of secrets that are injected into CAP microservices, for example mTLS authentication enabled in the XSUAA service instance, service bindings and keys that aren't compromised (rotate regularly), and securely maintained SAP BTP Connectivity services. Closely coupled microservices might also communicate via trusted network channels, for instance a CAP service and a CAP sidecar in the same container via localhost HTTP; CAP allows such alternative channels, but application operators are responsible to set them up in a secure manner.</p>
+        <h3 id="filtering">Filtering internet traffic</h3>
+        <p>Reducing attack surface by filtering communication from or to public zone increases the overall security protection level. By default, the platform comes with a standard set of services and configurations to protect network communication. capire warns: measures to further restrict web access to your application can be applied at platform level and aren't offered by CAP; for instance, a CF Route service can implement route-specific restriction rules.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-communications" rel="noopener">Secure Communications</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#outbound" rel="noopener">Outbound Communication</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#internal" rel="noopener">Internal Communication</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#filtering" rel="noopener">Filtering Internet Traffic</a></p>
       </section>
 
       <section id="secure-authentication">
@@ -100,16 +104,31 @@
         <p>Managing user pools, providing a logon flow, and processing authentication are complex and highly security-critical tasks that shouldn't be tackled by applications. CAP doesn't require any specific authentication strategy, but it provides out of the box integration with the platform identity service. On configured authentication, <em>all CAP endpoints are authenticated by default</em>.</p>
         <ul>
           <li><strong>Remote services:</strong> CAP interacts with platform services on basis of platform-injected service bindings, and consumes remote services on basis of SAP BTP destinations. See <a href="../remote-authentication/">Outbound authentication</a>.</li>
-          <li><strong>Sessions:</strong> CAP microservices are stateless and don't support logon flows for UI clients. An Application Router fetches an OAuth2 token and stores it in a secure session cookie. capire warns: the Application Router endpoints don't hide CAP endpoints in the service backend, so authentication is still mandatory for CAP microservices.</li>
-          <li><strong>Secrets:</strong> to run a CAP application that authenticates users and consumes remote services, it isn't required to manage any secrets such as keys, tokens, or passwords.</li>
+          <li id="sessions"><strong>Sessions:</strong> CAP microservices require authentication of all requests, but they don't support logon flows for UI clients. Being stateless, they neither establish a session with the client. UI-based CAP applications can use an Application Router instance or service as reverse proxy: it redirects the login to the identity service, fetches an OAuth2 token, and stores it into a secure session cookie. capire warns: the Application Router endpoints don't hide CAP endpoints in the service backend, so authentication is still mandatory for CAP microservices.</li>
+          <li id="secrets"><strong>Secrets:</strong> to run a CAP application that authenticates users and consumes remote services, it isn't required to manage any secrets such as keys, tokens, or passwords. CAP doesn't store any of them, but relies on platform injection mechanisms or destinations. In case you still need to store any secrets, use the platform service SAP Credential Store.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authentication" rel="noopener">Secure Authentication</a></p>
+        <p>capire warns: CAP applications need to ensure that an appropriate authentication method is configured, and it's highly recommended to establish integration tests to safeguard a valid configuration.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authentication" rel="noopener">Secure Authentication</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#sessions" rel="noopener">Maintaining Sessions</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secrets" rel="noopener">Maintaining Secrets</a></p>
       </section>
 
       <section id="secure-authorization">
         <h2>Secure authorization</h2>
-        <p>According to segregation of duties paradigm, user administrators need to control how different users may interact with the application, and critical combinations of authorizations must be avoided. Access rules for business users are different from platform users. Business authorizations are modelled with <a href="../security/"><code>@requires</code> and <code>@restrict</code></a> and the roles of <a href="../cap-users/">CAP users</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authorization" rel="noopener">Secure Authorization</a></p>
+        <p>According to segregation of duties paradigm, user administrators need to control how different users may interact with the application, and critical combinations of authorizations must be avoided. Access rules for business users are different from platform users. Business authorizations are modelled with <a href="../security/"><code>@requires</code> and <code>@restrict</code></a> and the roles of <a href="../cap-users/">CAP users</a>; server-side authorization enforcement is guaranteed for all requests, close before accessing the corresponding resources.</p>
+        <p>capire warns: <strong>by default, CAP services and entities aren't authorized</strong>. Application developers need to design and test access rules according to the business need. To verify CAP authorizations in your model, capire recommends <a href="../cds-lint/">CDS lint rules</a>. You can generate the <code>xs-security.json</code> descriptor of the application's XSUAA instance with <code>cds add xsuaa</code>. CAP authorization enforcement doesn't automatically log successful and unsuccessful authorization checks; applications need to add corresponding custom handlers to support it.</p>
+        <h3 id="cap-endpoints">Authorization of CAP endpoints</h3>
+        <p>Responses created by standard CAP handlers and services are created on need-to-know basis. Based on the CDS model and configuration, the CAP runtime exposes these endpoints:</p>
+        <table>
+          <thead><tr><th>Name</th><th>URL</th><th>Authorization</th></tr></thead>
+          <tbody>
+            <tr><td>CDS Service <code>Foo</code></td><td><code>/&lt;protocol-path&gt;/Foo/**</code></td><td><code>@restrict</code>/<code>@requires</code> (no authorization by default)</td></tr>
+            <tr><td>OData v2/v4 metadata</td><td><code>/&lt;odata-path&gt;/Foo/$metadata</code></td><td>See <code>@requires</code></td></tr>
+            <tr><td>Index page</td><td><code>/index.html</code></td><td>none, but disabled in production</td></tr>
+          </tbody>
+        </table>
+        <p>For Node.js there are no multitenancy callback endpoints so far. Technical MTXs services, such as <code>cds.xt.ModelProviderService</code>, <code>cds.xt.DeploymentService</code>, <code>cds.xt.SaasProvisioningService</code> and <code>cds.xt.ExtensibilityService</code>, are served under <code>/-/cds/...</code> and authorized for an internal technical user or technical roles such as <code>cds.Subscriber</code>, <code>mtcallback</code> or <code>cds.ExtensionDeveloper</code>. capire warns: ensure that technical roles such as <code>cds.Subscriber</code>, <code>mtcallback</code>, or <code>emcallback</code> are never included in business roles.</p>
+        <h3 id="platform-authz">Platform users</h3>
+        <p>Deployment, configuration, monitoring, support and audit logs need dedicated access rules on operator level, but <em>CAP doesn't cover authorization of platform users</em>; refer to the security documentation of the SAP BTP runtime environment.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-authorization" rel="noopener">Secure Authorization</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#business-authz" rel="noopener">Business Users</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#cap-endpoints" rel="noopener">Authorization of CAP Endpoints</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#platform-authz" rel="noopener">Platform Users</a></p>
       </section>
 
       <section id="secure-multitenancy">
@@ -128,8 +147,8 @@
     return books = await next()
   })
 }</pre>
-        <p>capire warns that sizing and scaling is up to application developers and operators: CAP default values aren't suitable for all applications.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-multitenancy" rel="noopener">Secure Multi-Tenancy</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#isolated-transient-data" rel="noopener">Isolated Transient Data</a></p>
+        <p>capire's tip: make sure that custom code doesn't introduce excessive memory or CPU consumption within a single request. Adequate sizing of your microservice is mandatory, and you need a scaling strategy; capire warns that sizing and scaling is up to application developers and operators: CAP default values aren't suitable for all applications.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-multitenancy" rel="noopener">Secure Multi-Tenancy</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#isolated-persistent-data" rel="noopener">Isolated Persistent Data</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#isolated-transient-data" rel="noopener">Isolated Transient Data</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#limiting-resource-consumption" rel="noopener">Limiting Resource Consumption</a></p>
       </section>
 
       <section id="injection-attacks">
@@ -139,14 +158,35 @@
 const column = &lt;from user input&gt;
 validate(entity, column) // for example, by comparing with positive list
 SELECT.from(entity).columns(column)</pre>
-        <p>capire also covers cross site scripting, malware in uploads (CAP applications need to add custom handlers to scan data being uploaded or downloaded), path traversal, CRLF and log injections (use the CRLF-safe <a href="../cds-log/"><code>cds.log</code></a> API), and deserialization of untrusted data. In general, applications should have input validation (for example <a href="../constraints/"><code>@assert</code></a>), output validation, and a proper Content-Security-Policy in place.</p>
+        <p>capire warns: be careful with custom code when creating or modifying CQL queries; additional input validation is needed when the query structure depends on the request's input.</p>
+        <p>capire also covers cross site scripting (the CAP OData V4 adapter renders responses with HTTP, and SAPUI5 provides input validation and automatic output encoding), malware in uploads (CAP applications need to add custom handlers to scan data being uploaded or downloaded), path traversal, CRLF and log injections (use the CRLF-safe <a href="../cds-log/"><code>cds.log</code></a> API), and deserialization of untrusted data. In general, applications should have input validation (for example <a href="../constraints/"><code>@assert</code></a>), output validation, and a proper Content-Security-Policy in place.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#injection-attacks" rel="noopener">Injection Attacks</a></p>
       </section>
 
       <section id="dos-attacks">
         <h2>Denial-of-service and misuse</h2>
-        <p>CAP adapters automatically introduce query results pagination in order to limit memory peaks: by default, READ results are truncated to 1,000 records max, customizable with <code>@cds.query.limit</code>. To prevent clients from requesting too much data, you can restrict <code>$expand</code> and <code>$filter</code> with annotations such as <code>@Capabilities.ExpandRestrictions.<wbr>MaxLevels</code> or <code>@Capabilities.FilterRestrictions.<wbr>RequiresFilter</code>.</p>
-        <p>capire's warning for Node.js: CAP applications have to limit the amount of <code>$expands</code> per request in a custom handler, and the maximum amount of requests per <code>$batch</code> request needs to be configured with <code>cds.odata.batch_limit</code>. Applications also need an adequate rate limiting strategy and workload management. Server side request forgery is avoided if you use the CAP standard mechanisms for service to service communication.</p>
+        <p>DoS-prevention needs to be addressed in all different layers of the runtime stack. Web server frameworks such as Express start with reasonable default limits (request header and body size, connection queue length, number of connections, connection timeout), and the reverse proxy components add size limits and timeouts. CAP adapters automatically introduce query results pagination in order to limit memory peaks: by default, READ results are truncated to 1,000 records max, customizable with <code>@cds.query.limit</code>.</p>
+        <p>To prevent clients from <em>requesting too much data</em>, you can define restrictions on <code>$expand</code>s for your entities:</p>
+        <ul>
+          <li><code>@Capabilities.ExpandRestrictions.<wbr>Expandable: false</code> prevents any expands from the entity.</li>
+          <li><code>@Capabilities.ExpandRestrictions.<wbr>NonExpandableProperties: [...]</code> restricts expands for certain properties.</li>
+          <li><code>@Capabilities.ExpandRestrictions.<wbr>MaxLevels: ...</code> sets the maximum allowed depth of an <code>$expand</code> from this entity.</li>
+        </ul>
+        <p>Good candidates are associations to the same type (trees or hierarchies), backlink associations of compositions, or many-to-many associations. To restrict clients to filter (or not to filter) the data, you can define restrictions on <code>$filter</code>:</p>
+        <ul>
+          <li><code>@Capabilities.FilterRestrictions.<wbr>Filterable: false</code> prevents filtering on the entity.</li>
+          <li><code>@Capabilities.FilterRestrictions.<wbr>RequiresFilter: true</code> indicates that clients must send requests with <code>$filter</code>.</li>
+          <li><code>@Capabilities.FilterRestrictions.<wbr>RequiredProperties: [...]</code> indicates that <code>$filter</code> must contain certain properties.</li>
+          <li><code>@Capabilities.FilterRestrictions.<wbr>NonFilterableProperties: [...]</code> indicates that certain properties are non-filterable.</li>
+        </ul>
+        <p>capire's warning for Node.js: CAP applications have to limit the amount of <code>$expands</code> per request in a custom handler, and the maximum amount of requests per <code>$batch</code> request needs to be configured with <code>cds.odata.batch_limit</code>. Design your CDS services exposed to web adapters on need-to-know basis; be especially careful when exposing associations.</p>
+        <p>In the service runtime, avoid synchronous requests to remote systems during a transaction: an outbox lets you schedule asynchronous remote calls in the business transaction. For the database, the CAP runtime creates connection pools per subscriber tenant by default, and applications need an adequate Workload Management. As supplementary measures, applications need an adequate rate limiting strategy, and the number of instances needs to be scaled horizontally according to current load.</p>
+        <h3 id="misues-attacks">Service misuse attacks</h3>
+        <ul>
+          <li><strong>Server Side Request Forgery (SSRF):</strong> CAP microservices are protected if they use the CAP standard mechanisms for service to service communication.</li>
+          <li><strong>Cross-Site Request Forgery (CSRF):</strong> by default, the Application Router enforces a CSRF token protection (on basis of <code>x-csrf-token</code> headers), so CAP services don't have to deal with CSRF protection as long as they don't maintain sessions with the client.</li>
+          <li><strong>Clickjacking:</strong> SAPUI5 provides protection mechanisms; to protect SAPUI5 applications against clickjacking, configure <code>frame options</code>.</li>
+        </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#dos-attacks" rel="noopener">Denial-of-Service Attacks</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#misues-attacks" rel="noopener">Service Misuse Attacks</a></p>
       </section>
 
@@ -164,7 +204,9 @@ SELECT.from(entity).columns(column)</pre>
           <li>Isolated multitenancy is provided out of the box.</li>
           <li>Application logging has <code>INFO</code> level to avoid potential information disclosures.</li>
         </ul>
-        <p>Features suitable for development only, such as the index page and mock users, are deactivated in the production profile by default. capire warns: do not manually enable features for production that are disabled by the production profile, as this could introduce serious security vulnerabilities. To fail securely, exceptions immediately stop the execution of the current request. capire recommends ensuring security settings by automated integration tests.</p>
+        <p>Features suitable for development only, such as the index page and mock users, are deactivated in the production profile by default. capire warns: do not manually enable features for production that are disabled by the production profile, as this could introduce serious security vulnerabilities. capire recommends ensuring security settings by automated integration tests.</p>
+        <h3 id="fail-securely">Fail securely</h3>
+        <p>The CAP runtime differentiates exceptions because of invalid user input (HTTP 4xx), exceptions because of unexpected server behaviour, and unrecoverable errors. In general, <strong>exceptions immediately stop the execution of the current request</strong>: CAP Node.js adds an exception wrapper to ensure that only the failing request is affected. In contrast, <strong>errors stop the overall microservice</strong> to ensure that security measures aren't weakened. capire's tip: align the exception handling in your custom coding with the provided exception handling capabilities of the CAP runtime.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/data-protection#secure-default" rel="noopener">Secure Default Configuration</a>, <a href="https://cap.cloud.sap/docs/guides/security/data-protection#fail-securely" rel="noopener">Fail Securely</a></p>
         <div class="next-topics">
           <a href="../cap-users/"><strong>CAP-level Users and Roles</strong><span>Who the request user is</span></a>

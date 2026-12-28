@@ -149,9 +149,9 @@ const ACTORS = [
           like: 'Using the real delivery lists in the shop, and the practice lists only in training.',
           capire: 'You can also configure other folders to read data from in different profiles. Use config option <code>cds.requires.db.data</code> to do so.', href: `${G}#custom-folders` } },
       { id: 'match', title: 'match', code: 'file name → entity', does: 'Finds the entity for each file',
-        info: { what: 'Each file is named after its entity, namespace and name joined with a dash: <code>sap.capire.bookshop-Books.csv</code> fills <code>sap.capire.bookshop.Books</code>.',
+        info: { what: 'Each file is named after the fully qualified name of its entity: <code>sap.capire.bookshop-Books.csv</code> fills <code>sap.capire.bookshop.Books</code>. CAP accepts either separator between namespace and entity, a dot, or a dash. The header line names the columns.',
           like: 'A label on each delivery list saying which shelf it is for.',
-          capire: 'Each file contains a CSV header line reflecting the structure of the entity to which it corresponds.', href: `${G}#using-cds-add-data` } },
+          capire: 'Their filenames are expected to match fully qualified names of respective entity definitions in your CDS models and their content is standard CSV content with the column titles corresponding to declared element names.', href: `${CAP}tools/cds-lint/rules/valid-csv-header/` } },
       { id: 'parse', title: 'parse', code: 'CSV rows', does: 'Reads each line as a row',
         info: { what: 'Each line after the header becomes one row. Texts with commas, line breaks or trailing whitespace are enclosed in double quotes, and double quotes inside them are doubled.',
           like: 'Reading each line of the list, careful with items that have commas in their name.',
@@ -214,8 +214,8 @@ function simulate(o) {
       simple: loc === 'test/data' ? 'Practice data stays out of the real database.' : 'Nothing is loaded.' });
     return { steps: S, outcome: `Not loaded: ${loc} isn't read in ${prof}`, tone: 'ok', files };
   }
-  const m = name.match(/^(.+)-(\w+)\.csv$/);
-  if (!m) throw new LabError(`"${name}": name the file <namespace>-<Entity>.csv, like ${FILE}.`);
+  const m = name.match(/^(.+)-(\w+)\.csv$/) || name.match(/^(.+)\.(\w+)\.csv$/);
+  if (!m) throw new LabError(`"${name}": name the file after the entity's fully qualified name, with a dash or a dot before the entity name, like ${FILE}.`);
   if (m[1] !== 'sap.capire.bookshop' || m[2] !== 'Books') throw new LabError(`"${name}" would be for ${m[1]}.${m[2]}. This example only has sap.capire.bookshop.Books; what CAP does with files for unknown entities isn't shown here.`);
   const { head, rows } = parseCsv(o.csv);
   S.push({ at: 'match', token: { title: 'file → entity', meta: 'by name', pill: 'Books', lines: [name, '→ sap.capire.bookshop.Books', `header: ${head.join(',')}`] }, ghosts: g, notes: { folders: `${loc} is read`, match: 'Matched Books' }, tables: empty, file: 'csv', code: [1],
@@ -278,7 +278,7 @@ export function mountInitialData(stage) {
       fields: [
         { id: 'profile', label: 'Profile', type: 'select', options: [['development', 'development (cds watch)'], ['production', 'production (cds deploy)']] },
         { id: 'loc', label: 'Folder', type: 'select', options: ['db/data', 'test/data', 'srv/data', 'misc/data'] },
-        { id: 'name', label: 'File name', type: 'text', hint: '<namespace>-<Entity>.csv' },
+        { id: 'name', label: 'File name', type: 'text', hint: '<namespace>-<Entity>.csv or <namespace>.<Entity>.csv' },
         { id: 'csv', label: 'File content', type: 'textarea', rows: 7, wide: true, hint: 'Books has ID, title, author_ID, stock' },
         { id: 'devData', label: '[development] data folders', type: 'text' },
         { id: 'prodData', label: '[production] data folders', type: 'text' },
@@ -290,6 +290,7 @@ export function mountInitialData(stage) {
       { q: 'Where do CSV files with test data belong?', options: ['db/data', 'test/data'], answer: 1, why: '<code>test/data</code> is for test data, deployed in development only; <code>db/data</code> is for (real) initial data, deployed always.' },
       { q: 'How do you write a text with a comma in a CSV cell?', options: ['Escape it with a backslash', 'Enclose it in double quotes'], answer: 1, why: 'Texts with commas, line breaks or trailing whitespace are enclosed in double quotes; double quotes inside are doubled.' },
       { q: 'What does <code>cds add data</code> create?', options: ['Files with sample rows', 'Empty .csv files with column headers'], answer: 1, why: 'It generates empty <code>.csv</code> files with column headers based on your entities; <code>--records</code> adds generic data.' },
+      { q: 'Which file name loads data into <code>sap.capire.bookshop.Books</code>?', options: ['Books.csv', 'sap.capire.bookshop-Books.csv'], answer: 1, why: 'CSV file names are expected to match fully qualified names of the entity definitions; CAP accepts either separator between namespace and entity, a dot, or a dash.' },
       { q: 'A reuse package has a data folder next to its index.cds. What happens on cds watch?', options: ['Nothing, unless configured', 'Its CSV files are loaded too'], answer: 1, why: 'The runtime discovers and loads CSV files from the data folder next to reuse models: plug-and-play.' },
     ],
     quizHref: G,

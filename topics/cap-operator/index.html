@@ -90,7 +90,8 @@
       <section id="cap-operator-plugin">
         <h2>CAP Operator and the plugin</h2>
         <p>The <a href="https://sap.github.io/cap-operator/" rel="noopener">CAP Operator</a> manages and automates the lifecycle operations involved in running multitenant CAP applications on Kubernetes clusters. If you deploy an application using the CAP Operator, you must manually define its custom resources in a helm chart. The CAP Operator plugin provides an easy way to generate such a helm chart, which can be easily modified.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#cap-operator-plugin" rel="noopener">CAP Operator for Kubernetes</a>. See also <a href="../multitenancy/">Multitenancy</a> and <a href="../deployment/">Deployment</a>.</p>
+        <p>The Kyma deployment guide adds: the CAP Operator brings enterprise-grade lifecycle automation to CAP applications. It is a Kubernetes-native Operator that declaratively deploys and manages application versions, automates tenant operations, and manages domains and networking consistently across Kyma and Gardener-managed clusters.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#cap-operator-plugin" rel="noopener">CAP Operator for Kubernetes</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#cap-operator" rel="noopener">Deploy to Kyma: CAP Operator</a>. See also <a href="../multitenancy/">Multitenancy</a> and <a href="../deployment/">Deployment</a>.</p>
       </section>
 
       <section id="set-up">
@@ -126,7 +127,9 @@ helm upgrade -i -n &lt;namespace&gt; &lt;release-name&gt; &lt;project-path&gt;/g
 capOperatorSubdomain: cap-op
 clusterDomain: abc.com
 providerSubaccountId: da37c8e0-74d4-abcd-b5e2-sd8f7d8f7d8f</pre>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/cap-operator-plugin#deploy-your-application" rel="noopener">Deploy Your Application</a></p>
+        <p>Two values are optional: <code>hanaInstanceId</code>, only required if there are multiple SAP HANA instances in the subaccount, and <code>imagePullSecret</code> for a private container image registry. By default, the <code>CAPApplicationVersion</code> resource uses the helm release revision as its version; when you apply rendered manifests with GitOps tools instead, set <code>app.version</code> in <code>runtime-values.yaml</code>. To pass <code>xs-security.json</code> to the <code>xsuaa</code> service instance, add <code>--set-file serviceInstances.xsuaa.jsonParameters=&lt;project-path&gt;/xs-security.json</code> to the helm command.</p>
+        <p>Environment variables defined for workloads in <code>values.yaml</code> must be mirrored in <code>runtime-values.yaml</code>, as helm doesn't merge arrays; a generated <code>runtime-values.yaml</code> copies them automatically. An existing basic chart can be switched with <code>npx cap-op-plugin convert-to-configurable-template-chart</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/cap-operator-plugin#deploy-your-application" rel="noopener">Deploy Your Application</a>, <a href="https://github.com/cap-js/cap-operator-plugin#converting-to-configurable-templates-chart" rel="noopener">Converting to Configurable Templates Chart</a>, <a href="https://github.com/cap-js/cap-operator-plugin#things-to-note" rel="noopener">Things to Note</a></p>
         <div class="next-topics">
           <a href="../deployment/"><strong>Deployment</strong><span>Other ways to deploy CAP apps</span></a>
           <a href="../multitenancy/"><strong>Multitenancy</strong><span>What the operator runs for each tenant</span></a>

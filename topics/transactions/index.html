@@ -211,9 +211,15 @@ cds.spawn ({ user: cds.User.privileged, every: 1000 /* ms */ }, async ()=>{
   await MailServer.send(mails)
   await DELETE.from('Outbox').where (`ID in ${mails.map(m => m.ID)}`)
 })</pre>
-        <h3 id="deprecated">Deprecated: cds.tx (req)</h3>
-        <p>Prior to release 5, you always had to write <code>const tx = cds.tx(req)</code> in event handlers to ensure context propagation and correctly managed transactions. This still works but is not required <strong>nor recommended</strong> anymore.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#background-jobs" rel="noopener">Background Jobs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#cds-spawn" rel="noopener">cds.spawn()</a></p>
+        <h3 id="deprecated">Deprecated APIs: srv.tx (req)</h3>
+        <p>Prior to release 5, you always had to write application code like that to ensure context propagation and correctly managed transactions:</p>
+<pre class="code-static">this.on('READ','Books', req => {
+  const tx = cds.tx(req)
+  return tx.read ('Books')
+})</pre>
+        <p>This still works but is not required <strong>nor recommended</strong> anymore.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-tx#deprecated-apis" rel="noopener">DEPRECATED APIs</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-tx#srv-tx-req" rel="noopener">srv.tx (req)</a></p>
         <div class="next-topics">
           <a href="../cds-spawn/"><strong>cds.spawn and background jobs</strong><span>Each run in its own transaction and context</span></a>
           <a href="../database-service/"><strong>Class cds.DatabaseService</strong><span>Connections, pool, BEGIN and COMMIT</span></a>
@@ -229,6 +235,7 @@ cds.spawn ({ user: cds.User.privileged, every: 1000 /* ms */ }, async ()=>{
         <li><a href="#srv-tx">cds/srv.tx()</a></li>
         <li><a href="#event-contexts">cds.context</a></li>
         <li><a href="#background-jobs">Background jobs</a></li>
+        <li><a href="#deprecated">Deprecated APIs</a></li>
       </ul>
     </nav>
   </div>

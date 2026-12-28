@@ -128,7 +128,7 @@ extend Bar with @title:'Bar' {
           <li>With <code>extend</code> you can enlarge the length of a String or precision and scale of a Decimal: <code>extend User with (length:120);</code> or <code>extend Books:price.value with (precision:12,scale:3);</code>. The extended type or element directly must have the respective property.</li>
           <li>For multiple conflicting extend statements, the last extend wins: in <code>a.cds &lt;- b.cds &lt;- c.cds</code>, where <code>&lt;-</code> means using from, the extend from <code>c.cds</code> is applied, as it is the last in the dependency chain.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#extend" rel="noopener">The extend Directive</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#the-extend-directive" rel="noopener">The extend Directive</a></p>
       </section>
 
       <section id="the-annotate-directive">
@@ -143,7 +143,7 @@ annotate Bar with @title:'Bar' {
         <p>It is essentially a shortcut variant of the <code>extend</code> directive, with the default mode being switched to extending existing fields instead of adding new ones. You can also directly annotate a single element:</p>
 <pre class="code-static">annotate Foo:existingField @title: 'Simple Field';
 annotate Foo:nestedStructField.existingField @title:'Nested Field';</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#annotate" rel="noopener">The annotate Directive</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#the-annotate-directive" rel="noopener">The annotate Directive</a></p>
       </section>
 
       <section id="named-aspects">
@@ -196,12 +196,182 @@ extend Foo with {
 }</pre>
         <p>Enhancing nested structs isn't supported, and the table alias of the view's data source is not accessible in such an extend. Use the <code>annotate</code> directive to just add or override annotations of a view's elements.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cdl#extend-view" rel="noopener">Extending Views and Projections</a></p>
+        <h3 id="extend-view-release-notes">From the release notes: extending views with CQL clauses</h3>
+        <p>Since April 2026, view definitions can also be extended with the CQL clauses <code>where</code>, <code>group by</code>, <code>having</code>, <code>order by</code> and <code>limit</code>. Clauses added to <code>group by</code> or <code>order by</code> are appended to the existing ones:</p>
+<pre class="code-static">entity BooksByGenre as select from Books {
+  avg(stock) as avg_stock,
+} group by genre.name;
+
+extend BooksByGenre with
+  where title like '%of%'
+  group by author.name
+  having min(price) &gt; 19.99;</pre>
+        <p>Since September 2026, a view that already has a <code>where</code> or <code>having</code> clause can be extended too; the new condition is combined with <code>and</code>, and the compiler adds parentheses when needed:</p>
+<pre class="code-static">entity PremiumBooks as select from Books where price &gt; 11;
+extend PremiumBooks with where title like '%of%';
+// effective: where price &gt; 11 and title like '%of%'</pre>
+        <p class="on-capire">Release notes: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026, Extending Views with CQL Clauses</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026, Extending WHERE clauses</a></p>
       </section>
 
-      <section id="more-on-capire">
-        <h2>More on capire</h2>
-        <p>capire's Aspect-oriented Modeling page discusses separation of concerns, common reuse aspects instead of a max base class, adapting reused definitions, customization and verticalization, and inheritance hierarchies. The aspects shipped in <code>@sap/cds/common</code> have their own page here.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects" rel="noopener">Aspect-Oriented Modeling</a></p>
+      <section id="aspect-oriented-modeling">
+        <h2>Aspect-oriented modeling</h2>
+        <p>The technique of Aspects provides a very powerful means to organize your models in a way that keeps your core domain models concise and comprehensible by factoring out secondary concerns into separate files, defining and reusing common aspects, as well as adapting reused definitions to specific needs.</p>
+        <h3 id="similar-to-aop">Similar to aspect-oriented programming</h3>
+        <p>Aspect-oriented Modeling as promoted by CDS is very similar in goals and approaches to Aspect-oriented Programming. In essence, CDS Aspects allow you to arbitrarily spread a definition across different places in the same files, or separate ones, in different projects, with different ownerships and different lifecycles.</p>
+        <h3 id="separation-of-concerns">Separation of concerns</h3>
+        <p>Instead of polluting your core domain models with a multitude of annotations, put such annotations into separate files. Keep your core model concise and comprehensible, and factor out the UI concerns into a separate file:</p>
+<pre class="code-static">// srv/cat-service.cds
+service CatalogService {
+  entity Books { ... }
+  ...
+}
+
+// app/fiori-layout.cds
+using { CatalogService } from '../srv/cat-service';
+annotate CatalogService.Books with @UI:{
+  SelectionFields: [ ID, price, currency_code ],
+  LineItem: [ ... ]
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#similar-to-aspect-oriented-programming" rel="noopener">Similar to Aspect-Oriented Programming</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#separation-of-concerns" rel="noopener">Separation of Concerns</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#factor-out-separate-concerns" rel="noopener">Factor Out Separate Concerns</a></p>
+      </section>
+
+      <section id="common-reuse-aspects">
+        <h2>Common reuse aspects</h2>
+        <p>Quite frequently, you want some common aspects to be factored out and shared by and applied to multiple entities: a standardized primary key, managed data, change tracking, extensibility, and temporal data.</p>
+        <h3 id="max-base-class">Avoid: the max base class approach</h3>
+        <p>The classic way, for example in class-based inheritance systems like Java, is a central team defining single base classes, or a base class hierarchy:</p>
+<pre class="code-static">abstract entity BusinessObject {
+  key ID     : UUID;
+  createdAt  : DateTime;
+  createdBy  : User;
+  modifiedAt : DateTime;
+  modifiedBy : User;
+  changes    : Composition of many Changes;
+  extensions : PredefinedExtensionFields;
+}
+abstract entity TemporalBO : BusinessObject {
+  validFrom  : Date @cds.valid.from;
+  validTo    : Date @cds.valid.to;
+}</pre>
+        <p>Due to single inheritance limitations, these base classes frequently have to combine several actually independent aspects into one definition, and the consumers have to take them all. They also have to depend on each other, which means they can only be provided and owned by central teams. <code>abstract entity</code> is deprecated: you'll get a warning, as it was used mostly for this anti pattern.</p>
+        <h3 id="separate-reuse-aspects">Prefer: separate reuse aspects</h3>
+        <p>With CDS Aspects, use the equivalent of multiple inheritance, and hence distributed ownership instead of central one:</p>
+<pre class="code-static">aspect cuid { key ID : UUID; }
+aspect managed {
+  createdAt  : DateTime;
+  createdBy  : User;
+  modifiedAt : DateTime;
+  modifiedBy : User;
+}
+aspect tracked {
+  changes : Composition of many Changes;
+}
+aspect temporal {
+  validFrom : Date @cds.valid.from;
+  validTo   : Date @cds.valid.to;
+}
+
+using { cuid, managed, tracked, extensible, temporal } from 'your-reuse-aspects';
+entity Foo : cuid, managed, tracked, extensible {...}
+entity Bar : cuid, managed, temporal {...}</pre>
+        <p>Consumers pick the combinations they need, and the reuse aspects can be owned by different teams, as they don't depend on each other. The <code>:</code>-based syntax for includes looks very much like (multiple) inheritance and has very much the same effects. Yet, it is not based on inheritance but on mixins, which are more powerful and also avoid common problems like the infamous diamond shapes. Some such aspects are already covered by <a href="../common-types/"><code>@sap/cds/common</code></a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#common-reuse-aspects" rel="noopener">Common Reuse Aspects</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#max-base-class-approach" rel="noopener">Max Base Class Approach</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#separate-reuse-aspects" rel="noopener">Separate Reuse Aspects</a></p>
+      </section>
+
+      <section id="adaptation-of-reused-definitions">
+        <h2>Adaptation of reused definitions</h2>
+        <p>Assume a reuse package offers some common types and entities:</p>
+<pre class="code-static">// some-reuse-package/index.cds
+entity Currencies : CodeList { key code : String(3); }
+entity Countries : CodeList { key code : String(5); }
+entity Languages : CodeList { key locale : String(5); }
+type CodeList : {
+  name : localized String;
+}</pre>
+        <h3 id="adding-adapting-fields">Adding and adapting fields</h3>
+        <p>Give all code lists a field for long descriptions, currencies a symbol, and the <code>locale</code> field up to 15 characters:</p>
+<pre class="code-static">// db/common.cds
+using { CodeList, Currencies, Languages } from 'some-reuse-package';
+extend CodeList with { descr: localized String }
+extend Currencies with { symbol: String(2) }
+extend Languages:locale with (length:15);</pre>
+        <h3 id="adding-relationships">Adding relationships</h3>
+        <p>You can even add associations and compositions to definitions you obtained from somewhere else. This extends <code>managed</code> from <code>@sap/cds/common</code> with a history of commented changes; all entities inheriting from that aspect, own or reused ones, receive this enhancement automatically:</p>
+<pre class="code-static">using { User, managed } from '@sap/cds/common';
+extend managed with {
+  ChangeNotes : Composition of many {
+    key timestamp : DateTime;
+    author : User;
+    note : String(1000);
+  }
+}</pre>
+        <h3 id="adding-reuse-aspects">Adding reuse aspects</h3>
+        <p>As the <code>:</code> notation is essentially syntactic sugar for extending a definition with a named aspect, you can also adapt a reused definition to <em>inherit</em> from a common reuse aspect from the outside:</p>
+<pre class="code-static">using { SomeEntity } from 'some-reuse-package';
+using { managed } from '@sap/cds/common';
+extend SomeEntity with managed;</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#adaptation-of-reused-definitions" rel="noopener">Adaptation of Reused Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#adding--adapting-fields" rel="noopener">Adding / Adapting Fields</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#adding-relationships" rel="noopener">Adding Relationships</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#adding-reuse-aspects" rel="noopener">Adding Reuse Aspects</a></p>
+      </section>
+
+      <section id="customization-verticalization">
+        <h2>Customization and verticalization</h2>
+        <p>SaaS customers use the same approach and techniques to tailor a SaaS application to their needs: adding custom fields, and overriding annotations, such as for UI labels:</p>
+<pre class="code-static">using { ShipmentOrders } from 'some-saas-application';
+extend ShipmentOrders with {
+  carrier : Association to Carriers; // new association
+  delayedBy : Time; // new field
+}
+
+using { Customers } from 'some-saas-application';
+annotate Customers with @title:'Patients'; // e.g. for health care</pre>
+        <p>Verticalization means to adapt a given application for different regions or industries, with predefined extension packages switched on per customer using feature toggles.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#customization-verticalization" rel="noopener">Customization, Verticalization</a></p>
+      </section>
+
+      <section id="inheritance-hierarchies">
+        <h2>Inheritance hierarchies</h2>
+        <p>Sometimes you'd be tempted to create deeply nested inheritance hierarchies as in Java:</p>
+<pre class="code-static">abstract entity Grantees { // equivalent to aspect
+  key name : String;
+}
+entity Users : Grantees {
+  group : Association to Groups;
+}
+entity Groups : Grantees {
+  members : Composition of many Users on members.group = $self;
+}</pre>
+        <p>With relational persistence you'll always end up in trade-off decisions about mapping class hierarchies to flat tables. As that choice heavily depends on the use cases, CDS intentionally doesn't provide any automatic mapping of inheritance hierarchies: you choose one of the three commonly known approaches explicitly in your models.</p>
+        <h3 id="table-per-leaf-class">Avoid: table per leaf class</h3>
+        <p>Keeping the model as given above gives two separate tables, one for each leaf entity. A heterogeneous list of Users and Groups then needs expensive UNIONs:</p>
+<pre class="code-static">entity UsersAndGroups as (
+  SELECT from Users
+) UNION ALL (
+  SELECT from Groups
+);</pre>
+        <h3 id="table-per-class">Avoid: table per class</h3>
+        <p>A separate table for each entity, including the 'superclass' <code>Grantees</code>, means composition over inheritance:</p>
+<pre class="code-static">entity Grantees {
+  key name : String;
+}
+entity Users {
+  header : Association to Grantees;
+  group : Association to Groups;
+}
+entity Groups {
+  header : Association to Grantees;
+  members : Composition of many Users on members.group = $self;
+}</pre>
+        <p>This allows heterogeneous lists of <code>Grantees</code> without UNIONs. A lot more JOINs would be required in real-world examples, though.</p>
+        <h3 id="single-table">Prefer: single table</h3>
+        <p>Put everything into a single table with an additional type discriminator element, <code>kind</code>:</p>
+<pre class="code-static">entity Users {
+  key name : String;
+  kind : String enum { user; group }; // discriminator
+  group : Association to Users;
+  members : Composition of many Users on members.group = $self;
+}</pre>
+        <p>The advantages: a simple model, no UNIONs, no excess JOINs, and as a bonus, deeply nested <code>Groups</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/aspects#inheritance-hierarchies" rel="noopener">Inheritance Hierarchies</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#table-per-leaf-class-strategy" rel="noopener">Table Per Leaf Class Strategy</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#table-per-class-strategy" rel="noopener">Table Per Class Strategy</a>, <a href="https://cap.cloud.sap/docs/cds/aspects#single-table-strategy" rel="noopener">Single Table Strategy</a></p>
         <div class="next-topics">
           <a href="../common-types/"><strong>Common Types and Aspects</strong><span>cuid, managed and temporal from @sap/cds/common</span></a>
           <a href="../temporal-data/"><strong>Temporal Data</strong><span>Time slices, as-of-now and time travel</span></a>
@@ -217,7 +387,11 @@ extend Foo with {
         <li><a href="#named-aspects">Named aspects</a></li>
         <li><a href="#shortcut-syntax">Shortcut syntax</a></li>
         <li><a href="#extending-views">Extending views</a></li>
-        <li><a href="#more-on-capire">More on capire</a></li>
+        <li><a href="#aspect-oriented-modeling">Aspect-oriented modeling</a></li>
+        <li><a href="#common-reuse-aspects">Common reuse aspects</a></li>
+        <li><a href="#adaptation-of-reused-definitions">Adapting reused definitions</a></li>
+        <li><a href="#customization-verticalization">Customization</a></li>
+        <li><a href="#inheritance-hierarchies">Inheritance hierarchies</a></li>
       </ul>
     </nav>
   </div>

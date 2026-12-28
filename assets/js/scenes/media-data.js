@@ -228,7 +228,7 @@ function simulate(o) {
     cap: req === 'putImg' || req === 'getImg' ? 'The generic handler serves the media request. The media data is streamed automatically.' : `The generic handler serves the <code>${method}</code>.`, simple: 'CAP\'s built-in handler takes care of it.' });
   steps.push({ at: 'db', token: { title: 'SQL', meta: 'to cds.db', pill: sql[0].split(' ')[0], lines: sql }, ghosts: g, active: ['gen'], tables: dbT, code: [], cap, simple });
   steps.push({ at: 'db:back', token: { title: 'result', meta: method, pill: 'result', lines: back }, ghosts: g, active: ['gen'], tables: { db: { rows: req === 'delEnt' ? dbT.db.rows : rows, ...(req === 'delEnt' ? { struck: [id] } : {}) } }, code: [],
-    cap: req === 'getImg' ? 'The bytes come back as a stream, not as one big JSON string.' : 'The database is done.', simple: 'The database answers.' });
+    cap: req === 'getImg' ? 'The bytes come back, to be streamed to the client rather than sent inside a JSON payload. On SQLite, which doesn\'t support streaming, LargeBinary fields are read as a whole.' : 'The database is done.', simple: 'The database answers.' });
   steps.push({ at: 'user:back', token: res, ghosts: g, tables: { db: { rows: req === 'delEnt' ? dbT.db.rows : rows, ...(req === 'delEnt' ? { struck: [id] } : {}) } }, code: [],
     cap: req === 'getImg' ? 'The response\'s <code>Content-Type</code> header is typically <code>application/octet-stream</code>.' : outcome === 'Redirect link returned' ? 'The client gets the entity with a media read link to the other server, in the format used by OData-Version 4.0.' : 'The client gets the response.',
     simple: req === 'getImg' ? 'The client receives the picture.' : outcome === 'Redirect link returned' ? 'The client gets the address where the picture really lives.' : 'Done.' });
@@ -312,6 +312,7 @@ export function mountMediaData(stage) {
         why: '<code>@Core.IsMediaType</code> indicates that the element contains a MIME type, which <code>@Core.MediaType</code> of another element can reference.' },
       { q: 'What does SQLite do with LargeBinary fields?', options: ['Streams them in chunks', 'Reads them as a whole into memory'], answer: 1,
         why: 'SQLite doesn\'t support streaming: LargeBinary fields are read as a whole and stored in memory, which can impact performance.' },
+      { q: 'An element has <code>@Core.ContentDisposition.Filename</code>. How do you still get it displayed inline?', options: ['Remove the file name', "Add @Core.ContentDisposition.Type: 'inline'"], answer: 1, why: '<code>@Core.ContentDisposition.Type</code> can be used to instruct the browser to display the element inline, even if <code>@Core.ContentDisposition.Filename</code> is specified. If omitted, the behavior is <code>attachment</code>.' },
       { q: 'Should binary data in a JSON payload be raw bytes?', options: ['Yes', 'No, a Base64 encoded string'], answer: 1, why: 'Binary data in payloads must be a Base64 encoded string.' },
     ],
     quizHref: G,

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" data-topic="xtravels-sample" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The XTravels Sample for AI (Into the CAP)</title>
+<meta name="description" content="Plan a trip to Sapphire 27 with capire's XTravels sample: MCP services from OpenCode, then custom agents that call the FlightsService via MCP and delegate to subagents via A2A, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountXtravels } from '../../assets/js/scenes/xtravels-sample.js';
+  mountXtravels(document.getElementById('xt-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><span>Native AI</span></nav>
+    <header class="topic-head">
+      <code class="pkg">capire/xtravels</code>
+      <h1>The XTravels Sample for AI</h1>
+      <p class="lead">The XTravels sample demonstrates how to integrate and use multiple MCP services and CAP-level agents in a cohesive travel booking scenario.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample" rel="noopener">capire, Guides, Native AI, The XTravels Sample for AI</a>. The building blocks are explained in <a href="../cap-mcp/">Model Context Protocol Adapter</a> and <a href="../cap-agents/">CAP-level Agents</a>.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="xt-stage" aria-labelledby="xt-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="xt-h">Plan a trip to Sapphire 27</h2>
+          <p>Pick a setup. The yellow card is your prompt and what happens to it: MCP calls, A2A messages to subagents, the approval. The yellow line is the annotation, command or log line in play.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="xt-ch-l">Setup</span>
+          <div class="flow-choices" id="xt-choices" role="group" aria-labelledby="xt-ch-l">
+            <button type="button" data-sc="agents" aria-pressed="true">Custom agents, run separately</button>
+            <button type="button" data-sc="mcp" aria-pressed="false">MCP only, from OpenCode</button>
+            <button type="button" data-sc="all" aria-pressed="false">Custom agents, all-in-one</button>
+            <button type="button" data-sc="untailored" aria-pressed="false">@mcp on the Fiori service</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="xt-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request and delegation wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Answer wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="xt-code"></div>
+        </div>
+      </div>
+      <p class="simplified">the ReAct loop is one station, and the LLM decides the order of steps on its own; the picture follows the order of capire's log output. capire shows no log for the hotel subtask, so it isn't drawn. Questions, answers and the action's values are illustrative; the log lines, ports and the createTravel signature are capire's.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <p>The XTravels sample provides a more comprehensive example of how to work with several MCP services and CAP-level agents. It includes these separate services:</p>
+        <ul>
+          <li><code>EventsService</code>: to browse and book business or leisure events.</li>
+          <li><code>HotelsService</code>: to browse and book hotel accommodations.</li>
+          <li><code>FlightsService</code>: to browse airports, airlines and flights.</li>
+          <li><code>TravelsService</code>: to manage travel itineraries and requests.</li>
+        </ul>
+        <h3 id="classic-ui-centric-approach">Classic UI-centric approach</h3>
+        <p>In the classic approach the user works in a static UI of the XTravels application, and the application interacts directly with the individual services for events, hotels and flights, without any intelligent coordination between them.</p>
+        <h3 id="agentic-approach">Agentic approach</h3>
+        <p>Agents replace the classic UIs to create travels, with deep integration across the services. The XTravels app reduces to a lightweight application with only simple, mostly read-only UIs and minimal user interaction, while the agents handle the complex coordination and integration tasks behind the scenes. capire adds: <em>At least, that's what we hope to achieve.</em></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#introduction" rel="noopener">Introduction</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#classic-ui-centric-approach" rel="noopener">Classic UI-centric Approach</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#agentic-approach" rel="noopener">Agentic Approach</a></p>
+      </section>
+
+      <section id="preliminaries">
+        <h2>Preliminaries</h2>
+        <h3 id="clone-repositories">Clone repositories</h3>
+        <p>Create a root directory to clone the samples into, clone the sample repositories, add a <code>package.json</code> that defines the workspaces, and install:</p>
+<pre class="code-static">mkdir -p cap/samples
+cd cap/samples
+git clone https://github.com/capire/xtravels
+git clone https://github.com/capire/xflights
+git clone https://github.com/capire/common
+git clone https://github.com/capire/s4
+echo '{"workspaces":["*","*/apis/*"]}' &gt; package.json
+npm install</pre>
+        <p>This installs all the dependencies, with the cloned sample repositories linked locally.</p>
+        <h3 id="run-all-in-one">Run all-in-one</h3>
+        <p>Even though the sample consists of multiple services, you can run it all-in-one using <code>cds watch</code>, with all required services mocked out of the box:</p>
+<pre class="code-static">cds watch xtravels
+
+[cds] - mocking sap.capire.events.EventsService { ... }
+[cds] - mocking sap.capire.hotels.HotelsService { ...  }
+[cds] - mocking sap.capire.flights.FlightsService { ... }
+[cds] - mocking sap.capire.s4.business-partner { ... }
+[cds] - serving TravelService { ... }
+[cds] - server listening on { url: 'http://localhost:4005' }</pre>
+        <h3 id="using-static-uis">Using static UIs</h3>
+        <p>The travel application's Fiori UI is linked from the index.html page at <code>http://localhost:4005</code>, under <code>/travels/webapp</code>. Creating a new travel plan there means correctly filling in the required details and selecting flights, which is hard for users, and was hard work for the developers who built that UI. This is where the MCP services come into play.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#clone-repositories" rel="noopener">Clone Repositories</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#run-all-in-one" rel="noopener">Run all-in-one</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#using-static-uis" rel="noopener">Using static UIs</a></p>
+      </section>
+
+      <section id="mcp-services">
+        <h2>MCP services</h2>
+        <h3 id="mcp-enable-given-services">MCP-enable given services</h3>
+        <p>Instead of implementing static UIs, annotate the existing service definitions with <code>@mcp</code>:</p>
+<pre class="code-static">// xtravels/srv/events/services.cds
+@mcp service EventsService { ... }
+
+// xtravels/srv/hotels/services.cds
+@mcp service HotelsService { ... }
+
+// xflights/srv/data-service.cds
+@mcp service FlightsService { ... }</pre>
+        <p>capire's tip: from CAP's perspective, MCP is just another protocol, and the <code>@mcp</code> annotation just another protocol annotation, similar to <code>@hcql</code>, <code>@odata</code>, <code>@rest</code> or <code>@graphql</code>. See the <a href="../cap-mcp/">MCP adapter</a> for the tools it serves.</p>
+        <h3 id="add-tailored-mcp-services">Add tailored MCP services</h3>
+        <p>The existing <code>TravelService</code> is tailored for Fiori clients and exposes a lot of entities, mostly for value helps, which would pollute context windows. So capire adds a separate, streamlined MCP service:</p>
+<pre class="code-static">// xtravels/srv/travel-agent/services.cds
+@mcp service TravelAgentService {
+
+  @readonly entity Customers as projection on s4.Customers;
+
+  action createTravel (
+    Customer_ID : String(6) @mandatory,
+    Description : String  @mandatory,
+    Bookings : many {
+      Flight_ID     : String;
+      Flight_date   : Date;
+      FlightPrice   : Decimal;
+      Currency_code : String;
+    }
+  ) returns {
+    ID        : Integer;
+    BeginDate : Date;
+    EndDate   : Date;
+  };
+}</pre>
+        <p>capire's tip: prefer tailored, use case-oriented services. Especially for AI-driven planning and booking this avoids polluting and eating up context windows, as the one-service-to-serve-all anti pattern would.</p>
+        <h3 id="test-drive-with-opencode">Test-drive with OpenCode</h3>
+        <p>Restart the server with <code>cds w xtravels</code>, start <code>opencode</code> in a separate terminal (or use Claude Code, or any other MCP client), and enter <code>Plan a trip to Sapphire 27</code>. Answer the questions the agent asks you back; when asked to provide a customer name, enter <em>Anne Pratt</em>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#mcp-services" rel="noopener">MCP Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#mcp-enable-given-services" rel="noopener">MCP-enable given Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#add-tailored-mcp-services" rel="noopener">Add Tailored MCP Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#test-drive-with-opencode" rel="noopener">Test-drive with OpenCode</a></p>
+      </section>
+
+      <section id="custom-agents">
+        <h2>Custom agents</h2>
+        <p>The generic <code>build</code> agent in OpenCode handles travel planning just with MCP, because it is a well-known domain that most LLMs have been trained to understand. For more specialized domains or unique workflows that would not be the case, but custom agents can fill the gap.</p>
+        <h3 id="agentify-given-services">'Agentify' given services</h3>
+<pre class="code-static">// xtravels/srv/travel-agent/service.cds
+@agent:'/agent' service TravelAgentService { ... }
+
+// xtravels/srv/events/services.cds
+@agent service EventsService { ... }
+
+// xtravels/srv/hotels/services.cds
+@agent service HotelsService { ... }</pre>
+        <p>The <code>TravelAgentService</code> is the root agent. It interacts with the <code>EventsService</code> and <code>HotelsService</code> as subagents via A2A, and keeps using the <code>FlightsService</code> via MCP, so that one isn't turned into an agent. See <a href="../cap-agents/">CAP-level Agents</a> for what <code>@agent</code> does.</p>
+        <h3 id="add-custom-markdowns">Add custom markdowns</h3>
+        <p>For additional instructions and a more deterministic behavior, the travel agent gets an <code>AGENTS.md</code> and <code>*/SKILL.md</code> files for the individual subtasks:</p>
+<pre class="code-static">srv/travel-agent/
+ ├── AGENTS.md           # next to the service definition
+ ├── skills/
+ │ ├── flight-booking/SKILL.md
+ │ ├── itinerary-summary/SKILL.md
+ │ ├── persist-itinerary/SKILL.md
+ │ └── trip-planning/SKILL.md
+ ├── service.cds         # the service definition
+ └── service.js          # next to the service definition</pre>
+        <h3 id="test-drive-with-chat-client">Test-drive with chat client</h3>
+        <p>Start the server all-in-one again with <code>cds w xtravels</code>. The log shows the agent connecting to the LLM:</p>
+<pre class="code-static">[agents] - cds.connect.to 'llm' with: {
+  kind: 'anthropic',
+  model: 'claude-sonnet-4-6',
+  credentials: {
+    anthropicApiUrl: 'http://localhost:6655/anthropic/',
+    apiKey: '***'
+  }
+}</pre>
+        <p>Open the Chat Preview from the <code>Preview</code> links in the index.html, or simply at <code>http://localhost:4005/agent/preview</code>, and enter the same prompt. Give the details the agent asks for (the traveller's name, airport, and preferred hotel), and finally allow it to call the <code>createTravel</code> action, which is annotated with <code>@agent.hitl</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#custom-agents" rel="noopener">Custom Agents</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#agentify-given-services" rel="noopener">'Agentify' given Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#add-custom-markdowns" rel="noopener">Add Custom Markdowns</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#test-drive-with-chat-client" rel="noopener">Test-drive with Chat Client</a>, <a href="https://cap.cloud.sap/docs/guides/ai/cap-agents#automatic-config" rel="noopener">Automatic Config</a></p>
+      </section>
+
+      <section id="run-services-separately">
+        <h2>Run services separately</h2>
+        <p>Thanks to CAP's late-cut microservices, each service can run in its own terminal. Run these in separate terminals, in this order:</p>
+<pre class="code-static">cds w xtravels/srv/events
+cds w xtravels/srv/hotels
+cds w xflights
+cds w xtravels</pre>
+        <p>Each <code>@agent</code>-ified service (<code>events</code>, <code>hotels</code> and <code>travels</code>) logs its own <code>cds.connect.to 'llm'</code>. Then test-drive with OpenCode or the Chat Preview, starting with the same prompt.</p>
+        <h3 id="calling-remote-mcp-services">Calling remote MCP services</h3>
+        <p>As soon as the <code>TravelAgentService</code> starts in response to the initial user request, it connects to the remote <code>FlightsService</code> via MCP:</p>
+<pre class="code-static">[agents] - sap.capire.travels.TravelAgentService request {
+  conversation: '-',
+  method: 'message/stream',
+  text: 'Plan a trip to sapphire 27'
+}
+[agents:mcp] - Connecting to MCP service sap.capire.flights.FlightsService {
+  at: 'http://localhost:4006/mcp/flights'
+}</pre>
+        <h4 id="processed-by-the-remote-flightsservice">Processed by the remote FlightsService</h4>
+        <p>The <code>xflights</code> process receives the MCP requests: <code>describe</code> for its entities and actions, then <code>query</code> for airports in Orlando and for flights to <code>MCO</code> on <code>2027-05-17</code> with free seats.</p>
+        <h3 id="delegation-to-subagents">Delegation to subagents</h3>
+        <p>The <code>TravelAgentService</code> also connects to the <code>HotelsService</code> and <code>EventsService</code>, this time through the A2A protocol, and delegates subtasks to them as natural language requests:</p>
+<pre class="code-static">[agents:a2a] - Connecting to subagent sap.capire.hotels.HotelsService {
+  at: 'http://localhost:4008/a2a/hotels'
+}
+[agents:a2a] - Connecting to subagent sap.capire.events.EventsService {
+  at: 'http://localhost:4007/a2a/events'
+}
+[agents:a2a] - Sending message to sap.capire.events.EventsService {
+  messageId: '59e07fd2-2227-4522-824c-40cc8272dbc4'
+}
+
+Find SAP Sapphire 2027 and tell me the event dates, city, venue, and prices.</pre>
+        <h4 id="processed-in-remote-subagents">Processed in remote subagents</h4>
+        <p>The <code>events</code> process receives the A2A message and processes it via service-local MCP queries (<code>describe</code>, then a <code>query</code> on <code>Events</code>), completing in 7.9s. The later booking subtask, <code>Book 1 attendee pass for SAP Sapphire 2027 in Orlando for guest "Mrs. Anne Marie Pratt".</code>, it processes by calling its local action <code>bookTicket</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#run-services-separately" rel="noopener">Run Services Separately</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#calling-remote-mcp-services" rel="noopener">Calling Remote MCP Services</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#processed-by-the-remote-flightsservice" rel="noopener">Processed by the remote FlightsService</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#delegation-to-subagents" rel="noopener">Delegation to Subagents</a>, <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#processed-in-remote-subagents" rel="noopener">Processed in remote subagents</a></p>
+      </section>
+
+      <section id="conclusion">
+        <h2>Conclusion</h2>
+        <p>The guide used generative AI on two levels: first MCP services consumed directly from an AI client like OpenCode, Claude Code or Joule Work; then custom agents consumed via A2A from the Chat Preview, with subtasks factored out into subagents.</p>
+        <table>
+          <thead><tr><th>Aspect</th><th>MCP services</th><th>Custom agents</th></tr></thead>
+          <tbody>
+            <tr><td>Client</td><td>Full-blown Generic AI client</td><td>Simple chat client (Browser-based)</td></tr>
+            <tr><td>Agent(s)</td><td>Generic agent provided by client</td><td>Custom agents in CAP apps</td></tr>
+            <tr><td>ReAct loops</td><td>Running within the client</td><td>Running within CAP apps</td></tr>
+            <tr><td>Knowledge</td><td>Works for well-known domains</td><td>Works also for specialized domains</td></tr>
+            <tr><td>Workflows</td><td>Best suited to well-known workflows that the model can handle from service metadata.</td><td>Supports specialized workflows through custom agents and explicit delegation.</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>Aspect</th><th>Classic UI-centric approach</th><th>Agentic approach</th></tr></thead>
+          <tbody>
+            <tr><td>User interaction</td><td>Tedious: Users fill in forms and screens manually.</td><td>Automated. Users describe their goal, and the agents handle the rest.</td></tr>
+            <tr><td>Application UI</td><td>Requires purpose-built screens for planning, selection, validation, and booking.</td><td>Hardly any UIs required. Only one left to display and approve Travel requests; largely read-only.</td></tr>
+            <tr><td>Service integration</td><td>Applications need deep integration with the backend services they use.</td><td>Services are completely decoupled. The agents do all integration.</td></tr>
+            <tr><td>Development effort</td><td>High. Due to complex workflows that span multiple services, as well as intricate UI requirements.</td><td>Low. Teams define focused services and agent instructions, while the agents handle more orchestration.</td></tr>
+            <tr><td>Flexibility</td><td>New scenarios often require substantial changes to the UI and integration code.</td><td>Agents easily and automatically serve various use cases in an ad-hoc and adaptive manner.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/ai/xtravels-sample#conclusion" rel="noopener">Conclusion</a></p>
+        <div class="next-topics">
+          <a href="../cap-agents/"><strong>CAP-level Agents</strong><span>What @agent and @agent.hitl do</span></a>
+          <a href="../cap-mcp/"><strong>Model Context Protocol Adapter</strong><span>The describe, query and call tools</span></a>
+          <a href="../joule-integration/"><strong>Integration to Joule</strong><span>Where this is heading in SAP Joule</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#preliminaries">Preliminaries</a></li>
+        <li><a href="#mcp-services">MCP services</a></li>
+        <li><a href="#custom-agents">Custom agents</a></li>
+        <li><a href="#run-services-separately">Run services separately</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

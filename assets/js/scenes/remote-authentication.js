@@ -124,7 +124,7 @@ function simulate(o) {
 
   let token;
   if (setup === 'colocated') {
-    token = ['Authorization: Bearer …', '(token forwarded)', 'same identity instance'];
+    token = ['Authorization: Bearer …', '(incoming JWT forwarded)', 'same identity instance'];
     steps.push({ at: 'channel', token: { title: 'credentials', meta: 'forwardAuthToken', pill: 'token', lines: token, em: [1] }, ghosts: g, notes: { remote: 'Built the call', channel: 'Forwards the token' }, tables: T(), file: 'config', code: ['"forwardAuthToken": true'],
       cap: 'Co-located: <code>forwardAuthToken: true</code>. Both apps share the same identity instance, which allows direct token forwarding. No token exchange, no destination.',
       simple: 'Both apps belong to the same family, so the travel app simply shows the badge it already has.' });
@@ -133,16 +133,16 @@ function simulate(o) {
       cap: `External: the call goes through the BTP destination <code>xflights-ias-app2app</code> (<code>${o.authType}</code>). Its property <code>tokenService.body.resource</code> is <code>urn:sap:identity:application:provider:name:${dep}</code>, which triggers an IAS App-2-App token exchange.${o.authType === 'OAuth2JWTBearer' ? ' <code>OAuth2JWTBearer</code> is for user propagation and requires a user token from the authorization_code flow.' : ''}`,
       simple: 'The travel app asks the shared identity desk to swap its badge for a pass to the flights app.' });
     if (dep !== 'data-consumer') {
-      steps.push({ at: 'app:back', route: 'direct', token: { title: 'Error', meta: 'no token', pill: 'no token', lines: ['IAS issues no token:', `no dependency '${dep}'`, 'to the provider'] }, ghosts: g, dim: ['ias', 'requires'], notes: { channel: 'No token issued', ias: 'Not run', requires: 'Not run' }, tables: T(), file: 'config', code: [],
-        cap: `IAS issues the provider token only if the consumer is configured with a valid IAS dependency pointing to the provider. The dependency was created as <code>data-consumer</code>, so the name suffix <code>${dep}</code> doesn't match and xflights is never called.`,
-        simple: 'The desk has no contract under that name, so there is no pass, and the flights app is never asked.' });
-      return { steps, outcome: 'No token issued', files, tone: 'fail' };
+      steps.push({ at: 'app:back', route: 'direct', token: { title: 'Error', meta: '401', pill: '401', lines: ['token exchange rejected:', `no dependency '${dep}'`, "responded with HTTP status code '401'"] }, ghosts: g, dim: ['ias', 'requires'], notes: { channel: 'Exchange rejected', ias: 'No valid token', requires: 'Not reached' }, tables: T(), file: 'config', code: [],
+        cap: `IAS issues the provider token only if the consumer is configured with a valid IAS dependency pointing to the provider. The dependency was created as <code>data-consumer</code>, so for the name suffix <code>${dep}</code> IAS rejects the token exchange request and the call to the provider fails with <code>401</code> (not authenticated): <code>Remote HCQL service responded with HTTP status code '401', ...</code>`,
+        simple: 'The desk has no contract under that name, so there is no pass, and the call fails as not logged in.' });
+      return { steps, outcome: '401 Unauthorized', files, tone: 'fail' };
     }
     token = ['Authorization: Bearer …', 'ias_apis: data-consumer', o.authType === 'OAuth2JWTBearer' ? 'user propagated' : 'technical client'];
   }
 
   const roleGot = setup === 'colocated' ? 'internal-user' : 'data-consumer';
-  steps.push({ at: 'ias', token: { title: 'token', meta: 'verified', pill: roleGot, lines: [...token.slice(0, 1), `CAP role: ${roleGot}`], em: [1] }, ghosts: g, notes: { remote: 'Built the call', channel: setup === 'colocated' ? 'Forwarded the token' : 'Got a token', ias: `Role: ${roleGot}` }, tables: T(), file: 'provider', code: [],
+  steps.push({ at: 'ias', token: { title: 'token', meta: 'verified', pill: roleGot, lines: [...token.slice(0, 1), setup === 'colocated' ? `capire's setup: ${roleGot}` : `CAP role: ${roleGot}`], em: [1] }, ghosts: g, notes: { remote: 'Built the call', channel: setup === 'colocated' ? 'Forwarded the token' : 'Got a token', ias: `Role: ${roleGot}` }, tables: T(), file: 'provider', code: [],
     cap: setup === 'colocated' ? 'xflights authenticates the call. capire restricts <code>FlightsService</code> to the technical client calling from the same application with the pseudo role <code>internal-user</code>, and this setup is the one capire describes for it.' : 'xflights authenticates the token. The API claim <code>data-consumer</code> is automatically mapped to a CAP role by the runtime.',
     simple: setup === 'colocated' ? 'The flights app sees a caller from its own family.' : 'The flights app reads the pass: a partner with the data-consumer contract.' });
   if (o.role !== roleGot) {
@@ -194,7 +194,7 @@ export function mountRemoteAuthentication(stage) {
         { label: 'Co-located', values: {}, expect: 'Rows returned', note: 'Shared identity instance, token forwarding, <code>internal-user</code>.' },
         { label: 'App-2-App', values: { setup: 'app2app', role: 'data-consumer' }, expect: 'Rows returned', note: 'IAS exchanges the token; <code>data-consumer</code> becomes a CAP role.' },
         { label: 'App-2-App, user propagation', values: { setup: 'app2app', role: 'data-consumer', authType: 'OAuth2JWTBearer' }, expect: 'Rows returned', note: '<code>OAuth2JWTBearer</code> is the destination type for user propagation.' },
-        { label: 'Wrong dependency name', values: { setup: 'app2app', role: 'data-consumer', dependency: 'flights-api' }, expect: 'No token issued', note: 'The name has to match the IAS dependency.' },
+        { label: 'Wrong dependency name', values: { setup: 'app2app', role: 'data-consumer', dependency: 'flights-api' }, expect: '401 Unauthorized', note: 'The name has to match the IAS dependency, or IAS rejects the token exchange.' },
         { label: 'External call, internal-user', values: { setup: 'app2app', role: 'internal-user' }, expect: '403 Forbidden', note: '<code>internal-user</code> doesn\'t allow external technical clients.' },
         { label: 'Forwarded token, data-consumer', values: { role: 'data-consumer' }, expect: '403 Forbidden', note: 'The API role comes from an App-2-App flow only.' },
       ],
@@ -206,11 +206,17 @@ export function mountRemoteAuthentication(stage) {
           hint: 'Which CAP role does an App-2-App token bring?', solution: { setup: 'app2app', role: 'data-consumer' },
           done: 'Use the API role for technical clients from App-2-App flows, and keep <code>internal-user</code> for your own application zone.' },
         { id: 'ra-dep', title: 'Fix the token exchange',
-          task: 'IAS issues no token. Fix the destination so that the rows come back.',
+          task: 'IAS rejects the token exchange and the call fails with 401. Fix the destination so that the rows come back.',
           start: { setup: 'app2app', role: 'data-consumer', dependency: 'xflights' }, outcome: 'Rows returned',
           check: (v) => (v.setup === 'app2app' && v.role === 'data-consumer' ? true : 'Keep App-2-App and data-consumer.'),
           hint: 'The suffix of <code>tokenService.body.resource</code> must match the dependency name created in IAS.', solution: { setup: 'app2app', role: 'data-consumer', dependency: 'data-consumer' },
           done: 'The dependency name in IAS and the name suffix in the URN must match.' },
+        { id: 'ra-colocated', title: 'Stay co-located',
+          task: 'xflights rejects the forwarded token with 403. Make the co-located call return rows, without switching to App-2-App.',
+          start: { setup: 'colocated', role: 'data-consumer' }, outcome: 'Rows returned',
+          check: (v) => (v.setup === 'colocated' ? true : 'Keep the co-located setup with token forwarding.'),
+          hint: 'Which pseudo role does capire\'s co-located provider require?', solution: { setup: 'colocated', role: 'internal-user' },
+          done: 'capire restricts <code>FlightsService</code> in the co-located setup with the pseudo-role <code>internal-user</code>. The API role <code>data-consumer</code> comes with App-2-App tokens, and the provider authorization needs to align with the configured user propagation.' },
       ],
       run: (v) => simulate(v),
     },
@@ -221,6 +227,8 @@ export function mountRemoteAuthentication(stage) {
         why: 'Tokens from a valid App-2-App flow carry the API claim <code>data-consumer</code>, which the runtime maps to a CAP role.' },
       { q: 'Should your code fetch or exchange tokens for remote calls?', options: ['Yes, in a before handler', 'No, rely on the connectivity component'], answer: 1,
         why: 'capire\'s pitfalls: don\'t implement connectivity layer code. Rely on the shared connectivity component.' },
+      { q: 'Which destination authentication type does capire name for user propagation in IAS App-2-App?', options: ['<code>OAuth2ClientCredentials</code>', '<code>OAuth2JWTBearer</code>'], answer: 1,
+        why: 'capire: <code>OAuth2ClientCredentials</code> is for technical user scenarios (no user context), <code>OAuth2JWTBearer</code> for user propagation (requires user token from authorization_code flow).' },
     ],
     quizHref: RA,
   });

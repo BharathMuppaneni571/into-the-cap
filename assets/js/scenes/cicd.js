@@ -57,7 +57,7 @@ const ACTORS = [
   { id: 'dev', kind: 'user', title: 'You', sub: 'git push, Publish release', outCaption: 'Pushes or releases', inCaption: 'Sees the deployment', grow: 1, min: 200,
     info: { what: 'You push to the <code>main</code> branch, usually by merging a pull request, or you publish a GitHub release.',
       like: 'Handing your finished work to the delivery service.',
-      capire: 'You can now simply push any CAP project that was set up using <code>cds add github-actions</code> to your org.', href: `${CI}#you-re-set` } },
+      capire: 'You can now simply push any CAP project that was set up using <code>cds add github-actions</code> to your org.', href: `${CI}#youre-set` } },
   { id: 'gh', kind: 'service', title: 'GitHub Actions', sub: 'cds add github-actions', grow: 2.7,
     info: { what: 'The default set of workflows that <code>cds add github-actions</code> adds to your project. In capire\'s samples, simple workflows test, deploy and release new versions.',
       like: 'A delivery service with a fixed route.',
@@ -79,7 +79,7 @@ const ACTORS = [
   { id: 'dep', kind: 'db', title: 'Deployments', sub: 'repository front page', grow: 1.35, min: 250, inCaption: 'Deploy', outCaption: 'Entry shown',
     info: { what: 'The Deployments section on your repository front page. After some time a new entry shows up for each deployment.',
       like: 'The delivery log: what went where.',
-      capire: 'When merging PRs or pushing to your main branch, the deployment workflow will start and after some time a new entry will show up in the Deployments section on your repository front page.', href: `${CI}#you-re-set` },
+      capire: 'When merging PRs or pushing to your main branch, the deployment workflow will start and after some time a new entry will show up in the Deployments section on your repository front page.', href: `${CI}#youre-set` },
     table: { name: 'Deployments', key: 'environment', columns: ['environment', 'target'], rows: [],
       info: { what: 'One entry per environment, with the org and space (or namespace) it deployed to.', like: 'Two lines in the delivery log: test house and customer.' } } },
 ];

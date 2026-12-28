@@ -28,17 +28,17 @@ const ACTORS = [
   { id: 'test', kind: 'app', title: 'Your test', sub: 'test/odata.test.js', outCaption: 'Runs a test', inCaption: 'Pass or fail', grow: 1.1, min: 200,
     info: { what: 'A test file run by the test runner of your choice. It calls <code>cds.test()</code> once, sets some <code>defaults</code>, sends requests and checks the answers with <code>expect</code>.',
       like: 'A mystery shopper with a checklist: visit the shop, ask for something, tick what was right.',
-      capire: 'You can run tests with the test runner of your choice, such as Node\'s built-in test runner, Vitest, Jest, or Mocha.', href: `${CAPIRE}#running-tests` } },
+      capire: 'You can run tests with the test runner of your choice, such as:', href: `${CAPIRE}#running-tests` } },
   { id: 'cdst', kind: 'service', title: 'cds.test', sub: '@cap-js/cds-test', grow: 2.75,
     info: { what: 'CAP\'s testing utility. It launches your CAP server for the test file and gives you HTTP helpers and an <code>expect</code> function.',
       like: 'A test kitchen that opens the real shop for one afternoon, with fresh stock, just for the checks.',
       capire: 'Calling the <code>cds.test()</code> function launches a CAP server for the given CAP project.', href: `${CAPIRE}#writing-tests` },
     stations: [
-      { id: 'boot', title: 'cds.test()', code: 'beforeAll', does: 'Launches the server with an in-memory db',
-        info: { what: 'Starts a CDS server in a <code>beforeAll()</code> hook on an arbitrary port, and shuts it down in <code>afterAll()</code>. For a folder argument it serves everything with an in-memory database.',
+      { id: 'boot', title: 'cds.test()', code: 'beforeAll', does: 'Launches the server in beforeAll()',
+        info: { what: 'Starts a CDS server in a <code>beforeAll()</code> hook on an arbitrary port, and shuts it down in <code>afterAll()</code>. If the first argument is not <code>\'serve\'</code>, it is a target folder: a shortcut for <code>cds.test(\'serve\',\'all\',\'--in-memory?\')</code> in that folder.',
           like: 'Unlocking the test kitchen before the first check, and locking it after the last.',
           capire: 'It asynchronously launches a CDS server in a <code>beforeAll()</code> hook with an arbitrary port, with controlled shutdown when all tests have finished in an <code>afterAll()</code> hook.',
-          code: "cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')\ncds.test().in('/cap/samples/bookshop') //> equivalent", href: `${CAPIRE}#test-run` } },
+          code: "cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')\ncds.test().in('/cap/samples/bookshop') //> equivalent", href: `${CAPIRE}#test-run-` } },
       { id: 'get', title: 'GET', code: 'HTTP helper', does: 'Sends the request with the defaults',
         info: { what: 'A bound helper that prefixes each request with the started server\'s URL and port, and applies <code>defaults</code> such as <code>auth</code>.',
           like: 'A runner who knows the kitchen\'s address and carries your note there.',
@@ -47,7 +47,7 @@ const ACTORS = [
       { id: 'cat', title: 'CatalogService', code: '/odata/v4/browse', does: 'Serves the request for real',
         info: { what: 'Your real service, served by the launched server. Nothing is mocked: the request goes through the protocol adapter and the generic handlers to the database.',
           like: 'The real shop counter, with real staff.',
-          capire: 'The more you mock, the less you test the real thing!', href: `${CAPIRE}#dos-and-don-ts` } },
+          capire: 'The more you mock, the less you test the real thing!', href: `${CAPIRE}#dos-and-donts` } },
       { id: 'expect', title: 'expect', code: 'chai-style', lane: 'out', does: 'Compares actual and expected',
         info: { what: 'The <code>expect()</code> function from <code>cds.test</code>. It works across runners and adds <code>containSubset</code> for checking only what matters.',
           like: 'The checklist: is what came back what we expected?',
@@ -56,7 +56,7 @@ const ACTORS = [
   { id: 'db', kind: 'db', title: 'SQLite', sub: "{ url: ':memory:' }", grow: 1.35, min: 250, inCaption: 'Query in', outCaption: 'Rows out',
     info: { what: 'An in-memory SQLite database, filled from the project\'s CSV files when the server starts. Each test file starts from the same data.',
       like: 'A whiteboard wiped clean and refilled before the checks.',
-      capire: '<code>[cds] - connect to db > sqlite { url: \':memory:\' }</code>', href: `${CAPIRE}#using-cds-test-in-repl` },
+      capire: '<code>[cds] - connect to db > sqlite { url: \':memory:\' }</code>', href: `${CAPIRE}#using-cdstest-in-repl` },
     table: { name: 'Books', key: 'ID', columns: ['ID', 'title'], rows: BOOKS, info: { what: 'The bookshop\'s books, loaded from <code>db/data</code> CSV files. Only ID and title are shown.', like: 'The shelf the test reads from.' } } },
 ];
 
@@ -112,7 +112,7 @@ function simulate(o) {
     cap: `<code>${RUNNERS[o.runner]}</code> runs the test file. Accessing <code>cds.test</code> loaded the cds-test module, which makes <code>describe</code>, <code>it</code> and the hooks available.`,
     simple: 'The test runner starts the test file.' });
   steps.push({ at: 'boot', token: { title: 'server', meta: 'arbitrary port', pill: 'boot', lines: ['[cds] - model loaded', "[cds] - connect to db > sqlite { url: ':memory:' }", '  > init from db/data/…Books.csv'] }, ghosts: g, notes: { boot: 'Server running' }, tables: tables({ fresh: BOOKS.map((b) => b.ID) }), code: ["cds.test ('@capire/bookshop')"], file: 'impl',
-    cap: '<code>cds.test(\'@capire/bookshop\')</code> launched the CAP server in a <code>beforeAll()</code> hook, on an arbitrary port, with an in-memory SQLite database filled from the CSV files.',
+    cap: '<code>cds.test(\'@capire/bookshop\')</code> launched the CAP server in a <code>beforeAll()</code> hook, on an arbitrary port. As in capire\'s REPL output, the bookshop connects to an in-memory SQLite database filled from its CSV files.',
     simple: 'cds.test opens the real shop for the test, with a fresh in-memory database.' });
   if (api) {
     steps.push({ at: 'cat', route: 'direct', token: { title: 'call', meta: 'no HTTP', pill: 'read', lines: ['CatalogService.read(Books)', 'SELECT.from(Books)'] }, ghosts: g, dim: ['get'], notes: { get: 'Not used: no HTTP', cat: 'Called directly' }, tables: tables(), code: ["cds.connect.to ('CatalogService')", 'CatalogService.read(Books)'], file: 'impl',
@@ -245,6 +245,8 @@ export function mountCdsTest(stage) {
       why: 'capire: don\'t load <code>cds.env</code> before <code>cds.test()</code>, so that it and all plugins are loaded from the test\'s target folder. Prefer <code>cds.test.in()</code> over <code>process.chdir()</code>.' },
     { q: 'Which check does capire recommend over comparing <code>error.message</code>?', options: ['Checking error.code', 'Comparing a snapshot of the whole response'], answer: 0,
       why: 'Error messages might change without breaking the functionality; check for guaranteed stable error codes instead, like <code>expect (error.code) .to.equal (\'READONLY_ENTITY\')</code>.' },
+    { q: 'Your tests run with Jest. What does <code>cds.test.expect</code> give you there?', options: ['The original chai.expect', 'A simple emulation of chai.expect with the most common APIs'], answer: 1,
+      why: 'With Chai 6, an ESM library, it\'s no longer possible to provide the original <code>chai.expect</code> in Jest. Within Jest runs, <code>cds.test.expect</code> provides a simple emulation that supports the most commonly used Chai APIs, but not all of them.' },
     { q: 'How often should you call <code>cds.test</code> in one test file?', options: ['Once', 'Once per test'], answer: 0,
       why: '<code>@sap/cds</code> relies on server state like <code>cds.model</code>. Running <code>cds.test</code> multiple times within the same file can lead to conflicting state.' },
   ], { href: CAPIRE });

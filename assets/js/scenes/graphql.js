@@ -69,7 +69,7 @@ const ACTORS = [
     stations: [
       { id: 'adapter', title: 'protocol adapter', code: '/graphql or /odata/v4', does: 'Turns the request into CQN',
         info: { what: 'The adapter for the protocol the request came in with. The GraphQL adapter generically generates a GraphQL schema for your model and translates GraphQL queries into CQN, as the OData adapter does for OData URLs.', like: 'The waiter who translates your order into the kitchen\'s language.',
-          capire: 'An OData or GraphQL request is essentially a query which arrives at a service interface. Respective protocol adapters translate these into machine-readable runtime representations of CAP queries.', href: CONCEPTS } },
+          capire: 'An OData or GraphQL request is essentially a query which arrives at a service interface. Respective protocol adapters translate these into machine-readable runtime representations of CAP queries (→ see Core Query Notation, CQN), which are then forwarded to and processed by target services.', href: CONCEPTS } },
       { id: 'svc', title: 'on', code: 'generic handler', does: 'Runs the CQN on the database',
         info: { what: 'CatalogService\'s generic handler. It gets the same CQN whichever protocol the request came in with, and runs it on the database.', like: 'The kitchen: one recipe, whoever ordered.', href: 'https://cap.cloud.sap/docs/guides/services/served-ootb' } },
     ] },
@@ -117,17 +117,17 @@ function simulate(o) {
   const res = hits.flatMap((b) => (o.author ? [line(b), `  author { name: '${AUTHORS[b.author_ID]}' }`] : [line(b)]));
   steps.push({ at: 'db:back', token: { title: 'rows', meta: `${hits.length} rows`, pill: `${hits.length} rows`, lines: res }, ghosts: g, active: ['svc'], tables: T(), file: 'cqn', code: [],
     cap: o.author ? 'The rows come back with each book\'s author nested inside it.' : 'The rows come back.', simple: 'The books come back.' });
-  steps.push({ at: 'user:back', token: { title: isG ? 'GraphQL response' : 'OData response', meta: '200 OK', pill: '200 OK', lines: res }, ghosts: g, tables: T(), file: 'req', code: [],
+  steps.push({ at: 'user:back', token: { title: isG ? 'GraphQL response' : 'OData response', meta: 'result', pill: 'ok', lines: res }, ghosts: g, tables: T(), file: 'req', code: [],
     cap: `The adapter writes the result as a ${isG ? 'GraphQL' : 'OData'} response: the same data, nested the same way.`, simple: 'The client gets the books, in its own language.' });
-  return { steps, outcome: `200 OK: ${hits.length} books`, tone: 'ok', req };
+  return { steps, outcome: `Result: ${hits.length} books`, tone: 'ok', req };
 }
 
 const DEF = { proto: 'graphql', anno: 'multi', id: true, title: true, author: true, filter: false, action: false };
 const PRESETS = [
-  { label: 'capire\'s GraphQL query', values: {}, expect: '200 OK: 5 books', note: 'Books with ID, title and the author\'s name.' },
-  { label: 'Same as OData', values: { proto: 'odata' }, expect: '200 OK: 5 books', note: '<code>$select</code> and <code>$expand</code> make the same CQN.' },
-  { label: 'GraphQL, titles only', values: { id: false, author: false }, expect: '200 OK: 5 books', note: 'Ask only for what you need.' },
-  { label: 'OData with $filter', values: { proto: 'odata', filter: true }, expect: '200 OK: 2 books', note: 'Filtering is a CQL and OData feature in capire\'s comparison.' },
+  { label: 'capire\'s GraphQL query', values: {}, expect: 'Result: 5 books', note: 'Books with ID, title and the author\'s name.' },
+  { label: 'Same as OData', values: { proto: 'odata' }, expect: 'Result: 5 books', note: '<code>$select</code> and <code>$expand</code> make the same CQN.' },
+  { label: 'GraphQL, titles only', values: { id: false, author: false }, expect: 'Result: 5 books', note: 'Ask only for what you need.' },
+  { label: 'OData with $filter', values: { proto: 'odata', filter: true }, expect: 'Result: 2 books', note: 'Filtering is a CQL and OData feature in capire\'s comparison.' },
   { label: 'GraphQL, service has only @odata', values: { anno: 'odata' }, expect: 'Not served via GraphQL', note: 'The default protocol is OData V4; GraphQL needs to be listed.' },
   { label: 'OData, service has only @graphql', values: { anno: 'graphql', proto: 'odata' }, expect: 'Not served via OData', note: '<code>@graphql</code> serves the service at GraphQL only.' },
   { label: 'Action over GraphQL', values: { action: true }, expect: 'Not supported: actions', note: 'From the plugin\'s README: actions and functions are not yet supported.' },
@@ -182,19 +182,19 @@ export function mountGraphql(stage) {
     challenges: [
       { id: 'gq-odata', title: 'Same data, other protocol',
         task: 'Get the same result as capire\'s GraphQL query, books with ID, title and author name, but over OData.',
-        start: {}, outcome: '200 OK: 5 books',
+        start: {}, outcome: 'Result: 5 books',
         check: (v) => (v.proto === 'odata' && v.id && v.title && v.author ? true : 'Use OData, with ID, title and the author nested.'),
         hint: 'Only the protocol changes.', solution: { proto: 'odata' },
         done: 'Both requests become the same CQN: <code>$expand=author($select=name)</code> is OData\'s way to write <code>author { name }</code>.' },
       { id: 'gq-serve', title: 'Serve both',
         task: 'The service is annotated <code>@graphql</code>, and an OData client can\'t reach it. Make the OData request work without breaking GraphQL.',
-        start: { anno: 'graphql', proto: 'odata' }, outcome: '200 OK: 5 books',
+        start: { anno: 'graphql', proto: 'odata' }, outcome: 'Result: 5 books',
         check: (v) => (servesFor(v.anno).includes('graphql') && v.proto === 'odata' ? true : 'Keep GraphQL served too, and send the OData request.'),
         hint: 'The shortcuts work for one protocol only; @protocol takes a list.', solution: { anno: 'multi', proto: 'odata' },
         done: '<code>@protocol: [\'odata\', \'rest\', \'graphql\']</code> serves CatalogService at <code>/odata/v4/catalog</code>, <code>/rest/catalog</code> and <code>/graphql</code>.' },
       { id: 'gq-lean', title: 'Only titles',
         task: 'Send a GraphQL query that returns just the titles, nothing else.',
-        start: {}, outcome: '200 OK: 5 books',
+        start: {}, outcome: 'Result: 5 books',
         check: (v) => (v.proto === 'graphql' && v.title && !v.id && !v.author ? true : 'Ask for title only.'),
         hint: 'Switch off the fields you don\'t need.', solution: { id: false, author: false },
         done: 'With GraphQL, as with CQL and OData projections, the client asks for exactly the fields it wants.' },

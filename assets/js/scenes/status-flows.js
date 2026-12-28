@@ -80,7 +80,7 @@ function parseFrom(text, states) {
   if (!t) throw new LabError('Give @from at least one state, like #Open.');
   return t.split(',').map((s) => {
     const m = s.trim().match(/^#(\w+)$/);
-    if (!m) throw new LabError(`Write states as enum symbols, like #Open or [#Open, #InReview]. "${s.trim()}" isn't one.`);
+    if (!m) throw new LabError(`This lab takes enum symbols, like #Open or [#Open, #InReview]. capire also allows raw values such as 'O', but recommends the symbols. "${s.trim()}" isn't a symbol.`);
     if (!states.includes(m[1])) throw new LabError(`#${m[1]} isn't a state of this model. It has ${states.map((x) => `#${x}`).join(', ')}.`);
     return m[1];
   });
@@ -90,7 +90,7 @@ function parseTo(text, states) {
   if (!t) return undefined;
   if (t === '$flow.previous') return t;
   const m = t.match(/^#(\w+)$/);
-  if (!m) throw new LabError('Write @to as one enum symbol like #Accepted, $flow.previous, or leave it empty.');
+  if (!m) throw new LabError('This lab takes @to as one enum symbol like #Accepted, $flow.previous, or empty. capire also allows raw values such as \'A\'.');
   if (!states.includes(m[1])) throw new LabError(`#${m[1]} isn't a state of this model. It has ${states.map((x) => `#${x}`).join(', ')}.`);
   return m[1];
 }
@@ -133,9 +133,9 @@ function simulate(o) {
     steps.push({ at: 'to', token: { title: 'status', meta: a.to ? '@to' : 'no @to', pill: 'status', lines: [a.to ? `#${cur} to #${next}` : 'no @to: unchanged'] }, ghosts: g, notes: { to: a.to ? 'Same state' : 'No @to' }, tables: t(M.rows), code: [line],
       cap: a.to ? `<code>@to</code> is <code>#${next}</code>, the state it already has.` : `<code>${o.action}</code> has <code>@from</code> but no <code>@to</code>: it is only restricted to those states, so the status stays <code>#${cur}</code>.`,
       simple: 'This action doesn\'t change the status.' });
-    steps.push({ at: 'user:back', route: 'direct', token: { title: 'HTTP response', meta: '200 OK', pill: '200 OK', lines: [`Status: #${cur}`, `buttons: ${enabled(cur).join(', ') || 'none'}`] }, ghosts: g, tables: t(M.rows), code: [],
+    steps.push({ at: 'user:back', route: 'direct', token: { title: 'HTTP response', meta: 'success', pill: 'ok', lines: [`Status: #${cur}`, `buttons: ${enabled(cur).join(', ') || 'none'}`] }, ghosts: g, tables: t(M.rows), code: [],
       cap: `Success, and the status is still <code>#${cur}</code>. The buttons stay as they were.`, simple: 'Done. The status is the same.' });
-    return { steps, outcome: `200 OK: status stays ${cur}`, code, tone: 'ok' };
+    return { steps, outcome: `Success: status stays ${cur}`, code, tone: 'ok' };
   }
   const rows = M.rows.map((r) => (r.ID === id ? { ...r, Status: next } : r));
   steps.push({ at: 'to', token: { title: 'status', meta: '@to', pill: 'status', lines: [['@to', a.to.startsWith('$') ? a.to : `#${a.to}`], ['new', `#${next}`]], em: [1] }, ghosts: g, notes: { to: `Sets #${next}` }, tables: t(M.rows), code: [line],
@@ -145,23 +145,23 @@ function simulate(o) {
   steps.push({ at: 'db:back', token: { title: 'row', meta: 'updated', pill: 'row', lines: [`{ ID: ${id}, Status: #${next} }`] }, ghosts: g, active: ['to'], tables: t(rows), code: [],
     cap: 'The updated travel comes back.', simple: 'The changed travel comes back.' });
   const en = enabled(next);
-  steps.push({ at: 'user:back', token: { title: 'HTTP response', meta: '200 OK', pill: '200 OK', lines: [`Status: #${next}`, `buttons: ${en.join(', ') || 'none'}`], em: [1] }, ghosts: g, tables: t(rows), code: [],
+  steps.push({ at: 'user:back', token: { title: 'HTTP response', meta: 'success', pill: 'ok', lines: [`Status: #${next}`, `buttons: ${en.join(', ') || 'none'}`], em: [1] }, ghosts: g, tables: t(rows), code: [],
     cap: `Generated <code>Common.SideEffects</code> make Fiori refresh the status, and <code>Core.OperationAvailable</code> enables only the actions whose <code>@from</code> allows <code>#${next}</code>: ${en.length ? en.map((n) => `<code>${n}</code>`).join(', ') : 'none'}.`,
     simple: en.length ? `The page shows ${next}, and only the buttons that fit it stay active.` : `The page shows ${next}, and all action buttons are now off.` });
-  return { steps, outcome: `200 OK: ${cur} to ${next}`, code, tone: 'ok' };
+  return { steps, outcome: `Success: ${cur} to ${next}`, code, tone: 'ok' };
 }
 
 const LAB_DEFAULTS = { model: 'simple', travel: '1', action: 'acceptTravel', acceptFrom: '[#Open]', acceptTo: '#Accepted' };
 const PREV = { model: 'previous', acceptFrom: '#InReview', acceptTo: '#Accepted' };
 const PRESETS = [
-  { label: 'Accept an open travel', values: {}, expect: '200 OK: Open to Accepted', note: '#Open is in @from, so the status moves to @to.' },
+  { label: 'Accept an open travel', values: {}, expect: 'Success: Open to Accepted', note: '#Open is in @from, so the status moves to @to.' },
   { label: 'Accept it again', values: { travel: '2' }, expect: '409 Conflict', note: '#Accepted isn\'t a valid entry state.' },
-  { label: 'Reject an open travel', values: { action: 'rejectTravel' }, expect: '200 OK: Open to Rejected', note: 'Another transition from #Open.' },
-  { label: 'deductDiscount on open', values: { action: 'deductDiscount' }, expect: '200 OK: status stays Open', note: 'Restricted to #Open, but without @to.' },
+  { label: 'Reject an open travel', values: { action: 'rejectTravel' }, expect: 'Success: Open to Rejected', note: 'Another transition from #Open.' },
+  { label: 'deductDiscount on open', values: { action: 'deductDiscount' }, expect: 'Success: status stays Open', note: 'Restricted to #Open, but without @to.' },
   { label: 'deductDiscount on rejected', values: { travel: '3', action: 'deductDiscount' }, expect: '409 Conflict', note: 'Only open travels qualify.' },
-  { label: 'Review, then accept is allowed', values: { ...PREV, travel: '2' }, expect: '200 OK: InReview to Accepted', note: 'In this flow, acceptTravel needs #InReview.' },
-  { label: 'Block an open travel', values: { ...PREV, action: 'blockTravel' }, expect: '200 OK: Open to Blocked', note: '@from: [#Open, #InReview].' },
-  { label: 'Unblock: back to previous', values: { ...PREV, travel: '3', action: 'unblockTravel' }, expect: '200 OK: Blocked to InReview', note: '$flow.previous restores the tracked previous state.' },
+  { label: 'Review, then accept is allowed', values: { ...PREV, travel: '2' }, expect: 'Success: InReview to Accepted', note: 'In this flow, acceptTravel needs #InReview.' },
+  { label: 'Block an open travel', values: { ...PREV, action: 'blockTravel' }, expect: 'Success: Open to Blocked', note: '@from: [#Open, #InReview].' },
+  { label: 'Unblock: back to previous', values: { ...PREV, travel: '3', action: 'unblockTravel' }, expect: 'Success: Blocked to InReview', note: '$flow.previous restores the tracked previous state.' },
 ];
 
 const SCEN = {
@@ -209,19 +209,19 @@ export function mountStatusFlows(stage) {
     challenges: [
       { id: 'sf-allow', title: 'Allow accepting a rejected travel',
         task: 'Travel 3 is <code>Rejected</code>, and <code>acceptTravel</code> gets <code>409 Conflict</code>. Change the model so it moves to <code>Accepted</code>.',
-        start: { travel: '3' }, outcome: '200 OK: Rejected to Accepted',
+        start: { travel: '3' }, outcome: 'Success: Rejected to Accepted',
         check: (v) => (v.model === 'simple' && v.action === 'acceptTravel' ? true : 'Keep the simple flow and acceptTravel.'),
         hint: 'Which annotation lists the valid entry states?', solution: { travel: '3', acceptFrom: '[#Open, #Rejected]' },
         done: '<code>@from</code> takes a single value or an array. With <code>#Rejected</code> in it, the generic check lets the action through.' },
       { id: 'sf-restrict', title: 'Restrict without moving',
         task: 'Make <code>acceptTravel</code> on the open travel succeed but leave its status <code>Open</code>, like <code>deductDiscount</code>.',
-        start: {}, outcome: '200 OK: status stays Open',
+        start: {}, outcome: 'Success: status stays Open',
         check: (v) => (v.action === 'acceptTravel' ? true : 'Use acceptTravel.'),
         hint: 'deductDiscount has only one of the two annotations.', solution: { acceptTo: '' },
         done: 'An action with <code>@from</code> and no <code>@to</code> is only restricted to those states; the status isn\'t changed.' },
       { id: 'sf-previous', title: 'Unblock to where it came from',
         task: 'In the flow with <code>$flow.previous</code>, travel 3 is <code>Blocked</code>. Send it back to its previous state.',
-        start: { ...PREV, travel: '3', action: 'blockTravel' }, outcome: '200 OK: Blocked to InReview',
+        start: { ...PREV, travel: '3', action: 'blockTravel' }, outcome: 'Success: Blocked to InReview',
         check: (v) => (v.model === 'previous' && v.travel === '3' ? true : 'Keep the $flow.previous flow and travel 3.'),
         hint: 'One action has the special target state.', solution: { ...PREV, travel: '3', action: 'unblockTravel' },
         done: 'With <code>$flow.previous</code> in a flow, CAP tracks the sequence of states entered and returns to the previous one.' },

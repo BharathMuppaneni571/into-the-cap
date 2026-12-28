@@ -42,7 +42,7 @@ const ACTORS = [
       { id: 'connect', title: 'connect.to', code: 'mock or proxy', does: 'Returns a mock or a remote proxy',
         info: { what: 'The single common way to address service instances. For a mocked service it returns a local provider; for a remote one, a <code>cds.RemoteService</code> proxy.',
           like: 'A phone that rings the supplier, or the supplier\'s stand-in down the hall when you are offline.',
-          capire: 'The <code>cds.connect.to(&lt;service&gt;)</code> function used here is the single common way to address service instances. It\'s used for and works the same way for both, local as well as remote services.',
+          capire: 'The <code>cds.connect.to(&lt;service&gt;)</code> function used here is the single common way to address service instances.',
           code: "const s4 = await cds.connect.to ('sap.capire.s4.business-partner')", href: `${CALESI}#connecting-to-remote-services` } },
       { id: 'view', title: 'Customers', code: 'projection', does: 'Maps the remote names to yours',
         info: { what: 'A projection on the imported <code>A_BusinessPartner</code> that picks and renames what you need: <code>BusinessPartner as ID</code>, <code>PersonFullName as Name</code>, <code>LastChangeDate as modifiedAt</code>.',
@@ -84,7 +84,7 @@ function simulate(o) {
   if (!Number.isInteger(n) || n < 1 || n > 3) throw new LabError('Use a limit from 1 to 3: the sample data here has three business partners.');
   const viaView = o.target === 'customers';
   const client = clientFor(o);
-  if (o.mode === 'remote' && !client) throw new LabError('cds.remote.native_fetch is false, so CAP would use the SAP Cloud SDK, but it isn\'t installed. Install it or allow native fetch.');
+  if (o.mode === 'remote' && !client) throw new LabError('With cds.remote.native_fetch set to false, CAP uses that setting, so the SAP Cloud SDK, which isn\'t installed here. capire doesn\'t say what happens then, so this lab doesn\'t simulate it.');
   const steps = [];
   const t = (x = {}) => ({ db: { rows: BP, ...x } });
   const call = viaView ? `s4.read (Customers) .limit (${n})` : `s4.read\`A_BusinessPartner\`.limit (${n})`;
@@ -208,6 +208,10 @@ export function mountRemoteServices(stage) {
       why: 'It copies the .edmx file and generates a .csn file with the same basename next to it. Add <code>--as cds</code> for a human-readable .cds file instead.' },
     { q: 'Which API does capire recommend preferring with data-centric remote services?', options: ['srv.send(request)', 'srv.run(query)'], answer: 1,
       why: 'Prefer <code>srv.run(&lt;query&gt;)</code> for its power and conceptual expressiveness with data-centric operations; retreat to <code>srv.send</code> only when needed.' },
+    { q: 'You want <code>ReserveSeats</code> sent reliably after saving a travel, without needing its result. What does capire use?', options: ['cds.outboxed (xflights)', 'await xflights.send in a loop with try/catch'], answer: 0,
+      why: 'Outboxed emits: the events are stored in a local outbox table within the same transaction as the SAVE, and a separate process forwards them reliably, retrying in case of failures.' },
+    { q: 'Which element can you add to a remote entity with <code>extend</code>?', options: ['A managed association', 'An unmanaged association'], answer: 1,
+      why: 'Extensions to remote entities are only possible for elements that don\'t require changes to the remote data: virtual elements, calculated fields and unmanaged associations, as all foreign keys are local.' },
   ], { href: CALESI });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

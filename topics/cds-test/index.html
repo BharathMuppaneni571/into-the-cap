@@ -44,7 +44,7 @@
     <header class="topic-head">
       <code class="pkg">@cap-js/cds-test</code>
       <h1>Testing with cds.test</h1>
-      <p class="lead"><code>cds.test()</code> launches your CAP server for a test file, with an in-memory database, and hands you HTTP helpers and a runner-agnostic <code>expect</code>. Your tests then call the real services, the same way clients do.</p>
+      <p class="lead"><code>cds.test()</code> launches a CAP server for the given CAP project in your test file, and hands you HTTP helpers and an <code>expect</code> function that works across test runners. Your tests then call the real services, the same way clients do.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/node.js/cds-test" rel="noopener">capire, Node.js, Testing with cds.test</a>.</p>
     </header>
   </div>
@@ -89,6 +89,17 @@
         <p>Add <code>@cap-js/cds-test</code> as a dev dependency to your project, and check that it works with your globally installed <code>@sap/cds-dk</code>:</p>
 <pre class="code-static">npm add -D @cap-js/cds-test
 cds test -?</pre>
+        <p>It should show some help output like this:</p>
+<pre class="code-static">Usage:
+
+  cds test [ options ] [ patterns ]
+
+Options:
+
+  -l, --list     List found test files
+  -s, --silent   Suppress output via console.log
+  -q, --quiet    Suppress all output to stdout
+  ...</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#project-setup" rel="noopener">Project Setup</a></p>
       </section>
 
@@ -125,7 +136,11 @@ describe ('browse books', ()=>{
 
       <section id="testing-services">
         <h2>Testing services</h2>
-        <p>To test HTTP APIs, use the HTTP shorthand functions. Instead of sending HTTP requests, you can also use the runtime's service APIs, which is especially useful for testing service implementations, excluding the protocols layer:</p>
+        <p>To test HTTP APIs, use the HTTP shorthand functions:</p>
+<pre class="code-static">const { GET, POST } = cds.test(...)
+const { data } = await GET ('/browse/Books')
+await POST (`/browse/submitOrder`, { book: 201, quantity: 5 })</pre>
+        <p>Instead of sending HTTP requests, you can also use the runtime's service APIs, which is especially useful for testing service implementations, excluding the protocols layer:</p>
 <pre class="code-static">it('Allows testing programmatic APIs', async () => {
   const AdminService = await cds.connect.to('AdminService')
   const { Authors } = AdminService.entities
@@ -146,32 +161,59 @@ npx mocha --parallel bookstore/test
 cds test</pre>
         <p><code>cds test</code> is a thin wrapper around Node's built-in test runner, which makes it easier to fetch tests and provides a cleaner output. To run integration tests against cloud services, for example SAP HANA, wrap the test execution with <code>cds bind --exec</code>:</p>
 <pre class="code-static">cds bind --exec -- node --test</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#running-tests" rel="noopener">Running Tests</a>, <a href="../cds-bind/">Hybrid testing</a></p>
+        <p>To keep your tests portable across test runners, avoid runner-specific features and stick to the common APIs provided by <code>cds.test</code>, in particular <code>cds.test.expect</code>. Then you can switch between the runners above without changing your test code.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#running-tests" rel="noopener">Running Tests</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#testing-with-cloud-services" rel="noopener">Testing with Cloud Services</a>, <a href="../cds-bind/">Hybrid testing</a></p>
       </section>
 
       <section id="dos-and-don-ts">
         <h2>Dos and don'ts</h2>
         <ul>
-          <li><strong>Don't load <code>cds.env</code> before <code>cds.test()</code>.</strong> To ensure <code>cds.env</code>, and hence all plugins, are loaded from the test's target folder, the call to <code>cds.test()</code> is the first thing you do in your tests.</li>
+          <li><strong>Don't load <code>cds.env</code> before <code>cds.test()</code>.</strong> To ensure <code>cds.env</code>, and hence all plugins, are loaded from the test's target folder, the call to <code>cds.test()</code> is the first thing you do in your tests. Any references to <code>cds</code> sub modules, or any imports of them, have to go after.</li>
           <li><strong>Keep it simple.</strong> Avoid excessive use of your test runner's mocking features. The more you mock, the less you test the real thing! <code>jest.resetModules()</code> might leave the server in an inconsistent state, and <code>jest.useFakeTimers()</code> can interfere with the server shutdown.</li>
-          <li><strong>Avoid <code>process.chdir()</code>, prefer <code>cds.test.in()</code>.</strong> Specify the target folder in the call to <code>cds.test()</code>, or use <code>cds.test.in()</code>.</li>
+          <li><strong>Avoid <code>process.chdir()</code>, prefer <code>cds.test.in()</code>.</strong> CAP servers need to be launched from a specific project home directory. <code>process.chdir()</code> may leave test containers in failed state, leading to failing subsequent tests. Specify the target folder in the call to <code>cds.test()</code>, or use <code>cds.test.in()</code>.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#dos-and-don-ts" rel="noopener">Dos and Don'ts</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds-test-env-check" rel="noopener">CDS_TEST_ENV_CHECK</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#dos-and-donts" rel="noopener">Dos and Don'ts</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds_test_env_check" rel="noopener">CDS_TEST_ENV_CHECK</a></p>
       </section>
 
       <section id="cds-test">
-        <h2>cds.test() and test.run()</h2>
+        <h2>Class cds.test.Test and test.run()</h2>
+        <p>Instances of class <code>cds.test.Test</code> are returned by <code>cds.test()</code>. You can also create instances yourself:</p>
+<pre class="code-static">const test = cds.test()
+//> test is an instance of class cds.test.Test
+
+const { Test } = cds.test
+let test = new Test
+test.run().in(_dirname)</pre>
         <p><code>cds.test()</code> is a convenient shortcut to construct a new instance of class <code>Test</code> and call <code>test.run()</code>:</p>
 <pre class="code-static">const { Test } = cds.test
 cds.test = (...args) => (new Test).run(...args)</pre>
         <p><code>test.run()</code> asynchronously launches a CDS server in a <code>beforeAll()</code> hook with an arbitrary port, with controlled shutdown when all tests have finished in an <code>afterAll()</code> hook. The arguments are the same as for the <code>cds serve</code> CLI command:</p>
 <pre class="code-static">cds.test('serve','srv/cat-service.cds')
 cds.test('serve','CatalogService')
-cds.test('/cap/samples/bookshop')
+cds.test('serve','srv/cat-service.cds').in('/cap/samples/bookshop')</pre>
+        <p>If the first argument is <strong>not</strong> <code>'serve'</code>, it's interpreted as a target folder:</p>
+<pre class="code-static">cds.test('/cap/samples/bookshop')
 // shortcut for:
-cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')</pre>
+cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')
+cds.test().in('/cap/samples/bookshop') //> equivalent</pre>
+        <p><code>test.in(folder, ...)</code> safely switches <code>cds.root</code> to the specified target folder. Use it in fluent style with <code>cds.test(...).in(__dirname)</code>, or as a static method to only change <code>cds.root</code> without starting a server: <code>cds.test.in(__dirname)</code>.</p>
         <p>Run <code>cds.test</code> once per test file: <code>@sap/cds</code> relies on server state like <code>cds.model</code>, and running it multiple times within the same file can lead to a conflicting state and erratic behavior.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds-test" rel="noopener">cds.test()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-run" rel="noopener">test.run()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-in-folder" rel="noopener">test.in()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#class-cdstesttest" rel="noopener">Class cds.test.Test</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#cdstest" rel="noopener">cds.test()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-run-" rel="noopener">test.run()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-in-folder-" rel="noopener">test.in()</a></p>
+      </section>
+
+      <section id="cds_test_env_check">
+        <h2>CDS_TEST_ENV_CHECK</h2>
+        <p>It's important to ensure <code>cds.env</code>, and hence all plugins, are loaded from the test's target folder. In this test, the server starts from <code>__dirname</code> but erroneously uses <code>cds.env</code> loaded from <code>./</code>:</p>
+<pre class="code-static">cds.env.fiori.lean_draft = true   //> cds.env loaded from ./
+cds.test(__dirname)               //> target folder: __dirname</pre>
+        <p><code>test.in()</code> can detect this if the environment variable <code>CDS_TEST_ENV_CHECK</code> is set; the code above then fails with <em>Detected cds.env loaded before running cds.test in different folder</em>. A similar error occurs if one of the <code>cds</code> sub modules that load <code>cds.env</code> in their global scope is accessed first, like <code>cds.Service</code>. To fix it, always call <code>cds.test(folder)</code> or <code>cds.test.in(folder)</code> first:</p>
+<pre class="code-static">cds.test(__dirname) //> always should go first
+// anything else goes after that:
+cds.env.fiori.lean_draft = true
+class MyService extends cds.Service {}</pre>
+        <p>capire recommends switching on <code>CDS_TEST_ENV_CHECK</code> in all your tests; it's likely to become default in upcoming releases.</p>
+<pre class="code-static">CDS_TEST_ENV_CHECK=y jest cds.test.test.js</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#cds_test_env_check" rel="noopener">CDS_TEST_ENV_CHECK</a></p>
       </section>
 
       <section id="defaults">
@@ -180,13 +222,18 @@ cds.test('serve','all','--in-memory?').in('/cap/samples/bookshop')</pre>
 <pre class="code-static">const { defaults } = cds.test
 defaults.auth = { username: 'alice', password: '...' }
 defaults.validateStatus = status => status >= 500</pre>
-        <p>To stay portable across HTTP clients, capire recommends only <code>baseURL</code>, <code>auth</code>, <code>headers</code> and <code>validateStatus</code> (default: <code>status >= 200 && status &lt; 300</code>).</p>
+        <p>To stay portable across HTTP clients, capire recommends only <code>baseURL</code>, <code>auth</code>, <code>headers</code> and <code>validateStatus</code> (default: <code>status >= 200 && status &lt; 300</code>), which cds.test supports across all clients. In addition, you can use all config options understood by the underlying HTTP client: for Fetch API its RequestInit options, and for Axios its request config options.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#defaults" rel="noopener">.defaults</a></p>
       </section>
 
       <section id="expect">
         <h2>.expect</h2>
-        <p>Returns the <code>expect()</code> function as known from the Chai Assertion Library, preconfigured with the chai-subset and chai-as-promised plugins, which contribute the <code>containSubset</code> and <code>eventually</code> APIs. As <code>chai</code> is an ESM library since version 5, the function returned by <code>cds.test</code> is a simple emulation that supports the most commonly used Chai APIs. If you prefer Jest's <code>expect()</code>, use the respective global instead.</p>
+        <p>Returns the <code>expect()</code> function as known from the Chai Assertion Library, preconfigured with the chai-subset and chai-as-promised plugins, which contribute the <code>containSubset</code> and <code>eventually</code> APIs. This is still the case with Vitest, Mocha and Node's built-in test runner. As <code>chai</code> is an ESM library since version 5, and Jest is still struggling to support ESM, within Jest runs <code>cds.test.expect</code> is a simple emulation that supports the most commonly used Chai APIs, but not all of them. capire recommends to migrate to Vitest, or to use Jest's <code>expect</code> if you need to stick to Jest:</p>
+<pre class="code-static">const { GET } = cds.test() // excluding expect, as we want to use Jest's
+it('uses jest.expect', ()=>{
+  expect({foo:'bar'}).toHaveProperty('foo','bar')
+  expect({foo:'bar'}.foo).toBe('bar')
+})</pre>
 <pre class="code-static">const { GET, expect } = cds.test()
 it ('uses chai.expect', ()=>{
   expect({foo:'bar'}).to.have.property('foo','bar')
@@ -205,7 +252,13 @@ await POST('/browse/submitOrder',
   { auth: { username: 'alice' }}
 )
 let { data } = await GET `/browse/Books`</pre>
-        <p>Under the hood, these methods use the Fetch API. If you add Axios as a dependency to your project, it is used automatically instead.</p>
+        <p>Set the <em>Authentication</em> header for individual requests, or a default user for all requests:</p>
+<pre class="code-static">await GET('/admin/Books', { auth: { username: 'alice', password: '...' } })
+defaults.auth = { username: 'alice', password: '...' }</pre>
+        <p>The unbound methods <code>test.get/put/post/...()</code> mirror the corresponding methods from <code>axios</code> and prefix each request with the started server's url and port:</p>
+<pre class="code-static">const test = cds.test() //> served at localhost with an arbitrary port
+const { data } = await test.get('/browse/Books')</pre>
+        <p>Under the hood, these methods use the Fetch API, natively supported through the global <code>fetch()</code> function in Node.js since version 18. Axios is no longer included as a dependency in <code>@cap-js/cds-test</code>; if you add Axios as a dependency to your project, it is used automatically by <code>cds.test</code> instead of Fetch API.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#http-bound" rel="noopener">GET / PUT / POST ...</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#http-methods" rel="noopener">test.get/put/post/...()</a></p>
       </section>
 
@@ -213,7 +266,11 @@ let { data } = await GET `/browse/Books`</pre>
         <h2>test.data.reset()</h2>
         <p>A bound method to automatically reset and redeploy the database for each test:</p>
 <pre class="code-static">const { data } = cds.test()
-beforeEach (data.reset)</pre>
+beforeEach (data.reset)
+// or call it the standard way:
+beforeEach (async()=>{
+  await data.reset()
+})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-data-reset" rel="noopener">test.data.reset()</a></p>
       </section>
 
@@ -224,8 +281,28 @@ beforeEach (data.reset)</pre>
 it ('should capture log output', ()=>{
   console.log('foo',{bar:2})
   expect (log.output).to.contain('foo')
+})
+it('should support log.clear()', ()=> {
+  log.clear()
+  expect (log.output).to.equal('')
+})
+it('should support log.release()', ()=> {
+  log.release() // releases captured log
+  console.log('foobar') // not captured
+  expect (log.output).to.equal('')
 })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#test-log" rel="noopener">test.log()</a></p>
+      </section>
+
+      <section id="deprecated-apis">
+        <h2>Deprecated APIs</h2>
+        <ul>
+          <li><strong><code>.expect</code> in Jest:</strong> with the move to Chai version 6, an ESM library, it's no longer possible to provide the original <code>chai.expect</code> function in Jest; <code>cds.test.expect</code> provides a simple emulation there. Migrate to Vitest, use Jest's <code>expect</code>, or add <code>chai@4</code> as a dependency and import its <code>expect</code> directly.</li>
+          <li><strong><code>.axios</code>:</strong> used to provide the Axios instance. With the move to Fetch API this property is no longer available; add Axios as a dependency and import it directly (<code>import axios from 'axios'</code>).</li>
+          <li><strong><code>.chai</code>:</strong> used to provide direct access to the Chai library, which can no longer be provided with Jest. Use <code>expect</code> from <code>cds.test</code>, or add Chai as a dependency and import it directly.</li>
+          <li><strong><code>.assert</code> and <code>.should</code>:</strong> used to provide <code>chai.assert()</code> and <code>chai.should()</code>. Use them directly from the Chai library.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#deprecated-apis" rel="noopener">Deprecated APIs</a></p>
       </section>
 
       <section id="best-practices">
@@ -234,14 +311,34 @@ it ('should capture log output', ()=>{
           <li><strong>Minimal assumptions:</strong> avoid hardwiring on specific error messages; check for guaranteed stable error codes instead, like <code>expect (error.code) .to.equal ('READONLY_ENTITY')</code>.</li>
           <li><strong>Don't test snapshots:</strong> instead of equal on whole response objects, check for essential information only, for example with <code>containSubset</code>.</li>
           <li><strong>Don't obscure errors:</strong> check the error response data first, and only then check for the status code if at all.</li>
-          <li><strong>Runner-agnostic tests:</strong> stick to <code>describe</code>, <code>test</code>/<code>it</code>, the <code>beforeAll</code>, <code>afterAll</code>, <code>beforeEach</code>, <code>afterEach</code> hooks and the <code>expect</code> function from <code>cds.test</code>.</li>
+          <li><strong>Runner-agnostic tests:</strong> whenever <code>@cap-js/cds-test</code> is loaded through <code>cds.test</code>, these are made available in test scope and work the same regardless of the runner. Stick to <code>describe</code>, <code>test</code>/<code>it</code>, the <code>beforeAll</code>, <code>afterAll</code>, <code>beforeEach</code>, <code>afterEach</code> hooks and the <code>expect</code> function from <code>cds.test</code>.</li>
         </ul>
 <pre class="code-static">expect (response.data) .to.containSubset ({
   error: {
     code: 'READONLY_ENTITY'
   }
 })</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#best-practices" rel="noopener">Best Practices</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#using-cds-test-in-repl" rel="noopener">Using cds.test in REPL</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#best-practices" rel="noopener">Best Practices</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-test#runner-agnostic-tests" rel="noopener">Runner-Agnostic Tests</a></p>
+      </section>
+
+      <section id="using-cdstest-in-repl">
+        <h2>Using cds.test in REPL</h2>
+        <p>You can use <code>cds.test</code> in <code>cds repl</code>, started in the root of your CAP project:</p>
+<pre class="code-static">var { GET, expect } = cds.test()
+var response = await GET `/odata/v4/browse/Books/201`
+expect (response.status) .to.equal (200)
+expect (response.data) .to.contain ({ title: 'Wuthering Heights' })</pre>
+        <p>capire's REPL output shows the server loading the model, connecting to <code>sqlite { url: ':memory:' }</code>, initializing from the CSV files, and listening on an arbitrary port.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-test#using-cdstest-in-repl" rel="noopener">Using cds.test in REPL</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li><strong>cds-test 1.0 and Chai 6</strong> (April 2026): the new version 1.0 of <code>@cap-js/cds-test</code> marks a sign of stability, with support for Vitest; the default assertion library is now the latest version 6 of Chai. <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026 release</a></li>
+          <li><strong>Going for Vitest and ESM</strong> (June 2026): Vitest allows writing and running tests with ECMAScript Modules, which wasn't possible with Jest. The release notes announce to abandon Jest mid- or long-term and remove its support from <code>cds.test</code>. <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release</a></li>
+          <li><strong>Green by default</strong> (@sap/cds-dk 10.0.6): <code>cds add test</code> creates tests that are green by default, with sample data provided as commented code. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></li>
+        </ul>
         <div class="next-topics">
           <a href="../cds-bind/"><strong>Hybrid testing</strong><span>Run the same tests against cloud services</span></a>
           <a href="../cds-service/"><strong>Core Services</strong><span>The service APIs a test can call directly</span></a>
@@ -250,7 +347,7 @@ it ('should capture log output', ()=>{
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#project-setup">Project setup</a></li><li><a href="#writing-tests">Writing tests</a></li><li><a href="#testing-services">Testing services</a></li><li><a href="#running-tests">Running tests</a></li><li><a href="#dos-and-don-ts">Dos and don'ts</a></li><li><a href="#cds-test">cds.test() and test.run()</a></li><li><a href="#defaults">.defaults</a></li><li><a href="#expect">.expect</a></li><li><a href="#http-bound">GET, PUT, POST ...</a></li><li><a href="#test-data-reset">test.data.reset()</a></li><li><a href="#test-log">test.log()</a></li><li><a href="#best-practices">Best practices</a></li></ul>
+      <ul><li><a href="#project-setup">Project setup</a></li><li><a href="#writing-tests">Writing tests</a></li><li><a href="#testing-services">Testing services</a></li><li><a href="#running-tests">Running tests</a></li><li><a href="#dos-and-don-ts">Dos and don'ts</a></li><li><a href="#cds-test">Class cds.test.Test</a></li><li><a href="#cds_test_env_check">CDS_TEST_ENV_CHECK</a></li><li><a href="#defaults">.defaults</a></li><li><a href="#expect">.expect</a></li><li><a href="#http-bound">GET, PUT, POST ...</a></li><li><a href="#test-data-reset">test.data.reset()</a></li><li><a href="#test-log">test.log()</a></li><li><a href="#deprecated-apis">Deprecated APIs</a></li><li><a href="#best-practices">Best practices</a></li><li><a href="#using-cdstest-in-repl">Using cds.test in REPL</a></li><li><a href="#from-the-release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

@@ -115,6 +115,11 @@ entity Authors { //...
   image : LargeBinary @Core.MediaType: imageType @Core.ContentDisposition.Filename: fileName;
   fileName : String;
 }</pre>
+        <p>The fifth example gives the image the suggested file name but displays it inline nevertheless:</p>
+<pre class="code-static">entity Authors { //...
+  image : LargeBinary @Core.MediaType: imageType @Core.ContentDisposition.Filename: fileName @Core.ContentDisposition.Type: 'inline';
+  fileName : String;
+}</pre>
         <p>If you rename the properties holding the media type or content disposition information in a projection, you need to update the annotation's value as well.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#annotating-media-elements" rel="noopener">Annotating Media Elements</a></p>
       </section>
@@ -129,6 +134,25 @@ GET ../Authors(201)/image
 > Content-Disposition: 'attachment; filename="foo.jpg"'</pre>
         <p>Node.js does not support line breaks in HTTP headers, so make sure you remove any line breaks from your <code>@Core.IsMediaType</code> content.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#reading-media-resources" rel="noopener">Reading Media Resources</a></p>
+      </section>
+
+      <section id="custom-streaming-beta">
+        <h2>Custom streaming (beta)</h2>
+        <p>Media data can be served from custom handlers of the type <code>READ</code>, <code>action</code>, or <code>function</code>. Actions and functions support the same set of media data annotations:</p>
+<pre class="code-static">@(Core.MediaType: 'text/csv', Core.ContentDisposition.Filename: 'Books.csv')
+type csv:  LargeBinary;
+entity Books { ... } actions {
+  function csvExport () returns csv;
+}</pre>
+        <p>Alternatively, the return type can be annotated directly, as in <code>function csvExport () returns @Core.MediaType LargeBinary;</code>. When calling <code>req.reply</code> in handlers, you can include options with an instance of <code>stream.Readable</code> to specify the content disposition headers:</p>
+<pre class="code-static">srv.on('READ', 'Books', (req, next) => {
+  req.reply(myReadable, {
+    mimetype: 'image/jpeg', // > optional
+    filename: 'cover.jpg', // > optional
+  })
+})</pre>
+        <p>You can also return the <code>stream.Readable</code> directly with <code>mimetype</code> and <code>filename</code> assigned to it, and the Node.js runtime will respect manually set header values.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/best-practices#custom-streaming-beta" rel="noopener">Custom Streaming</a></p>
       </section>
 
       <section id="creating-a-media-resource">
@@ -169,9 +193,10 @@ Content-Type: image/png
           <li>Binary data in URLs must have the format <code>binary'&lt;url-safe base64 encoded&gt;'</code>, for example <code>$filter=ID eq binary'Q0FQIE5vZGUuanM='</code>.</li>
           <li>In Node.js, the usage of binary data in some advanced constructs like <code>$apply</code> and <code>/any()</code> might be limited.</li>
           <li>SQLite doesn't support streaming: <code>LargeBinary</code> fields are read as a whole (not in chunks) and stored in memory, which can impact performance. On SQLite, binary strings are stored as plain strings, whereas a buffer is stored as binary data.</li>
+          <li>SAP HANA Database Client for Node.js (HDB) and SAP HANA Client for Node.js (<code>@sap/hana-client</code>) handle binary data differently: HDB automatically converts binary strings into binary data, whereas SAP HANA Client doesn't.</li>
           <li>The Node.js runtime converts all binary strings into binary data according to SAP HANA property types; set <code>cds.hana.base64_to_buffer: false</code> to disable this.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#conventions-limitations" rel="noopener">Conventions &amp; Limitations</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/media-data#conventions--limitations" rel="noopener">Conventions &amp; Limitations</a></p>
       </section>
 
       <section id="streaming">
@@ -192,6 +217,21 @@ await INSERT(generator()).into(entity)
 await INSERT(req).into(entity)</pre>
         <p>For performance, prefer defining transformations in your CDS model, for example a projection that renames <code>descr as description</code>, so the application layer can use <code>binary</code> streams with <code>INSERT(req).into(BooksRenamed)</code>. Distinguish setup errors, which can be communicated with a status code, from errors during streaming, where the connection can be closed and the client must use normal termination handling.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/streaming#how" rel="noopener">Streaming: How</a>, <a href="https://cap.cloud.sap/docs/node.js/streaming#performance" rel="noopener">Performance</a>, <a href="https://cap.cloud.sap/docs/node.js/streaming#errors" rel="noopener">Errors</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li>September 2025: the <code>.stream()</code> query method returns data from the database as a raw stream, for example to export data as a JSON file download via <code>req.reply</code>:
+<pre class="code-static">this.on ('exportJSON', async req => {
+  let query = cds.ql (TravelsExport.query)
+  let stream = await query.localized.stream()
+  return req.reply (stream, { filename: 'Travels.json' })
+})</pre></li>
+          <li><code>@sap/cds</code> 9.8: appending <code>/$value</code> to an entity that is not a media entity returns <code>400 Bad Request</code>.</li>
+          <li><code>@sap/cds</code> 9.9: expression values for <code>@Core.MediaType</code> are handled, like <code>@Core.MediaType: (mimeType)</code>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/sep25" rel="noopener">September 2025 release notes</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../attachments/"><strong>Attachments</strong><span>The plugin for files attached to entities</span></a>
           <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>SELECT and INSERT, also as streams</span></a>
@@ -203,11 +243,13 @@ await INSERT(req).into(entity)</pre>
       <ul>
         <li><a href="#annotating-media-elements">Annotating media elements</a></li>
         <li><a href="#reading-media-resources">Reading media resources</a></li>
+        <li><a href="#custom-streaming-beta">Custom streaming (beta)</a></li>
         <li><a href="#creating-a-media-resource">Creating and updating media</a></li>
         <li><a href="#deleting-media-resources">Deleting media resources</a></li>
         <li><a href="#using-external-resources">Using external resources</a></li>
         <li><a href="#conventions-limitations">Conventions and limitations</a></li>
         <li><a href="#streaming">Streaming in Node.js</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

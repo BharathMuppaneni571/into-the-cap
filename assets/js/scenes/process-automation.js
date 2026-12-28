@@ -246,7 +246,8 @@ function simulate(o) {
       cap: 'The request completes; the process instances are unchanged.', simple: 'Done, and no workflow job changes.' });
     return { steps, outcome: 'Not triggered', files };
   }
-  if (o.cond === 'approved' && (o.event === 'DELETE' ? 'approved' : o.status) !== 'approved') {
+  if (o.cond === 'approved' && o.event === 'DELETE') throw new LabError('The README doesn\'t say which entity state the if expression is checked against for DELETE, so this lab doesn\'t model if together with DELETE.');
+  if (o.cond === 'approved' && o.status !== 'approved') {
     steps.push({ at: 'ann', token: { title: 'if', meta: 'false', pill: 'if: false', lines: ["if: (status = 'approved')", `status: '${o.status}'`], em: [1] }, ghosts: g, notes: noteAnn('if is false'), ...T(), file: 'model', code: ["if: (status = 'approved')"],
       cap: 'The <code>if</code> expression evaluates to false, so the operation is not triggered.', simple: 'The order isn\'t approved yet, so nothing goes to the workflow team.' });
     steps.push({ at: 'user:back', token: { title: 'response', meta: o.event, pill: 'done', lines: ['order saved', 'if was false'] }, ghosts: g, ...T(), file: 'model', code: [],
@@ -359,6 +360,11 @@ export function mountProcessAutomation(stage) {
           start: { event: 'UPDATE', op: 'suspend', on: 'UPDATE', bk: 'none', existing: 'RUNNING' }, outcome: 'Suspended',
           hint: 'Suspend needs a business key to find the process.', solution: { event: 'UPDATE', op: 'suspend', on: 'UPDATE', bk: 'id', existing: 'RUNNING' },
           done: 'For cancelling, resuming or suspending, a business key annotated with @bpm.process.businessKey is required.' },
+        { id: 'pa-wake', title: 'Wake the paused process',
+          task: 'Order o-17 has a SUSPENDED process. Change the annotation so that an UPDATE brings it back to RUNNING.',
+          start: { event: 'UPDATE', op: 'suspend', on: 'UPDATE', existing: 'SUSPENDED' }, outcome: 'Resumed',
+          hint: 'Suspend works on running instances only. Which operation works on suspended ones?', solution: { event: 'UPDATE', op: 'resume', on: 'UPDATE', existing: 'SUSPENDED' },
+          done: 'Resume resumes all suspended instances matching the business key; suspend applies to running ones.' },
       ],
       run: (v) => simulate({ ...DEF, ...v }),
     },

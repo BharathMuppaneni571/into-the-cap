@@ -156,18 +156,20 @@ await db.run (tx => {
       </section>
 
       <section id="insert-result">
-        <h2>InsertResult (beta)</h2>
-        <p>On <code>INSERT</code>, database services return an instance of <code>InsertResult</code>:</p>
+        <h2>Consumption: InsertResult (beta)</h2>
+        <p>capire's section <em>cds.DatabaseService — Consumption</em> describes what you get back when you consume a database service. On <code>INSERT</code>, database services return an instance of <code>InsertResult</code>:</p>
         <ul>
           <li>Its iterator returns the keys of the created entries, for example <code>[...result]</code> gives <code>[{ ID: 1 }, { ID: 2 }, ...]</code>. In case of <code>INSERT...as(SELECT...)</code>, it returns <code>{}</code> for each row.</li>
           <li><code>affectedRows</code>: the number of inserted (root) entries, or the number of affected rows in case of <code>INSERT</code> into <code>SELECT</code>.</li>
-          <li><code>valueOf()</code> returns <code>affectedRows</code>, so that comparisons like <code>result &gt; 0</code> can be used.</li>
+          <li><code>valueOf()</code> returns <code>affectedRows</code>, so that comparisons like <code>result &gt; 0</code> can be used. <code>===</code> can't be used, as it also compares the type.</li>
         </ul>
         <p>Since cds 10, the generic CRUD handlers return a uniform shape for all write operations: an array with an <code>.affected</code> property. For <code>CREATE</code>, iterate the array to access the created rows' generated keys; direct index access (<code>result[0]</code>) returns <code>undefined</code> until the array has been iterated at least once.</p>
 <pre class="code-static">const created = await srv.create(Books).entries({title:'Catweazle'})
 created.affected            // 1
 const [row] = [...created]  // iterate first — row holds the generated key</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#insertresult-beta" rel="noopener">InsertResult (Beta)</a>, <a href="https://cap.cloud.sap/docs/node.js/app-services#results-of-generic-crud-handlers" rel="noopener">Results of Generic CRUD Handlers</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/databases#cdsdatabaseservice--consumption" rel="noopener">cds.DatabaseService — Consumption</a>, <a href="https://cap.cloud.sap/docs/node.js/databases#insertresult-beta" rel="noopener">InsertResult (Beta)</a>, <a href="https://cap.cloud.sap/docs/node.js/app-services#results-of-generic-crud-handlers" rel="noopener">Results of Generic CRUD Handlers</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a> (CAP Node.js 10) describe consolidated service APIs: write results follow SQL <code>INSERT … RETURNING</code> semantics, supported natively by PostgreSQL, SQLite and others, and the new shape unifies app services, db services and HCQL-proxied remote services on a single contract. They also list the database packages <code>@cap-js/sqlite</code>, <code>@cap-js/hana</code> and <code>@cap-js/postgres</code> at version 3.x, not to be mixed with older majors. Setting up the local database: see <a href="../sqlite/">SQLite</a>.</p>
       </section>
 
       <section id="pool">

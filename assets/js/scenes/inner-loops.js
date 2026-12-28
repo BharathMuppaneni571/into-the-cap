@@ -75,7 +75,7 @@ const ACTORS = [
       { id: 'bind', title: 'required services', code: 'mock or connect', does: 'Mocks a service, or connects to it',
         info: { what: 'For each required service: if a server for it is running, xtravels connects to it; otherwise it mocks it in-process from the imported API, with mock data in the same in-memory database.',
           like: 'If the airline answers the phone, call it; if not, a colleague plays the airline.',
-          capire: 'A CDS service definition is all we need to serve a fully functional OData service. CAP can serve/mock remote APIs out of the box.', href: `${IL}#mocked-out-of-the-box` } },
+          capire: 'A CDS service definition is all we need to serve a fully functional OData service', href: `${IL}#mocked-out-of-the-box` } },
     ] },
   { id: 'rm', kind: 'service', title: 'Required services', sub: 'mocked or real', grow: 1.3,
     info: { what: 'The two services xtravels depends on. The imported APIs are the contracts between the teams.', like: 'Head office and the airline.',
@@ -130,7 +130,7 @@ function simulate(v) {
 
   S.push({ at: 'bind', token: { title: 'Required', meta: 'per service', pill: 'bind', lines: [['s4', s4State === 'mocked' ? 'no server: mock it' : 'server running: connect'], ['xflights', xfState === 'served' ? 'real sources: serve it' : xfState === 'mocked' ? 'no server: mock it' : 'server running: connect']] }, ghosts: g0,
     notes: { bind: `${[s4State, xfState].filter((x) => x === 'mocked').length} mocked` }, tables: T(), file: 'term', code: [cmds.at(-1)],
-    cap: 'For each required service, xtravels mocks it when no server for it is running, or connects to the server that is. Nothing in the CDS models or implementations changes between these setups.',
+    cap: 'As capire\'s logs show, xtravels mocks a required service when no server for it is running, and connects to the server that is. Nothing in the CDS models or implementations changes between these setups.',
     simple: 'For each helper app, the travel app checks: is it running? Then call it. If not, play it yourself.' });
 
   const s4lines = add(s4State === 'mocked' ? LOG.mockS4 : LOG.connS4);
@@ -166,7 +166,7 @@ function simulate(v) {
     tables: T(), file: 'term', code: [cmds.at(-1)],
     cap: s4State === 'mocked' && xfState === 'mocked'
       ? 'Everything runs in one process with a shared in-memory database: the Fiori UI shows local and imported data seamlessly integrated. That\'s the fastest inner loop.'
-      : 'xtravels runs with real remote operations for the connected services. capire notes that such data only shows in the UI once the integration logic, like data federation, is in place.',
+      : 'xtravels runs with real remote operations for the connected services. In capire\'s walkthrough, the Fiori UI then misses that data, as the required custom code for the actual data integration isn\'t implemented yet.',
     simple: 'The travel app is running, and you can try your changes straight away.' });
   return out(`Done: ${sum}`);
 }

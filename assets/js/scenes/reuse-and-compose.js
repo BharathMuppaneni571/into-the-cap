@@ -68,7 +68,7 @@ const ACTORS = [
   { id: 'load', kind: 'service', title: 'cds.load', sub: 'your model + node_modules', grow: 1.3,
     info: { what: 'The model loader. It starts at your own <code>.cds</code> files and follows every <code>using</code> into the packages in <code>node_modules</code>.',
       like: 'Reading a recipe and fetching only the ingredients it names.',
-      capire: 'The <code>cds</code> compiler finds the imported content in <code>node_modules</code> when processing imports with absolute targets.', href: `${RC}#via-using-from-directives` },
+      capire: 'The <code>cds</code> compiler finds the imported content in <code>node_modules</code> when processing imports with absolute targets as shown previously.', href: `${RC}#via-using-from-directives` },
     stations: [
       { id: 'using', title: 'using from', code: "'@capire/bookshop'", does: 'Loads what your model refers to',
         info: { what: 'Your <code>using from</code> directives decide which imported definitions are part of your app. <code>@capire/bookshop</code> alone means its <code>index.cds</code>, which pulls in everything.',
@@ -79,7 +79,7 @@ const ACTORS = [
         info: { what: 'You can use imported definitions like your own: add associations to them, build views on them, and extend them with elements or annotations.',
           like: 'Adding your own spice to a ready-made sauce.',
           capire: 'You can even extend imported definitions, for example, add elements to imported entities, or add/override annotations, without limitations.',
-          code: 'extend Books with {\n  rating  : type of reviews.AverageRatings:rating;\n  numberOfReviews : Integer;\n}', href: `${RC}#extending-imported-definitions` } },
+          code: 'extend Books with {\n  rating  : type of reviews.AverageRatings:rating; // average rating\n  numberOfReviews : Integer @title : \'{i18n>NumberOfReviews}\';\n}', href: `${RC}#extending-imported-definitions` } },
     ] },
   { id: 'srv', kind: 'service', title: 'cds watch', sub: 'server', grow: 1.3,
     info: { what: 'The server <code>cds watch</code> starts: it deploys the reachable entities with their initial data to an in-memory database, then serves the reachable services.', like: 'The kitchen that cooks what\'s on the recipe.' },
@@ -87,11 +87,11 @@ const ACTORS = [
       { id: 'deploy', title: 'deploy', code: 'initial data', does: 'Fills tables from the packages\' CSV files',
         info: { what: 'Imported packages bring initial data. It is deployed for every entity your model reaches.',
           like: 'Unpacking the ingredients that came with the kit.',
-          capire: 'This applies to all the things an imported package can contain, such as: Domain models, Service definitions, Service implementations, i18n bundles, Initial data.', href: `${RC}#embedding-vs-integration` } },
+          capire: 'By default, when importing reuse packages, all imported content becomes an integral part of your project, it literally becomes <strong>embedded</strong> in your project.', href: `${RC}#embedding-vs-integration` } },
       { id: 'serve', title: 'serve', code: 'reachable services', does: 'Serves, mocks or connects services',
         info: { what: 'Each reachable service is served, with its implementation from the package. Required remote services are mocked when run locally, unless a binding tells the app where the real one runs.',
           like: 'Opening the counters the recipe needs, with stand-ins for the ones run by other shops.',
-          capire: 'If you start @capire/bookstore locally with <code>cds watch</code>, all required services are automatically mocked.', href: `${RC}#mocking-required-services` } },
+          capire: '<code>OrdersService</code> and <code>ReviewsService</code> are mocked, that is, served in the same process, in the same way as the local services.', href: `${RC}#mocking-required-services` } },
     ] },
   { id: 'db', kind: 'db', title: 'Console', sub: 'cds watch output', grow: 2.1, min: 300, inCaption: 'Lines in', outCaption: '',
     info: { what: 'The log <code>cds watch</code> writes while it starts. capire reads it to show what was embedded and served.', like: 'The kitchen\'s order slip: what was actually cooked.' },
@@ -290,6 +290,8 @@ export function mountReuseAndCompose(stage) {
       why: 'If you start the app locally with <code>cds watch</code>, all required services are automatically mocked, that is, served in the same process.' },
     { q: 'Where do separately started local servers find each other\'s URLs?', options: ['In ~/.cds-services.json', 'In mta.yaml', 'In the CSV files'], answer: 0,
       why: 'For all provided services, entries are written to <code>~/.cds-services.json</code>; for all required services, entries are fetched from there and their credentials filled in.' },
+    { q: 'Your package refers to a required <code>ReviewsService</code>. Which reuse is restricted for it?', options: ['Using its model like an embedded one, with cross-service navigation and expands', 'Calling it with cds.connect.to'], answer: 0,
+      why: 'Models of integrated services only serve as imported APIs, so you\'re restricted with respect to how you can use them. Delegating calls in code, like bookstore\'s <code>Books/reviews</code> handler, makes some of it work programmatically.' },
   ], { href: RC });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

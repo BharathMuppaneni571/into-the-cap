@@ -117,20 +117,54 @@ let linked = cds.linked`
           <tbody>
             <tr><td><code>.is_linked</code></td><td>A tag property which is <code>true</code> for linked models.</td></tr>
             <tr><td><code>.definitions</code></td><td>The CSN definitions of the model, turned into an instance of <code>LinkedDefinitions</code>.</td></tr>
-            <tr><td><code>.services</code></td><td>Convenient shortcut to access all service definitions in a model: an array, with additional non-enumerable properties to access the service definitions by name.</td></tr>
-            <tr><td><code>.entities</code></td><td>Convenient shortcut to access all entity definitions in a model: a function that allows to specify a namespace, usable as a getter with object destructuring, or called with a namespace.</td></tr>
+            <tr><td><code>.services</code></td><td>Convenient shortcut to access all service definitions in a model. The returned value is an array of all service definitions, with additional non-enumerable properties to access the service definitions by name.</td></tr>
+            <tr><td><code>.entities</code></td><td>Convenient shortcut to access all entity definitions in a model. The returned value is a function that allows to specify a namespace to fetch all matching entity definitions, with initial properties for all entity definitions in the model.</td></tr>
             <tr><td><code>each()</code></td><td>Fetches definitions matching the given filter, returning an iterator on them. The filter is a <code>string</code> referring to a kind of definition, or a <code>function</code> returning <code>true</code> or <code>false</code>. Derived kinds are supported, for example, <code>m.each('struct')</code> matches structs as well as entities; kind <code>'any'</code> matches all. The second optional argument <code>defs</code> defaults to <code>this.definitions</code>.</td></tr>
             <tr><td><code>all()</code></td><td>Convenience shortcut to <code>[... model.each()]</code>.</td></tr>
             <tr><td><code>find()</code></td><td>Convenience shortcut to fetch definitions matching the given filter, returning the first match, if any.</td></tr>
             <tr><td><code>foreach()</code></td><td>Calls the visitor for each definition matching the given filter. <code>foreach</code> iterates through the passed in defs only, <code>forall</code> in addition walks through all nested element definitions hierarchically.</td></tr>
           </tbody>
         </table>
+        <h3 id="services-entities">.services and .entities</h3>
+<pre class="code-static">let m = cds.linked`
+  service CatalogService { ... }
+  service AdminService { ... }
+`
+
+// Object nature
+let { CatalogService, AdminService } = m.services
+
+// Array nature
+for (let each of m.services) console.log (each.name)</pre>
+        <p>Given a model with <code>namespace my.bookshop;</code>, <code>Books</code>, <code>Authors</code> and a <code>CatalogService</code> with projections on them, you can use <code>.entities</code> <strong>as a getter</strong> with object destructuring, by fully qualified names, or call it <strong>as a function</strong> to specify a namespace once:</p>
+<pre class="code-static">const { 'my.bookshop.Books':Books, 'my.bookshop.Authors':Authors } = m.entities
+const { Books, Authors } = m.entities ('my.bookshop')
+
+for (let each of m.entities) console.log (each.name)
+for (let each of m.entities('my.bookshop')) console.log (each.name)</pre>
+        <h3 id="each-all-find-foreach">each(), all(), find(), foreach()</h3>
+<pre class="code-static">function* lm.each (
+   filter : string | def => true/false,
+   defs?  : linked_definitions
+)</pre>
 <pre class="code-static">for (let d of m.each('entity')) console.log (d.kind, d.name)
 m.all('entity')        //> using shortcut
 [...m.each('entity')]  //> using spread operator
 let service = m.find('service')
-m.foreach ('service', s => console.log(s.name))</pre>
-        <p>In the dictionaries returned by <code>.entities</code> there are no entries for <code>.texts</code> entities, as these are generated; this was fixed since cds 9.6. They are always accessible via the main entity's <code>.texts</code> property, for example <code>Books.texts</code>.</p>
+m.foreach ('service', s => console.log(s.name))
+
+// print the names of all Associations in Books element
+let { Books } = m.entities()
+m.foreach ('Association', a => console.log(a.name), Books.elements)</pre>
+        <p><code>find()</code> uses <code>.each()</code> as follows: <code>for (let any of m.each('service'))  return any</code>.</p>
+        <p>In the dictionaries returned by <code>.entities</code> there are no entries for <code>.texts</code> entities, as these are generated. They did show up in former releases, which was fixed since cds 9.6. They are always accessible via the main entity's <code>.texts</code> property, for example <code>Books.texts</code>.</p>
+        <h3 id="collect">From the release notes: collect()</h3>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2025/aug25" rel="noopener">August 2025 release notes</a> add a method <code>collect()</code> to <code>LinkedCSN</code>, which can be used to filter and pick out properties of definitions, like that:</p>
+<pre class="code-static">const federated_entities = cds.linked(csn).collect (
+  d => d.is_entity &amp;&amp; d['@federated'],
+  d => d.name
+)</pre>
+        <p>The capire page itself doesn't describe <code>collect()</code> yet. The lab replays one recorded call.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#linked-csn" rel="noopener">LinkedCSN</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#each" rel="noopener">each()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#find" rel="noopener">find()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#foreach" rel="noopener">foreach()</a></p>
       </section>
 
@@ -140,7 +174,12 @@ m.foreach ('service', s => console.log(s.name))</pre>
 <pre class="code-static">let { Books, Authors } = linked.entities // object-like
 let [ Books, Authors ] = linked.entities // array-like
 for (let each of linked.definitions) console.log (each.name)</pre>
-        <p>Orders of definitions could change, so you should always prefer object destructuring over array destructuring. Each entry is a <code>LinkedDefinition</code>, with the non-enumerable properties <code>.name</code>, the fully qualified name, and <code>.kind</code>, the resolved kind: <code>'context'</code>, <code>'service'</code>, <code>'entity'</code>, <code>'type'</code>, <code>'aspect'</code>, <code>'event'</code>, <code>'element'</code> or <code>'annotation'</code>.</p>
+        <p>... instead of iterating definitions using <code>for..in</code> loops like that:</p>
+<pre class="code-static">for (let each in linked.definitions) {
+  let d = linked.definitions [each]
+  console.log (d.name)
+}</pre>
+        <p>Orders of definitions could change, so you should always prefer object destructuring over array destructuring. Each entry is a <code>LinkedDefinition</code>, accessible through <code>cds.linked.classes.any</code>, with <code>.is_linked</code>, a tag property which is <code>true</code> for all linked definitions, and the non-enumerable properties <code>.name</code>, the fully qualified name, and <code>.kind</code>, the resolved kind: <code>'context'</code>, <code>'service'</code>, <code>'entity'</code>, <code>'type'</code>, <code>'aspect'</code>, <code>'event'</code>, <code>'element'</code> or <code>'annotation'</code>.</p>
 <pre class="code-static">let { Foo } = cds.linked(csn).entities
 if (Foo instanceof cds.entity) console.log ("it's an entity")</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#iterable" rel="noopener">LinkedDefinitions</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#any" rel="noopener">LinkedDefinition</a></p>
@@ -151,10 +190,10 @@ if (Foo instanceof cds.entity) console.log ("it's an entity")</pre>
         <table>
           <thead><tr><th>Class</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>cds.service</code></td><td><code>.entities</code>, <code>.events</code>, <code>.actions</code>: convenience shortcuts to access a service definition's exposed entity, type, event, action or function definitions.</td></tr>
-            <tr><td><code>cds.entity</code></td><td>A subclass of <code>cds.struct</code>. <code>.keys</code>, <code>.associations</code>, <code>.compositions</code>, <code>.actions</code>: shortcuts to declared keys, Association or Composition elements, and bound actions or functions. <code>.texts</code> refers to the generated <code>.texts</code> entity for localized elements; <code>.drafts</code> to draft data, if draft is enabled.</td></tr>
-            <tr><td><code>cds.struct</code></td><td>The base class of struct elements and types, aspects, and entities. <code>.elements</code> are the declared elements.</td></tr>
-            <tr><td><code>cds.Association</code></td><td><code>._target</code>: a reference to the association's resolved linked target definition. <code>.isAssociation</code>, <code>.isComposition</code>, <code>.is2one</code> / <code>2many</code>, <code>.keys</code>, the declared or derived foreign keys, and <code>.foreignKeys</code>, the effective foreign keys of managed associations as linked definitions.</td></tr>
+            <tr><td><code>cds.service</code></td><td><code>.is_service</code>: a tag property. <code>.entities</code>, <code>.events</code>, <code>.actions</code>: convenience shortcuts to access a service definition's exposed entity, type, event, action or function definitions.</td></tr>
+            <tr><td><code>cds.entity</code></td><td>A subclass of <code>cds.struct</code>. <code>.is_entity</code>: a tag property which is <code>true</code> for linked entity definitions. <code>.keys</code>, <code>.associations</code>, <code>.compositions</code>, <code>.actions</code>: shortcuts to declared keys, Association or Composition elements, and bound actions or functions. <code>.texts</code> refers to the generated <code>.texts</code> entity for localized elements; <code>.drafts</code> to draft data, if draft is enabled.</td></tr>
+            <tr><td><code>cds.struct</code></td><td>The base class of struct elements and types, aspects, and entities. <code>.is_struct</code>: a tag property which is <code>true</code> for linked struct definitions (types and elements), and also for linked entity definitions. <code>.elements</code> are the declared elements.</td></tr>
+            <tr><td><code>cds.Association</code></td><td>All linked definitions of type <code>Association</code> or <code>Composition</code>, including elements. <code>._target</code>: a reference to the association's resolved linked target definition. <code>.isAssociation</code>, <code>.isComposition</code>, <code>.is2one</code> / <code>2many</code>, <code>.keys</code>, the declared or derived foreign keys, and <code>.foreignKeys</code>, the effective foreign keys of managed associations as linked definitions.</td></tr>
           </tbody>
         </table>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-service" rel="noopener">cds.service</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-entity" rel="noopener">cds.entity</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-struct" rel="noopener">cds.struct</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-association" rel="noopener">cds.Association</a></p>
@@ -178,7 +217,13 @@ cds.entity = class entity extends struct {...}
 cds.event = class event extends struct {...}
 cds.Association = class Association extends type {...}
 cds.Composition = class Composition extends Association {...}</pre>
-        <p><code>mixin()</code> provides a convenient way to enhance one or more of the builtin classes with additional methods, for example a simplistic <code>toCDL()</code>. <code>cds.builtin.types</code> gives access to all prototypes of the builtin classes as well as to all linked definitions of the builtin pre-defined types, such as <code>UUID</code>, <code>String</code> or <code>Integer</code>.</p>
+        <p>For example, you can use these classes as follows:</p>
+<pre class="code-static">let { Books, Authors } = m.entities
+let isEntity = Books instanceof cds.entity
+let keys = Books.keys
+let { author } = Books.elements
+if (author.is2many) ...</pre>
+        <p><code>mixin()</code> provides a convenient way to enhance one or more of the builtin classes with additional methods, for example a simplistic <code>toCDL()</code>. <code>cds.builtin.types</code> gives access to all prototypes of the builtin classes as well as to all linked definitions of the builtin pre-defined types, such as <code>UUID</code>, <code>String</code> or <code>Integer</code>. The resulting object is in turn like the <code>definitions</code> in a <code>LinkedCSN</code>. At runtime CDS is in fact bootstrapped out of this using core CSN object structures and <code>cds.linked</code> techniques.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-linked-classes" rel="noopener">cds.linked.classes</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#mixin" rel="noopener">mixin()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-reflect#cds-builtin-types" rel="noopener">cds.builtin.types</a></p>
         <div class="next-topics">
           <a href="../cds-compile/"><strong>Parsing and Compiling Models</strong><span>Where the parsed CSN comes from</span></a>
@@ -191,6 +236,7 @@ cds.Composition = class Composition extends Association {...}</pre>
       <ul>
         <li><a href="#cds-linked">cds.linked (csn)</a></li>
         <li><a href="#linked-csn">LinkedCSN</a></li>
+        <li><a href="#collect">collect()</a></li>
         <li><a href="#iterable">LinkedDefinitions</a></li>
         <li><a href="#classes">service, entity, struct, Association</a></li>
         <li><a href="#cds-linked-classes">cds.linked.classes</a></li>

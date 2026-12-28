@@ -93,6 +93,7 @@ function simulate(o) {
   for (const [f, n] of [['title', '@AsyncAPI.Title'], ['version', '@AsyncAPI.SchemaVersion']]) if (!String(o[f]).trim()) throw new LabError(`capire marks ${n} as mandatory. It doesn't say what the compiler does without it, so the simulation stops here.`);
   if (!String(o.ns).trim()) throw new LabError('capire marks the application_namespace preset as mandatory. It doesn\'t say what happens without it, so the simulation stops here.');
   if (o.merged && (!String(o.mTitle).trim() || !String(o.mVersion).trim())) throw new LabError('With --asyncapi:merged, capire marks the merged.title and merged.version presets as mandatory. Fill both.');
+  if (o.merged && String(o.shortText).trim()) throw new LabError('With --asyncapi:merged, capire names the merged.short_text preset for x-sap-shortText, and doesn\'t say what happens to @AsyncAPI.ShortText then. Leave ShortText empty with merged.');
   if (!TYPES[o.type]) throw new LabError('Pick a type from the list.');
   const ext = parseExt(o.ext);
   if ([o.title, o.version, o.shortText, o.ns, o.mTitle, o.mVersion, ...ext.flat()].some((x) => /'/.test(String(x)))) throw new LabError('Leave single quotes out of the values in this simulation.');

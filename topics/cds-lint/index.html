@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-topic="cds-lint" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS Lint (Into the CAP)</title>
+<meta name="description" content="Run cds add lint and cds lint, see which @sap/eslint-plugin-cds rules flag capire's examples, and what shows in VS Code, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountCdsLint } from '../../assets/js/scenes/cds-lint.js';
+  mountCdsLint(document.getElementById('cl-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Tools</a><span aria-hidden="true">/</span><span>CDS Lint</span></nav>
+    <header class="topic-head">
+      <code class="pkg">@sap/eslint-plugin-cds</code>
+      <h1>CDS Lint</h1>
+      <p class="lead">To catch issues in CDS models and the CDS environment early, CAP provides an ESLint plugin for CDS, <code>@sap/eslint-plugin-cds</code>, with a set of <em>recommended</em> rules that are considered best practice and universal for every CAP project. This plugin, together with the <code>cds lint</code> CLI of <code>@sap/cds-dk</code>, comprises what we call CDS Lint.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/tools/cds-lint/" rel="noopener">capire, Tools, CDS Lint</a>, with the <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/" rel="noopener">Rules Reference</a> and its rule pages.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="cl-stage" aria-labelledby="cl-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="cl-h">Lint a project, see the report</h2>
+          <p>Pick a run. The yellow card is what each part makes of your project. The yellow line is the command, the flagged line in capire's example, or the report line.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="cl-ch-l">Run</span>
+          <div class="flow-choices" id="cl-choices" role="group" aria-labelledby="cl-ch-l">
+            <button type="button" data-sc="add" aria-pressed="false">cds add lint</button>
+            <button type="button" data-sc="warn" aria-pressed="true">cds lint, one warning</button>
+            <button type="button" data-sc="clean" aria-pressed="false">cds lint, no output</button>
+            <button type="button" data-sc="shared" aria-pressed="false">Shared handler state, 2 errors</button>
+            <button type="button" data-sc="debug" aria-pressed="false">DEBUG=lint cds lint</button>
+            <button type="button" data-sc="csv" aria-pressed="false">VS Code, show option</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="cl-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Command wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Report wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="cl-code"></div>
+        </div>
+      </div>
+      <p class="simplified">each run checks one rule against capire's example file for it; a real run checks all configured rules at once. Messages, flagged lines and levels come from capire's examples and their example configuration; where an example shows no message, the picture shows none. The report follows the layout of capire's latest-cds-version output, with line numbers only, and capire doesn't name the files that <code>cds add lint</code> writes.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="cds-lint">
+        <h2>CDS Lint</h2>
+        <p>CAP provides an ESLint plugin for CDS, <a href="https://www.npmjs.com/package/@sap/eslint-plugin-cds" rel="noopener"><code>@sap/eslint-plugin-cds</code></a>, with a set of recommended rules. Together with the <code>cds lint</code> CLI of <code>@sap/cds-dk</code>, it is what capire calls CDS Lint. By nature of its design, the plugin can also be run with the ESLint CLI. However, capire recommends using the CDS Lint CLI instead as it comes with all preconfigured settings.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/" rel="noopener">CDS Lint</a></p>
+      </section>
+
+      <section id="cds-add-lint">
+        <h2>Setup</h2>
+        <p>The following command automatically installs ESLint, the CDS ESLint plugin, and adds the ESLint configuration. VS Code settings are added to your project as well, to also be able to lint CDS alongside JavaScript or any other ESLint plugins you may have:</p>
+<pre class="code-static">cds add lint</pre>
+        <p>You may be asked to install ESLint as additional dependency in case it is not available in your project yet. Just follow the instructions on screen. More on <code>cds add</code>: <a href="../cds-cli/">CDS command line</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/#cds-add-lint" rel="noopener">Setup</a></p>
+      </section>
+
+      <section id="usage-lint-cli">
+        <h2>CDS Lint CLI</h2>
+        <p>In your project's root folder, execute:</p>
+<pre class="code-static">cds lint</pre>
+        <p>It follows standard ESLint behaviour. If there are no lint errors, there is no output. If there are, a standard ESLint error report will be printed. capire's example for the <code>latest-cds-version</code> rule:</p>
+<pre class="code-static">/YOUR_PROJECT_PATH
+  1:1  error  A newer CDS version is available!  @sap/cds/latest-cds-version
+
+✖ 1 problem (1 error, 0 warnings)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/#usage-lint-cli" rel="noopener">CDS Lint CLI</a>, <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/latest-cds-version/" rel="noopener">latest-cds-version</a></p>
+      </section>
+
+      <section id="cds-lint-vscode">
+        <h2>CDS Lint in VS Code</h2>
+        <p>Make sure you have ESLint and the ESLint plugin installed via <code>cds add lint</code>. To turn on lint checking in VS Code, download the <a href="https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint" rel="noopener">ESLint extension</a>. CDS Lint seamlessly integrates with it. For SAP Business Application Studio this comes preinstalled.</p>
+        <p>Now you can see lint reports also in your editor. Rules marked <em>Editor default</em> on capire's rules page run there. Any other (project-based) rules are not turned on by default but can be turned on via the <code>show</code> rule option, for example for <code>valid-csv-header</code>:</p>
+<pre class="code-static">{
+  "rules": {
+    "@sap/cds/valid-csv-header": ["warn", "show"]
+  }
+}</pre>
+        <ul>
+          <li><strong>Editor default</strong> rules only rely on the current file as their rule context. These are quick to execute and can react on file changes.</li>
+          <li><strong>Project-based</strong> rules usually rely on a series of (project) files for their rule context or include slow or expensive processes. These are slow to execute and by default only run with the CLI.</li>
+        </ul>
+        <p>More on editor support: <a href="../editors-ides/">Editors and IDEs</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/#cds-lint-vscode" rel="noopener">CDS Lint in VS Code</a>, <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/#model-validation" rel="noopener">Model Validation</a></p>
+      </section>
+
+      <section id="cds-lint-rules">
+        <h2>CDS Lint rules</h2>
+        <p>The CDS Lint rules are a set of generic rules based on CAP best practices, grouped by categories Model Validation, Environment, and JavaScript. Your standard CDS project configuration turns on a subset of these rules by default, namely the recommended rules. Which rules are recommended, fixable or Editor default is marked in capire's generated rules table; this page doesn't repeat those marks.</p>
+        <h3 id="model-validation">Model Validation</h3>
+        <p>Model Validation rules are used to validate CDS models within projects. They are used to enforce security, naming conventions, or other best practices.</p>
+        <table>
+          <thead><tr><th>Rule</th><th>From its capire page</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/assoc2many-ambiguous-key/" rel="noopener"><code>assoc2many-ambiguous-key</code></a></td><td>An association/composition to/of <code>MANY</code> that targets an entity without an <code>ON</code> condition is not allowed because it is an <code>n:1</code> relationship.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-no-empty-restrictions/" rel="noopener"><code>auth-no-empty-restrictions</code></a></td><td>Leaving <code>@requires</code> empty is dangerous because it leads to unrestricted access to that service, which is a security risk.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-restrict-grant-service/" rel="noopener"><code>auth-restrict-grant-service</code></a></td><td>Ensures that <code>@restrict.grant</code> on service level and for bound/unbound actions and functions is limited to <code>grant: '*'</code>.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-use-requires/" rel="noopener"><code>auth-use-requires</code></a></td><td>In actions and services with unrestricted events, it is recommended to use <code>@requires</code> instead of <code>@restrict.to</code>.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-valid-restrict-grant/" rel="noopener"><code>auth-valid-restrict-grant</code></a></td><td>Checks for valid values of <code>@restrict.grant</code>, that is, all standard CDS events on entities.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-valid-restrict-keys/" rel="noopener"><code>auth-valid-restrict-keys</code></a></td><td>Checks that the privileges defined in <code>@restrict</code> have properly spelled <code>to</code>, <code>grant</code>, and <code>where</code> keys.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-valid-restrict-to/" rel="noopener"><code>auth-valid-restrict-to</code></a></td><td>Checks that the values of <code>@restrict.to</code> are valid: roles cannot be missing or misspelled, and roles including <code>any</code> should be simplified to just <code>any</code>.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/auth-valid-restrict-where/" rel="noopener"><code>auth-valid-restrict-where</code></a></td><td>Checks that the filter expression of <code>@restrict.where</code> is a valid expression that compiles without any errors.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/extension-restrictions/" rel="noopener"><code>extension-restrictions</code></a></td><td>Ensures that extensions do not violate any restrictions set by the extended SaaS app.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-db-keywords/" rel="noopener"><code>no-db-keywords</code></a></td><td>Warns you if you use any of the reserved SQL keywords as identifiers.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-dollar-prefixed-names/" rel="noopener"><code>no-dollar-prefixed-names</code></a></td><td>Names must not start with $ to avoid possible shadowing of reserved variables.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-java-keywords/" rel="noopener"><code>no-java-keywords</code></a></td><td>Helps identify reserved Java keywords used as CDS identifiers early on and suggests using the <code>@cds.java.name</code> annotation.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-join-on-draft/" rel="noopener"><code>no-join-on-draft</code></a></td><td>Draft-enabled entities shall not be used in views that make use of <code>JOIN</code>.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/sql-cast-suggestion/" rel="noopener"><code>sql-cast-suggestion</code></a></td><td>Ensures that SQL casts are added explicitly by suggesting possible missing SQL casts.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/sql-null-comparison/" rel="noopener"><code>sql-null-comparison</code></a></td><td>Finds incorrect SQL comparisons against <code>null</code> in views and proposes using <code>IS NULL</code> or <code>IS NOT NULL</code> instead.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/start-elements-lowercase/" rel="noopener"><code>start-elements-lowercase</code></a></td><td>Recommends starting elements with a lowercase letter, to easily distinguish entity names from element names.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/start-entities-uppercase/" rel="noopener"><code>start-entities-uppercase</code></a></td><td>Recommends starting entity names with capital letters, to easily distinguish entity names from element names.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/valid-csv-header/" rel="noopener"><code>valid-csv-header</code></a></td><td>Ensures that the header of the CSV file matches the column names of the entity definition.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="environment">Environment</h3>
+        <p>Environment rules are used to check for proper and up-to-date CDS project environments. These run only via the command line and are not available in the editor because they often cannot be pinpointed to any particular file.</p>
+        <table>
+          <thead><tr><th>Rule</th><th>From its capire page</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/latest-cds-version/" rel="noopener"><code>latest-cds-version</code></a></td><td>Checks whether the latest <code>@sap/cds</code> version is being used and reports back in case a newer version is available.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="javascript">JavaScript</h3>
+        <p>JavaScript rules are designed to catch bad practices and common mistakes when implementing custom JavaScript handlers in CDS projects.</p>
+        <table>
+          <thead><tr><th>Rule</th><th>From its capire page</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/case-sensitive-well-known-events/" rel="noopener"><code>case-sensitive-well-known-events</code></a></td><td>Identifies registrations to events that are likely well-known event names that must be written in all caps.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-cross-service-import/" rel="noopener"><code>no-cross-service-import</code></a></td><td>Prevents importing artifacts generated for one service into another service's implementation when using cds-typer.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-deep-sap-cds-import/" rel="noopener"><code>no-deep-sap-cds-import</code></a></td><td>Import only from the top-level <code>@sap/cds</code> package; internal modules or sub-paths are not part of the official public API.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-shared-handler-variable/" rel="noopener"><code>no-shared-handler-variable</code></a></td><td>Discourages sharing state between handlers using variables from parent scopes because this can lead to data leakage between tenants.</td></tr>
+            <tr><td><a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/use-cql-select-template-strings/" rel="noopener"><code>use-cql-select-template-strings</code></a></td><td>Discourages use of <code>SELECT(`...`)</code>, which allows SQL injection attacks, in favor of <code>SELECT `...`</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>capire's source also has a rule page for <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/no-escaped-anno-brackets/" rel="noopener"><code>no-escaped-anno-brackets</code></a>, introduced in <code>@sap/eslint-plugin-cds</code> 4.2.3: the escaped annotation syntax <code>![@...]</code> is unnecessary in modern CAP CDS, and the rule provides an autofix to replace it.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/#cds-lint-rules" rel="noopener">CDS Lint Rules</a>, <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/" rel="noopener">Rules Reference</a></p>
+      </section>
+
+      <section id="usage-eslint-cli">
+        <h2>ESLint CLI (optional)</h2>
+        <p>To have more control over the linting process, you can also access the CDS ESLint plugin natively via the ESLint CLI. To determine the proper command line options, it can help to refer to output of the equivalent call using the CDS Lint CLI with <code>DEBUG="lint"</code>, which shows all of the options and flags applied:</p>
+<pre class="code-static">DEBUG=lint cds lint</pre>
+<pre class="code-static">Linting:
+[lint] - eslint --ext ".cds,.csn,.csv" ...</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/cds-lint/#usage-eslint-cli" rel="noopener">ESLint CLI (optional)</a></p>
+        <div class="next-topics">
+          <a href="../product-security/"><strong>Product security overview</strong><span>Where capire points to CDS Lint</span></a>
+          <a href="../compiler-messages/"><strong>Compiler Messages</strong><span>What the CDS compiler itself reports</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#cds-lint">CDS Lint</a></li>
+        <li><a href="#cds-add-lint">Setup</a></li>
+        <li><a href="#usage-lint-cli">CDS Lint CLI</a></li>
+        <li><a href="#cds-lint-vscode">CDS Lint in VS Code</a></li>
+        <li><a href="#cds-lint-rules">CDS Lint rules</a></li>
+        <li><a href="#usage-eslint-cli">ESLint CLI (optional)</a></li>
+      </ul>
+    </nav>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

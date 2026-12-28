@@ -316,6 +316,8 @@ export function mountPerformance(stage) {
       why: 'You get only the <code>OrdersHeaders</code> by default. A JOIN will not be executed until you explicitly use <code>$expand</code>.' },
     { q: 'A document has thousands of composed children and users edit one at a time in drafts. What does capire suggest?', options: ['Keep the composition', 'Decouple with associations'], answer: 1,
       why: 'Large documents with compositions are copied entirely into draft state, even when only one little part is changed. Decouple the document using associations instead.' },
+    { q: 'Which option comes first for a string concatenation like a printed name?', options: ['Do the calculation on the UI', 'An event handler on read', 'A CASE in a view'], answer: 0,
+      why: 'capire\'s order: do the calculation on the UI with field controls or custom controls (this applies to all kinds of string concatenation and formatting), then on-write, then on-read calculated fields, and event handlers on read only as a very last resort.' },
   ], { href: CAPIRE });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

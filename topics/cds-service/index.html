@@ -89,13 +89,26 @@
         <p>Given access to a service instance — for example, through <code>cds.connect</code> — we can send requests, queries or asynchronously processed event messages to it:</p>
 <pre class="code-static">const srv = await cds.connect.to ('BooksService')
 
+// REST-style APIs
 await srv.create ('/Books', { title: 'Catweazle' })
 await srv.read ('GET','/Books/206')
 await srv.send ('submitOrder', { book:206, quantity:1 })
 
-await srv.run( SELECT.from(Books,201) )
-await srv.read(Books,201)
+// typed APIs for actions and functions
+await srv.submitOrder({ book:206, quantity:1 })
+await srv.submitOrder(206,1)
 
+// Query-style APIs
+await srv.run( INSERT.into(Books).entries({ title: 'Wuthering Heights' }) )
+await srv.run( SELECT.from(Books,201) )
+await srv.run( UPDATE(Books,201).with({stock:111}) )
+
+// same with CRUD-style convenience APIs
+await srv.create(Books).entries({ title: 'Wuthering Heights' })
+await srv.read(Books,201)
+await srv.update(Books,201).with({stock:111})
+
+// emitting asynchronous event messages
 await srv.emit ('SomeEvent', {foo:'bar'})</pre>
         <p>capire's tip, prefer platform-agnostic APIs: REST-style APIs using <code>srv.send()</code> tend to become protocol-specific, for example if you'd use OData <code>$filter</code> query options. The <code>cds.ql</code>-based CRUD-style APIs using <code>srv.run()</code> are platform-agnostic to a very large extent, and can be translated to local API calls, remote service calls via GraphQL, OData, or REST, or to plain SQL queries.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#consuming-services" rel="noopener">Consuming Services</a></p>
@@ -113,17 +126,51 @@ await srv.read('Books')       //> READ Service.Books
 await srv.send('foo',{bar:1}) //> foo {bar:1}
 await srv.emit('foo',{bar:1}) //> foo {bar:1} //> foo
 await srv.emit('bar')         //> bar</pre>
-        <p>Most commonly, instances are not created like this but during bootstrapping via <code>cds.serve()</code> for provided services, or <code>cds.connect()</code> for required ones. Each instance has <code>name</code>, <code>model</code>, <code>options</code>, and the <code>actions</code>, <code>events</code>, <code>types</code> and <code>entities</code> it defines.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#cds-service" rel="noopener">cds.Service</a></p>
+        <p>Most commonly, instances are not created like this but during bootstrapping via <code>cds.serve()</code> for provided services, or <code>cds.connect()</code> for required ones. </p>
+        <h3 id="service-constructor">Service ( ... ), name, model, options</h3>
+<pre class="code-static">function constructor (
+  name    : string,
+  model   : CSN,
+  options : { kind: string, ... }
+)</pre>
+        <p>Arguments fill in equally named properties <code>name</code>, <code>model</code>, <code>options</code>. <strong>Don't override the constructor</strong> in subclasses, rather override <code>srv.init()</code>.</p>
+        <ul>
+          <li><code>name</code>: the service's name as passed to the constructor, and under which it is found in <code>cds.services</code>. If constructed by <code>cds.serve()</code> it's the fully-qualified name of the CDS service definition. If constructed by <code>cds.connect()</code> it's the lookup name, for example <code>'audit-log'</code>.</li>
+          <li><code>model</code>, a <code>LinkedCSN</code>, is the CDS model from which this service was constructed; <code>definition</code> is the <code>LinkedCSN</code> definition from which this service was constructed.</li>
+          <li><code>options</code>: from <code>cds.requires</code> config, with <code>service</code> (the definition's name if different from <code>srv.name</code>), <code>kind</code> and <code>impl</code>.</li>
+        </ul>
+        <h3 id="srv-entities">srv.entities, events, actions, types</h3>
+        <p>These properties provide convenient access to the CSN definitions of the <em>entities</em>, <em>types</em>, <em>events</em>, and <em>actions</em> (incl. <em>functions</em>) exposed by this service. They return instances of <code>LinkedDefinitions</code>:</p>
+<pre class="code-static">// Assumed `this` is an instance of cds.Service
+const { Books, Authors } = this.entities
+const all_entities = [ ... this.entities ]
+for (let k in this.entities) //... k is a CSN definition's name
+for (let d of this.entities) //... d is a CSN definition</pre>
+        <p>They are very similar to <a href="../cds-facade/"><code>cds.entities</code></a>, with one difference: calling them <strong>as a function</strong> with a namespace fails, as the namespace is already implied by the service's name:</p>
+<pre class="code-static">const { Books, Authors } = srv.entities                     //> works
+const { Books, Authors } = srv.entities ('some.namespace')  //> FAILS!</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#cdsservice" rel="noopener">cds.Service</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-entities" rel="noopener">srv.entities</a></p>
       </section>
 
       <section id="srv-send-request">
         <h2>srv.send (request)</h2>
+<pre class="code-static">async function srv.send (
+  method   : string | { method, path?, data?, headers? } | { query, headers? },
+  path?    : string,
+  data?    : object | any,
+  headers? : object
+)
+return : result of this.dispatch(req)</pre>
         <p>Use this method to send synchronous requests to a service for execution. <code>method</code> is an HTTP method; <code>path</code> can be an arbitrary URL, starting with a leading <code>'/'</code>, it is passed to a service without any modification as a string.</p>
+<p>To call bound / unbound actions and functions, use the action or function name instead of the HTTP method:</p>
 <pre class="code-static">await srv.send('POST','/Books', { title: 'Catweazle' })
 await srv.send('GET','/Books')
 await srv.send('GET','/Books/201')
 await srv.send('submitOrder',{...})</pre>
+        <p>These requests would be processed by respective event handlers registered like that:</p>
+<pre class="code-static">srv.on('CREATE','Books', req => {...})
+srv.on('READ','Books', req => {...})
+srv.on('submitOrder', req => {...})</pre>
         <p>The implementation essentially constructs and dispatches instances of <code>cds.Request</code>. Use it instead of <code>srv.run(query)</code> if headers should be added:</p>
 <pre class="code-static">await srv.send({ query: SELECT.from('Books'), headers: { some: 'header' } })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-send-request" rel="noopener">srv.send (request)</a></p>
@@ -149,6 +196,7 @@ return this.dispatch(req)</pre>
         <p>Use this method to emit asynchronous event messages to a service. The implementation constructs and dispatches instances of <code>cds.Event</code>:</p>
 <pre class="code-static">await srv.emit ({ event: 'SomeEvent', data: { foo: 'bar' }})
 await srv.emit ('SomeEvent', { foo:'bar' })</pre>
+        <p>Consumers would subscribe to such events through event handlers like <code>Emitter.on('SomeEvent', msg => {...})</code>. <code>srv.emit()</code> returns nothing.</p>
         <p>All <code>cds.Services</code> are intrinsically events and messaging-enabled: the core implementation provides local in-process messaging, and <code>cds.MessagingService</code> extends it to cross-process messaging via message brokers.</p>
         <p>Although emitters do not handle any return values from consumers, it is necessary to always call them with <code>await</code>. Not handling the returned Promises will likely lead to invalid transaction states and deadlocks.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-emit-event" rel="noopener">srv.emit (event)</a></p>
@@ -171,6 +219,13 @@ BooksService.on ('BooksOrdered', async msg => {
     items: books
   })
 })</pre>
+        <p><code>.on(event)</code> handlers are <em>listeners</em>, not <em>interceptors</em>: with another consumer such as an audit log registered for <code>BooksOrdered</code>, all these registered handlers would get executed concurrently, and independently.</p>
+        <h3 id="srv-on-error">srv.on ('error')</h3>
+        <p>Use the special event name <code>'error'</code> to register a custom error handler. The handler receives the error object <code>err</code> and the respective request object <code>req</code>, an instance of <code>cds.Event</code> or <code>cds.Request</code>:</p>
+<pre class="code-static">this.on ('error', (err, req) => {
+  err.message = 'Oh no! ' + err.message
+})</pre>
+        <p>Error handlers are invoked whenever an error occurs during event processing of <em>all</em> potential events and requests, and are used to augment or modify error messages, before they go out to clients. They are expected to be a sync function, that is, <strong>not <code>async</code></strong>, not returning Promises.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-event" rel="noopener">srv.on (event)</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-on-error" rel="noopener">srv.on (error)</a></p>
       </section>
 
@@ -185,7 +240,24 @@ if (req.query is array) return Promise.all (req.query.map(this.dispatch))
 if (!req.target) req.target = _infer_target (req)
 // Actually handle the request
 return this.handle(req)</pre>
-        <p><code>srv.handle()</code> then executes matching handlers: <code>before</code> handlers always concurrently, <code>on</code> handlers sequentially for <code>cds.Request</code> instances and concurrently for <code>cds.Event</code> instances, and <code>after</code> handlers always concurrently. capire's tip: when overriding central event processing, rather choose <code>srv.handle()</code>, as that doesn't have to deal with all input variants and is guaranteed to be in tx mode.</p>
+        <p><code>srv.handle()</code> basically works like that:</p>
+<pre class="code-static">// before phase
+await Promise.all (matching .before handlers)
+if (req.errors) throw req.reject()
+
+// on phase
+await (event.reply //> synchronous?
+    ? Promise.seq (matching .on handlers) // for synchronous requests
+    : Promise.all (matching .on handlers) // for asynchronous events
+)
+if (req.errors) throw req.reject()
+
+// after phase
+await Promise.all (matching .after handlers)
+if (req.errors) throw req.reject()
+
+return req.results</pre>
+        <p>It executes matching handlers, with the next phase being started only if no <code>req.errors</code> have occurred: <code>before</code> handlers always concurrently, <code>on</code> handlers sequentially for <code>cds.Request</code> instances and concurrently for <code>cds.Event</code> instances, and <code>after</code> handlers always concurrently. capire's tip: when overriding central event processing, rather choose <code>srv.handle()</code>, as that doesn't have to deal with all input variants and is guaranteed to be in tx mode.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-dispatch-event" rel="noopener">srv.dispatch (event)</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-handle-event" rel="noopener">srv.handle (event)</a>. The phases in detail: <a href="../event-handlers/">srv.on, before, after</a>.</p>
       </section>
 
@@ -203,7 +275,12 @@ await db.run (tx => {
     { title: 'Jane Eyre', author: Charlotte },
   ])
 })</pre>
-        <p><code>srv.foreach()</code> processes a result set row by row, for large result sets. As of now, it is only implemented by <code>cds.DatabaseService</code>.</p>
+        <p>This method is also used by <code>srv.dispatch()</code> to ensure single operations happen within a transaction. All subsequent nested operations started from within an event handler, will all be nested transactions to the root transaction started by the outermost service operation.</p>
+<pre class="code-static">function foreach(
+  query: CQN, callback: (row: object) => void
+)</pre>
+        <p><code>srv.foreach()</code> executes the statement and processes the result set row by row. Use it instead of <code>cds.run</code> if you expect large result sets: they're processed in a streaming-like fashion instead of materializing the full result set in memory. As of now, it is only implemented by <code>cds.DatabaseService</code>; for all other subclasses, the full result set is currently materialized in memory.</p>
+<pre class="code-static">cds.foreach (SELECT.from('Foo'), each => console.log(each))</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-run-fn" rel="noopener">srv.run ( fn )</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-foreach-entity" rel="noopener">srv.foreach (entity)</a>, <a href="../transactions/">Transactions</a></p>
       </section>
 
@@ -211,11 +288,15 @@ await db.run (tx => {
         <h2>REST-style API</h2>
         <p>As an alternative to <code>srv.send(method,...)</code> you can use <code>srv.get</code>, <code>put</code>, <code>post</code>, <code>patch</code> and <code>delete</code>:</p>
 <pre class="code-static">srv.get('/Books',...)     -->  srv.send('GET','/Books',...)
+srv.put('/Books',...)     -->  srv.send('PUT','/Books',...)
 srv.post('/Books',...)    -->  srv.send('POST','/Books',...)
-srv.patch('/Books',...)   -->  srv.send('PATCH','/Books',...)</pre>
+srv.patch('/Books',...)   -->  srv.send('PATCH','/Books',...)
+srv.delete('/Books',...)  -->  srv.send('DELETE','/Books',...)</pre>
         <p>A leading slash sends <code>path</code> unmodified. Omitting the leading slash, or passing a reflected entity definition instead, constructs bound <code>cds.ql</code> query objects, equivalent to the CRUD-style API:</p>
 <pre class="code-static">await srv.get(Books,201)
+await srv.get(Books).where({author_ID:106})
 await srv.post(Books).entries({title:'Wuthering Heights'})
+await srv.patch(Books).set({discount:'10%'}).where({stock:{'>':111}})
 await srv.patch(Books,201).with({stock:111})
 await srv.delete(Books,201)</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#rest-style-api" rel="noopener">REST-style API</a></p>
@@ -231,13 +312,16 @@ srv.upsert(...).into('Books')... --> UPSERT.into ('Books',...)...
 srv.update('Books',...)...       --> UPDATE.entity ('Books',...)...
 srv.delete('Books',...)...       --> DELETE.from ('Books',...)...</pre>
         <p>So <code>await srv.update(Books,201).with({stock:111})</code> is equivalent to <code>await srv.run( UPDATE(Books,201).with({stock:111}) )</code>. Tagged template strings work too:</p>
-<pre class="code-static">await srv.read `Books` .where `ID=${201}`</pre>
+<pre class="code-static">await srv.read `Books` .where `ID=${201}`
+await srv.create `Books` .entries ({title:'Wuthering Heights'})
+await srv.update `Books` .where `ID=${201}` .with `title=${'Sturmhöhe'}`
+await srv.delete `Books` .where `ID=${201}`</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#crud-style-api" rel="noopener">CRUD-style API</a>, <a href="../cds-ql/">Querying with cds.ql</a></p>
       </section>
 
       <section id="implementing-services">
         <h2>Implementing services</h2>
-        <p>Provided services are defined in CDS and served with <code>cds.serve</code>; required ones are configured under <code>cds.requires</code> and connected with <code>cds.connect</code>. Implementations go into sibling <code>.js</code> files next to the <code>.cds</code> sources, or are specified by the <code>@impl</code> annotation or <code>impl</code> configuration. A custom implementation subclasses <code>cds.ApplicationService</code> and registers handlers in <code>init()</code>:</p>
+        <p>By default <code>cds.serve</code> creates an instance of <code>cds.ApplicationService</code> for each service definition it finds, with generic implementations for all CRUD operations. Provided services are defined in CDS and served with <code>cds.serve</code>; required ones are configured under <code>cds.requires</code> and connected with <code>cds.connect</code>. Implementations go into sibling <code>.js</code> files next to the <code>.cds</code> sources, or are specified by the <code>@impl</code> annotation or <code>impl</code> configuration. A custom implementation subclasses <code>cds.ApplicationService</code> and registers handlers in <code>init()</code>:</p>
 <pre class="code-static">class BooksService extends cds.ApplicationService {
   init() {
     const { Books, Authors } = this.entities
@@ -248,16 +332,43 @@ srv.delete('Books',...)...       --> DELETE.from ('Books',...)...</pre>
   }
 }
 module.exports = BooksService</pre>
+        <p>Ensure to call <code>super.init()</code> to allow subclasses to register their handlers. Do that after your registrations to go before the ones from subclasses, or before to have theirs go before yours.</p>
+        <p>Instead of a sibling file like <code>srv/cat-service.js</code>, implementations can also live in nested subfolders called <code>lib/</code> or <code>handlers/</code>. To specify them explicitly:</p>
+<pre class="code-static">// srv/cat-service.cds
+@impl: 'srv/cat-service.js'
+service CatalogService { ... }</pre>
+<pre class="code-static">{ "cds": {
+  "requires": {
+    "ReviewsService": {
+      "impl": "srv/reviews-services.js"
+    }
+  }
+}}</pre>
+        <p>If you need to register a handler that has to run before the existing ones, use <code>srv.prepend()</code>:</p>
+<pre class="code-static">cds.on('served',()=>{
+  const { SomeService } = cds.services
+  SomeService.prepend (()=>{
+    SomeService.on('READ','Foo', (req,next) => {...})
+  })
+})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/core-services#implementing-services" rel="noopener">Implementing Services</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-init" rel="noopener">srv.init()</a>, <a href="https://cap.cloud.sap/docs/node.js/core-services#srv-prepend" rel="noopener">srv.prepend()</a></p>
         <div class="next-topics">
           <a href="../event-handlers/"><strong>srv.on, before, after</strong><span>What srv.handle runs, phase by phase</span></a>
           <a href="../cds-request/"><strong>Events and Requests</strong><span>The req and msg objects your handlers get</span></a>
         </div>
       </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> lists these <code>@sap/cds</code> changes about services, which capire's Core Services page doesn't describe yet:</p>
+        <ul>
+          <li>10.0.0 (June 2026): compatibility flag <code>cds.env.features.compat_srv_getters</code> (default: <code>false</code>) to opt into the deprecated function-call API for <code>srv.entities</code>, <code>srv.events</code>, <code>srv.types</code>, and <code>srv.actions</code>. This flag will be removed with cds^11.</li>
+          <li>10.2.0 (October 2026): unofficial support for service implementation classes that don't extend <code>cds.Service</code> was removed; use a <code>cds.Service</code> subclass instead.</li>
+        </ul>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#consuming-services">Consuming services</a></li><li><a href="#cds-service">cds.Service</a></li><li><a href="#srv-send-request">srv.send()</a></li><li><a href="#srv-run-query">srv.run(query)</a></li><li><a href="#srv-emit-event">srv.emit()</a></li><li><a href="#srv-on-event">srv.on(event)</a></li><li><a href="#srv-dispatch-event">srv.dispatch() and handle()</a></li><li><a href="#srv-run-fn">srv.run(fn)</a></li><li><a href="#rest-style-api">REST-style API</a></li><li><a href="#crud-style-api">CRUD-style API</a></li><li><a href="#implementing-services">Implementing services</a></li></ul>
+      <ul><li><a href="#consuming-services">Consuming services</a></li><li><a href="#cds-service">cds.Service</a></li><li><a href="#srv-send-request">srv.send()</a></li><li><a href="#srv-run-query">srv.run(query)</a></li><li><a href="#srv-emit-event">srv.emit()</a></li><li><a href="#srv-on-event">srv.on(event)</a></li><li><a href="#srv-dispatch-event">srv.dispatch() and handle()</a></li><li><a href="#srv-run-fn">srv.run(fn)</a></li><li><a href="#rest-style-api">REST-style API</a></li><li><a href="#crud-style-api">CRUD-style API</a></li><li><a href="#implementing-services">Implementing services</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

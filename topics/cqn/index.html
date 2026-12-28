@@ -65,7 +65,8 @@
             <button type="button" data-sc="builder" aria-pressed="false">Built with <code>SELECT.from()</code></button>
             <button type="button" data-sc="plain" aria-pressed="false">Written as an object</button>
             <button type="button" data-sc="insert" aria-pressed="false"><code>INSERT</code> entries</button>
-            <button type="button" data-sc="update" aria-pressed="false"><code>UPDATE</code></button>
+            <button type="button" data-sc="update" aria-pressed="false"><code>UPDATE</code> data</button>
+            <button type="button" data-sc="with" aria-pressed="false"><code>UPDATE</code> with</button>
             <button type="button" data-sc="delete" aria-pressed="false"><code>DELETE</code></button>
           </div>
         </div>
@@ -140,14 +141,33 @@ let query = {SELECT:{from:[{ref:['Foo']}]}}</pre>
   { expand?: column[] } |
   { inline?: column[] }
 ) &amp;infix</pre>
+<pre class="code-static">interface as { as?: name }
+interface cast { cast?: {type:name} }
+interface infix {
+  orderBy?  : order[]
+  where?    : expr
+  limit?    : { rows: val, offset: val }
+}</pre>
+        <p>Property <code>columns</code> specifies the columns to be selected, projected, or aggregated. A column that is a <code>ref</code> can carry an <code>expand</code> (a nested projection) or an <code>inline</code>, and an infix with <code>orderBy</code>, <code>where</code> and <code>limit</code>. As <code>@sap/cds</code> 10.2.3 parses them:</p>
+<pre class="code-static">cds.parse.cql (`SELECT from Books { title, author { name } }`)
+// {SELECT:{ from:{ref:['Books']}, columns:[
+//   {ref:['title']}, {ref:['author'], expand:[ {ref:['name']} ]} ]}}
+cds.parse.cql (`SELECT from Books[stock > 100] { title }`)
+// {SELECT:{ from:{ref:[ {id:'Books', where:[ {ref:['stock']}, '&gt;', {val:100} ]} ]},
+//   columns:[ {ref:['title']} ]}}</pre>
         <h3 id="where">.where, .having, .search</h3>
         <p>Properties <code>where</code> and <code>having</code> specify the filter predicates to be applied to the rows selected, or grouped, respectively. Property <code>search</code> is of same kind and is used for full-text search.</p>
+<pre class="code-static">class SELECT { SELECT: {
+  where  : xo[]
+  having : xo[]
+  search : xo[]
+}}</pre>
         <h3 id="orderby">.orderBy</h3>
 <pre class="code-static">type order = expr &amp; {
   sort  : 'asc' | 'desc'
   nulls : 'first' | 'last'
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#select" rel="noopener">SELECT</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#from" rel="noopener">.from</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#columns" rel="noopener">.columns</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#orderby" rel="noopener">.orderBy</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#select" rel="noopener">SELECT</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#from" rel="noopener">.from</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#columns" rel="noopener">.columns</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#where" rel="noopener">.where, .having, .search</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#orderby" rel="noopener">.orderBy</a></p>
       </section>
 
       <section id="insert">
@@ -161,15 +181,38 @@ class UPSERT { UPSERT: {
   rows?     : scalar[][]
   from?     : SELECT
 }}</pre>
-        <p>Data to be inserted can be specified using <code>entries</code> as an array of records with name-value pairs, <code>values</code> as in SQL's values clauses, or <code>rows</code> as an array of one or more <code>values</code>. The latter two options require a <code>columns</code> property.</p>
-<pre class="code-static">let q = {INSERT:{ into: { ref: ['Authors'] }, entries: [
+<pre class="code-static">interface data  { [elm:string]: scalar | data | data[] }</pre>
+        <p>CQN representations for <code>INSERT</code> and <code>UPSERT</code> are essentially identical. Data to be inserted can be specified in one of the following ways:</p>
+        <ul>
+          <li>Using <code>entries</code> as an array of records with name-value pairs.</li>
+          <li>Using <code>values</code> as in SQL's <em>values</em> clauses.</li>
+          <li>Using <code>rows</code> as an array of one or more <code>values</code>.</li>
+        </ul>
+        <p>The latter two options require a <code>columns</code> property to specify names of columns to be filled with the values in the same order. The full <code>cqn.d.ts</code> adds a fourth way: the <code>from</code> property with a <code>SELECT</code> query to provide the data to be inserted, the equivalent of SQL's <code>INSERT INTO ... SELECT ...</code>. The <code>UPSERT</code> keyword is used to indicate that the statement should be updated if the targeted data exists.</p>
+        <h3 id="entries">.entries</h3>
+        <p>Allows input data to be specified as records with name-value pairs, including <em>deep</em> inserts.</p>
+<pre class="code-static">let q = {INSERT:{ into: { ref: ['Books'] }, entries: [
+  { ID:201, title:'Wuthering Heights' },
+  { ID:271, title:'Catweazle' }
+]}}
+let q = {INSERT:{ into: { ref: ['Authors'] }, entries: [
   { ID:150, name:'Edgar Allan Poe', books: [
     { ID:251, title:'The Raven' },
     { ID:252, title:'Eleonora' }
   ]}
-]}}
-let q = {INSERT:{ into: { ref: ['Books'] },
+]}}</pre>
+        <h3 id="values">.values</h3>
+        <p>Allows input data to be specified as a single array of values, as in SQL.</p>
+<pre class="code-static">let q = {INSERT:{ into: { ref: ['Books'] },
   columns: [ 'ID', 'title', 'author_id', 'stock' ],
+  values: [ 201, 'Wuthering Heights', 101, 12 ]
+}}</pre>
+        <h3 id="rows">.rows</h3>
+        <p>Allows input data for multiple rows to be specified as arrays of values.</p>
+<pre class="code-static">let q = {INSERT:{ into: { ref: ['Books'] },
+  columns: [
+    'ID', 'title', 'author_id', 'stock'
+  ],
   rows: [
     [ 201, 'Wuthering Heights', 101, 12 ],
     [ 252, 'Eleonora', 150, 234 ]
@@ -190,8 +233,14 @@ class DELETE { DELETE: {
   from    : ref
   where?  : expr
 }}</pre>
-        <p>Data to be updated can be specified in property <code>data</code> as records with name-value pairs, same as in <code>INSERT.entries</code>. Property <code>with</code> specifies the changes to be applied to the data, very similar to <code>data</code>, with the difference to also allow expressions as values.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#update" rel="noopener">UPDATE</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#delete" rel="noopener">DELETE</a></p>
+        <h3 id="data">.data</h3>
+        <p>Data to be updated can be specified in property <code>data</code> as records with name-value pairs, same as in <code>INSERT.entries</code>.</p>
+<pre class="code-static">interface data  { [element:name]: scalar | data | data[] }</pre>
+        <h3 id="with">.with</h3>
+        <p>Property <code>with</code> specifies the changes to be applied to the data, very similar to property <code>data</code> with the difference to also allow expressions as values.</p>
+<pre class="code-static">interface changes { [element:name]: scalar | expr | changes | changes[] }</pre>
+        <p>The stage shows both: <code>UPDATE('Books').with({stock:5})</code> puts the plain value into <code>data</code>, while <code>UPDATE('Books').with('stock = stock - 1')</code> puts an <code>xpr</code> into <code>with</code>, as <code>@sap/cds</code> 10.2.3 builds them. <code>DELETE</code> has <code>from</code>, a <code>ref</code>, and an optional <code>where</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#update" rel="noopener">UPDATE</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#data" rel="noopener">.data</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#with" rel="noopener">.with</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#delete" rel="noopener">DELETE</a></p>
       </section>
 
       <section id="expressions">
@@ -207,9 +256,13 @@ type param = { ref: [ '?' | number | string ], param: true }
 
 type xo       = expr | keyword | operator
 type operator = '=' | '==' | '!=' | '&lt;' | '&lt;=' | '&gt;' | '&gt;='
-type keyword  = 'in' | 'like' | 'and' | 'or' | 'not'</pre>
+type keyword  = 'in' | 'like' | 'and' | 'or' | 'not'
+type scalar   = number | string | boolean | null
+type name     = string</pre>
         <p>CQN by intent does not understand expressions and therefore keywords and operators are just represented as plain strings in flat <code>xo</code> sequences. This allows us to translate to and from any other query languages, including support for native SQL features. <a href="../cxn/">Expression Notation (CXN)</a> covers expressions in detail.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#expressions" rel="noopener">Expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#full-cqn-d-ts-file" rel="noopener">Full cqn.d.ts File</a></p>
+        <h3 id="full-cqn-d-ts">The full cqn.d.ts file</h3>
+        <p>capire's appendix holds all query types and their properties, as well as the fundamental expression types, as one TypeScript declaration file. It wraps the alternatives in a <code>OneOf&lt;…&gt;</code> helper type and lists <code>CREATE</code> and <code>DROP</code> as "maybe coming later".</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cqn#expressions" rel="noopener">Expressions</a>, <a href="https://cap.cloud.sap/docs/cds/cqn#full-cqndts-file" rel="noopener">Full cqn.d.ts File</a></p>
         <div class="next-topics">
           <a href="../cxn/"><strong>Expression Notation (CXN)</strong><span>ref, val, xpr, func, list and param</span></a>
           <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>The builder APIs that produce CQN</span></a>

@@ -108,7 +108,7 @@
 if (o.cors)      app.use (o.cors)                     //> if not in prod
 if (o.health)    app.get ('/health', o.health)
 if (o.static)    app.use (express.static (o.static))  //> defaults to ./app</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-server-js" rel="noopener">Built-in server.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-serverjs" rel="noopener">Built-in server.js</a></p>
       </section>
 
       <section id="availability-checks">
@@ -141,7 +141,7 @@ if (o.static)    app.use (express.static (o.static))  //> defaults to ./app</pre
       <section id="cloud-foundry">
         <h2>Limited support for readiness checks on Cloud Foundry</h2>
         <p>Although supported by the Cloud Foundry core, readiness checks are not yet supported by the Cloud Foundry CLI as well as the Cloud MTA Build Tool (MBT).</p>
-        <p>Related, from capire's troubleshooting FAQs: a <code>404 Not Found: Requested route does not exist</code> can mean that the app (or all app instances, in case of horizontal scale-out) failed the readiness check.</p>
+        <p>Related, from capire's troubleshooting FAQs: a <code>404 Not Found: Requested route ('&lt;route&gt;') does not exist</code> has two possible reasons: the route really does not exist or is not bound to an app, or the app (or all app instances, in case of horizontal scale-out) failed the readiness check. With the Cloud Foundry CLI, <code>cf curl "/v3/processes/&lt;your app guid&gt;/stats"</code> lists one process per app instance with the property <code>routable</code>, indicating whether the most recent readiness check was successful.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Health Checks</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-not-found-requested-route-does-not-exist" rel="noopener">Getting Help: 404 Not Found</a></p>
       </section>
 
@@ -149,7 +149,9 @@ if (o.static)    app.use (express.static (o.static))  //> defaults to ./app</pre
         <h2>Custom health checks</h2>
         <p>Adjust the values created by <code>cds add</code> in case you use a fully custom <code>server.js</code>.</p>
         <p>And don't use the root path: for security reasons, the index page is not served in production, so a request to your backend URL gives <code>404 Cannot GET /</code>. This also means you cannot use the <code>/</code> path as a health status indicator.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Adjust deployment descriptors for custom health checks</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get" rel="noopener">Getting Help: 404 Cannot GET /</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/health-checks" rel="noopener">Adjust deployment descriptors for custom health checks</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get-" rel="noopener">Getting Help: 404 Cannot GET /</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> lists for <code>@sap/cds-dk</code> 10.0.0 (June 2026): <code>cds debug</code> warns about http health checks on Cloud Foundry that would kill the container while paused at a breakpoint.</p>
         <div class="next-topics">
           <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Probes in the CAP Helm chart</span></a>
           <a href="../troubleshooting/"><strong>Getting Help</strong><span>More symptoms and their fixes</span></a>

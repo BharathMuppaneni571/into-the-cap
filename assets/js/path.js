@@ -43,6 +43,9 @@ export const PATH = [
     ['cap-agents', 'CAP-level Agents'],
     ['openapi', 'Publishing to OpenAPI'],
     ['ui5-vue-react', 'Serving Vue.js or React'],
+    ['fiori-uis', 'SAP Fiori UIs'],
+    ['xtravels-sample', 'The XTravels Sample for AI'],
+    ['joule-integration', 'Integration to Joule'],
   ] },
   { id: 'node', title: 'Code in Node.js', topics: [
     ['cds-serve', 'cds.serve()'],
@@ -82,6 +85,7 @@ export const PATH = [
     ['vector-embeddings', 'Vector Embeddings'],
     ['asyncapi', 'Publishing to AsyncAPI'],
     ['performance', 'Performance Considerations for CDS Modeling'],
+    ['sqlite', 'Using SQLite'],
   ] },
   { id: 'ship', title: 'Secure and ship', topics: [
     ['security', 'Authentication and authorization'],
@@ -100,6 +104,7 @@ export const PATH = [
     ['to-kyma', 'Deploy to Kyma'],
     ['cicd', 'Deploy using CI/CD Pipelines'],
     ['health-checks', 'Health Checks'],
+    ['security-overview', 'Security concepts and architecture'],
   ] },
   { id: 'tools', title: 'Plugins and tools', topics: [
     ['cds-cli', 'CDS command line'],
@@ -124,6 +129,7 @@ export const PATH = [
     ['n8n', 'n8n'],
     ['abap-rfc', 'ABAP RFC'],
     ['troubleshooting', 'Getting Help'],
+    ['cds-lint', 'CDS Lint'],
   ] },
 ];
 

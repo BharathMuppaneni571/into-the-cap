@@ -133,6 +133,7 @@
             <tr><td><code>Vector</code></td><td>not supported: <code>cds.Vector</code> must not appear in an OData service</td></tr>
           </tbody>
         </table>
+        <p>OData V2 has the following differences: <code>Date</code> maps to <em>Edm.DateTime</em> with <code>sap:display-format="Date"</code>, <code>Time</code> to <em>Edm.Time</em>, and <code>Map</code> is not supported.</p>
         <p>Use <code>@odata.Type</code> first to override standard type mappings, then additionally <code>@odata {MaxLength, Precision, Scale, SRID}</code>. It is effective on scalar CDS types only, unknown types and non-matching facets are silently ignored, and it affects the client-side facing API only: no automatic data modification occurs behind the scenes.</p>
 <pre class="code-static">entity Books {
   key ID : UUID @odata.Type:'Edm.String';
@@ -143,7 +144,9 @@
 
       <section id="annotations">
         <h2>OData annotations</h2>
-        <p>OData defines a strict two-fold key structure composed of <code>@&lt;Vocabulary&gt;.&lt;Term&gt;</code>. Values like <code>@UI.HeaderInfo</code> are flattened to individual key-value pairs in CSN and restructured to a record for OData exposure in EDMX:</p>
+        <p>The translation considers only annotations defined in the vocabularies mentioned in <a href="#vocabularies">Annotation Vocabularies</a>.</p>
+        <h3 id="terms-and-properties">Terms and properties</h3>
+        <p>OData defines a strict two-fold key structure composed of <code>@&lt;Vocabulary&gt;.&lt;Term&gt;</code>. All annotations are always specified as a <em>Term</em> with either a primitive value, a record value, or collection values. The properties themselves may, in turn, be primitives, records, or collections.</p>
 <pre class="code-static">@Common.Label: 'Customer'
 @UI.HeaderInfo: {
   TypeName       : 'Customer',
@@ -151,8 +154,99 @@
   Title          : { Value : name }
 }
 entity Customers { /* ... */ }</pre>
-        <p>Annotations with a single-identifier key are skipped, all annotations with the same <code>@&lt;Vocabulary.Term&gt;</code> prefix are collected, one without a suffix is a scalar or array value, and more with suffix key parts form a record. Qualifiers are appended after a <code>#</code> sign, as in <code>@Common.Label#Legal: 'Client'</code>; CDS provides no interpretation for them. Only annotations from the OASIS and SAP vocabularies and the additional vocabularies capire lists are translated.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#annotations" rel="noopener">OData Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#vocabularies" rel="noopener">Annotation Vocabularies</a></p>
+        <p>The value for <code>@UI.HeaderInfo</code> is flattened to individual key-value pairs in CSN, like <code>"@UI.HeaderInfo.TypeName": "Customer"</code>, and 'restructured' to a record for OData exposure in EDMX. For each annotated target definition, the rules for restructuring from CSN sources are:</p>
+        <ol>
+          <li>Annotations with a single-identifier key are skipped (as OData annotations always have a <code>@Vocabulary.Term...</code> key signature).</li>
+          <li>All individual annotations with the same <code>@&lt;Vocabulary.Term&gt;</code> prefix are collected.</li>
+          <li>If there's only one annotation without a suffix, that one is a scalar or array value of an OData term.</li>
+          <li>If there are more annotations with suffix key parts, it's a record value for the OData term.</li>
+        </ol>
+        <h3 id="qualified-annotations">Qualified annotations</h3>
+        <p>OData-style qualifiers are appended after a <code>#</code> sign to an annotation key, but always only as the last component of a key, as in <code>@Common.Label#Legal: 'Client'</code>. CDS provides no interpretation and no special handling for these qualifiers. You must write and apply them exactly as your chosen OData vocabularies specify them.</p>
+        <h3 id="primitives">Primitives, records and collections</h3>
+        <p>Primitive annotation values (Strings, Numbers, <code>true</code>, and <code>false</code>) map to corresponding OData annotations. capire notes that <code>@Some</code> isn't a valid term definition; it only illustrates the rendering:</p>
+<pre class="code-static">@Some.Boolean: true
+@Some.Integer: 1
+@Some.Number: 3.14
+@Some.String: 'foo'</pre>
+<pre class="code-static">&lt;Annotation Term="Some.Boolean" Bool="true"/&gt;
+&lt;Annotation Term="Some.Integer" Int="1"/&gt;
+&lt;Annotation Term="Some.Number" Decimal="3.14"/&gt;
+&lt;Annotation Term="Some.String" String="foo"/&gt;</pre>
+        <p>A <code>null</code> value can be set either as an annotation expression or as a dynamic expression: <code>@Some.NullXpr: (null)</code>, <code>@Some.NullFunc: ($Null())</code> or <code>@Some.NullDyn: { $edmJson: { $Null } }</code>.</p>
+        <p>Record-like source structures map to <code>&lt;Record&gt;</code> nodes in EDMX. If possible, the type of the record is deduced from the vocabularies; where it can't be determined unambiguously, for example if the type found in the vocabulary is abstract, add a property named <code>$Type</code>:</p>
+<pre class="code-static">@UI.Facets : [{
+  $Type  : 'UI.CollectionFacet',
+  ID     : 'Customers'
+}]</pre>
+        <p>One exception: if the deduced record type is <code>UI.DataFieldAbstract</code>, the compiler by default automatically chooses <code>UI.DataField</code>. Arrays map to <code>&lt;Collection&gt;</code> nodes, and the rules for records and collections apply recursively.</p>
+        <h3 id="references">References and enumeration values</h3>
+        <p>References in CDS annotations map to <code>Path</code> properties or nested <code>&lt;Path&gt;</code> elements. As the compiler isn't aware of the semantics of such references, the mapping is very simplistic: each <code>.</code> in a path is replaced by a <code>/</code>, so <code>@Some.Term: My.Reference</code> renders <code>Path="My/Reference"</code>. Use expression-valued annotations for more convenience.</p>
+        <p id="enumeration-values">Enumeration symbols map to corresponding <code>EnumMember</code> properties in OData:</p>
+<pre class="code-static">@Common.TextFormat: #html</pre>
+<pre class="code-static">&lt;Annotation Term="Common.TextFormat" EnumMember="Common.TextFormatType/html"/&gt;</pre>
+        <h3 id="expression-annotations">Expressions</h3>
+        <p>If the value of an OData annotation is an expression, the OData backend provides improved handling of references and automatic mapping from CDS expression syntax to OData expression syntax. One of the main use cases is SAP Fiori:</p>
+<pre class="code-static">@UI.Hidden: (status &lt;&gt; 'visible')
+@UI.CreateHidden : (to_Travel.TravelStatus.code != #Open)</pre>
+        <p>When the model is flattened for OData, these references are flattened too: a reference to <code>currency</code> inside a structured <code>price</code> becomes <code>price_currency</code>. Annotations on a managed association are copied to its foreign key elements. CAP only provides a syntactic translation; it is up to each client whether an expression value is supported for a particular annotation.</p>
+        <h3 id="annotating-annotations">Annotating annotations</h3>
+        <p>OData can annotate annotations; CDS has no corresponding language feature. To annotate a Record, add an additional element whose name is the full name of the annotation, including the <code>@</code>. To annotate a single value or a Collection, add a parallel annotation that has the nested annotation name appended to the outer annotation name:</p>
+<pre class="code-static">@UI.LineItem: [
+  {Value: ApplicationName, @UI.Importance: #High},
+  {Value: Description},
+  {Value: SourceName},
+  {Value: ChangedBy},
+  {Value: ChangedAt}
+]
+@UI.LineItem.@UI.Criticality: #Positive
+@Common.Text: Text
+@Common.Text.@UI.TextArrangement: #TextOnly</pre>
+        <p>The older form with an artificial property <code>$value</code> is still possible, but deprecated.</p>
+        <h3 id="dynamic-expressions">EDM JSON expression syntax</h3>
+        <p>Use it only as a fallback mechanism, when an expression can't be written as a CDS expression: provide an EDM JSON expression enclosed in <code>{ $edmJson: { ... }}</code>. Paths are not automatically recognized but need to be written as <code>{$Path: 'fieldName'}</code>:</p>
+<pre class="code-static">@UI.Hidden: {$edmJson: {$Ne: [{$Path: 'status'}, 'visible']}}</pre>
+        <h3 id="sap-annotations"><code>sap:</code> annotations</h3>
+        <p>Back ends and SAP Fiori UIs understand or expect OData V4 annotations. CDS automatically translates them to OData V2 SAP extensions when you invoke it with <code>v2</code> as the OData version. If you still need <code>sap:...</code> attribute-style annotations, write them like <code>@sap.applicable.path: 'to_eventStatus/EditEnabled'</code>: only strings are supported as values, the first dot in <code>@sap.</code> is replaced by a colon <code>:</code>, and subsequent dots are replaced by dashes.</p>
+        <h3 id="differences-to-abap">Differences to ABAP</h3>
+        <p>In contrast to ABAP CDS, CAP applies a <strong>generic, isomorphic approach</strong> where names and positions of annotations are exactly as specified in the OData Vocabularies: a single source of truth, speed, no bottlenecks (the full set of OData annotations is always supported), and bidirectional mapping between CDS and EDMX.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#annotations" rel="noopener">OData Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#terms-and-properties" rel="noopener">Terms and Properties</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#qualified-annotations" rel="noopener">Qualified Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#primitives" rel="noopener">Primitives</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#records" rel="noopener">Records</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#references" rel="noopener">References</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#enumeration-values" rel="noopener">Enumeration Values</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#expression-annotations" rel="noopener">Expressions</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#annotating-annotations" rel="noopener">Annotating Annotations</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#dynamic-expressions" rel="noopener">EDM JSON Expression Syntax</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#differences-to-abap" rel="noopener">Differences to ABAP</a></p>
+      </section>
+
+      <section id="vocabularies">
+        <h2>Annotation vocabularies</h2>
+        <p>By default only annotations that are part of the standard OASIS or SAP vocabularies are considered when translating a CDS model to an OData API:</p>
+        <table>
+          <thead><tr><th>OASIS vocabulary</th><th>For</th></tr></thead>
+          <tbody>
+            <tr><td><code>@Aggregation</code></td><td>describing aggregatable data</td></tr>
+            <tr><td><code>@Authorization</code></td><td>authorization requirements</td></tr>
+            <tr><td><code>@Capabilities</code></td><td>restricting capabilities of a service</td></tr>
+            <tr><td><code>@Core</code></td><td>general purpose annotations</td></tr>
+            <tr><td><code>@JSON</code></td><td>JSON properties</td></tr>
+            <tr><td><code>@Measures</code></td><td>monetary amounts and measured quantities</td></tr>
+            <tr><td><code>@Repeatability</code></td><td>repeatable requests</td></tr>
+            <tr><td><code>@Temporal</code></td><td>temporal annotations</td></tr>
+            <tr><td><code>@Validation</code></td><td>adding validation rules</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>SAP vocabulary</th><th>For</th></tr></thead>
+          <tbody>
+            <tr><td><code>@Analytics</code></td><td>annotating analytical resources</td></tr>
+            <tr><td><code>@CodeList</code></td><td>code lists</td></tr>
+            <tr><td><code>@Common</code></td><td>all SAP vocabularies</td></tr>
+            <tr><td><code>@Communication</code></td><td>annotating communication-relevant information</td></tr>
+            <tr><td><code>@DataIntegration</code></td><td>data integration</td></tr>
+            <tr><td><code>@Hierarchy</code></td><td>hierarchies</td></tr>
+            <tr><td><code>@PDF</code></td><td>PDF</td></tr>
+            <tr><td><code>@PersonalData</code></td><td>annotating personal data</td></tr>
+            <tr><td><code>@Session</code></td><td>sticky sessions for data modification</td></tr>
+            <tr><td><code>@UI</code></td><td>presenting data in user interfaces</td></tr>
+          </tbody>
+        </table>
+        <p id="additional-vocabularies">You can add further vocabularies with the configuration option <code>cds.cdsc.odataVocabularies</code>, for example <code>cds.cdsc.odataVocabularies.MyVocabulary: {"Alias": "MyVocabulary", "Namespace": "com.sap.vocabularies.MyVocabulary.v1", "Uri": "&lt;link to vocabulary document&gt;"}</code>. All annotations prefixed with <code>MyVocabulary</code> are then considered in the translation. The compiler evaluates neither annotation values nor the URI, and translates the values generically.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#vocabularies" rel="noopener">Annotation Vocabularies</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#additional-vocabularies" rel="noopener">Additional Vocabularies</a></p>
       </section>
 
       <section id="data-aggregation">
@@ -198,8 +292,20 @@ entity Books as projection on bookshop.Books {
     assoc : Association to myEntity;
   }
 }</pre>
-        <p>Request it with <code>GET …/MySingleton</code>, <code>…/MySingleton/prop</code> or <code>…/MySingleton?$expand=assoc</code>, update it with <code>PATCH</code> or <code>PUT</code>. A <code>DELETE</code> is possible only with <code>@odata.singleton.nullable</code>; with <code>@odata.singleton</code> it results in an error. A <code>POST</code> isn't supported.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#singletons" rel="noopener">Singletons</a></p>
+        <p>You can also define it as an ordered <code>SELECT</code> from another entity:</p>
+<pre class="code-static">service Sue {
+  @odata.singleton entity OldestEmployee as
+    select from Employees order by birthyear;
+}</pre>
+        <p id="requesting-singletons"><strong>Requesting.</strong> You can access singletons without specifying keys in the request URL. They can contain navigation properties, other entities can include singletons as their navigation properties, and <code>$expand</code> is supported:</p>
+<pre class="code-static">GET …/MySingleton
+GET …/MySingleton/prop
+GET …/MySingleton/assoc
+GET …/MySingleton?$expand=assoc</pre>
+        <p id="updating-singletons"><strong>Updating.</strong> <code>PATCH/PUT …/MySingleton</code> with <code>{prop: "New value"}</code> updates a property of the singleton.</p>
+        <p id="deleting-singletons"><strong>Deleting.</strong> A <code>DELETE</code> request is possible only if you annotate the singleton with <code>@odata.singleton.nullable</code>. An attempt to delete a singleton annotated with <code>@odata.singleton</code> results in an error.</p>
+        <p id="creating-singletons"><strong>Creating.</strong> Since singletons represent a one-element entity, the system doesn't support a <code>POST</code> request.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#singletons" rel="noopener">Singletons</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#requesting-singletons" rel="noopener">Requesting</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#updating-singletons" rel="noopener">Updating</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#deleting-singletons" rel="noopener">Deleting</a>, <a href="https://cap.cloud.sap/docs/guides/protocols/odata#creating-singletons" rel="noopener">Creating Singletons</a></p>
       </section>
 
       <section id="odata-v2-adapter-node">
@@ -216,6 +322,17 @@ entity Books as projection on bookshop.Books {
           <li>Atomicity groups in a <code>$batch</code> are processed sequentially by default. For batches with only <code>GET</code> requests, <code>cds.odata.max_batch_parallelization</code> sets how many are processed concurrently; this conflicts with the OData specification for <code>multipart/mixed</code>.</li>
         </ul>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/odata#miscellaneous" rel="noopener">Miscellaneous</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li><code>$compute</code> in OData V4 came as a beta in November 2025: it allows specifying arbitrary expressions, which are partially supported. capire's table above says Node.js supports a limited subset.</li>
+          <li><code>@sap/cds</code> 9.8: <code>/$metadata</code> requests are supported inside an OData <code>$batch</code>, and <code>$expand=*</code> expands only the exposed associations.</li>
+          <li><code>@sap/cds</code> 9.9: action request responses can be referenced in <code>dependsOn</code> of subsequent requests in the same batch.</li>
+          <li><code>@sap/cds</code> 10.2: OData V4 responses carry the <code>IEEE754Compatible=true</code> media-type parameter.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release notes</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../protocols/"><strong>Service protocols</strong><span>OData, REST, GraphQL side by side</span></a>
           <a href="../cds-ql/"><strong>Querying with cds.ql</strong><span>The queries the adapter produces</span></a>
@@ -228,11 +345,13 @@ entity Books as projection on bookshop.Books {
         <li><a href="#overview">Feature overview</a></li>
         <li><a href="#type-mapping">Mapping of CDS types</a></li>
         <li><a href="#annotations">OData annotations</a></li>
+        <li><a href="#vocabularies">Annotation vocabularies</a></li>
         <li><a href="#data-aggregation">Data aggregation</a></li>
         <li><a href="#open-types">Open types</a></li>
         <li><a href="#singletons">Singletons</a></li>
         <li><a href="#odata-v2-adapter-node">V2 support</a></li>
         <li><a href="#miscellaneous">Miscellaneous</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

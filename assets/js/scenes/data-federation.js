@@ -334,6 +334,8 @@ export function mountDataFederation(stage) {
       why: 'It reads <code>max(modifiedAt) as latest</code> locally and queries the remote with <code>modifiedAt &gt; latest</code>, then UPSERTs the rows.' },
     { q: 'Why not fetch customer data live from the remote for each row in a list?', options: ['It is slower to write', 'Live calls per row are clearly not an option', 'OData forbids it'], answer: 1,
       why: 'Relying on live calls to remote services per row is clearly not an option. Data required in close access should be available locally, so it can be joined using SQL JOINs.' },
+    { q: 'Which remote services does capire\'s generic replication code work with?', options: ['Only OData V4 services', 'Any remote service that supports OData, or HCQL', 'Only SAP HANA databases'], answer: 1,
+      why: 'It works with database-agnostic and protocol-agnostic CQL queries; in effect, it works for any remote service that supports OData, or HCQL. In the test drive, Customers come via odata, Flights and Supplements via hcql.' },
   ], { href: DF });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

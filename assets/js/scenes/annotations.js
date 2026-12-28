@@ -356,6 +356,8 @@ export function mountAnnotations(stage) {
       why: 'Values wrapped in parentheses can be read as excluding that value: <code>[(0),3]</code> means <code>0 &lt; input ≤ 3</code>.' },
     { q: 'A client sends <code>createdAt</code>. Which one keeps the client\'s value?', options: ['<code>@cds.on.insert: $now</code>', '<code>default $now</code>'], answer: 1,
       why: 'For CREATE requests, values for <code>@cds.on.insert</code> elements in the payload are ignored, while provided values for <code>default</code> are written to the database.' },
+    { q: 'A service is annotated with <code>@cds.autoexpose: false</code>. What still gets auto-exposed in it?', options: ['Nothing at all', 'Composition targets'], answer: 1,
+      why: 'capire: the <code>@cds.autoexpose: false</code> annotation does not affect auto-exposure of composition targets. It switches off auto-exposure of entities annotated with <code>@cds.autoexpose</code>.' },
   ], { href: `${CAP}guides/services/constraints` });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

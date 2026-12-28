@@ -122,24 +122,39 @@ entity localized.Books as select from Books {*,
 };</pre>
         <p>The composition <code>texts</code> points to all translated texts for the given entity, whereas the <code>localized</code> association points to the translated texts and is narrowed to the request's locale. Once a CDS runtime detects a request with a user locale, it uses those views instead of the table of the involved entity.</p>
         <p>SQLite doesn't support locales like SAP HANA does. For SQLite, additional views are generated for different languages, currently for <code>de</code> and <code>fr</code>, and the default locale is handled as <code>en</code>. Configure others with <code>"i18n": { "for_sqlite": ["en", ...] }</code> in the <code>cds</code> block of <em>package.json</em>, but not in <em>.cdsrc.json</em>. For testing with SQLite, make sure that the <code>Books</code> table contains the English texts and that the other languages go into the <code>Books.texts</code> table.</p>
-        <p>For search, both runtimes resolve localized texts at runtime when the <code>localized</code> association is accessible, which is optimized for the database. If your query selects from a view, its projection should preserve the <code>localized</code> association, for example <code>select from Books {*} excluding { price, currency }</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#behind-the-scenes" rel="noopener">Behind the Scenes</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#resolving-localized-texts-at-runtime" rel="noopener">Resolving search over localized texts at runtime</a></p>
+        <p>The generated views are convenient, but limited on SQLite and show suboptimal performance with large data sets on SAP HANA, especially for search. So for search, both CAP runtimes resolve localized texts at runtime when the <code>localized</code> association is present and accessible by the CQL statement, optimized for the underlying database. Selecting entities directly is no issue; if your query selects from a view, the view's projection must preserve the <code>localized</code> association:</p>
+<pre class="code-static">// Preferred: exclude elements that mustn't be exposed
+entity OpenBookView as select from Books {*}
+  excluding { price, currency };
+
+// Include the localized association
+entity ClosedBookView as select from Books {
+  ID, title, descr, localized
+};</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#behind-the-scenes" rel="noopener">Behind the Scenes</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#resolving-localized-texts-via-views" rel="noopener">Resolving localized texts via views</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#resolving-localized-texts-at-runtime" rel="noopener">Resolving search over localized texts at runtime</a></p>
       </section>
 
       <section id="base-entities-stay-intact">
         <h2>Base entities stay intact</h2>
         <p>In contrast to similar strategies, all texts aren't externalized but the original texts are kept in the source entity. This saves one join when reading localized texts with fallback to the original ones.</p>
-        <p>You can extend all generated <code>.texts</code> entities collectively by extending the aspect <code>sap.common.TextsAspect</code>; the generated entities include it, and it contributes the key element <code>locale</code>. It isn't allowed to extend it with managed compositions of aspects, localized elements or key elements.</p>
+        <p>You can extend all generated <code>.texts</code> entities collectively by extending the aspect <code>sap.common.TextsAspect</code>; the generated entities include it, and it contributes the key element <code>locale</code>. It isn't allowed to extend it with managed compositions of aspects, localized elements or key elements. For entities with <code>@fiori.draft.enabled</code>, the <code>.texts</code> entities include the aspect too, but <code>locale</code> isn't marked as a key and an element <code>key ID_texts : UUID</code> is added.</p>
 <pre class="code-static">extend sap.common.TextsAspect with {
   language : Association to sap.common.Languages on language.code = locale;
 }</pre>
+        <p>With that, the generated entity is <code>entity Books.texts : sap.common.TextsAspect { key ID : UUID; title : String; descr : String; }</code>, and expanding the include inserts <code>key locale</code> and <code>language</code> alongside the elements from <code>Books</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#base-entities-stay-intact" rel="noopener">Base Entities Stay Intact</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#extending-texts-entities" rel="noopener">Extending .texts Entities</a></p>
       </section>
 
       <section id="user-locale">
         <h2>Pseudo variable $user.locale</h2>
-        <p><code>$user.locale</code> refers to the user's preferred locale and joins matching translations from <code>.texts</code> tables in a database-independent way. It is determined from request parameters, user settings, or the <em>accept-language</em> header, as in the <a href="../i18n/#user-locale">Localization guide</a>. The resulting normalized locale is available in your event handlers as <code>req.locale</code>, and it is propagated to underlying databases using session variables: <code>$user.locale</code> translates to <code>session_context('locale')</code> in native SQL of SAP HANA and most databases. Not all databases support session variables; for SQLite, CAP creates stand-in views for selected languages.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#user-locale" rel="noopener">Pseudo var $user.locale</a></p>
+        <p><code>$user.locale</code> refers to the user's preferred locale and joins matching translations from <code>.texts</code> tables in a database-independent way. The service runtimes realize it in three steps:</p>
+        <h3 id="determining-user-locale">Determining $user.locale from inbound requests</h3>
+        <p>The user's preferred locale is determined from request parameters, user settings, or the <em>accept-language</em> header of inbound requests, as explained in the <a href="../i18n/#user-locale">Localization guide</a>.</p>
+        <h3 id="programmatic-user-locale">Programmatic access to $user.locale</h3>
+        <p>The resulting normalized locale is available programmatically in your event handlers; in Node.js as <code>req.locale</code>.</p>
+        <h3 id="propagating-user-locale">Propagating $user.locale to databases</h3>
+        <p>The normalized locale is propagated to underlying databases using session variables: <code>$user.locale</code> translates to <code>session_context('locale')</code> in native SQL of SAP HANA and most databases. Not all databases support session variables; for SQLite, CAP currently creates stand-in views for selected languages, so the APIs are kept stable but have restricted feature support.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#user-locale" rel="noopener">Pseudo var $user.locale</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#determining-userlocale-from-inbound-requests" rel="noopener">Determining $user.locale from Inbound Requests</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#programmatic-access-to-userlocale" rel="noopener">Programmatic Access to $user.locale</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#propagating-of-user-locale" rel="noopener">Propagating $user.locale to Databases</a></p>
       </section>
 
       <section id="reading-localized-data">
@@ -153,12 +168,18 @@ SELECT ID, texts[locale='fr'].title, texts[locale='fr'].descr from Books
 -- For translation UIs: all translations
 SELECT ID, texts.locale, texts.title, texts.descr from Books</pre>
         <p>Translation UIs read and write texts in all languages, independent from the current user's preferred one, using the to-many <code>texts</code> association.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#reading-localized-data" rel="noopener">Reading Localized Data</a></p>
+        <p>Reading texts for end users uses the <code>localized</code> association, which requires prior propagation of <code>$user.locale</code> to the underlying database.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#reading-localized-data" rel="noopener">Reading Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#in-agnostic-code" rel="noopener">In Agnostic Code</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#for-end-users" rel="noopener">For End Users</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#for-translation-uis" rel="noopener">For Translation UIs</a></p>
       </section>
 
       <section id="serving-localized-data">
         <h2>Serving localized data</h2>
-        <p>The generic handlers of the service runtimes automatically serve read requests from <code>localized</code> views. For each exposed entity in a service definition, and all intermediate views, a corresponding <code>localized.</code> entity is created, with the <code>from</code> clause redirected to the underlying entity's <code>localized.</code> counterpart. A helper view is only created if the entity contains at least one element with a <code>localized</code> property, or exposes an association to an entity that is localized. <code>localized</code> entities are only generated for SQL: they are not part of the CSN or exposed via OData.</p>
+        <p>The generic handlers of the service runtimes automatically serve read requests from <code>localized</code> views; users see all texts in their preferred language or the fallback language. Incoming read requests are redirected to the <code>localized_</code> helper views in the SQL database, unless in SAP Fiori draft mode. For each exposed entity in a service definition, and all intermediate views, a corresponding <code>localized.</code> entity is created, with the <code>from</code> clause redirected to the underlying entity's <code>localized.</code> counterpart. A helper view is only created if the entity contains at least one element with a <code>localized</code> property, or exposes an association to an entity that is localized. The helper view has the same query clauses and all annotations. You may need to cast an element if the <code>localized</code> property is not propagated, for example for expressions:</p>
+<pre class="code-static">entity BooksShort as projection on Books {
+  ID, price,
+  substr(title, 0, 10) as title : localized String(10),
+};</pre>
+        <p><code>localized</code> entities are only generated for SQL: they are not part of the CSN or exposed via OData.</p>
 <pre class="code-static">using { Books } from './books';
 service CatalogService {
   @cds.localized: false //> direct access to base entity; all fields are non-localized defaults
@@ -166,7 +187,7 @@ service CatalogService {
 }</pre>
         <p>In Node.js applications, for requests with an <code>$expand</code> on entities annotated with <code>@cds.localized: false</code>, the expanded properties are not translated.</p>
         <p>Since the text table is linked through composition, you write texts with deep inserts or upserts, by a <code>POST</code> to <code>/Entity(&lt;key&gt;)/texts</code>, update them with a deep <code>PUT</code> or <code>PATCH</code>, and delete a locale's texts with <code>DELETE /Entity(&lt;key&gt;)/texts(ID=&lt;key&gt;,locale='&lt;locale&gt;')</code>. Language codes in <code>locale</code> follow BCP 47 but use an underscore instead of a hyphen, for example <code>en_GB</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#serving-localized-data" rel="noopener">Serving Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#write-operations" rel="noopener">Write Operations</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#serving-localized-data" rel="noopener">Serving Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#localized-helper-views" rel="noopener">localized. Helper Views</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#read-operations" rel="noopener">Read Operations</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#write-operations" rel="noopener">Write Operations</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#update-operations" rel="noopener">Update Operations</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#delete-operations" rel="noopener">Delete Operations</a></p>
       </section>
 
       <section id="nested-localized-data">
@@ -184,7 +205,7 @@ service CatalogService {
 207,de,Jane Eyre,Jane Eyre. Eine Autobiographie (Originaltitel: Jane Eyre. An Autobiography)...
 252,de,Eleonora,Eleonora ist eine Erzählung von Edgar Allan Poe. Sie wurde 1841...</pre>
         <p>With <code>@fiori.draft.enabled</code> on SAP HANA, add the technical primary key <code>ID_texts</code> to that data manually.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#adding-initial-data" rel="noopener">Adding Initial Data</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#adding-initial-data" rel="noopener">Adding Initial Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/localized-data#add-id_texts-for-sap-fiori-draft-on-sap-hana" rel="noopener">Add ID_texts for SAP Fiori Draft on SAP HANA</a></p>
         <div class="next-topics">
           <a href="../i18n/"><strong>Localization, i18n</strong><span>How the user's locale is determined</span></a>
           <a href="../initial-data/"><strong>Adding Initial Data</strong><span>How the CSV files get into the tables</span></a>

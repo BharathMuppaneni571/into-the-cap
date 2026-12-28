@@ -7,5 +7,13 @@ import { C } from './glossary-parts/c.js';
 import { D } from './glossary-parts/d.js';
 import { E } from './glossary-parts/e.js';
 import { F } from './glossary-parts/f.js';
+import { G } from './glossary-parts/g.js';
+import { H } from './glossary-parts/h.js';
+import { I } from './glossary-parts/i.js';
+import { J } from './glossary-parts/j.js';
+import { K } from './glossary-parts/k.js';
+import { L } from './glossary-parts/l.js';
+import { M } from './glossary-parts/m.js';
+import { N } from './glossary-parts/n.js';
 
-export const GLOSSARY = { ...F, ...E, ...D, ...C, ...B, ...A };
+export const GLOSSARY = { ...N, ...M, ...L, ...K, ...J, ...I, ...H, ...G, ...F, ...E, ...D, ...C, ...B, ...A };

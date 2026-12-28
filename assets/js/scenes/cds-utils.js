@@ -26,10 +26,10 @@ const FOLDER = [
 const INFO = {
   app: { what: 'Your JavaScript: a build script, a plugin or a handler. It takes the helpers it needs from <code>cds.utils</code>.',
     like: 'Opening a toolbox and taking out just the tools for the job.',
-    capire: 'Module <code>cds.utils</code> provides a set of utility functions.', code: "const { uuid, read, fs, path, decodeURI } = cds.utils\nlet id = uuid() // generates a new UUID\nlet pkg = await read ('package.json')", href: `${CAP}#module-cds-utils` },
+    capire: 'Module <code>cds.utils</code> provides a set of utility functions.', code: "const { uuid, read, fs, path, decodeURI } = cds.utils\nlet id = uuid() // generates a new UUID\nlet pkg = await read ('package.json')", href: `${CAP}#module-cdsutils` },
   srv: { what: 'A module of small helpers: UUIDs, time spans, safe URI decoding, and file helpers that work relative to your project root.',
     like: 'A toolbox: each tool does one small job well.',
-    capire: 'In addition, <code>cds.utils</code> provides shortcuts to common Node.js functions and libraries.', href: `${CAP}#shortcuts-to-node-js-modules` },
+    capire: 'In addition, <code>cds.utils</code> provides shortcuts to common Node.js functions and libraries.', href: `${CAP}#shortcuts-to-nodejs-modules` },
   helper: { what: 'The helper you called. Some just compute a value, like <code>uuid()</code> or <code>ms4()</code>. File helpers prepare the work, for example <code>write()</code> turns an object into JSON text.',
     like: 'The tool in your hand.',
     capire: 'If provided data is an object, it is automatically <code>JSON.stringify</code>ed.', href: `${CAP}#async-write-data-to-file` },
@@ -155,7 +155,7 @@ function simulate(v) {
       rows = isFile(a) ? FOLDER : [...FOLDER, { path: a, what: obj ? 'file, JSON' : 'file' }];
       tables = { db: { rows, ...(isFile(a) ? { hi: [a] } : { fresh: [a] }) } };
       out = `wrote ${a}`;
-      cap = `${obj ? 'The data is an object, so it is automatically <code>JSON.stringify</code>ed. ' : ''}The content is written to <code>${a}</code>${isFile(a) ? ', replacing what was there' : ''}.`;
+      cap = `${obj ? 'The data is an object, so it is automatically <code>JSON.stringify</code>ed. ' : ''}The content is written to <code>${a}</code>.`;
       simple = isFile(a) ? 'The file gets new content.' : 'A new file appears in the project.';
       break;
     }
@@ -203,7 +203,7 @@ function simulate(v) {
     case 'rmdir': case 'rimraf': {
       if (isFile(a)) throw new LabError(`${a} is a file. ${h}() deletes a directory; use rm() for files.`);
       const gone = under(a);
-      prep = h === 'rmdir' ? 'rm recursive' : 'rm recursive, force'; note = h === 'rmdir' ? 'Throws if missing' : 'Fine if missing';
+      prep = h === 'rmdir' ? 'fs.promises.rm, recursive' : '{recursive:true, force:true}'; note = h === 'rmdir' ? 'Throws if missing' : 'Fine if missing';
       if (!gone.length && h === 'rmdir') {
         steps.push({ at: 'helper', token: { ...tok, lines: [code, prep] }, ghosts: g, notes: { helper: note }, tables: T(), code: [code], cap: '<code>rmdir</code> deletes the directory at the given path, throwing an error if it doesn\'t exist.', simple: 'This tool insists the folder is there.' });
         steps.push({ at: 'root', token: { ...tok, lines: [abs(a)] }, ghosts: g, notes: { root: 'Resolved' }, tables: T(), code: [], cap: `<code>${a}</code> resolves to <code>${H(abs(a))}</code>.`, simple: 'CAP works out the full name.' });

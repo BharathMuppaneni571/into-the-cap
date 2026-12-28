@@ -92,7 +92,9 @@
         <h2>Setup and configuration</h2>
 <pre class="code-static">npm add @cap-js/hana</pre>
         <p><code>@cap-js/hana</code> uses the <code>hdb</code> driver by default; <code>npm add @sap/hana-client</code> takes precedence over it. Prefer <code>cds add hana</code>, which does the equivalent of <code>npm add @cap-js/hana</code> and in addition updates <code>mta.yaml</code> and other deployment resources. CAP isn't validated with variants other than SAP HANA Cloud, and is validated against the latest maintained QRC version.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#setup-configuration" rel="noopener">Setup &amp; Configuration</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#setup--configuration" rel="noopener">Setup &amp; Configuration</a></p>
+        <h3 id="from-the-release-notes">From the release notes</h3>
+        <p>With CAP Node.js 10, the <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a> list the database packages <code>@cap-js/sqlite</code>, <code>@cap-js/hana</code> and <code>@cap-js/postgres</code> at version 3.x, and warn against mixing versions, for example <code>@sap/cds</code> 10.x with <code>@cap-js/hana</code> 2.x.</p>
       </section>
 
       <section id="running-cds-build">
@@ -124,14 +126,24 @@ ON sap_capire_bookshop_Books (title)</pre>
           <li>Starts <code>@sap/hdi-deploy</code> locally; use <code>--tunnel-address &lt;host:port&gt;</code> if you need a tunnel</li>
           <li>Stores the binding information with profile <code>hybrid</code> in <code>.cdsrc-private.json</code>, so <code>cds watch --profile hybrid</code> can fetch the SAP HANA credentials at runtime</li>
         </ul>
-        <p>By default, the service name and key come from <code>VCAP_SERVICES</code> or are defaulted from the project name, for example <code>myproject-db</code> with <code>myproject-db-key</code>; <code>--vcap-file someEnvFile.json</code> takes them from a file. For deploying the complete application, see <a href="../deployment/">Deployment</a>.</p>
+        <p>Based on the profile settings, <code>cds deploy</code> executes <code>cds build</code> and also resolves binding information; if a corresponding binding exists, its service name and service key are used. The development profile is used by default. A different profile for storing the binding is set with parameter <code>--for</code>.</p>
+        <h3 id="configuring-cds-deploy">Configuring <code>cds deploy</code></h3>
+        <ul>
+          <li><strong>Default mode:</strong> the service name and service key either come from the environment variable <code>VCAP_SERVICES</code> or are defaulted from the project name, for example <code>myproject-db</code> with <code>myproject-db-key</code>. Service instances and key either exist and will be used, or otherwise they're created.</li>
+          <li><code>--to hana:myservice</code> overwrites any information coming from environment variables: the service name <code>myservice</code> is used, with the current Cloud Foundry client logon information.</li>
+          <li><code>--vcap-file someEnvFile.json</code> takes the logon information and the service name from that file and overwrites any environment variable that is already set.</li>
+          <li><code>--to hana:myservice --vcap-file someEnvFile.json</code> is equivalent to <code>cds deploy --to hana:myservice</code> and ignores <code>--vcap-file</code>; a warning is printed after deploying.</li>
+        </ul>
+        <p>For deploying the complete application, including a dedicated deployer application for the SAP HANA database, see <a href="../deployment/">Deployment</a> (<a href="https://cap.cloud.sap/docs/guides/databases/hana#using-cds-up" rel="noopener">Using cds up</a>).</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#configure-hana" rel="noopener">Prepare for Production</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#cds-deploy-hana" rel="noopener">Using cds deploy for Ad-Hoc Deployments</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#configuring-cds-deploy" rel="noopener">Configuring cds deploy</a></p>
       </section>
 
       <section id="native-features">
         <h2>Native SAP HANA features</h2>
-        <p>CDS supports SAP HANA geospatial functions (<code>geoColumn.ST_Area()</code>, <code>new ST_Point(2.25, 3.41).ST_X()</code>), spatial grid generators through facade entities with <code>@cds.persistence.exists</code>, functions without arguments (add parentheses for those the compiler doesn't know, like <code>sysuuid()</code>), and the regex functions <code>locate_regexpr</code>, <code>occurrences_regexpr</code>, <code>replace_regexpr</code> and <code>substring_regexpr</code>. <code>COLLATE</code> isn't supported. For other syntax, like <code>xmltable(...)</code>, use a native <code>.hdbview</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-sap-hana-features" rel="noopener">Native SAP HANA Features</a></p>
+        <p>CDS supports SAP HANA geospatial functions (<code>geoColumn.ST_Area()</code>, <code>new ST_Point(2.25, 3.41).ST_X()</code>), spatial grid generators through facade entities with <code>@cds.persistence.exists</code>, functions without arguments (add parentheses for those the compiler doesn't know, like <code>sysuuid()</code>), the regex functions <code>locate_regexpr</code>, <code>occurrences_regexpr</code>, <code>replace_regexpr</code> and <code>substring_regexpr</code>, and SAP HANA aggregate functions with an additional <code>order by</code> clause in the argument list. Restriction: <code>COLLATE</code> isn't supported. For other syntax, like <code>xmltable(...)</code>, use a native <code>.hdbview</code>.</p>
+<pre class="code-static">locate_regexpr(pattern in name from 5)
+first_value(name order by price desc)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-sap-hana-features" rel="noopener">Native SAP HANA Features</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#functions-without-arguments" rel="noopener">Functions Without Arguments</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#regex-functions" rel="noopener">Regex Functions</a></p>
       </section>
 
       <section id="hdi-schema-evolution">
@@ -150,6 +162,9 @@ ON sap_capire_bookshop_Books (title)</pre>
             <tr><td>Renaming entities</td><td>n/a</td><td>No</td></tr>
           </tbody>
         </table></div>
+        <p>Rename field or association operations aren't detected as such: corresponding ADD and DROP statements are rendered, requiring manual resolution. Changing association targets may lead to renamed foreign keys. There's currently no framework support for incompatible schema changes that require scripted data migration steps (like changing field constraints NULL to NOT NULL); <code>cds build</code> detects them and renders them as non-executable statements, and capire recommends avoiding those changes in productive environments.</p>
+        <h3 id="schema-evolution-mtx">Schema evolution and multitenancy/extensibility</h3>
+        <p>There's full support for schema evolution when the <code>cds-mtxs</code> library is used for multitenancy handling: all schema changes during base-model upgrades are rolled out to the tenant databases. capire's warning on this: tenant-specific extensibility using the <code>cds-mtxs</code> library isn't supported yet, and you can't activate extensions on entities annotated with <code>@cds.persistence.journal</code>.</p>
         <h3 id="hdbmigrationtable">hdbmigrationtable for selected entities</h3>
         <p>Schema changes with <code>.hdbtable</code> are applied using temporary table generation to preserve the data, which can lead to long deployment times for large tables. Annotate such entities with <code>@cds.persistence.journal</code>, and <code>cds build</code> generates <code>.hdbmigrationtable</code> files, with explicit versioning and migration tasks, plus <code>last-dev/csn.json</code>. Both are source files and must be checked in. Changes that would lose data, like <code>String(100)</code> to <code>String(50)</code>, are only added as comments starting with <code>&gt;&gt;&gt;&gt;</code> for manual resolution, and <code>cds build</code> fails until they're resolved. capire's tip: stick to <code>.hdbtable</code> during (early) development.</p>
 <pre class="code-static">@cds.persistence.journal
@@ -158,15 +173,47 @@ entity LargeBook {
   title : String(100);
   content : LargeString;
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#hdi-schema-evolution" rel="noopener">HDI Schema Evolution</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#enabling-hdbmigrationtable-generation" rel="noopener">Enabling hdbmigrationtable Generation</a></p>
+        <p>When a new version of an already existing table is deployed, HDI performs the migration steps that haven't been applied. Changing the type of a field makes <code>cds build</code> create an ALTER TABLE statement; SAP HANA applies its data type conversion rules during deployment, which may make the deployment fail if the column contents can't be converted. For an entity with localized elements or compositions of aspects, the generated <code>.texts</code> and composition child entities are handled via <code>.hdbmigrationtable</code> too; if that's not desired, annotate them with <code>@cds.persistence.journal: false</code>. capire recommends keeping <code>.hdbtable</code> for entities where you expect low data volume.</p>
+        <h3 id="deploy-artifact-transitions">Artifact transitions supported by HDI</h3>
+        <p>HDI supports the <code>hdbcds</code> → <code>hdbtable</code> → <code>hdbmigrationtable</code> migration flow without data loss; going back from <code>.hdbmigrationtable</code> to <code>.hdbtable</code> is possible, but you lose the migration history. A direct migration from <code>.hdbcds</code> to <code>.hdbmigrationtable</code> isn't supported: a deployment using <code>.hdbtable</code> is required up front, and in the transition from <code>.hdbtable</code> you deploy version=1 of the <code>.hdbmigrationtable</code> artifact, which must not include any migration steps. For all transitions you need an undeploy allowlist. capire has a step-by-step guide for <a href="https://cap.cloud.sap/docs/cds/compiler/hdbcds-to-hdbtable" rel="noopener">moving from .hdbcds to .hdbtable</a>.</p>
+        <h3 id="native-db-clauses">Native database clauses</h3>
+        <p>Arbitrary SQL snippets go in with <code>@sql.prepend</code> and <code>@sql.append</code>. With <code>.hdbmigrationtable</code>, a new migration version is generated whenever such an annotation is added, changed or removed; the compiler doesn't evaluate the snippets, and the deployment fails in case of syntax errors. When you remove or replace an existing <code>@sql.append</code>, the original ALTER statements must be undone by hand: <code>cds build</code> generates <code>&gt;&gt;&gt;&gt;</code> comments to enforce manual resolution. Appending text to an existing annotation needs no manual resolution. Partitions can be set initially with <code>@sql.append</code> but not changed later.</p>
+<pre class="code-static">@cds.persistence.journal
+@sql.append: 'PERSISTENT MEMORY ON'
+entity E {
+  ...,
+  @sql.append: 'FUZZY SEARCH INDEX ON'
+  text: String(100);
+}</pre>
+<pre class="code-static">== version=2
+COLUMN TABLE E (
+  ...,
+  text NVARCHAR(100) FUZZY SEARCH INDEX ON
+) PERSISTENT MEMORY ON
+
+== migration=2
+ALTER TABLE E PERSISTENT MEMORY ON;
+ALTER TABLE E ALTER (text NVARCHAR(100) FUZZY SEARCH INDEX ON);</pre>
+        <h3 id="advanced-options">Advanced options</h3>
+        <p>capire marks these as not finalized yet. <code>"enable-drop"</code> decides whether incompatible model changes are rendered as is (<code>true</code>) or need manual resolution (<code>false</code>, the default). <code>"change-mode"</code> decides whether <code>ALTER TABLE ... ALTER</code> (<code>"alter"</code>, the default) or <code>ALTER TABLE ... DROP</code> (<code>"drop"</code>) statements are rendered for data type changes; with <code>"drop"</code>, existing data in that column is deleted.</p>
+<pre class="code-static">{
+  "hana" : {
+    "journal": {
+      "enable-drop": false,
+      "change-mode": "alter" // "drop"
+    }
+  }
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#hdi-schema-evolution" rel="noopener">HDI Schema Evolution</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#schema-evolution-and-multitenancyextensibility" rel="noopener">Schema Evolution and Multitenancy/Extensibility</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#schema-updates-with-sap-hana" rel="noopener">Schema Updates with SAP HANA</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#deploy-artifact-transitions" rel="noopener">Deploy Artifact Transitions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#enabling-hdbmigrationtable-generation" rel="noopener">Enabling hdbmigrationtable Generation</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#schema-evolution-native-db-clauses" rel="noopener">Native Database Clauses</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#advanced-options" rel="noopener">Advanced Options</a></p>
       </section>
 
       <section id="caveats">
         <h2>Caveats</h2>
-        <p><strong>CSV data gets overridden.</strong> HDI deploys CSV data as <code>.hdbtabledata</code> and assumes exclusive ownership of it: it's overridden with the next application deployment. Only use CSV files for configuration data that application users can't change.</p>
-        <p><strong>Undeploying artifacts.</strong> An HDI deployment by default never deletes artifacts: if you remove an entity or CSV files, the tables and content remain. <code>cds add hana</code> creates an <code>undeploy.json</code> that allows removing generated views, indexes, constraints, draft tables and calculation views. Never have entries for tables in <code>undeploy.json</code>, as this leads to data loss.</p>
+        <p><strong>CSV data gets overridden.</strong> HDI deploys CSV data as <code>.hdbtabledata</code> and assumes exclusive ownership of it: it's overridden with the next application deployment. Only use CSV files for configuration data that application users can't change. If you need initial data with user changes, use the <code>include_filter</code> option of <code>.hdbtabledata</code>.</p>
+        <p><strong>Undeploying artifacts.</strong> An HDI deployment by default never deletes artifacts: if you remove an entity or CSV files, the tables and content remain. <code>cds add hana</code> creates an <code>undeploy.json</code> that allows removing generated views, indexes, constraints, draft tables and calculation views. To remove deployed CSV files, also add <code>"src/gen/**/*.hdbtabledata"</code>. Never have entries for tables in <code>undeploy.json</code>, as this leads to data loss.</p>
+        <p><strong>System limits.</strong> All limitations of the SAP HANA Cloud database are listed in the SAP Help Portal.</p>
         <p><strong>Native associations.</strong> Starting with CAP 9, no native HANA associations (<code>WITH ASSOCIATIONS</code>) are created by default, as they increase (re-)deploy times. Switch them back on with <code>cds.sql.native_hana_associations = true</code>, expecting a longer first deployment.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#csv-data-gets-overridden" rel="noopener">CSV Data Gets Overridden</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#undeploying-artifacts" rel="noopener">Undeploying Artifacts</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-associations" rel="noopener">Native Associations</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana#csv-data-gets-overridden" rel="noopener">CSV Data Gets Overridden</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#undeploying-artifacts" rel="noopener">Undeploying Artifacts</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#system-limits" rel="noopener">System Limits</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana#native-associations" rel="noopener">Native Associations</a></p>
       </section>
 
       <section id="native-artifacts">
@@ -190,11 +237,41 @@ context Bookshop {
         the_title : String(100);
   }
 }</pre>
-        <p>With <strong>plain names</strong> (the default), the database name is converted to uppercase and all dots are replaced by underscores. If the existing name contains lower-case characters or other characters that can't occur in regular SQL identifiers, it's <strong>quoted</strong>: introduce a synonym (for a quoted table name) or a mapping view (for quoted column names too) and build the facade entity on that. Views with parameters, calculation views and table functions work the same way, with matching parameter names and types.</p>
+        <p>With <strong>plain names</strong> (the default), the database name is converted to uppercase and all dots are replaced by underscores. If the existing name contains lower-case characters or other characters that can't occur in regular SQL identifiers, it's <strong>quoted</strong>: introduce a synonym (for a quoted table name) or a mapping view (for quoted column names too) and build the facade entity on that. Views with parameters, calculation views and table functions work the same way, with matching parameter names and types; functions with table-like input parameters aren't supported. If a field is <code>not null</code> and you want to disable its runtime check, for example for SAP HANA history tables, add <code>@assert.notNull: false</code>. A view parameter can have a <code>default</code> value, used as fallback when the client provides none:</p>
+<pre class="code-static">@cds.persistence.exists
+entity Bookinfo (AUTHOR : String(100) default 'Unknown') {
+  key id : Integer;
+  book_author_info : String(100);
+}</pre>
+        <h3 id="calcview-udf">Calculation views and user-defined functions</h3>
+        <p>To produce the correct SQL view statement, add one of these hints next to <code>@cds.persistence.exists</code>: <code>@cds.persistence.udf</code> for a user-defined function, or <code>@cds.persistence.calcview</code> for a calculation view. Calculation view parameters are rendered as <code>PLACEHOLDER."$$&lt;name&gt;$$"</code>; user-defined function parameters as ordinary parameters. A user-defined function is always called with a parameter list, even an empty <code>()</code>, so SAP HANA executes the function; calculation views without parameters are called with no parameter list.</p>
+<pre class="code-static">@cds.persistence.exists
+@cds.persistence.calcview
+entity AddressCalcView (USERID: Integer) {
+    key id: Integer;
+};
+
+view WeUseAddressCalcView  as select from AddressCalcView(USERID: 4711);
+
+@cds.persistence.exists
+@cds.persistence.udf
+entity AddressUDF {
+    key id: Integer;
+};
+
+view WeUseAddressUDF as select from AddressUDF;</pre>
+<pre class="code-static">VIEW WeUseAddressCalcView AS SELECT
+  AddressCalcView_0.id
+FROM AddressCalcView(PLACEHOLDER."$$USERID$$" => 4711) AS AddressCalcView_0;
+
+VIEW WeUseAddressUDF AS SELECT
+  AddressUDF_0.id
+FROM AddressUDF() AS AddressUDF_0;</pre>
         <h3 id="skip-exists">Associations with <code>@cds.persistence.skip</code> and <code>exists</code></h3>
         <p><code>@cds.persistence.skip</code> denotes that the artifact isn't available in the database, but eventually implemented by custom code. It's propagated, so projections also don't become part of the database schema. <code>@cds.persistence.exists</code> isn't propagated, so such proxy artifacts can be query sources and, through a projection on them, valid association targets.</p>
         <p>SAP HANA-specific types like <code>hana.SMALLINT</code>, <code>hana.NCHAR</code> or <code>hana.ST_GEOMETRY</code> are primarily for porting existing SAP HANA CDS models; when starting from scratch, use the predefined CDS types.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#add-native-objects" rel="noopener">Adding Native SAP HANA Objects</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#make-the-object-known-to-cds" rel="noopener">Make the Object Known to CDS</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#associations-and-compositions" rel="noopener">Associations and Compositions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#hana-types" rel="noopener">SAP HANA-Specific Data Types</a></p>
+        <p><strong>Mapping UUIDs to SQL.</strong> By default, <code>cds</code> maps UUIDs to <code>nvarchar(36)</code> in SQL databases, to accommodate representations with hyphens as well as any other. Choosing a string type over a raw/binary type is in line with SAP HANA's recommendation: NVARCHAR avoids handling binary arrays on the client side.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#add-native-objects" rel="noopener">Adding Native SAP HANA Objects</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#make-the-object-known-to-cds" rel="noopener">Make the Object Known to CDS</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#default-values-of-view-parameters" rel="noopener">Default Values of View Parameters</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#calculated-views-and-user-defined-functions" rel="noopener">Calculated Views and User-Defined Functions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#associations-and-compositions" rel="noopener">Associations and Compositions</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#hana-types" rel="noopener">SAP HANA-Specific Data Types</a>, <a href="https://cap.cloud.sap/docs/guides/databases/hana-native#mapping-uuids-to-sql" rel="noopener">Mapping UUIDs to SQL</a></p>
         <div class="next-topics">
           <a href="../databases/"><strong>Database integration</strong><span>SQLite, deploy and initial data</span></a>
           <a href="../postgres/"><strong>Using PostgreSQL</strong><span>The other production database</span></a>

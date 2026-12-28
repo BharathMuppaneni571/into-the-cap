@@ -78,7 +78,7 @@
           <div id="sf-code"></div>
         </div>
       </div>
-      <p class="simplified">three travels with short IDs, and the table shows enum symbols rather than stored values like <code>'O'</code>. The request path is shortened, and capire doesn't give the error message text for <code>409 Conflict</code>. How CAP tracks the previous state isn't shown.</p>
+      <p class="simplified">three travels with short IDs, and the table shows enum symbols rather than stored values like <code>'O'</code>. The request path is shortened, and capire doesn't give the error message text for <code>409 Conflict</code>, nor the status code of a successful call, so the picture just says success. How CAP tracks the previous state isn't shown.</p>
     </div>
   </section>
 
@@ -111,8 +111,16 @@ type TravelStatusCode : String enum {
   Accepted = 'A';
   Rejected = 'X';
 };</pre>
-        <p>Alternatively, it can be an association to a code list entity with a <em>single</em> enum element named <code>code</code>. capire's tip: consider making the status element <code>@readonly</code> to prevent clients from setting or modifying it in unmanaged ways, and give it a <code>default</code> for new entries.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#flow-status-element" rel="noopener">@flow.status: element</a></p>
+        <p>Alternatively, the status element can also be an association to a code list entity with a <em>single</em> enum element named <code>code</code>, which in turn is an <code>enum</code> as outlined above:</p>
+<pre class="code-static">entity Travels { // ...
+  @readonly Status : Association to TravelStatus default #Open;
+}
+entity TravelStatus {
+  key code : TravelStatusCode; // name has to be 'code'
+  description : localized String;
+}</pre>
+        <p>capire's tip: consider making the status element <code>@readonly</code> to prevent clients from setting or modifying it in unmanaged ways, and give it a <code>default</code> for new entries.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#flowstatus-element" rel="noopener">@flow.status: element</a></p>
       </section>
 
       <section id="from-entry-state">
@@ -144,7 +152,7 @@ type TravelStatusCode : String enum {
   blockTravel     @from: [#Open, #InReview]  @to: #Blocked;
   unblockTravel   @from: #Blocked            @to: $flow.previous;
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#to-flow-previous" rel="noopener">@to: $flow.previous</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#to-flowprevious" rel="noopener">@to: $flow.previous</a></p>
       </section>
 
       <section id="by-generic-handlers">
@@ -159,7 +167,7 @@ type TravelStatusCode : String enum {
 
       <section id="to-fiori-uis">
         <h2>Served to Fiori UIs</h2>
-        <p>With SAP Fiori elements, UI annotations to enable/disable respective buttons and to refresh displayed data are generated automatically:</p>
+        <p>When using SAP Fiori elements, status-transition flows are automatically recognized and supported in the generated UIs. UI annotations to enable/disable respective buttons and to refresh displayed data are automatically generated for UI5:</p>
 <pre class="code-static">&lt;Annotation Term="Common.SideEffects"&gt;
   &lt;Record Type="Common.SideEffectsType"&gt;
     &lt;PropertyValue Property="TargetProperties"&gt;
@@ -196,6 +204,16 @@ type TravelStatusCode : String enum {
         </ol>
         <p>For CAP Java, the support is provided by the feature <code>cds-feature-flow</code>; this site covers Node.js only.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/services/status-flows#current-limitations" rel="noopener">Current Limitations</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li>Status-transition flows came as a beta in the <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a>.</li>
+          <li><code>@sap/cds</code> 9.7 validates flow annotations at the compile step.</li>
+          <li><code>@sap/cds</code> 10 checks <code>@from</code> in parallel to any other <code>before</code> handler.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../actions-functions/"><strong>Actions and functions</strong><span>The bound actions that carry the transitions</span></a>
           <a href="../fiori-drafts/"><strong>Fiori draft support</strong><span>Why transitions only run on active entities</span></a>
@@ -204,7 +222,7 @@ type TravelStatusCode : String enum {
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#modeling-status-flows">Modeling status flows</a></li><li><a href="#flow-status-element">@flow.status</a></li><li><a href="#from-entry-state">@from</a></li><li><a href="#to-target-state">@to</a></li><li><a href="#to-flow-previous">@to: $flow.previous</a></li><li><a href="#by-generic-handlers">Served by generic handlers</a></li><li><a href="#to-fiori-uis">Served to Fiori UIs</a></li><li><a href="#adding-custom-handlers">Adding custom handlers</a></li><li><a href="#current-limitations">Current limitations</a></li></ul>
+      <ul><li><a href="#modeling-status-flows">Modeling status flows</a></li><li><a href="#flow-status-element">@flow.status</a></li><li><a href="#from-entry-state">@from</a></li><li><a href="#to-target-state">@to</a></li><li><a href="#to-flow-previous">@to: $flow.previous</a></li><li><a href="#by-generic-handlers">Served by generic handlers</a></li><li><a href="#to-fiori-uis">Served to Fiori UIs</a></li><li><a href="#adding-custom-handlers">Adding custom handlers</a></li><li><a href="#current-limitations">Current limitations</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

@@ -146,6 +146,14 @@
      address.town.{ concat(name, '/', country) as author_town }
    }
 };</pre>
+        <p>The previous example is equivalent to the following:</p>
+<pre class="code-static">SELECT from Books {
+   title,
+   author.name,
+   author.dateOfDeath - author.dateOfBirth as author_age,
+   concat(author.address.town.name, '/', author.address.town.country) as author_town
+};</pre>
+        <p>From the release notes (September 2026): the <code>key</code> keyword is now supported inside nested inline projections, as in <code>author.{ key ID as authorID, name, dateOfBirth }</code>. See <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026, Keys in Nested Projections</a>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#postfix-projections" rel="noopener">Postfix Projections</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-expands" rel="noopener">Nested Expands</a>, <a href="https://cap.cloud.sap/docs/cds/cql#nested-inlines" rel="noopener">Nested Inlines</a></p>
       </section>
 
@@ -162,7 +170,7 @@ entity Boo as select from Foo { foo, car };</pre>
         <p>If the <code>*</code> selector is used following an association, it selects all elements of the association target, so <code>SELECT from Books { title, author { * } }</code> equals listing all of the author's elements. A <code>*</code> following a struct element selects all elements of the structure, and thus is equivalent to selecting the struct element itself. The <code>excluding</code> clause can also be used here:</p>
 <pre class="code-static">SELECT from Books { title, author { * } excluding { dateOfDeath, placeOfDeath } }
 SELECT from Books { title, author.{ * } excluding { dateOfDeath, placeOfDeath } }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#smart-selector" rel="noopener">Smart * Selector</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#smart--selector" rel="noopener">Smart * Selector</a></p>
       </section>
 
       <section id="path-expressions">
@@ -235,6 +243,12 @@ entity OpenOrder as projection on Order {
 };</pre>
         <p>In the ON condition you can, besides target elements, only reference elements of the select list. The same syntax adds new unmanaged associations to a projection or view via <code>extend BookReviews with columns { … }</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/cds/cql#use-enums" rel="noopener">Use enums</a>, <a href="https://cap.cloud.sap/docs/cds/cql#association-definitions" rel="noopener">Association Definitions</a>, <a href="https://cap.cloud.sap/docs/cds/cql#select-list-associations" rel="noopener">In the select list</a></p>
+        <h3 id="extend-view-clauses">From the release notes: extending a view's query</h3>
+        <p>Since April 2026, views can be extended with the CQL clauses <code>where</code>, <code>group by</code>, <code>having</code>, <code>order by</code> and <code>limit</code>; clauses added to <code>group by</code> or <code>order by</code> are appended to the existing ones. Since September 2026 this also works when the view already has a <code>where</code> or <code>having</code>: the conditions are combined with <code>and</code>, with parentheses added where needed.</p>
+<pre class="code-static">entity PremiumBooks as select from Books where price &gt; 11;
+extend PremiumBooks with where title like '%of%';
+// effective: where price &gt; 11 and title like '%of%'</pre>
+        <p class="on-capire">Release notes: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026, Extending Views with CQL Clauses</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026, Extending WHERE clauses</a></p>
         <div class="next-topics">
           <a href="../cxl/"><strong>CDS Expression Language (CXL)</strong><span>An expression parsed into CXN</span></a>
           <a href="../cds-ql/"><strong>Querying in JavaScript</strong><span>cds.ql builds the same queries in code</span></a>

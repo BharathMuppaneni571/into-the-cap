@@ -99,9 +99,12 @@ cds add data --records 10</pre>
   creating db/data/sap.capire.bookshop-Books.csv
   creating db/data/sap.capire.bookshop-Books.texts.csv
   creating db/data/sap.capire.bookshop-Genres.csv
-  creating db/data/sap.capire.bookshop-Genres.texts.csv</pre>
-        <p>Each file contains a CSV header line reflecting the structure of the entity to which it corresponds. capire also suggests AI tools for more realistic domain-specific data.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#using-cds-add-data" rel="noopener">Using cds add data</a></p>
+  creating db/data/sap.capire.bookshop-Genres.texts.csv
+
+Successfully added features to your project</pre>
+        <p>Each file contains a CSV header line reflecting the structure of the entity to which it corresponds. File names match the fully qualified names of the entities; CAP accepts either separator between namespace and entity, a dot, or a dash.</p>
+        <p>For more realistic domain-specific data, capire suggests AI tools, like Copilot in VS Code. This works particularly well for small to medium-sized datasets, and CDS models, with their strong typing information, help AIs generate better fitting data samples.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#using-cds-add-data" rel="noopener">Using cds add data</a>, <a href="https://cap.cloud.sap/docs/tools/cds-lint/rules/valid-csv-header/" rel="noopener">valid-csv-header</a></p>
       </section>
 
       <section id="editing-csv-files">
@@ -126,8 +129,9 @@ cds add data --records 10</pre>
 
       <section id="initial-vs-test-data">
         <h2>Initial vs test data</h2>
+        <p>Distinguish between <em>(real) initial data</em> meant for production, such as configuration and code lists, and <em>test data</em> meant for development and testing purposes only. CAP supports this with two locations:</p>
         <table>
-          <thead><tr><th>Location</th><th>Purpose</th><th>Deployed...</th></tr></thead>
+<thead><tr><th>Location</th><th>Purpose</th><th>Deployed...</th></tr></thead>
           <tbody>
             <tr><td><code>db/data</code></td><td>(real) initial data</td><td>always, dev and prod</td></tr>
             <tr><td><code>test/data</code></td><td>test data</td><td>in development only</td></tr>
@@ -142,6 +146,12 @@ cds add data --records 10</pre>
     }
   }
 }</pre>
+        <p>Override it in your <em>package.json</em> or <em>.cdsrc.yaml</em> as appropriate:</p>
+<pre class="code-static">cds:
+  requires:
+    db:
+      '[development]': { data: [ db/data, test/data ] }
+      '[production]': { data: [ db/data ] }</pre>
         <p>Check the active configuration with <code>cds env requires.db.data --profile development</code>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#initial-vs-test-data" rel="noopener">Initial vs Test Data</a>, <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#custom-folders" rel="noopener">Custom Folders</a></p>
       </section>
@@ -154,13 +164,32 @@ cds add data --records 10</pre>
 
       <section id="from-reuse-packages">
         <h2>From reuse packages</h2>
-        <p>The same technique enables reuse packages with initial data, such as <code>@capire/common</code>, which provides ISO data for <code>Countries</code>, <code>Currencies</code> and <code>Languages</code>. When packages include reuse models, the runtime discovers and loads CSV files from the adjacent <code>data</code> folder into the consuming application's database. A mere <code>npm install</code> suffices when the package uses the <code>cds-plugin.js</code> technique; otherwise add a <code>using from '@capire/common';</code>.</p>
+        <p>The same technique enables reuse packages with initial data, such as <code>@capire/common</code>, which provides ISO data for <code>Countries</code>, <code>Currencies</code> and <code>Languages</code>. When packages include reuse models, the runtime discovers and loads CSV files from the adjacent <code>data</code> folder into the consuming application's database. A mere <code>npm install</code> suffices when the package uses the <code>cds-plugin.js</code> technique, with plug-and-play configuration in its <em>package.json</em>:</p>
+<pre class="code-static">"cds": {
+  "requires": {
+    "@capire/common/data": {
+      "model": "@capire/common"
+    }
+  }
+}</pre>
+        <p>Without such plugin configuration, add a <code>using from '@capire/common';</code> clause to one of your CDS files. In the <code>@capire/bookstore</code> sample, a dependency <code>"@capire/common": "^1.0.0"</code> is all it takes: <code>cds watch</code> loads <code>node_modules/@capire/common/index.cds</code> with the app's models and all CSV files in its <em>data</em> folder:</p>
 <pre class="code-static">[cds] - connect to db > sqlite { url: ':memory:' }
   > init from node_modules/@capire/common/data/sap.common-Languages_texts.csv
   > init from node_modules/@capire/common/data/sap.common-Languages.csv
   > ...
 /> successfully deployed to in-memory database.</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#from-reuse-packages" rel="noopener">From Reuse Packages</a>, <a href="https://cap.cloud.sap/docs/guides/databases/initial-data#plug-and-play-reuse" rel="noopener">Plug-and-Play Reuse</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <p>These items are in CAP's 2026 changelog:</p>
+        <ul>
+          <li>New config option <code>cds.requires.db.data</code> to configure source folders for initial data and test data CSV files (@sap/cds 9.7.0).</li>
+          <li>In addition to <em>.csv</em> files and <em>.json</em> files, initial data can now also be provided via <em>.yaml</em> files (@sap/cds 9.9.0, April 2026). capire's guide still describes <em>.csv</em> files only.</li>
+          <li><code>cds add data</code> got a <code>--keys-only</code> option that, together with <code>--records</code>, fills only key columns, and a <code>--composition-records</code> option to control how many records are generated per to-many composition (@sap/cds-dk 10.1.0).</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../localized-data/"><strong>Localized Data</strong><span>Books_texts.csv for translations</span></a>
           <a href="../schema-evolution/"><strong>Schema Evolution</strong><span>Keeping data when the model changes</span></a>
@@ -175,6 +204,7 @@ cds add data --records 10</pre>
         <li><a href="#initial-vs-test-data">Initial vs test data</a></li>
         <li><a href="#next-to-cds-files">Next to .cds files</a></li>
         <li><a href="#from-reuse-packages">From reuse packages</a></li>
+        <li><a href="#from-the-release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>

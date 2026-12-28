@@ -78,7 +78,7 @@
           <div id="rq-code"></div>
         </div>
       </div>
-      <p class="simplified">one before handler, an alice user and three books. The bundles in <code>i18n/messages</code> hold one key, as in capire's example. The SQL is illustrative, responses are shortened, and capire doesn't show a <code>code</code> for a message that isn't an i18n key, so none is shown. Whether detail messages of <code>MULTIPLE_ERRORS</code> get translated isn't covered here.</p>
+      <p class="simplified">one before handler, an alice user and three books. The bundles in <code>i18n/messages</code> hold one key, as in capire's example. The SQL is illustrative, responses are shortened, and capire doesn't show a <code>code</code> for a message that isn't an i18n key, so none is shown. Whether detail messages of <code>MULTIPLE_ERRORS</code> get translated isn't covered here. With a single recorded <code>req.error()</code>, the response shows that one error, as recorded from <code>@sap/cds</code> 10.2.3; capire only describes the aggregate.</p>
     </div>
   </section>
 
@@ -88,7 +88,15 @@
         <h2>cds.context</h2>
         <p>This property provides seemingly static access to the current <code>cds.EventContext</code>, that is, the current <code>tenant</code>, <code>user</code>, <code>locale</code>, and so on, from wherever you are in your code. Usually that context is set by inbound middleware.</p>
 <pre class="code-static">let { tenant, user } = cds.context</pre>
-        <p>It is realized as a continuation-local variable, using Node.js' async local storage. The setter coerces values into valid instances of <code>cds.EventContext</code>, and assigning a transaction uses its <code>tx.context</code>:</p>
+        <p>The property is realized as a so-called continuation-local variable, implemented using Node.js' async local storage technique, and a getter/setter pair: the getter is a shortcut for <code>getStore()</code>. The setter coerces values into valid instances of <code>cds.EventContext</code>:</p>
+<pre class="code-static">[dev] cds repl
+> cds.context = { tenant:'t1', user:'u2' }
+> let ctx = cds.context
+> ctx instanceof cds.EventContext  //> true
+> ctx.user instanceof cds.User     //> true
+> ctx.tenant === 't1'              //> true
+> ctx.user.id === 'u2'             //> true</pre>
+        <p>If a transaction object is assigned, its <code>tx.context</code> is used, hence <code>cds.context = tx</code> acts as a convenience shortcut for <code>cds.context = tx.context</code>:</p>
 <pre class="code-static">let tx = cds.context = cds.tx({ ... })
 cds.context === tx.context  //> true</pre>
         <p>capire's tip: prefer local <code>req</code> objects in your handlers for accessing event context properties, as each access to <code>cds.context</code> happens through <code>AsyncLocalStorage.getStore()</code>, which induces some minor overhead.</p>
@@ -105,15 +113,21 @@ cds.context === tx.context  //> true</pre>
         <table>
           <thead><tr><th>Property</th><th>From capire</th></tr></thead>
           <tbody>
-            <tr><td><code>http</code></td><td>If the inbound process came from an HTTP channel, you can access express's common <code>req</code> and <code>res</code> objects through this property.</td></tr>
-            <tr><td><code>id</code></td><td>A unique string used for request correlation. For inbound HTTP requests it comes from the <code>x-correlation-id</code>, <code>x-correlationid</code>, <code>x-request-id</code> or <code>x-vcap-request-id</code> header, or a newly created UUID.</td></tr>
+            <tr><td><code>http</code></td><td>If the inbound process came from an HTTP channel, you can access express's common <code>req</code> and <code>res</code> objects through this property. It is propagated from <code>cds.context</code> to all child requests, so <code>Request.http</code> is accessible in all handlers including your database service ones.</td></tr>
+            <tr><td><code>id</code></td><td>A unique string used for request correlation. For inbound HTTP requests it comes from the <code>x-correlation-id</code>, <code>x-correlationid</code>, <code>x-request-id</code> or <code>x-vcap-request-id</code> header, or a newly created UUID. On outgoing HTTP messages, it's propagated as <code>x-correlation-id</code> header.</td></tr>
             <tr><td><code>locale</code></td><td>The current user's preferred locale, taken from the HTTP Accept-Language header of incoming requests and resolved to normalized locales.</td></tr>
-            <tr><td><code>tenant</code></td><td>A unique string identifying the current tenant, or <code>undefined</code> if not in multitenancy mode.</td></tr>
-            <tr><td><code>timestamp</code></td><td>A constant timestamp for the current request being processed. The framework uses it to fill in values for <code>$now</code>, with the guaranteed same value.</td></tr>
+            <tr><td><code>tenant</code></td><td>A unique string identifying the current tenant, or <code>undefined</code> if not in multitenancy mode. In the case of multitenant operation, this string is used for tenant isolation, for example as keys in the database connection pools.</td></tr>
+            <tr><td><code>timestamp</code></td><td>A constant timestamp for the current request being processed, as an instance of <code>Date</code>. The framework uses it to fill in values for <code>$now</code>, with the guaranteed same value.</td></tr>
             <tr><td><code>user</code></td><td>The current user, an instance of <code>cds.User</code> as identified and verified by the authentication strategy. If no user is authenticated, <code>cds.User.anonymous</code> is returned.</td></tr>
           </tbody>
         </table>
-        <p>Note the difference between <code>req</code> in a service handler (instance of <code>cds.EventContext</code>) and <code>req</code> in an express middleware (instance of <code>http.IncomingMessage</code>).</p>
+<pre class="code-static">this.on ('*', req => {
+  let { res } = req.http
+  res.set('Content-Type', 'text/plain')
+  res.send('Hello!')
+})</pre>
+        <p>Keep in mind that multiple requests (that is, instances of <code>cds.Request</code>) may share the same incoming HTTP request and outgoing HTTP response (for example, in case of an OData batch request).</p>
+        <p>Note the difference between <code>req</code> in a service handler (instance of <code>cds.EventContext</code>) and <code>req</code> in an express middleware (instance of <code>http.IncomingMessage</code>). Case in point, <code>req.user</code> in a service handler is an official API and, if not explicitly set, points to <code>cds.context.user</code>. On the other hand, setting <code>req.user</code> in a custom authentication middleware is deprecated.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-event-context" rel="noopener">cds.EventContext</a></p>
       </section>
 
@@ -122,15 +136,27 @@ cds.context === tx.context  //> true</pre>
         <p>Class <code>cds.Event</code> represents event messages in asynchronous messaging, providing access to the event name, payload data, and optional headers. It also serves as the base class for <code>cds.Request</code> and hence for all synchronous interactions.</p>
         <ul>
           <li><code>event</code>: the name of an incoming CRUD request like <code>CREATE</code>, <code>READ</code>, <code>UPDATE</code>, <code>DELETE</code>, of a custom action or function like <code>submitOrder</code>, or of a custom event like <code>OrderedBook</code>.</li>
-          <li><code>data</code>: contains the event data, for example the HTTP body for <code>CREATE</code> or <code>UPDATE</code> requests. Use <code>req.data</code> for modifications, not <code>req.query</code>.</li>
-          <li><code>headers</code>: headers of the event message or request.</li>
+          <li><code>data</code>: contains the event data, for example the HTTP body for <code>CREATE</code> or <code>UPDATE</code> requests, or the payload of an asynchronous event message.</li>
+          <li><code>headers</code>: headers of the event message or request. In the case of asynchronous event messages, it's the headers information sent by the event source. For HTTP requests it's the standard Node.js request headers.</li>
         </ul>
+        <p>Use <code>req.data</code> for modifications as shown in the following:</p>
+<pre class="code-static">this.before ('UPDATE',Books, req => {
+  req.data.author = 'Schmidt'                  // do this
+  // req.query.UPDATE.data.author = 'Schmidt'  // not this
+})</pre>
         <h3 id="eve-on-done">before 'commit', on 'succeeded', 'failed', 'done'</h3>
 <pre class="code-static">req.before('commit', () => {...}) // immediately before calling commit
 req.on('succeeded', () => {...}) // request succeeded, after commit
 req.on('failed', () => {...}) // request failed, after rollback
 req.on('done', () => {...}) // request succeeded/failed, after all</pre>
-        <p>The events <code>succeeded</code>, <code>failed</code>, and <code>done</code> are emitted after the current transaction ended. Hence, they run outside framework-managed transactions, and handlers can't veto the commit anymore. To veto requests, use the <code>req.before('commit')</code> hook, or service-level <code>before</code> <code>COMMIT</code> handlers.</p>
+        <p>The events <code>succeeded</code>, <code>failed</code>, and <code>done</code> are emitted after the current transaction ended. Hence, they run outside framework-managed transactions, and handlers can't veto the commit anymore. To veto requests, either use the <code>req.before('commit')</code> hook, or service-level <code>before</code> <code>COMMIT</code> handlers.</p>
+        <p>To do something that requires databases in <code>succeeded</code>/<code>failed</code> handlers, use <code>cds.spawn()</code>, or one of the other options of <a href="../transactions/">manual transactions</a>. Preferably use a variant with automatic commit/ rollback:</p>
+<pre class="code-static">req.on('done', async () => {
+  await cds.tx(async () => {
+    await UPDATE `Stats` .set `views = views + 1` .where `book_ID = ${book.ID}`
+  })
+})</pre>
+        <p>For OData requests that are part of a changeset, the events are emitted once the entire changeset was completed. If at least one of the requests in the changeset fails, following the atomicity property ("all or nothing"), all requests fail.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-event" rel="noopener">cds.Event</a>, <a href="https://cap.cloud.sap/docs/node.js/events#eve-on-done" rel="noopener">on 'done'</a></p>
       </section>
 
@@ -140,19 +166,55 @@ req.on('done', () => {...}) // request succeeded/failed, after all</pre>
         <table>
           <thead><tr><th>Property</th><th>From capire</th></tr></thead>
           <tbody>
+            <tr><td><code>req</code>, <code>res</code></td><td>Provide access to the express request and response objects of individual requests within an incoming batch request. For convenience, in the case of non-batch requests, they point to the same objects as <code>req.http.req</code> and <code>req.http.res</code>.</td></tr>
             <tr><td><code>method</code></td><td>The HTTP method of the incoming request: CREATE to POST, READ to GET, UPDATE to PATCH, DELETE to DELETE.</td></tr>
             <tr><td><code>target</code></td><td>Refers to the current request's target entity definition, if any; <code>undefined</code> for unbound actions/functions and events. For navigation like <code>Books(201)/author</code> it is the last target, <code>AdminService.Authors</code>.</td></tr>
             <tr><td><code>path</code></td><td>Captures the full canonicalized path information of incoming requests with navigation, like <code>AdminService.Books/author</code>.</td></tr>
             <tr><td><code>entity</code></td><td>A convenience shortcut to <code>msg.target.name</code>.</td></tr>
             <tr><td><code>params</code></td><td>Provides access to parameters in URL paths as an iterable with the contents matching the positional occurrence of parameters in the url path.</td></tr>
-            <tr><td><code>query</code></td><td>Captures the incoming request as a CQN query, for example <code>{SELECT:{from:{ref:['Books']}}}</code>.</td></tr>
+            <tr><td><code>query</code></td><td>Captures the incoming request as a CQN query, for example <code>{SELECT:{from:{ref:['Books']}}}</code>. For bound custom operations, <code>req.query</code> contains the query to the entity on which the operation is called. For unbound custom operations, <code>req.query</code> contains an empty object.</td></tr>
             <tr><td><code>subject</code></td><td>Acts as a pointer to the instances targeted by the request. Use it in handlers for <code>READ</code>, <code>UPDATE</code>, <code>DELETE</code> and bound actions addressing single rows.</td></tr>
           </tbody>
         </table>
+        <p>For example, the parameters in an HTTP request like that:</p>
+<pre class="code-static">GET /catalog/Authors(101)/books(title='Eleonora',edition=2) HTTP/1.1</pre>
+        <p>can be accessed as follows:</p>
 <pre class="code-static">const [ author, book ] = req.params
 // > author === { ID: 101 }
 // > book === { title: 'Eleonora', edition: 2 }</pre>
-        <p><code>req.reply(results)</code> stores the given argument in <code>req.results</code>, which is subsequently sent back to the client. Alternatively, you can just return a value from your <code>.on</code> handler.</p>
+        <h3 id="target-path">req.target and req.path</h3>
+        <p>For requests without navigation, <code>req.path</code> is identical to <code>req.target.name</code> (or <code>req.entity</code>). Examples based on the bookshop <code>AdminService</code>:</p>
+        <ul>
+          <li><code>Books</code>: <code>req.path</code> is <code>AdminService.Books</code>, <code>req.target.name</code> is <code>AdminService.Books</code></li>
+          <li><code>Books/201/author</code>: <code>req.path</code> is <code>AdminService.Books/author</code>, <code>req.target.name</code> is <code>AdminService.Authors</code></li>
+          <li><code>Books(201)/author</code>: <code>req.path</code> is <code>AdminService.Books/author</code>, <code>req.target.name</code> is <code>AdminService.Authors</code></li>
+        </ul>
+        <h3 id="req-subject">req.subject</h3>
+        <p>The <em>target</em> of a request is equivalent to the <code>source</code> of a query. That is, additional query options, such as CQL's <code>.where()</code> or OData's <code>$filter</code>, are not considered. For requests addressing single rows, like <code>AdminService.read(Books,201)</code>, <code>req.subject</code> would always look like that:</p>
+<pre class="code-static">req.subject //> ...
+{ ref: [{
+  id: 'AdminService.Books', // == req.target.name
+  where: [ { ref: [ 'ID' ] }, '=', { val: 201 } ]
+}]}</pre>
+<pre class="code-static">SELECT.from(req.subject)  //> returns the single target row
+UPDATE(req.subject)...    //> updates the single target row
+DELETE.from(req.subject)   //> deletes the single target row</pre>
+        <p>You can't use it reasonably in custom handlers for <code>INSERT</code> requests or other requests addressing multiple rows:</p>
+<pre class="code-static">// GET Books/201
+req.subject = { ref: [{ id: 'AdminService.Books', where: [{ ref: ['ID']}, '=', { val: 201 }] }] }
+// GET Books?$filter=ID eq 201
+req.subject = { ref: [{ id: 'AdminService.Books' }] }</pre>
+        <h3 id="req-reply">req.reply (results)</h3>
+<pre class="code-static">function req.reply (
+  results : object | object[] | string | number | true | false | null
+)</pre>
+        <p><code>req.reply(results)</code> stores the given argument in <code>req.results</code>, which is subsequently sent back to the client, rendered in a protocol-specific way. Alternatively, you can also just return a value from your <code>.on</code> handler, which is then automatically used as the reply:</p>
+<pre class="code-static">this.on ('READ', Books, req => {
+  req.reply ([
+    { ID: 1, title: 'Wuthering Heights' },
+    { ID: 2, title: 'Catweazle' }
+  ])
+})</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#cds-request" rel="noopener">cds.Request</a>, <a href="https://cap.cloud.sap/docs/node.js/events#req-reply-results" rel="noopener">req.reply()</a></p>
       </section>
 
@@ -169,6 +231,15 @@ req.on('done', () => {...}) // request succeeded/failed, after all</pre>
       target: 'title',
     })
 })</pre>
+        <p>The basic variant used above accepts a single object as argument with these properties:</p>
+<pre class="code-static">function req.reject ({
+  status?  : number,
+  code?    : string | number,
+  message? : string,
+  target?  : string,
+  args?    : string[],
+  ... // custom properties
+})</pre>
         <table>
           <thead><tr><th>Property</th><th>Description</th></tr></thead>
           <tbody>
@@ -179,19 +250,24 @@ req.on('done', () => {...}) // request succeeded/failed, after all</pre>
             <tr><td><code>args</code></td><td>Values to fill in to localized error messages.</td></tr>
           </tbody>
         </table>
-        <p>If <code>status</code> is omitted, and <code>code</code> is a number, that number is interpreted as the status code. The convenience variant takes <code>(status, message, target, args)</code>:</p>
+        <p>If <code>status</code> is omitted, and <code>code</code> is a number, that number is interpreted as the status code. The <code>code</code> is used as i18n key to lookup translations for error responses. If <code>code</code> is omitted, a given <code>message</code> will be used as i18n key. The convenience variant takes <code>(status, message, target, args)</code>:</p>
 <pre class="code-static">req.reject (400, 'MISSING_INPUT', 'title')</pre>
-        <p>capire's best practice for this sample: use the <code>@mandatory</code> annotation instead, so the framework checks mandatory inputs for you.</p>
+        <p>capire's best practice for this sample: use the <code>@mandatory</code> annotation instead, so the framework checks mandatory inputs for you:</p>
+<pre class="code-static">entity Books {
+  key ID : Integer;
+  title : String(111) @mandatory;
+  ...
+}</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#req-reject" rel="noopener">req.reject()</a></p>
       </section>
 
       <section id="req-error">
         <h2>req.error()</h2>
-        <p>Constructs and records an error with the given arguments. The method is similar to <code>req.reject()</code>, and accepts the same arguments, but does not throw the error immediately. Instead, it collects errors in <code>req.errors</code>, which is initially <code>undefined</code>:</p>
+        <p>Constructs and records an error with the given arguments. The method is similar to <code>req.reject()</code>, and accepts the same arguments, but does not throw the error immediately. Instead, it collects errors in <code>req.errors</code>, which is initially <code>undefined</code>, and initialized as an array on the first call:</p>
 <pre class="code-static">req.error (400, 'Invalid input', 'some_field')
 req.error (404, 'Not found')
 if (req.errors) ... //> errors occurred</pre>
-        <p>After each phase of request processing, that is, before / on / after, the framework checks whether errors got recorded in <code>req.errors</code>. If so, it automatically rejects the request with an aggregate error containing all recorded errors:</p>
+        <p>After each phase of request processing, that is, before / on / after, the framework checks whether errors got recorded in <code>req.errors</code>. If so, it automatically rejects the request with an aggregate error containing all recorded errors, and the request is not processed further. So, in essence, the above ends up in the equivalent of:</p>
 <pre class="code-static">return req.reject ({
   code: 'MULTIPLE_ERRORS',
   details: [
@@ -247,7 +323,18 @@ Content-Type: application/json
             <tr><td><code>@assert.target</code></td><td><code>ASSERT_TARGET</code></td></tr>
           </tbody>
         </table>
+        <p>These can be overridden by the known technique of providing <a href="../i18n/">custom i18n messages</a>.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/events#translations-for-validation-errors" rel="noopener">Translations for Validation Errors</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> lists these changes for <code>@sap/cds</code> 10.0.0 (June 2026), which capire's Events and Requests page doesn't describe yet:</p>
+        <ul>
+          <li><code>cds.validate</code> now return the error code in <code>.code</code> instead of <code>.message</code>.</li>
+          <li>Errors are now logged in default language instead of the plain developer texts.</li>
+          <li><code>req.query</code> is deprecated for bound actions/ functions and will be removed in cds^11. Use <code>req.subject</code> instead.</li>
+        </ul>
         <div class="next-topics">
           <a href="../event-handlers/"><strong>srv.on, before, after</strong><span>The phases that check req.errors</span></a>
           <a href="../constraints/"><strong>Declarative constraints</strong><span>@mandatory and @assert instead of hand-written checks</span></a>
@@ -256,7 +343,7 @@ Content-Type: application/json
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#cds-context">cds.context</a></li><li><a href="#cds-event-context">cds.EventContext</a></li><li><a href="#cds-event">cds.Event</a></li><li><a href="#cds-request">cds.Request</a></li><li><a href="#req-reject">req.reject()</a></li><li><a href="#req-error">req.error()</a></li><li><a href="#req-warn">req.warn(), info(), notify()</a></li><li><a href="#error-responses">Error Responses</a></li><li><a href="#translations-for-validation-errors">Translations for validation errors</a></li></ul>
+      <ul><li><a href="#cds-context">cds.context</a></li><li><a href="#cds-event-context">cds.EventContext</a></li><li><a href="#cds-event">cds.Event</a></li><li><a href="#cds-request">cds.Request</a></li><li><a href="#req-reject">req.reject()</a></li><li><a href="#req-error">req.error()</a></li><li><a href="#req-warn">req.warn(), info(), notify()</a></li><li><a href="#error-responses">Error Responses</a></li><li><a href="#translations-for-validation-errors">Translations for validation errors</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

@@ -92,7 +92,7 @@
 const cds = require('@sap/cds')
 cds.on('served', ()=>{ ... })</pre>
         <p>Sometimes <code>cds-plugin.js</code> files can also be empty, for example if your plugin only registers new settings.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#add-a-cds-plugin-js" rel="noopener">Add a cds-plugin.js</a>, <a href="../cds-server/">Bootstrapping servers</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#add-a-cds-pluginjs" rel="noopener">Add a cds-plugin.js</a>, <a href="../cds-server/">Bootstrapping servers</a></p>
       </section>
 
       <section id="auto-configuration">
@@ -121,7 +121,7 @@ cds.on('served', ()=>{ ... })</pre>
 
       <section id="cds-plugins">
         <h2>cds.plugins</h2>
-        <p>This property refers to a module that implements the plugin machinery in cds, by fetching and loading installed plugins along these lines:</p>
+        <p>This property, <code>cds.plugins</code>, refers to a module that implements the plugin machinery in cds, by fetching and loading installed plugins along these lines:</p>
         <ol>
           <li>For all entries in your <em>package.json</em>'s <code>dependencies</code> and <code>devDependencies</code> ...</li>
           <li>Select all target packages having a <code>cds-plugin.js</code> file in their roots ...</li>
@@ -165,16 +165,21 @@ cds.on('served', ()=>{ ... })</pre>
             <tr><td><code>cds</code></td><td>One or more additional top level settings</td></tr>
           </tbody>
         </table>
+        <p>capire shows the usage in a CAP project as a short video (Usage In a CAP Project).</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-plugins#configuration-schema" rel="noopener">Configuration Schema</a></p>
         <div class="next-topics">
           <a href="../cds-build/"><strong>Customizing cds build</strong><span>Plugins that add build tasks</span></a>
           <a href="../cds-add-plugins/"><strong>Plugins for cds add</strong><span>Plugins that add project configuration</span></a>
         </div>
       </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a> for <code>@sap/cds</code> 10.0.0 (June 2026): support for <code>async activate()</code> functions returned from <code>cds-plugin.js</code> modules was removed. It was never documented, and deprecated since Oct 2023. If you need to run async code during plugin loading, just return a promise as default export.</p>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#add-a-cds-plugin-js">Add a cds-plugin.js</a></li><li><a href="#auto-configuration">Auto-configuration</a></li><li><a href="#cds-plugins">cds.plugins</a></li><li><a href="#configuration-schema">Configuration schema</a></li></ul>
+      <ul><li><a href="#add-a-cds-plugin-js">Add a cds-plugin.js</a></li><li><a href="#auto-configuration">Auto-configuration</a></li><li><a href="#cds-plugins">cds.plugins</a></li><li><a href="#configuration-schema">Configuration schema</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

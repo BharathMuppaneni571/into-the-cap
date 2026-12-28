@@ -134,14 +134,14 @@ current-context: ci-context</pre>
         <p>Also make sure sufficient service entitlements are assigned to your subaccount depending on your expected usage. capire's tip: set up a sandbox subaccount as an org-wide default. Organization variables and secrets allow you to provide defaults for new projects without prior setup. Once required for your use case, you can easily overwrite org-wide variables and secrets by repository-local ones.</p>
         <h3 id="you-re-set">You're set</h3>
         <p>You can now simply push any CAP project that was set up using <code>cds add github-actions</code> to your org. When merging PRs or pushing to your <code>main</code> branch, the deployment workflow will start and after some time a new entry will show up in the Deployments section on your repository front page.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#deploy-to-staging" rel="noopener">Deploy to Staging</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#btp-prerequisites" rel="noopener">BTP Prerequisites</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#deploy-to-staging" rel="noopener">Deploy to Staging</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#btp-prerequisites" rel="noopener">BTP Prerequisites</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#youre-set" rel="noopener">You're set!</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-kubernetes" rel="noopener">Configure Kubernetes</a></p>
       </section>
 
       <section id="create-a-github-release">
         <h2>Create a GitHub release</h2>
         <p>For the actual release, override org-wide sandbox variables to deploy to a different subaccount/organization and database. Go to <strong>Settings</strong> → <strong>Environments</strong> → <strong>New environment</strong> → enter "Production". Now override org-wide variables (for example <code>CF_ORG</code> and <code>CF_SPACE</code> in Cloud Foundry) to use a dedicated subaccount you created for the release deployment.</p>
         <p>To publish the release, go to <code>Releases</code> → <code>Draft a new release</code> → <code>Select tag</code> on your repository front page. Enter a tag name, for example, <code>v1.0.0</code> and select <code>Create new tag: v1.0.0 on publish</code>. You can optionally add a release title and release notes. Hit <strong>Publish release</strong> once you're ready. The release will show up in your Releases page and a deployment to your production environment is started. Once finished, a Production entry shows up next to Staging.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#create-a-github-release" rel="noopener">Create a GitHub Release</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#create-a-github-release" rel="noopener">Create a GitHub Release</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#prerequisites" rel="noopener">Prerequisites</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#publish-the-release" rel="noopener">Publish the release</a></p>
       </section>
 
       <section id="sap-ci-cd">
@@ -154,13 +154,13 @@ current-context: ci-context</pre>
       <section id="piper">
         <h2>CI/CD pipelines with SAP Piper</h2>
         <p>For more flexibility you can set up continuous delivery in your software development project, applicable to both SAP Business Technology Platform (BTP) and SAP on-premise platforms. SAP implements tooling for continuous delivery in project <a href="https://www.project-piper.io/" rel="noopener">Piper</a>. capire suggests the tutorial <a href="https://developers.sap.com/tutorials/cicd-wdi5-cap.html" rel="noopener">Create Automated System Tests for SAP Cloud Application Programming Model Projects</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#ci-cd-pipelines-with-sap-piper" rel="noopener">CI/CD Pipelines with SAP Piper</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/cicd#cicd-pipelines-with-sap-piper" rel="noopener">CI/CD Pipelines with SAP Piper</a></p>
       </section>
 
       <section id="recent-changes">
         <h2>Recent changes</h2>
-        <p>July 2025: a new CLI command allows a quick setup for GitHub Actions, <code>cds add github-actions</code>, with <code>cds add gha</code> as a shortcut. November 2025: <code>cds add github-actions</code> is also available for Java projects.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/jul25" rel="noopener">July 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a></p>
+        <p>July 2025: a new CLI command allows a quick setup for GitHub Actions, <code>cds add github-actions</code>, with <code>cds add gha</code> as a shortcut. The release also added an example workflow used in the capire samples repository, creating a Cloud Foundry deployment for an application with multiple microservices. November 2025: <code>cds add github-actions</code> is now available for Java projects. July 2026 (<code>@sap/cds-dk</code> 10.0.5): <code>cds add github-actions</code> uses updated versions.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/jul25" rel="noopener">July 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
         <div class="next-topics">
           <a href="../deployment/"><strong>Deployment</strong><span>The manual cds up to Cloud Foundry</span></a>
           <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Helm chart and cds up -2 k8s</span></a>

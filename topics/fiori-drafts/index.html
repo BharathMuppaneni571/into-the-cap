@@ -78,7 +78,7 @@
           <div id="fd-code"></div>
         </div>
       </div>
-      <p class="simplified">drafts need a single <code>UUID</code> key; the short ID 201 keeps the picture readable, as in capire's requests to active data. One table shows <code>Books</code> and <code>Books.drafts</code>, and whose draft it is shows in the captions. capire doesn't give the exact error responses for locks and refused bypasses, so they aren't shown. The <code>@assert.range</code> on stock is an example constraint.</p>
+      <p class="simplified">drafts need a single <code>UUID</code> key; the short ID 201 keeps the picture readable, as in capire's requests to active data. One table shows <code>Books</code> and <code>Books.drafts</code>, and whose draft it is shows in the captions. capire doesn't give the exact error responses for locks and refused bypasses, so they aren't shown. The <code>@assert.range</code> on stock is an example constraint. When bob takes over a timed-out lock, the picture deletes alice's draft and creates bob's in one request.</p>
     </div>
   </section>
 
@@ -94,6 +94,12 @@
 <pre class="code-static">const { Travels } = this.entities
 SELECT.from (Travels)        //> queries active data
 SELECT.from (Travels.drafts) //> queries draft data</pre>
+        <p>In event handlers, the <code>target</code> is resolved before the handler execution and points to either the active or draft entity:</p>
+<pre class="code-static">srv.on('READ', MyEntity.drafts, (req, next) => {
+  assert.equal(req.target.name, MyEntity.drafts)
+  return next()
+})</pre>
+        <p>Manual filtering on draft-related properties is not allowed, only certain draft scenarios are supported.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-enabled-entities" rel="noopener">Draft-Enabled Entities</a>, <a href="https://cap.cloud.sap/docs/node.js/fiori#draft-support" rel="noopener">Draft Entities</a></p>
       </section>
 
@@ -180,9 +186,14 @@ DELETE /Books(ID=201,IsActiveEntity=true)        //> DELETE
 GET    /Books(ID=201,IsActiveEntity=true)        //> READ</pre>
         <p>This is available for CAP Node.js by default since v10. It can be disabled with <code>cds.fiori.bypass_draft: false</code>, which prevents bypassing the draft flow for <em>CREATE</em> and <em>UPDATE</em> operations entirely.</p>
         <p>With <code>cds.fiori.draft_new_action: true</code>, <code>IsActiveEntity=true</code> is assumed by default, so draft-unaware clients can ignore all draft-specific requests. New drafts are then created with the collection-bound action <code>draftNew</code>:</p>
-<pre class="code-static">POST   /Foo            //> CREATE
+<pre class="code-static">// creation of active instances
+POST   /Foo            //> CREATE
+GET    /Foo(ID)        //> READ
 PATCH  /Foo(ID) {...}  //> UPDATE
+DELETE /Foo(ID)        //> DELETE
+// creation of draft instances
 POST   /Foo/draftNew   //> CREATE new draft</pre>
+        <p>The previously used <code>POST /Foo</code> requests without an <code>IsActiveEntity</code> parameter to create new drafts is now replaced by the collection bound action <code>draftNew</code> to resolve the ambiguities with requests to active data.</p>
         <p>capire warns: requests to active data also feature partial CREATE/UPDATE requests to the root entity and its composition children, so ensure that the validations and determinations are run in all situations, not only on the root.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#requests-to-active-data" rel="noopener">Requests to Active Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-agnostic-requests" rel="noopener">Draft-agnostic Requests</a></p>
       </section>
@@ -206,11 +217,18 @@ await srv.discard (MyEntity.drafts, keys) // discard draft</pre>
       <section id="validating-drafts">
         <h2>Draft input validation</h2>
         <p>During the draft phase - that is, on <code>PATCH</code> requests to draft data - all <code>@assert</code>s are validated and error messages are returned to the client. Unlike with active entities, the draft is still created or updated even with invalid data, so users can correct it later without losing their progress.</p>
-        <p>When a draft is saved, all validations for active entities run as usual. Invalid data is rejected, so only valid data gets activated:</p>
+        <p>You can add custom handlers to draft events by referring to draft-specific events and <code>.drafts</code> entities:</p>
+<pre class="code-static">const { Foo } = this.entities
+this.before ('NEW', Foo.drafts, ...)
+this.before ('EDIT', Foo, ...) //> note: refers to active entity
+this.before ('PATCH', Foo.drafts, ...)
+this.before ('SAVE', Foo.drafts, ...)
+this.before ('DISCARD', Foo.drafts, ...)</pre>
+        <p>When a draft is saved, all validations for active entities run as usual. Invalid data is rejected, so only valid data gets activated. This includes constraints such as <code>@assert</code> and <code>@readonly</code>, and all custom handlers registered to active entity events, for example:</p>
 <pre class="code-static">const { Foo } = this.entities
 this.before ([ 'CREATE', 'UPDATE' ], Foo, req => {/* validate all */})</pre>
-        <p>Validations on draft entities alone are not sufficient, because active entities can be updated directly, bypassing drafts. Always perform all necessary validations on active entities, not only on drafts.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#validating-drafts" rel="noopener">Draft Input Validation</a></p>
+        <p>Validations on draft entities alone are not sufficient, because active entities can be updated directly, bypassing drafts. Always perform all necessary validations on active entities, not only on drafts. Also note that updates to active entities can be partial, for example, updating only an individual <code>OrderItem</code> within an <code>Order</code> via <code>PATCH /Orders(1)/Items(3)</code>. Make sure your validation logic covers such cases.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#validating-drafts" rel="noopener">Draft Input Validation</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#custom-handlers-for-draft-events" rel="noopener">Custom Handlers for Draft Events</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori#validation-on-active-entities" rel="noopener">Validation on Active Entities</a></p>
       </section>
 
       <section id="persistent-messages">
@@ -226,9 +244,21 @@ this.before ([ 'CREATE', 'UPDATE' ], Foo, req => {/* validate all */})</pre>
         <h2>Draft for localized data</h2>
         <p>Annotate the underlying base entity with <code>@fiori.draft.enabled</code> to also support drafts for localized data. SAP Fiori drafts require single keys of type <code>UUID</code>, which is not the case for <code>.texts</code> entities; the annotation tells the compiler to add a technical primary key element named <code>ID_texts</code>.</p>
 <pre class="code-static">annotate sap.capire.bookshop.Books with @fiori.draft.enabled;</pre>
-        <p>The same capire page also covers Fiori previews, annotations, value helps, tree views and role-based visibility; the <a href="../annotations/">Common annotations</a> topic shows some of them.</p>
+        <p>The other parts of the same capire page, Fiori previews, Fiori annotations, value helps, tree views with <code>@hierarchy</code> and role-based visibility, are on the <a href="../fiori-uis/">Serving SAP Fiori UIs</a> topic.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/uis/fiori#draft-for-localized-data" rel="noopener">Draft for Localized Data</a>, <a href="https://cap.cloud.sap/docs/guides/uis/fiori" rel="noopener">Serving SAP Fiori UIs</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>These draft items are in capire's release notes, not yet in the guides:</p>
+        <ul>
+          <li><strong>Optimized draft deletion</strong> (October 2026). CAP Node.js can use database <code>ON DELETE CASCADE</code> constraints on each draft table's <code>DraftAdministrativeData_DraftUUID</code> foreign key. Activating or cancelling a draft then deletes only its <code>DraftAdministrativeData</code> record, and the database removes the draft rows. The changelog for <code>@sap/cds</code> 10.2 names the flag <code>cds.fiori.draft_admin_integrity</code>, off by default. Custom handlers may then be called differently, so verify them before you adopt it.</li>
+          <li><strong>Orphan cleanup</strong> (October 2026, <code>@sap/cds</code> 10.2). <code>cds.fiori.draft_orphan_cleanup: true</code> removes orphaned draft rows as part of the background draft cleanup. It defaults to <code>false</code> and works independently of <code>cds.fiori.draft_admin_integrity</code>.</li>
+          <li><strong>Two flags instead of one</strong> (June 2026, <code>@sap/cds</code> 10). The earlier beta flag <code>cds.fiori.direct_crud</code> is split into <code>cds.fiori.bypass_draft</code> and <code>cds.fiori.draft_new_action</code>, shown in <a href="#requests-to-active-data">Requests to active data</a>.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release notes</a>, <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a></p>
         <div class="next-topics">
+          <a href="../fiori-uis/"><strong>Serving SAP Fiori UIs</strong><span>Previews, annotations, value helps, tree views</span></a>
           <a href="../status-flows/"><strong>Status-transition flows</strong><span>Actions that move a status, on active entities</span></a>
           <a href="../constraints/"><strong>Declarative constraints</strong><span>The @assert checks drafts report</span></a>
         </div>
@@ -236,7 +266,7 @@ this.before ([ 'CREATE', 'UPDATE' ], Foo, req => {/* validate all */})</pre>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#draft-enabled-entities">Draft-enabled entities</a></li><li><a href="#draft-choreography">Draft choreography</a></li><li><a href="#requests-to-drafts">Requests to drafts</a></li><li><a href="#draft-specific-events">Draft-specific events</a></li><li><a href="#draft-locks">Draft locks</a></li><li><a href="#draft-timeouts">Draft timeouts</a></li><li><a href="#requests-to-active-data">Requests to active data</a></li><li><a href="#programmatic-access">Programmatic access</a></li><li><a href="#validating-drafts">Draft input validation</a></li><li><a href="#persistent-messages">Persistent messages</a></li><li><a href="#draft-for-localized-data">Draft for localized data</a></li></ul>
+      <ul><li><a href="#draft-enabled-entities">Draft-enabled entities</a></li><li><a href="#draft-choreography">Draft choreography</a></li><li><a href="#requests-to-drafts">Requests to drafts</a></li><li><a href="#draft-specific-events">Draft-specific events</a></li><li><a href="#draft-locks">Draft locks</a></li><li><a href="#draft-timeouts">Draft timeouts</a></li><li><a href="#requests-to-active-data">Requests to active data</a></li><li><a href="#programmatic-access">Programmatic access</a></li><li><a href="#validating-drafts">Draft input validation</a></li><li><a href="#persistent-messages">Persistent messages</a></li><li><a href="#draft-for-localized-data">Draft for localized data</a></li><li><a href="#release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

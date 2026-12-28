@@ -96,7 +96,7 @@
           <li>Authorization controls with comprehensive audit logging</li>
           <li>Simple configuration optimized for productivity</li>
         </ul>
-        <p>New with the June 2026 release; available for Node.js.</p>
+        <p>From the release notes: new with the June 2026 release ("Because inspection happens at the CAP service level, all built-in authentication, authorization, and audit logging mechanisms are automatically applied."); available for Node.js. The README describes it as a plugin to <strong>view data</strong> of CAP Node.js applications that comes with an SAPUI5 app consumable out of the box.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#data-inspector" rel="noopener">Data Inspector</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026 release notes</a></p>
       </section>
 
@@ -105,7 +105,8 @@
 <pre class="code-static">npm install @cap-js/data-inspector
 cds watch</pre>
         <p>The Data Inspector OData service is served at <code>http://localhost:4004/odata/v4/data-inspector/</code>. When asked for a user, use <code>alice</code> without password; that user is for local testing only. The SAPUI5 app is not served by the CAP server: <code>cds build</code> produces a ready-to-run copy in <code>gen/cap-data-inspector-ui</code>, which you start from there with <code>npm install</code> and <code>npm start</code>.</p>
-        <p>In the UI, pick a <code>Data Source</code>: <code>Database</code> is raw data that exists in the database, <code>Service</code> is data served by the CDS services. Then find the entity, tick elements and choose <code>Show Data</code>. The README recommends selecting only the required columns and adding filters.</p>
+        <p>The UI is produced in three steps: keep <code>cds watch</code> running in one terminal, run <code>cds build</code> in another (it copies and configures the UI5 app into <code>gen/cap-data-inspector-ui</code>), then <code>cd gen/cap-data-inspector-ui</code>, <code>npm install</code> and <code>npm start</code>, which starts <code>ui5 serve</code> and proxies OData requests to your CAP server. Re-run <code>cds build</code> whenever you change the plugin configuration (<code>cds.data-inspector.*</code> settings).</p>
+        <p>In the UI, pick a <code>Data Source</code>: <code>Database</code> is raw data that exists in the database, <code>Service</code> is data served by the CDS services. Then find the entity with the <code>Entity Name</code> search field, tick elements and choose <code>Show Data</code>. The third column shows the data; <code>More</code> loads the next page and <code>Advanced Filter</code> brings up the filter dialog. The README recommends selecting only the required columns and adding filters.</p>
         <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#quick-start" rel="noopener">Quick Start</a>, <a href="https://github.com/cap-js/data-inspector#the-ui-at-a-glance" rel="noopener">The UI at a Glance</a></p>
       </section>
 
@@ -116,7 +117,12 @@ cds watch</pre>
     id   : String;
     name : String @HideFromDataInspector;
 }</pre>
-        <p>The <code>name</code> element of <code>Foo</code> is not revealed; annotating the whole entity hides the entity.</p>
+        <p>The <code>name</code> element of <code>Foo</code> is not revealed. Annotating the whole entity hides the entity:</p>
+<pre class="code-static">@HideFromDataInspector
+entity Bar {
+    id   : String;
+    name : String;
+}</pre>
         <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#excluding-entities-and-elements" rel="noopener">Excluding Entities and Elements</a></p>
       </section>
 
@@ -124,8 +130,38 @@ cds watch</pre>
         <h2>Authorization</h2>
         <p>Define and use the xsuaa scope <code>capDataInspectorReadonly</code> in <code>xs-security.json</code> to grant read access to the plugin's app and its OData service. Locally, the scope is added automatically to the default mock user <code>alice</code>; for other users, see <a href="../security/">mock user authentication</a>.</p>
         <p>The plugin reads data only through the available CDS services, based on the scopes granted to the entities and the user. It doesn't implement its own access control and doesn't perform direct SQL queries.</p>
-        <p><code>cds add data-inspector</code> adds the scope to <code>xs-security.json</code>, the HTML5 module to <code>mta.yaml</code>, and portal configuration where it applies.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#authorization" rel="noopener">Authorization</a>, <a href="https://github.com/cap-js/data-inspector#setup-with-cds-add-data-inspector" rel="noopener">Setup with cds add data-inspector</a></p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#authorization" rel="noopener">Authorization</a></p>
+      </section>
+
+      <section id="setup-for-btp">
+        <h2>Setup for BTP</h2>
+        <p>The README's prerequisites: your project uses <code>@sap/cds</code> version 9, the <code>xsuaa</code> SAP BTP service is set up for authorization, and optionally <code>@cap-js/audit-logging</code> with the <code>auditlog</code> service for audit logging. Running <code>cds add data-inspector</code> is optional and applies:</p>
+        <ul>
+          <li><strong>XSUAA</strong> (when <code>xs-security.json</code> exists): adds the scope <code>capDataInspectorReadonly</code>; use it in appropriate role collections.</li>
+          <li><strong>MTA</strong> (when <code>mta.yaml</code> exists): adds the <code>html5</code> module <code>capdatainspectorapp</code> pointing to <code>gen/cap-data-inspector-ui</code>, and its artifact to the HTML5 content module.</li>
+          <li><strong>Cloud Portal Service</strong> (when detected and <code>portal-site/CommonDataModel.json</code> exists): adds catalog and group configuration for the tile, plus an i18n file.</li>
+        </ul>
+        <p>The plugin's CDS build plugin copies the SAPUI5 app into the generated UI folder during <code>cds build</code> and patches it from settings under <code>cds.data-inspector</code>:</p>
+        <table>
+          <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>appId</code></td><td><code>sap.cap.datainspector.datainspectorui</code>; give each service a unique one when deploying the plugin in more than one CAP service on the same subaccount</td></tr>
+            <tr><td><code>uiBuildTargetFolder</code></td><td><code>gen</code> (or <code>cds.build.target</code>), producing <code>gen/cap-data-inspector-ui</code></td></tr>
+            <tr><td><code>odataV4BasePath</code></td><td><code>cds.protocols['odata-v4'].path</code>, else <code>/odata/v4</code></td></tr>
+            <tr><td><code>destination</code></td><td>auto-detected from <code>app/*/xs-app.json</code>, else <code>srv-api</code></td></tr>
+            <tr><td><code>authenticationType</code></td><td>auto-detected, else <code>xsuaa</code>; set <code>ias</code> for SAP Cloud Identity Services. <code>none</code> is never written automatically.</td></tr>
+            <tr><td><code>cloudService</code></td><td>auto-detected from <code>app/*/webapp/manifest.json</code>; needed for SAP Build Work Zone</td></tr>
+          </tbody>
+        </table>
+<pre class="code-static">{
+  "cds": {
+    "data-inspector": {
+      "appId": "my.company.datainspector.service1"
+    }
+  }
+}</pre>
+        <p>The generated UI folder is the single source of truth for deployment, with MTA-based deployment or <code>@sap/html5-app-deployer</code>. With SAP Build Work Zone, add the app to the CDM configuration manually with <code>appId</code> and <code>vizId: "datainspectorui-display"</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/data-inspector#setup-for-btp" rel="noopener">Setup for BTP</a>, <a href="https://github.com/cap-js/data-inspector#setup-with-cds-add-data-inspector" rel="noopener">Setup with cds add data-inspector</a>, <a href="https://github.com/cap-js/data-inspector#cds-build-plugin" rel="noopener">CDS Build Plugin</a>, <a href="https://github.com/cap-js/data-inspector#mta-deployment" rel="noopener">MTA Deployment</a></p>
       </section>
 
       <section id="audit-logging">
@@ -146,6 +182,7 @@ cds watch</pre>
         <li><a href="#quick-start">Quick start</a></li>
         <li><a href="#exclude">Excluding entities</a></li>
         <li><a href="#authorization">Authorization</a></li>
+        <li><a href="#setup-for-btp">Setup for BTP</a></li>
         <li><a href="#audit-logging">Audit logging</a></li>
       </ul>
     </nav>

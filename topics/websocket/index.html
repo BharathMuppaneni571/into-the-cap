@@ -111,6 +111,7 @@ service ChatService {
   });
 };</pre>
         <p>If no protocol path is specified, it is determined from the service name and appended to the default protocol path <code>/ws</code>, which makes <code>/ws/chat</code> here. The option <code>kind</code> picks the implementation, <code>ws</code> (the default) or <code>socket.io</code>; all options can go under <code>cds.websocket</code> in your project configuration.</p>
+        <p>The README also lists the protocol forms <code>@protocol: 'ws'</code>, <code>@protocol: 'websocket'</code> and <code>@protocol: [{ kind: 'websocket', path: 'chat' }]</code>. A relative path is appended to the default protocol path, so <code>@path: 'chat'</code> exposes the service at <code>/ws/chat</code>; an absolute one is used as is, so <code>@path: '/chat'</code> exposes it at <code>/chat</code>. Events, operations or entities annotated with <code>@ws: false</code> or <code>@websocket: false</code> are excluded from websocket serving.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#websocket" rel="noopener">WebSocket</a>, which links the plugin's repository</p>
       </section>
 
@@ -137,7 +138,7 @@ socket.on("received", (message) => {
 
       <section id="who-receives">
         <h2>Who receives an event, from the README</h2>
-        <p>The README describes filter layers for broadcasting: tenant and service are applied by default to ensure isolation; user, role, context and client identifier are optional. For the current user, the annotation <code>@websocket.user</code> or <code>@ws.user</code> on an event takes <code>'includeCurrent'</code> (only clients established in the context of the current user) or <code>'excludeCurrent'</code> (all clients except those of the current user):</p>
+        <p>The README describes filter layers for broadcasting: tenant and service are mandatory filtering layers; user, role, context and client identifier are optional. For the current user, the annotation <code>@websocket.user</code> or <code>@ws.user</code> on an event takes <code>'includeCurrent'</code> (only clients established in the context of the current user) or <code>'excludeCurrent'</code> (all clients except those of the current user):</p>
 <pre class="code-static">@websocket.user: 'includeCurrent'
 event received {
   name: String;

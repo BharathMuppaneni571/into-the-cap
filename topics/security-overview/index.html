@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" data-topic="security-overview" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview of Security Concepts and Architecture (Into the CAP)</title>
+<meta name="description" content="Follow one request through the public, platform and application zones and CAP's pluggable security building blocks, secure by default, following capire.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountSecurityOverview } from '../../assets/js/scenes/security-overview.js';
+  mountSecurityOverview(document.getElementById('so-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#lib-h">Guides</a><span aria-hidden="true">/</span><a href="../security/">Security</a><span aria-hidden="true">/</span><span>Concepts and architecture</span></nav>
+    <header class="topic-head">
+      <code class="pkg">guides/security</code>
+      <h1>Overview of Security Concepts and Architecture</h1>
+      <p class="lead">This section provides an overview of the security concepts and architecture of CAP applications on different platforms.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/guides/security/overview" rel="noopener">capire, Guides, Security &amp; Data Privacy, Concepts &amp; Architecture</a>, with <a href="https://cap.cloud.sap/docs/guides/security/authentication" rel="noopener">Authentication</a> for the details the picture uses.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="so-stage" aria-labelledby="so-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="so-h">One request through the zones and building blocks</h2>
+          <p>Pick a request. The yellow card is the request and what each block makes of it. The yellow line is the annotation, code or setup in play. Rows light up when a platform service is used.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="so-ch-l">Request</span>
+          <div class="flow-choices" id="so-choices" role="group" aria-labelledby="so-ch-l">
+            <button type="button" data-sc="ui" aria-pressed="true">Browser via App Router</button>
+            <button type="button" data-sc="login" aria-pressed="false">Browser, not logged in yet</button>
+            <button type="button" data-sc="tech" aria-pressed="false">Technical client</button>
+            <button type="button" data-sc="bypass" aria-pressed="false">Bypass the App Router, rejected</button>
+            <button type="button" data-sc="role" aria-pressed="false">No admin role, rejected</button>
+            <button type="button" data-sc="ingress" aria-pressed="false">Ingress gateway authenticates</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="so-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Request wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Response wire</li>
+          <li><span class="sw on" aria-hidden="true"></span>Running now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>Data on the move</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="so-code"></div>
+        </div>
+      </div>
+      <p class="simplified">capire's architecture is a diagram, not a sequence; the picture walks one request through it. The login flow between browser, Application Router and identity service is drawn as one step, the optional sidecar is left out, and the user alice and her role are sample values. The 401 and 403 responses come from capire's Authentication and Authorization guides; the checks themselves are on the <a href="../security/">Authentication and authorization</a> page.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="key-concepts">
+        <h2>Key concepts</h2>
+        <p>CAP's security architecture is built on several fundamental principles that enable flexible, secure, and maintainable applications. These concepts work together to provide comprehensive security while maintaining developer productivity and operational efficiency.</p>
+        <h3 id="key-concept-pluggable">Pluggable building blocks</h3>
+        <p>CAP divides the different security-related tasks into separate and independent building blocks, each with a standard CAP implementation suitable for most scenarios. The building blocks are:</p>
+        <ul>
+          <li><a href="../security/">Authentication</a></li>
+          <li><a href="../cap-users/">CAP Users</a></li>
+          <li><a href="../security/">CAP Authorization</a></li>
+          <li><a href="../remote-authentication/">Outbound Authentication</a></li>
+        </ul>
+        <p>By separating these concerns, CAP ensures that each security function can be configured and customized independently without affecting other parts of the system. For example, authentication can be delegated to a separate ingress component, while authorization remains within the application service close to the data.</p>
+        <h3 id="key-concept-customizable">Customizable</h3>
+        <p>Due to the plugin-based architecture, you can modify CAP's standard functions as required or, if necessary, completely replace them. For instance, you can define specific endpoints with a custom authentication strategy. Likewise, you can override the CAP representation of the request user to match additional, application-specific requirements.</p>
+        <h3 id="key-concept-platform-services">Built on best of breed</h3>
+        <p>CAP does not deal with user login flows, password and credential management, user sessions, or any cryptographic logic, and applications should definitely not do so! Instead, CAP seamlessly integrates with battle-tested platform services that handle these critical security topics centrally. Most notably, authentication is covered by CAP-integration of the platform's identity services. Likewise, TLS termination is offered by the platform infrastructure.</p>
+        <h3 id="key-concept-decoupled-coding">Decoupled from business logic</h3>
+        <p>As security functions are factorized into independent components, application code is entirely decoupled and hence is not subject to change for any security-related adaptations. As a welcome side effect, this also allows testing application security in a local test or development setup in a self-contained way. For instance, CAP allows performing outbound service calls via Remote Services while handling authentication completely under the hood.</p>
+        <p><strong>Warning, low-level application code is prone to configuration changes:</strong> application code that doesn't build on the abstractions provided by CAP, but instead uses the interfaces of the underlying security services directly, is highly vulnerable to configuration changes or behavioral changes on this level.</p>
+        <h3 id="key-concept-secure-by-default">Secure by default</h3>
+        <p>CAP security features are configured by default. If different behavior is required, you must explicitly reconfigure or add custom code accordingly. Override only when absolutely necessary and when all effects are safely controlled. For instance, endpoints of deployed CAP applications are automatically authenticated, providing a secure baseline. Making endpoints public requires manual configuration in either the CAP model or the middleware.</p>
+<pre class="code-static">service BooksService @(requires: 'any') {
+  @readonly entity Books @(requires: 'any') {...}
+  entity Reviews {...}
+  entity Orders @(requires: 'Customer') {...}
+}</pre>
+        <p>In this example from capire's Authentication guide, <code>/BooksService/Books</code> is public, while <code>Reviews</code> and <code>Orders</code> stay authenticated.</p>
+        <p><strong>Warning, application projects are still responsible overall:</strong> CAP cannot guarantee end-to-end <a href="../product-security/">product security</a> across all application layers by default. The application is responsible for coordinated overall configuration.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concepts" rel="noopener">Key Concepts</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concept-pluggable" rel="noopener">Pluggable</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concept-customizable" rel="noopener">Customizable</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concept-platform-services" rel="noopener">Best of Breed</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concept-decoupled-coding" rel="noopener">Decoupled</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#key-concept-secure-by-default" rel="noopener">Secure by Default</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#model-auth" rel="noopener">Automatic Authentication</a></p>
+      </section>
+
+      <section id="security-architecture">
+        <h2>Security architecture</h2>
+        <p>CAP applications run in a specific context that has a major impact on the security architecture. CAP requires a dedicated platform environment to integrate with to ensure end-to-end security.</p>
+        <h3 id="architecture-overview">Architecture overview</h3>
+        <p>To serve a business request, different runtime components are involved: a request, issued by a UI or technical client (public zone), is forwarded by a gateway or ingress router to the CAP application. For a UI request, an Application Router instance acts as a proxy to manage the login flow and the browser session. The CAP application can have additional services such as a CAP sidecar. All application components (application zone) might make use of platform services such as database or identity service (platform zone).</p>
+        <table>
+          <thead><tr><th>Zone</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td id="public-zone">Public zone</td><td>From CAP's point of view, all components without specific security requirements belong to the public zone. You shouldn't rely on the behavior or structure of consumer components like browsers or technical clients for the security of server components. Ideally, limit the number of exposed endpoints to a minimum.</td></tr>
+            <tr><td id="platform-zone">Platform zone</td><td>All platform components and services that are configured and maintained by the application provider. For instance, the persistence service stores business data and the identity service authenticates the business user. It also includes the gateway, the main entry point for external requests.</td></tr>
+            <tr><td id="application-zone">Application zone</td><td>All microservices that represent a CAP application. They are tightly integrated and form a unit of trust: the optional Application Router, the CAP application service, and the optional CAP sidecar for multitenancy and extension support.</td></tr>
+          </tbody>
+        </table>
+        <p>Application providers (platform users) have privileged access to the application zone. In contrast, application subscribers (business users) are restricted to a minimal interface.</p>
+        <p><strong>Warning, do not share secrets:</strong> application providers must not share any secrets from the application zone such as binding information with other components or persons. In a production environment, capire recommends deploying and operating the application on behalf of a technical user.</p>
+        <p>From capire's Authentication pitfalls: don't rely on Application Router authentication. Application Router as a frontend proxy does not shield the backend from incoming traffic. Therefore, you must secure the backend independently.</p>
+        <h3 id="platform-environment">Platform requirements</h3>
+        <ol>
+          <li>Application and (platform) service endpoints are exposed externally by the API gateway via TLS protocol. Hence, the CAP application can offer a pure HTTP endpoint without having to enforce TLS and to deal with certificates.</li>
+          <li>The server certificates presented by the external endpoints are signed by a trusted certificate authority. This frees CAP applications from the need to manage trust certificates.</li>
+          <li>Secrets that are required to protect the application or to consume other platform services are injected by the platform into the application microservices in a secure way.</li>
+        </ol>
+        <p>Custom domain certificates must be signed by a trusted certificate authority. Application endpoints are visible to the public zone, hence CAP applications need to protect all exposed endpoints.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/overview#security-architecture" rel="noopener">Security Architecture</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#architecture-overview" rel="noopener">Architecture Overview</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#public-zone" rel="noopener">Public Zone</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#platform-zone" rel="noopener">Platform Zone</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#application-zone" rel="noopener">Application Zone</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#platform-environment" rel="noopener">Platform Requirements</a>, <a href="https://cap.cloud.sap/docs/guides/security/authentication#pitfalls" rel="noopener">Authentication pitfalls</a></p>
+      </section>
+
+      <section id="overrule-fully">
+        <h2>Authentication in an ingress gateway</h2>
+        <p>The flow's last scenario follows capire's Authentication guide: in services meshes such as Istio the authentication is usually fully delegated to a central ingress gateway and the internal communication with the services is protected by a secure channel. In such architectures, CAP authentication is obsolete and can be deactivated entirely, in CAP Node.js with an empty custom authentication implementation.</p>
+        <p>User propagation should be done by forwarding the request token in the <code>Authorization</code> header. This makes standard CAP authorization work properly. If you switch off CAP authentication, make sure that the internal communication channels are secured by the given infrastructure.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/authentication#fully-auth" rel="noopener">Overrule Fully</a></p>
+      </section>
+
+      <section id="platform-compliance">
+        <h2>Platform compliance</h2>
+        <p>The underlying framework has a major impact on the security of the application, regardless of whether it runs a cloud environment or local environment. End-to-end security necessarily requires compliance with all security policies of all involved components.</p>
+        <h3 id="local">CAP in local environment</h3>
+        <p>Local endpoints are typically not exposed for remote clients, but exploited vulnerabilities could be the basis for attacks on productive cloud services.</p>
+        <table>
+          <thead><tr><th>Do</th><th>Don't</th></tr></thead>
+          <tbody>
+            <tr><td>Make sure that locally started HTTP endpoints are bound to <code>localhost</code>.</td><td>Don't copy bindings manually to <code>default-env.json</code> file or otherwise on your local disc.</td></tr>
+            <tr><td>Use <a href="../cds-bind/">cds bind</a> to run your service in hybrid mode with bindings to cloud service instances. <code>cds bind</code> avoids materialization of secrets to local disc, which is inherently dangerous.</td><td>Don't write sensitive data to application logs, also not via debug logging.</td></tr>
+            <tr><td></td><td>Don't test with real business data, for example, copied from a productive system.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="cloud">CAP in cloud environment</h3>
+        <p>Currently, CAP supports to run on two cloud runtimes of SAP Business Technology Platform: SAP BTP, Cloud Foundry Runtime, and SAP BTP, Kyma Runtime. Application providers are responsible for ensuring a secure platform environment, including configuring the platform services the application consumes, for instance the identity service, to separate platform users from business users. Production-ready security also covers the development process (protected repositories without secrets or personal data), the deployment process (CI/CD pipelines on technical platform users, integration tests for secured endpoints) and secure operations (patch and vulnerability management, a secure support process, regular credential rotation).</p>
+        <h3 id="btp-services">Security platform services</h3>
+        <p>SAP BTP provides a range of platform services that your CAP applications can use to meet production-grade security requirements. If you replace platform services with your custom ones, ensure that the service level agreements (SLAs) CAP depends on are still met.</p>
+        <table>
+          <thead><tr><th>Service</th><th>From capire</th></tr></thead>
+          <tbody>
+            <tr><td id="identity-service">SAP Cloud Identity Services, Identity Authentication</td><td>Defines the user base for (CAP) applications and services, and allows you to control access. It helps introduce a strict separation between platform users (provider) and business users (subscribers), a requirement of CAP.</td></tr>
+            <tr><td>SAP Authorization and Trust Management Service</td><td>Allows customers to manage user authorizations in technical roles at the application level, which can be aggregated into business-level role collections.</td></tr>
+            <tr><td>SAP BTP Connectivity</td><td>Allows SAP BTP applications to securely access remote services that run on the Internet or on-premise.</td></tr>
+            <tr><td>SAP Malware Scanning Service</td><td>Scans transferred business documents for malware and viruses. Currently, there is no CAP integration. A scan must be triggered explicitly by the business application.</td></tr>
+            <tr><td>SAP Credential Store</td><td>Provides a REST API for (CAP) applications to store and retrieve credentials at runtime.</td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/security/overview#platform-compliance" rel="noopener">Platform Compliance</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#local" rel="noopener">CAP in Local Environment</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#cloud" rel="noopener">CAP in Cloud Environment</a>, <a href="https://cap.cloud.sap/docs/guides/security/overview#btp-services" rel="noopener">Security Platform Services</a></p>
+        <div class="next-topics">
+          <a href="../security/"><strong>Authentication and authorization</strong><span>The building blocks at work</span></a>
+          <a href="../product-security/"><strong>Product security overview</strong><span>What CAP protects against, and what's yours</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#key-concepts">Key concepts</a></li>
+        <li><a href="#security-architecture">Security architecture</a></li>
+        <li><a href="#overrule-fully">Authentication in an ingress gateway</a></li>
+        <li><a href="#platform-compliance">Platform compliance</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on <a href="https://cap.cloud.sap/docs/" rel="noopener">capire</a>, CAP release October 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording, code samples and defaults are taken from capire; where a picture simplifies, it says so. When in doubt, capire is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>

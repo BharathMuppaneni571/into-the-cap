@@ -150,13 +150,14 @@ const TYPES = {
   LargeBinary: { hana: 'BLOB', sqlite: 'BLOB', h2: 'BINARY LARGE OBJECT', postgres: 'BYTEA' },
   LargeString: { hana: 'NCLOB', sqlite: 'NCLOB', h2: 'NCLOB', postgres: 'TEXT' },
   Map: { hana: 'NCLOB', sqlite: 'JSON_TEXT', h2: 'JSON', postgres: 'JSONB' },
+  Vector: { hana: 'REAL_VECTOR' },
 };
 const DIALECTS = { sqlite: 'SQLite', hana: 'SAP HANA', postgres: 'PostgreSQL', h2: 'H2' };
 
 function sqlType(t, args, d) {
   const m = TYPES[t];
   if (!m) throw new LabError(`"${t}" isn't one of the built-in types this example maps (${Object.keys(TYPES).join(', ')}).`);
-  if (t === 'Vector') return 'REAL_VECTOR';
+  if (t === 'Vector') { if (d !== 'hana') throw new LabError('capire\'s type table lists Vector for SAP HANA only (REAL_VECTOR).'); return 'REAL_VECTOR'; }
   if (m.all) return m.all;
   if (args) {
     if (t === 'String') return `NVARCHAR(${args})`;
@@ -275,27 +276,27 @@ function compile(src, d, integrity) {
 const ACTORS = [
   { id: 'user', kind: 'app', title: 'Developer', sub: 'terminal', outCaption: 'Runs a command', inCaption: 'Reads the output', grow: 1.1, min: 200,
     info: { what: 'You, running <code>cds compile</code> in a terminal. <code>cds watch</code> and <code>cds deploy</code> invoke the same compilation automatically.', like: 'Asking an architect to turn your sketch into building plans.',
-      capire: 'CDS compilation to database-specific DDLs is handled by the <code>cds compile</code> command, which is part of the <code>cds</code> CLI.', href: `${G}#using-cds-compile` } },
+      capire: 'CDS compilation to database-specific DDLs is handled by the <code>cds compile</code> command, which is part of the <code>cds</code> CLI.', href: `${G}#using-cds-compile-` } },
   { id: 'srv', kind: 'service', title: 'cds compile', sub: '--to sql', grow: 2.6,
     info: { what: 'The CDS compiler. It follows general mapping principles to translate CDS constructs into database-specific artifacts.', like: 'The architect\'s office, where each sketch is redrawn to the local building code.',
-      capire: 'The CDL-to-DDL compilation follows several general mapping principles to translate CDS constructs into database-specific artifacts', href: `${G}` },
+      capire: 'The CDL-to-DDL compilation follows several general mapping principles to translate CDS constructs into database-specific artifacts, as outlined below.', href: `${G}#cdl--ddl-translation` },
     stations: [
       { id: 'unfold', title: 'unfold', code: 'associations, structs', does: 'Adds foreign keys, flattens structs',
         info: { what: 'Managed to-one associations get a foreign key column, like <code>author_ID</code>. Unmanaged and to-many associations get no column. Struct elements are flattened with the struct name as prefix.',
           like: 'Writing "author: card 101" on each book card, and splitting "price" into two boxes on the form.',
-          capire: 'Elements with structured types are flattened into their parent entities, with the struct name used as a prefix for the contained elements', href: `${G}#associations-as-forward-declared-joins` } },
+          capire: 'Elements with structured types are flattened into their parent entities, with the struct name used as a prefix for the contained elements:', href: `${G}#structs--flattened` } },
       { id: 'types', title: 'types', code: 'CDS → native', does: 'Maps CDS types to the dialect\'s types',
         info: { what: 'Each CDS type becomes the target database\'s native type, from capire\'s mapping table. <code>String</code> without a length differs: <code>NVARCHAR(5000)</code> on SAP HANA, <code>NVARCHAR(255)</code> elsewhere.',
           like: 'Converting measurements to the units each country uses.',
-          capire: 'CDS types are mapped to database-specific SQL types based on the target database dialect', href: `${G}#types-mapping` } },
+          capire: 'CDS types are mapped to database-specific SQL types based on the target database dialect, as outlined in the table below:', href: `${G}#types--native-types` } },
       { id: 'names', title: 'names', code: 'dots → underscores', does: 'Slugifies names, applies annotations',
         info: { what: 'Fully qualified names with dots become database-native names with underscores. <code>@cds.persistence.*</code> annotations decide whether a table or view is generated at all.',
           like: 'Writing the full address on each label, with underscores instead of dots.',
-          capire: 'Entities in CDS models have fully qualified names with dots. These are converted to database-native names, by replacing dots with underscores – called \'slugification\'', href: `${G}` } },
+          capire: 'Entities in CDS models have fully qualified names with dots. These are converted to database-native names, by replacing dots with underscores – called \'slugification\':', href: `${G}#qualified-names--slugified` } },
     ] },
   { id: 'db', kind: 'db', title: 'DDL output', sub: 'stdout', grow: 1.9, min: 300, inCaption: 'Statements in', outCaption: 'Printed',
     info: { what: 'What the command prints: the DDL for your model. Declared entities become tables, projected entities become views.', like: 'The finished building plans.',
-      capire: 'Declared entities become tables, projected entities become views', href: `${G}` },
+      capire: 'Declared entities become tables, projected entities become views:', href: `${G}#entities--tables--views` },
     table: { name: 'artifacts', key: 'artifact', columns: ['artifact', 'kind', 'note'], rows: [],
       info: { what: 'One row per entity in the model, and what the compiler made of it. The full statements are in the <code>output.sql</code> tab of the code panel.', like: 'The plan\'s table of contents.' } } },
 ];
@@ -386,6 +387,8 @@ export function mountCdlToDdl(stage) {
       { q: 'What column does <code>author : Association to Authors</code> add?', options: ['None', 'author_ID', 'author'], answer: 1, why: 'Managed associations are unfolded with an added foreign key element, <code>author_ID</code>; unmanaged ones are skipped.' },
       { q: 'What is <code>String</code> without a length on SAP HANA?', options: ['NVARCHAR(255)', 'NVARCHAR(5000)', 'NCLOB'], answer: 1, why: 'capire\'s table: <code>NVARCHAR(5e3)</code> on SAP HANA, <code>NVARCHAR(255)</code> on SQLite, H2 and PostgreSQL.' },
       { q: 'How is <code>sap.capire.bookshop.Books</code> named in the database?', options: ['sap.capire.bookshop.Books', 'sap_capire_bookshop_Books', 'BOOKS'], answer: 1, why: 'Dots are replaced with underscores: slugification, guaranteed and stable.' },
+      { q: 'What does <code>gross : Decimal = total * (1+VAT);</code>, without <code>stored</code>, add to the table?', options: ['A GENERATED ALWAYS AS column', 'No column: it is applied at runtime when reading'], answer: 1, why: 'Virtual calculated elements are not represented in the database schema at all, but applied at runtime by the CAP database layers when reading data from the database.' },
+      { q: 'Can <code>@sql.prepend</code> be used on a view?', options: ['Yes', 'No, only on entities translating to tables'], answer: 1, why: '<code>@sql.prepend</code> is only supported for entities translating to tables. It can\'t be used with views or with elements.' },
     ],
     quizHref: G,
   });

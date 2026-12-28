@@ -135,7 +135,7 @@ function mountScene(stage, p, cfg) {
 
 
 const CAP = 'https://cap.cloud.sap/docs/plugins/#@cap-js/sdm';
-const RM = 'https://github.com/cap-js/sdm#readme';
+const RM = 'https://www.npmjs.com/package/@cap-js/sdm';
 
 const MODEL = `using { sap.capire.incidents as my } from '../db/schema';
 using { sap.attachments.Attachments } from '@cap-js/sdm';
@@ -344,6 +344,11 @@ export function mountDocumentManagement(stage) {
           check: (v) => (String(v.filename).trim() === 'specs.pdf' ? true : 'Keep the name specs.pdf.'),
           hint: 'Duplicates are checked within the same entity only.', solution: { filename: 'specs.pdf', existing: 'none' },
           done: 'Duplicate detection prevents duplicate file names within the same entity; with no specs.pdf on the project yet, the upload is fine.' },
+        { id: 'sd-remove', title: 'Remove it everywhere',
+          task: 'Get rid of <code>specs.pdf</code> so it is gone from both your database and the repository.',
+          start: { op: 'delete', filename: 'spec.pdf' }, outcome: 'Deleted',
+          hint: 'The plugin validates that the attachment exists before the operation. Check the name.', solution: { op: 'delete', filename: 'specs.pdf' },
+          done: 'A DELETE removes the attachment immediately from both the database and SDM.' },
       ],
       run: (v) => simulate({ ...DEF, ...v }),
     },

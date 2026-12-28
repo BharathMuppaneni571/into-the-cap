@@ -203,16 +203,17 @@ cds watch</pre>
 
       <section id="open">
         <h2>Open and Opinionated</h2>
-        <p>Best practices "without sacrificing openness and flexibility":</p>
+        <p>That might sound like a contradiction, but it isn't: while CAP certainly gives <em>opinionated</em> guidance, it does so without sacrificing openness and flexibility. At the end of the day, you stay in control of which tools or technologies to choose, or which architecture patterns to follow:</p>
         <table>
-          <thead><tr><th>Opinionated in</th><th>Open as</th></tr></thead>
+          <thead><tr><th>CAP is <em>Opinionated</em> in...</th><th>CAP is <em>Open</em> as...</th></tr></thead>
           <tbody>
-            <tr><td>Platform-agnostic APIs</td><td>Glass-box abstractions with low-level access</td></tr>
-            <tr><td>Best practices, served out of the box by generic providers</td><td>Free to do things your way in custom handlers</td></tr>
-            <tr><td>Out-of-the-box support for SAP Fiori and SAP HANA</td><td>Other UI technologies, like Vue.js, and other databases are supported as well</td></tr>
-            <tr><td>VS Code tool support</td><td>Works with the <code>@sap/cds-dk</code> CLI and any editor</td></tr>
+            <tr><td><strong>Platform-agnostic APIs</strong> to avoid lock-ins to low-level stuff.</td><td>All abstractions follow a glass-box pattern that allows unrestricted access to lower-level things, if necessary.</td></tr>
+            <tr><td><strong>Best practices</strong>, served out of the box by generic providers.</td><td>You're free to do things your way in custom handlers, while CAP simply tries to get the tedious tasks out of your way.</td></tr>
+            <tr><td><strong>Out-of-the-box support</strong> for SAP Fiori and SAP HANA.</td><td>You can also choose other UI technologies, like Vue.js. Other databases are supported as well.</td></tr>
+            <tr><td><strong>Tools support</strong> in VS Code.</td><td>Everything in CAP can be done using the <code>@sap/cds-dk</code> CLI and any editor or IDE of your choice.</td></tr>
           </tbody>
         </table>
+        <p>capire's tip, and most important: as CAP itself is designed as an open framework, everything that's not covered by CAP today can be solved in application projects, in specific custom code, or by generic handlers, or by <a href="../cds-plugins/">plugins</a> that you could build and contribute. Contributions <em>are</em> welcome.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/features#open-and-opinionated" rel="noopener">Open and Opinionated</a></p>
       </section>
 

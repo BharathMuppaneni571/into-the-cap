@@ -112,7 +112,7 @@ brew install helm                  # helm</pre>
         <h3 id="container-registry">Get access to a container registry</h3>
         <p>SAP BTP doesn't provide a container image registry (or container repository), but you can choose from offerings of hosted open source and private container image registries, as well as solutions that can be run on premise or in your own cloud infrastructure. Verify the Kubernetes cluster has network access to the container registry.</p>
         <p>To use a docker image from a private repository, you need to create an image pull secret and configure this secret for your containers. If a pull secret does not exist for your namespace when deploying your application, the CLI will prompt you to set up the pull secret interactively. For this secret, use a technical user with read-only permissions.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#prerequisites" rel="noopener">Prerequisites</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#get-access-to-a-container-registry" rel="noopener">Get Access to a Container Registry</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#prerequisites" rel="noopener">Prerequisites</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-kubernetes" rel="noopener">Configure Kubernetes</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#get-access-to-a-container-registry" rel="noopener">Get Access to a Container Registry</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#set-up-your-cluster-for-a-private-container-registry" rel="noopener">Set Up Your Cluster for a Private Container Registry</a></p>
       </section>
 
       <section id="deploy-to-kyma">
@@ -147,9 +147,9 @@ kubectl rollout status deployment bookshop-srv --timeout=8m</pre>
 
 Your services are available at:
   [workload] - https://bookshop-[workload]-[namespace].[configured-domain]</pre>
-        <p>You can use this URL to access the approuter as the entry point of your application. For multitenant applications, you have to subscribe a tenant first.</p>
+        <p>You can use this URL to access the approuter as the entry point of your application. For multitenant applications, you have to subscribe a tenant first. The application is accessible via a tenant-specific URL after subscription. For SaaS extensibility, share this App Router URL with SaaS consumers for logging in as extension developers using <code>cds login</code> or other <a href="../extending-saas/">extensibility-related commands</a>. Next up, you would <a href="../cicd/">set up your CI/CD</a> for automating deployments.</p>
         <p class="simplified">capire's list also installs and builds the UI apps, builds an HTML5 deployer image and checks the rollout of the approuter and sidecar; those lines are left out here.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#deploy-to-kyma" rel="noopener">Deploy to Kyma</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#build-and-deploy" rel="noopener">Build and Deploy</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#deploy-to-kyma" rel="noopener">Deploy to Kyma</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#add-cap-helm-charts" rel="noopener">Add CAP Helm Charts</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#build-and-deploy" rel="noopener">Build and Deploy</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#next-up" rel="noopener">Next Up</a></p>
       </section>
 
       <section id="customize-helm-chart">
@@ -174,6 +174,10 @@ Your services are available at:
       path: &lt;endpoint&gt;
     startupTimeout: &lt;seconds&gt;
   image:</pre>
+        <p>Global properties in <code>values.yaml</code> are <code>imagePullSecret.name</code> (only for private registries), <code>domain</code>, the Kubernetes cluster ingress domain used for application URLs, and <code>image.registry</code>, the container image registry to pull the image from. The repository to push the images to is set in <code>containerize.yaml</code>:</p>
+<pre class="code-static">repository: &lt;your-container-registry&gt;</pre>
+        <h3 id="built-in-btp-services">Built-in SAP BTP services</h3>
+        <p>The Helm chart supports creating service instances for commonly used services: <code>xsuaa</code>, <code>event-mesh</code>, <code>connectivity</code>, <code>destination</code>, <code>html5-apps-repo-host</code>, <code>hana</code>, <code>service-manager</code> and <code>saas-registry</code>. To find out if a service is supported in the Kyma and Kubernetes environment, go to the Service Marketplace of your subaccount in the SAP BTP Cockpit and select Kyma or Kubernetes in the environment filter.</p>
         <h3 id="arbitrary-btp-services">Arbitrary BTP services</h3>
         <p>Commonly used services, like <code>xsuaa</code>, <code>hana</code> or <code>destination</code>, are pre-populated in <code>chart/values.yaml</code> based on the services in the <code>requires</code> section of the CAP configuration. To create and bind an arbitrary service, using the feature toggle service as an example, add an entry to the <code>dependencies</code> array in <code>chart/Chart.yaml</code>:</p>
 <pre class="code-static">dependencies:
@@ -191,9 +195,12 @@ srv:
      feature-flags:
         serviceInstanceName: feature-flags</pre>
         <p>The <code>alias</code> property in <code>dependencies</code> must match the property added in the root of <code>chart/values.yaml</code> and the value of <code>serviceInstanceName</code> in the binding.</p>
+        <p>A service takes the required <code>serviceOfferingName</code> and <code>servicePlanName</code>, and optionally <code>fullNameOverride</code>, <code>externalName</code>, <code>customTags</code>, <code>parameters</code>, <code>jsonParameters</code> and <code>parametersFrom</code>. A service binding needs exactly one of <code>serviceInstanceName</code> (within the Helm chart) or <code>serviceInstanceFullname</code> (an absolute name). Container images take a <code>repository</code> and an optional <code>tag</code>. HTML5 applications use the <code>html5-apps-deployer</code> key with <code>SAP_CLOUD_SERVICE</code>, the name of your business service, and backend destinations for HTML5 applications or the App Router are configured with <code>backendDestinations</code>; an <code>external: true</code> entry adds an external destination.</p>
+        <h3 id="services-from-cloud-foundry">Services from Cloud Foundry</h3>
+        <p>To bind service instances created on Cloud Foundry to a workload (<code>srv</code>, <code>hana-deployer</code>, <code>html5-deployer</code>, <code>approuter</code> or <code>sidecar</code>), create a Kubernetes secret with credentials from the service key of that instance, and use the <code>fromSecret</code> property inside the <code>bindings</code> key of the workload instead of <code>serviceInstanceName</code>. Then remove the service's own instance from <code>chart/values.yaml</code> and its <code>service-instance</code> dependency from <code>chart/Chart.yaml</code>.</p>
         <h3 id="modify">Modify and extend</h3>
-        <p>You can run <code>cds add kyma</code> again to update your Helm chart. Your changes of <code>chart/values.yaml</code> and <code>chart/Chart.yaml</code> will not be modified; only new or missing properties will be added. To modify generated files such as templates or subcharts, copy them from <code>gen/chart</code> to the same level inside <code>chart</code>. Instead of modifying, consider extending the chart, or using Kustomize as a post-processor.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#customize-helm-chart" rel="noopener">Customize Helm Chart</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-helm-chart" rel="noopener">Configure</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#arbitrary-btp-services" rel="noopener">Arbitrary BTP Services</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#modify" rel="noopener">Modify</a></p>
+        <p>You can run <code>cds add kyma</code> again to update your Helm chart. Your changes of <code>chart/values.yaml</code> and <code>chart/Chart.yaml</code> will not be modified; only new or missing properties will be added. To modify generated files such as templates or subcharts, copy them from <code>gen/chart</code> to the same level inside <code>chart</code>. Custom files such as templates or subcharts placed in <code>chart</code> are copied as is. Instead of modifying, consider extending the chart; just make sure adding new files does not conflict with <code>cds add kyma</code>. A modification-free approach is to use Kustomize as a post-processor for your Helm chart.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#customize-helm-chart" rel="noopener">Customize Helm Chart</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-helm-chart" rel="noopener">Configure</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#arbitrary-btp-services" rel="noopener">Arbitrary BTP Services</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#deep-dives" rel="noopener">Deep Dives</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configure-image-repository" rel="noopener">Configure Image Repository</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#global-properties" rel="noopener">Global Properties</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#deployment-properties" rel="noopener">Deployment Properties</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#built-in-sap-btp-services" rel="noopener">Built-in SAP BTP Services</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#configuration-options-for-services" rel="noopener">Configuration Options for Services</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#html5-applications" rel="noopener">HTML5 Applications</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#backend-destinations" rel="noopener">Backend Destinations</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#modify" rel="noopener">Modify</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#extend" rel="noopener">Extend</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#services-from-cloud-foundry" rel="noopener">Services from Cloud Foundry</a></p>
       </section>
 
       <section id="cloud-native-buildpacks">
@@ -202,10 +209,17 @@ srv:
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#cloud-native-buildpacks" rel="noopener">Cloud Native Buildpacks</a></p>
       </section>
 
+      <section id="cap-operator">
+        <h2>CAP Operator</h2>
+        <p>The CAP Operator brings enterprise-grade lifecycle automation to CAP applications. It is a Kubernetes-native Operator that declaratively deploys and manages application versions, automates tenant operations, and manages domains and networking consistently across Kyma and Gardener-managed clusters. See <a href="../cap-operator/">CAP Operator for Kubernetes</a> for the plugin that generates its Helm chart.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/to-kyma#cap-operator" rel="noopener">CAP Operator</a></p>
+      </section>
+
       <section id="recent-changes">
         <h2>Recent changes</h2>
         <p>November 2025: <code>cds add kyma</code> combines <code>cds add helm</code> and <code>cds add containerize</code>; deployments via <code>cds up -2 k8s</code> use checksum-based buildpack artifact management, and the CLI prompts for missing registry credentials. December 2025: if your project contains Helm deployment resources and no <code>mta.yaml</code>, <code>cds up</code> defaults to Kubernetes, so you do not need to specify the <code>--to k8s</code> option anymore.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025 release</a></p>
+        <p>January 2026: for multitenant Kyma applications, <code>cds add multitenancy</code> now adds the <code>mtx-upgrade</code> Kubernetes job, automatically executed on each deployment (see <a href="../multitenancy/">Multitenancy</a>). <code>cds debug</code> is now also available for Kubernetes: <code>cds debug bookshop-srv --k8s</code> opens a Chrome Node.js debugging session on your remote application running in Kyma; use <code>kubectl get deployments</code> to see available applications.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2025/nov25" rel="noopener">November 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2025/dec25" rel="noopener">December 2025 release</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jan26" rel="noopener">January 2026 release</a></p>
         <div class="next-topics">
           <a href="../cicd/"><strong>Deploy using CI/CD Pipelines</strong><span>Automate deployments after merging pull requests</span></a>
           <a href="../health-checks/"><strong>Health Checks</strong><span>Liveness and readiness probes in the chart</span></a>
@@ -220,6 +234,7 @@ srv:
         <li><a href="#deploy-to-kyma">Deploy to Kyma</a></li>
         <li><a href="#customize-helm-chart">Customize the Helm chart</a></li>
         <li><a href="#cloud-native-buildpacks">Cloud Native Buildpacks</a></li>
+        <li><a href="#cap-operator">CAP Operator</a></li>
         <li><a href="#recent-changes">Recent changes</a></li>
       </ul>
     </nav>

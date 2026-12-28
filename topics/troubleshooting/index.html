@@ -44,7 +44,7 @@
     <header class="topic-head">
       <code class="pkg">get-help</code>
       <h1>Getting Help</h1>
-      <p class="lead">Support Channels &amp; Troubleshooting FAQs. If you encounter issues, check the Troubleshooting FAQs before posting questions or creating issues in the support channels. This page follows a selection of capire's FAQs for Node.js, from setup to Kyma.</p>
+      <p class="lead">Support Channels &amp; Troubleshooting FAQs. If you encounter issues, check the Troubleshooting FAQs before posting questions or creating issues in the support channels. This page follows capire's FAQs for Node.js, from setup to Kyma.</p>
       <p class="source">Source: <a href="https://cap.cloud.sap/docs/get-started/get-help" rel="noopener">capire, Get Started, Getting Help</a>. Node.js only; the Java entries are left out.</p>
     </header>
   </div>
@@ -78,7 +78,7 @@
           <div id="tr-code"></div>
         </div>
       </div>
-      <p class="simplified">fourteen of capire's entries in six areas; the page has more, including OData, SQLite, MTA and Java. Symptom names in the table are short labels, and the lab matches typed messages by a few key words. Some snippets in the code panel are put together from the options capire names, such as the port settings, the <code>.service</code> property and the <code>hdi-deploy</code> argument. capire gives no snippet for the App Router timeout.</p>
+      <p class="simplified">twenty-six of capire's entries in eight areas are in the lab; the doc sections below cover the rest of the Node.js-relevant FAQs (Java entries are left out). Symptom names in the table are short labels, and the lab matches typed messages by a few key words. Some snippets in the code panel are put together from the options capire names, such as the port settings, the <code>.service</code> property and the <code>hdi-deploy</code> argument. capire gives no snippet for the App Router timeout.</p>
     </div>
   </section>
 
@@ -106,9 +106,13 @@
         <p>If you get error messages like <code>Error: EACCES: permission denied, mkdir '/usr/local/...'</code> when installing a global module like <code>@sap/cds-dk</code>, configure <code>npm</code> to use a different directory for global modules:</p>
 <pre class="code-static">mkdir ~/.npm-global ; npm set prefix '~/.npm-global'
 export PATH=~/.npm-global/bin:$PATH</pre>
+        <h3 id="vscode-macos">Can't start VS Code from Command Line on macOS</h3>
+        <p>To start VS Code via the <code>code</code> CLI, users on macOS must first run a command (<em>Shell Command: Install 'code' command in PATH</em>) to add the VS Code executable to the <code>PATH</code> environment variable.</p>
+        <h3 id="windows-env">Check if your environment variables are properly set on Windows</h3>
+        <p>Global npm installations are stored in a user-specific directory, on Windows usually <code>C:\Users\&lt;your-username&gt;\AppData\Roaming\npm</code>. Verify that your <code>PATH</code> environment variable contains this path, and set the variable <code>NODE_PATH</code> to <code>C:\Users\&lt;your-username&gt;\AppData\Roaming\npm\node_modules</code>.</p>
         <h3 id="cds-versions">Updating CDS versions</h3>
         <p>Design time tools like <code>cds init</code>: install and update <code>@sap/cds-dk</code> globally using <code>npm i -g @sap/cds-dk</code>. Node.js runtime: maintain the version of <code>@sap/cds</code> in the top-level <code>package.json</code> of your application in the <code>dependencies</code> section.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#node-version" rel="noopener">Check the Node.js version</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#check-access-permissions-on-macos-or-linux" rel="noopener">Check access permissions</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#cds-versions" rel="noopener">Updating CDS Versions</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#vscode-macos" rel="noopener">VS Code on macOS</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#check-if-your-environment-variables-are-properly-set-on-windows" rel="noopener">Environment variables on Windows</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#node-version" rel="noopener">Check the Node.js version</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#check-access-permissions-on-macos-or-linux" rel="noopener">Check access permissions</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#cds-versions" rel="noopener">Updating CDS Versions</a></p>
       </section>
 
       <section id="nodejs">
@@ -138,14 +142,77 @@ module.exports = cds.server</pre>
         <p>The destination, the remote system or the request details are not configured correctly. To further troubleshoot the root cause, you can enable logging with environment variables <code>SAP_CLOUD_SDK_LOG_LEVEL=silly</code> and <code>DEBUG=remote</code>.</p>
         <h3 id="bindings-file">Could not locate the bindings file</h3>
         <p>You probably have <code>ignore-scripts</code> set to <code>true</code> in your npm configuration. While this is generally a good idea, it prevents certain libraries, like <code>better-sqlite3</code>, from running a required postinstall script. Either temporarily allow scripts and run a reinstall, or run <code>npm run build-release</code> from within the <code>node_modules/better-sqlite3</code> directory.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#how-can-i-start-node-js-apps-on-different-ports" rel="noopener">Different ports</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-431-and-not-logged" rel="noopener">431</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-502" rel="noopener">502</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-504" rel="noopener">504</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-no-service-definition-found-for-xyz" rel="noopener">no service definition</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-remote-service-call-not-work" rel="noopener">remote service call</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-error-could-not-locate-the-bindings-file-tried" rel="noopener">bindings file</a></p>
+        <h3 id="lost-handlers">Why do I lose registered event handlers?</h3>
+        <p>Extending existing services is commonly done at bootstrap time in <code>cds.on('served', ...)</code> handlers. Node.js <code>emit</code> are synchronous operations, so <strong>avoid <em>any</em> <code>await</code> operations</strong> in there, as that might lead to race conditions with handler registrations.</p>
+<pre class="code-static">// DO:
+cds.on('served', ()=>{
+  const { db } = cds.services
+  db.on('before',(req)=> console.log(req.event, req.path))
+})
+// DON'T:
+cds.on('served', async ()=>{
+  const db = await cds.connect.to('db') // DANGER: will cause race condition !!!
+  db.on('before',(req)=> console.log(req.event, req.path))
+})</pre>
+        <h3 id="dynatrace">Why does my app not show up in Dynatrace?</h3>
+        <p>Requirements: the app start script is <code>cds-serve</code> (not <code>npx cds run</code>), and the dependency <code>@dynatrace/oneagent-sdk</code> is in <em>package.json</em>.</p>
+        <h3 id="hana-timeouts">Why are requests rejected with HANA timeout errors?</h3>
+        <p>Messages like <em>Pool resource could not be acquired within 1s</em>, <em>Acquiring client from pool timed out</em> or <em>ResourceRequest timed out</em>: verify that the SAP HANA database is accessible in your application's environment (part of or mapped to your Cloud Foundry space or Kyma cluster, IP addresses in an allowed range). If you frequently get this error during normal runtime operation, either the maximum number of database clients in the pool is reached, or the creation of a new connection takes too long: adapt <code>max</code> or <code>acquireTimeoutMillis</code>. Ensure that database transactions are either committed or rolled back; for manual transactions (<code>const tx = cds.tx()</code>) call <code>await tx.commit()</code> / <code>await tx.rollback()</code> yourself. With <code>@sap/hana-client</code>, adjust <code>HDB_NODEJS_THREADPOOL_SIZE</code> appropriately.</p>
+        <h3 id="cloud-sdk-destination">Why is a destination not correctly retrieved by SAP Cloud SDK?</h3>
+        <p>If the application has a service binding with the same name as the requested destination, the SAP Cloud SDK prioritizes the service binding, which has different endpoints than the originally targeted remote service. Use different names for the service binding and the destination.</p>
+        <h3 id="cds-types">Why are type definitions for @sap/cds not found or incomplete?</h3>
+        <p>Either the package <code>@cap-js/cds-types</code> is not installed (install it as a dev dependency with <code>cds add typescript</code> or <code>npm i -D @cap-js/cds-types</code>), or the symlink in <code>node_modules/@types/sap__cds</code> is missing: try <code>npm rebuild</code>, or add <code>"types": ["@cap-js/cds-types"]</code> to the <code>compilerOptions</code> in <em>tsconfig.json</em>. Report incomplete types in the <code>@cap-js/cds-types</code> repository.</p>
+        <h3 id="tar-error">tar: Error is not recoverable, and SqlError: invalid table name</h3>
+        <p>If you get <code>tar: Error is not recoverable: exiting now</code> (for example, when building MTX resources), install the tar library for better Windows compatibility with <code>npm add -D tar</code>. On Windows, <code>cds build --production</code> may also silently fail to create the <em>resources.tgz</em> in the MTX sidecar build output; after deployment and subscription you then see <code>SqlError: invalid table name: Could not find table/view ...</code>, while the build log incorrectly reports the file as written. The fix is the same: <code>npm add -D tar</code>. On macOS and Linux, the built-in implementation continues to be used.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#how-can-i-start-nodejs-apps-on-different-ports" rel="noopener">Different ports</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-lose-registered-event-handlers" rel="noopener">Lost event handlers</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-app-not-show-up-in-dynatrace" rel="noopener">Dynatrace</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-hana-timeout-errors" rel="noopener">HANA timeouts</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-is-a-destination-not-correctly-retrieved-by-sap-cloud-sdk" rel="noopener">Cloud SDK destination</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-type-definitions-for-sapcds-not-found-or-incomplete" rel="noopener">Type definitions</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-tar-error-is-not-recoverable-exiting-now" rel="noopener">tar error</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-sqlerror-invalid-table-name-could-not-find-tableview-" rel="noopener">SqlError invalid table name</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-431-and-not-logged" rel="noopener">431</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-502" rel="noopener">502</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-are-requests-rejected-with-504" rel="noopener">504</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-no-service-definition-found-for-xyz" rel="noopener">no service definition</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-remote-service-call-not-work" rel="noopener">remote service call</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-to-fix-error-could-not-locate-the-bindings-file-tried-" rel="noopener">bindings file</a></p>
+      </section>
+
+      <section id="odata">
+        <h2>OData and SQLite</h2>
+        <h3 id="odata-404">How do I generate an OData response in Node.js for Error 404?</h3>
+        <p>To change the standard HTML response to an OData response, adapt this snippet and add it in your custom <em>server.js</em>:</p>
+<pre class="code-static">let app
+cds.on('bootstrap', a => {
+  app = a
+})
+cds.on('served', () => {
+  app.use((req, res, next) => {
+    // > unhandled request
+    res.status(404).json({ message: 'Not Found' })
+  })
+})</pre>
+        <h3 id="draft-requests">Why do some requests fail if I set @odata.draft.enabled on my entity?</h3>
+        <p>The annotation <code>@odata.draft.enabled</code> is very specific to SAP Fiori elements; only some requests are allowed. For example it's forbidden to freely add <code>IsActiveEntity</code> to <code>$filter</code>, <code>$orderby</code> and other query options, because active instances and drafts are stored in two different database tables.</p>
+        <h3 id="sqlite-windows">How do I install SQLite on Windows?</h3>
+        <p>Download the precompiled binaries <code>sqlite-tools-win*.zip</code> from the SQLite page, unzip them into <em>C:\sqlite</em> to get <code>sqlite3.exe</code>, optionally add <em>C:\sqlite</em> to your <code>PATH</code>, and run <code>sqlite3</code> to connect to a transient in-memory database. For a visual tool, capire names the SQLite Viewer extension for VS Code, also integrated in SAP Business Application Studio.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-generate-an-odata-response-in-nodejs-for-error-404" rel="noopener">OData 404 response</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-some-requests-fail-if-i-set-odatadraftenabled-on-my-entity" rel="noopener">@odata.draft.enabled</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-install-sqlite-on-windows" rel="noopener">SQLite on Windows</a></p>
       </section>
 
       <section id="hana">
         <h2>SAP HANA</h2>
         <p>On trial, your SAP HANA Cloud instance will be automatically stopped overnight, according to the server region time zone. That means you need to restart your instance every day before you start working with your trial.</p>
         <p>Deployment fails with <em>Cyclic dependencies found</em> or <em>Cycle between files</em>: this is a known issue with older HDI/HANA versions, which are offered on trial landscapes. Apply the workaround of adding <code>--treat-unmodified-as-modified</code> as argument to the <code>hdi-deploy</code> command in <code>db/package.json</code>. This option redeploys files, even if they haven't changed.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#hana" rel="noopener">SAP HANA</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-resolve-deployment-errors" rel="noopener">How do I resolve deployment errors?</a></p>
+        <p>More deployment errors from capire's list:</p>
+        <table>
+          <thead><tr><th>Deployment fails with</th><th>Root cause</th><th>Solution</th></tr></thead>
+          <tbody>
+            <tr><td><em>Version incompatibility for the ... build plugin</em></td><td>Your project demands a higher version of SAP HANA than what is available in your org/space.</td><td>Lower the version in <code>db/src/.hdiconfig</code> to the one given in the error message.</td></tr>
+            <tr><td><em>unable to get local issuer certificate</em>, or MTX sidecar crashes with <em>429</em></td><td>SAP's root certificate changed, and older certificates get rejected by too old SAP HANA driver versions and/or older service bindings.</td><td>For Node.js applications, update the <code>hdb</code> driver to the latest version.</td></tr>
+            <tr><td><em>Cannot create certificate store</em></td><td>Deploying from a local Windows machine without the SAP CommonCryptoLib.</td><td>Install it.</td></tr>
+            <tr><td><em>Failed to get connection for database</em>, <em>SSL certificate validation failed</em>, <em>Cannot create SSL engine</em></td><td>Your SAP HANA Cloud instance is stopped.</td><td>Start your SAP HANA Cloud instance.</td></tr>
+            <tr><td><em>SSL certificate validation failed: error code: 337047686</em></td><td><code>@sap/hana-client</code> misses system toolchain dependencies.</td><td>Make sure <code>ca-certificates</code> is installed on your Docker container.</td></tr>
+            <tr><td><em>Error: HDI make failed</em></td><td>Your configuration isn't properly set.</td><td>Configure your project as described in Using Databases.</td></tr>
+            <tr><td><em>Socket closed by peer</em>, or <em>ResourceRequest timed out</em> in hybrid testing</td><td>Your IP isn't part of the filtering configured for the SAP HANA Cloud instance, or you exceed the maximum number of simultaneous connections (1000).</td><td>Configure the instance to accept your IP; check the number of connections and your pool configuration.</td></tr>
+            <tr><td><em>... build plugin for file suffix "hdbmigrationtable"</em></td><td>Missing configuration in your <em>.hdiconfig</em>.</td><td>Use <code>cds add hana</code>, or add <code>"hdbmigrationtable": { "plugin_name": "com.sap.hana.di.table.migration" }</code>.</td></tr>
+            <tr><td><em>In USING declarations only main artifacts can be accessed</em></td><td>A native SAP HANA object's name/prefix collides with a name/prefix in the CAP CDS model (deploy format <code>hdbcds</code>, naming mode not <code>plain</code>).</td><td>Rename the native object, or define a synonym.</td></tr>
+            <tr><td><em>The include_filter definitions ... use key values that are not disjunct</em></td><td>You changed from <code>xxx_texts.csv</code> to language-specific files like <code>xxx_texts_de.csv</code>.</td><td>Add the old files to <code>undeploy.json</code>.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="hana-csv">Why is removed sample .csv deployed and overwriting existing data?</h3>
+        <p>SAP HANA still claims exclusive ownership of the data that was once deployed through <code>hdbtabledata</code> artifacts, even though the CSV files are now deleted in your project. Add an <em>undeploy.json</em> file to the root of your database module (the <em>db</em> folder by default), which defines the files <strong>and data</strong> to be deleted. To keep the data, apply SAP Note 2922271: single-tenant apps use <em>db/undeploy.json</em> and <em>db/package.json</em>; multitenant apps use <code>HDI_DEPLOY_OPTIONS</code>, the <code>cds.xt.DeploymentService</code> <code>hdi.deploy</code> configuration with <code>undeploy</code> and <code>path_parameter</code> (<code>skip_data_deletion</code>), or the same options in the upgrade request payload.</p>
+        <h3 id="table-function-user">How can a table function access the logged in user?</h3>
+        <p>The cds runtime sets the session variable <code>APPLICATIONUSER</code>, which should always reflect the logged in user. Do not use a <code>XS_</code> prefix.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#get-hana" rel="noopener">SAP HANA Cloud instance</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#root-cert-change" rel="noopener">Root certificate change</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#missingPlugin" rel="noopener">hdbmigrationtable plugin</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#hana-csv" rel="noopener">Removed .csv deployed</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-can-a-table-function-access-the-logged-in-user" rel="noopener">Table function user</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#hana" rel="noopener">SAP HANA</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-resolve-deployment-errors" rel="noopener">How do I resolve deployment errors?</a></p>
       </section>
 
       <section id="mtxs">
@@ -166,24 +233,62 @@ module.exports = cds.server</pre>
   }
 }</pre>
         <ol start="4"><li>Increase the number of MTX sidecars (scale out).</li></ol>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-is-my-mtx-sidecar-is-killed-with-exit-status-137" rel="noopener">Exit status 137</a></p>
+        <p>With extensibility enabled you're more likely to run into CPU bottlenecks due to expensive compilations at (MTX) runtime, and in Cloud Foundry, CPU shares scale with memory. Decreasing workers won't affect application runtime performance.</p>
+        <h3 id="hana-deploy-logs">How do I get detailed SAP HANA deployment logs</h3>
+        <p>The deployment logs are part of the application logs. By default their detail level is limited to logs printed to <code>stderr</code>; to get more details, set the environment variable <code>DEBUG=deploy</code>.</p>
+        <h3 id="extensions-exist">Why do I get 'Extensions exist, but extensibility is disabled'?</h3>
+        <p>Extensions exist, but the application is not configured for extensibility. To avoid accidental data loss from removing existing extensions from the database, the upgrade is blocked. If data loss is acceptable, <code>cds.requires.<wbr>['cds.xt.DeploymentService'].<wbr>upgrade.<wbr>skipExtensionCheck = true</code> skips this check.</p>
+        <h3 id="mtxs-sidecar-approuter-401">Why does cds login fail with a 401 error?</h3>
+        <p>Verify your setup against capire's guide on how to configure your App Router, in <a href="../extending-saas/">extending SaaS applications</a>.</p>
+        <h3 id="subaccount-verification">Why does my subscription fail with "Subaccount verification failed"</h3>
+        <p>When using HANA TMS v2, it indicates that you are trying to create a tenant container for a HANA tenant that was created in a different subaccount; most probably, you are using the same <code>hana_tenant_prefix</code> and <code>tenant_id</code> as another application deployed in another subaccount.</p>
+        <h3 id="tenant-url">Why does my tenant URL fail or is truncated?</h3>
+        <p>DNS host labels are limited to 63 characters, and the tenant-specific hostname can exceed this limit with long names. Use shorter component names or configure an explicit short route using the <code>routes</code> parameter in your <code>mta.yaml</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-is-my-mtx-sidecar-is-killed-with-exit-status-137" rel="noopener">Exit status 137</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-get-detailed-sap-hana-deployment-logs" rel="noopener">HANA deployment logs</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-extensions-exist-but-extensibility-is-disabled" rel="noopener">Extensions exist</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#mtxs-sidecar-approuter-401" rel="noopener">cds login 401</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-subscription-fail-with-subaccount-verification-failed" rel="noopener">Subaccount verification failed</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-tenant-url-fail-or-is-truncated" rel="noopener">Tenant URL</a></p>
+      </section>
+
+      <section id="mta">
+        <h2>BTP and MTA</h2>
+        <h3 id="btp-account">How do I get an account on the SAP Business Technology Platform?</h3>
+        <p>For a start, create your Trial Account.</p>
+        <h3 id="mta-package-lock">Why does my MTA build fail with package-lock.json issues?</h3>
+        <p>If <code>mbt build</code> fails with <code>The 'npm ci' command can only install with an existing package-lock.json</code>, such a file is missing. Create it with a regular <code>npm update</code>; if it wasn't created, enable it with <code>npm config set package-lock true</code> and repeat. Add <em>package-lock.json</em> to version control, and make sure <em>.gitignore</em> does not contain it. For other build failures, use the latest version of the Cloud MTA Build Tool (MBT) and consult its documentation.</p>
+        <h3 id="mta-build-order">How can I define the build order between MTA modules?</h3>
+        <p>By default, the Cloud MTA Build Tool executes module builds in parallel. To enforce a specific build order, see the <em>Configuring build order</em> section in the tool documentation.</p>
+        <h3 id="mta-undeploy">How do I undeploy an MTA?</h3>
+        <p><code>cf undeploy &lt;mta-id&gt;</code> deletes an MTA (use <code>cf mtas</code> to find the MTA ID). Use <code>--delete-services</code>, <code>--delete-service-keys</code> and <code>--delete-service-brokers</code> to also wipe services, service keys, or service brokers. capire warns: this also deletes the HDI containers with the application data.</p>
+        <h3 id="reduce-mta-size">How can I reduce MTA archive size during development?</h3>
+        <p>Omit <code>node_module</code> folders with an extension descriptor, then build with it:</p>
+<pre class="code-static">_schema-version: '3.1'
+ID: bookshop-small
+extends: capire.bookshop
+modules:
+ - name: bookshop-srv
+   build-parameters:
+     ignore: ["node_modules/"]</pre>
+<pre class="code-static">mbt build -t gen --mtar mta.tar -e less.mtaext</pre>
+        <p>capire warns this is not recommended for production deployments: use it for test deployments during development, and only if all your dependencies are available in public registries.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-get-an-account-on-the-sap-business-technology-platform" rel="noopener">BTP account</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-mta-build-fail-with-package-lockjson-issues" rel="noopener">MTA package-lock.json</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-mta-build-fail-for-other-reasons" rel="noopener">Other MTA failures</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-can-i-define-the-build-order-between-mta-modules" rel="noopener">Build order</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#how-do-i-undeploy-an-mta" rel="noopener">Undeploy</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#reduce-mta-size" rel="noopener">Reduce MTA size</a></p>
       </section>
 
       <section id="cloud-foundry">
         <h2>Cloud Foundry</h2>
+        <p id="shutdown-handlers"><strong>Shutdown handlers not called.</strong> When using <code>npm start</code>, an npm issue may prevent <code>SIGTERM</code> from reaching Node.js, so <code>cds.on('shutdown', ...)</code> handlers do not run. For Cloud Foundry, set the start script to <code>"start": "exec cds-serve"</code>; <code>exec</code> replaces the intermediate shell with the CAP process. Use it only for Unix start scripts, as default Windows npm scripts do not support <code>exec</code>.</p>
+        <p id="cflogs-recent"><strong>Logs.</strong> <code>cf logs &lt;appname&gt; --recent</code> retrieves recent logs; without <code>--recent</code>, you can run it in parallel to your deployment and see the logs as they come in.</p>
+        <p id="cf-cli"><strong>cf CLI errors on Windows.</strong> An installation failing with <em>mkdir ... The system cannot find the path specified</em>, or <code>cf</code> commands failing with <em>Error writing config</em>, is a known issue: set the <code>HOMEDRIVE</code> environment variable to <code>C:</code> (<code>SET HOMEDRIVE=C:</code>) and persist it for future sessions.</p>
         <p><strong>No space left on device.</strong> If on deployment to Cloud Foundry a module crashes with <code>Cannot mkdir: No space left on device</code>, adjust the <code>disk-quota</code> parameter of that module in <code>mta.yaml</code>:</p>
 <pre class="code-static">    parameters:
       disk-quota: 512M
       memory: 256M</pre>
         <p><strong>404 Not Found: Requested route does not exist.</strong> Either the route really does not exist or is not bound to an app, or the app (or all app instances, in case of horizontal scale-out) failed the readiness check.</p>
         <p><strong>404 Cannot GET /.</strong> For security reasons, the index page is not served in production. This also means you cannot use the <code>/</code> path as a health status indicator; see <a href="../health-checks/">Health Checks</a>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-app-deployment-fail-with-no-space-left-on-device" rel="noopener">No space left on device</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-not-found-requested-route-does-not-exist" rel="noopener">Requested route does not exist</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get" rel="noopener">404 Cannot GET /</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#shutdown-handlers" rel="noopener">Shutdown handlers</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#cflogs-recent" rel="noopener">Logs</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#cf-cli" rel="noopener">cf CLI errors</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-does-my-app-deployment-fail-with-no-space-left-on-device" rel="noopener">No space left on device</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-not-found-requested-route-does-not-exist" rel="noopener">Requested route does not exist</a>, <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get-" rel="noopener">404 Cannot GET /</a></p>
       </section>
 
       <section id="kyma">
         <h2>Kyma / K8s</h2>
         <p>Why do I get "package.json and package-lock.json aren't in sync"? Run <code>npm i --package-lock-only</code> to update the <code>package-lock.json</code> and re-run <code>cds up</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-package-json-and-package-lock-json-aren-t-in-sync" rel="noopener">Kyma / K8s</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-packagejson-and-package-lockjson-arent-in-sync" rel="noopener">Kyma / K8s</a></p>
         <div class="next-topics">
           <a href="../health-checks/"><strong>Health Checks</strong><span>The paths a platform should probe</span></a>
           <a href="../to-kyma/"><strong>Deploy to Kyma</strong><span>Where cds up -2 k8s comes in</span></a>
@@ -196,8 +301,10 @@ module.exports = cds.server</pre>
         <li><a href="#support-channels">Support channels</a></li>
         <li><a href="#setup">Setup</a></li>
         <li><a href="#nodejs">Node.js</a></li>
+        <li><a href="#odata">OData and SQLite</a></li>
         <li><a href="#hana">SAP HANA</a></li>
         <li><a href="#mtxs">MTXS</a></li>
+        <li><a href="#mta">BTP and MTA</a></li>
         <li><a href="#cloud-foundry">Cloud Foundry</a></li>
         <li><a href="#kyma">Kyma / K8s</a></li>
       </ul>

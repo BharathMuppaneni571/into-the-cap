@@ -67,7 +67,7 @@ const ACTORS = [
       { id: 'compile', title: 'compile', code: 'CDS to HDI files', does: 'Entities to .hdbtable, views to .hdbview',
         info: { what: 'Each entity becomes an <code>.hdbtable</code>, each view or projection an <code>.hdbview</code>, CSV content an <code>.hdbtabledata</code>, plus constraints and technical files.',
           like: 'One parts sheet per piece of furniture.',
-          capire: '<code>.hdbtable</code> files for entities, <code>.hdbview</code> files for views / projections, <code>.hdbconstraint</code> files for database constraints, <code>.hdbtabledata</code> files for CSV content.', href: `${H}#generated-hdi-artifacts` } },
+          capire: 'As we see from the log output <code>cds build</code> generates these deployment artifacts as expected by HDI, based on CDS models and .csv files provided in your projects:', href: `${H}#generated-hdi-artifacts` } },
       { id: 'src', title: 'db/src', code: 'copied as is', does: 'Copies your native files over',
         info: { what: 'Native SAP HANA files you put into <code>db/src</code>, like an <code>.hdbindex</code>, <code>.hdbtable</code> or <code>.hdbsynonym</code>. They stay untouched and are copied to <code>gen/db/src</code>.',
           like: 'Custom-made parts you bring yourself; the crew uses them as they are.',
@@ -287,7 +287,7 @@ export function mountHana(stage) {
         outcome: 'Deployed: migration table generated',
         hint: 'One annotation switches an entity to .hdbmigrationtable.',
         solution: { ann: 'journal' },
-        done: 'capire: the Migration Table artifact type uses explicit versioning and migration tasks, which saves the cost of an internal table-copy operation.' },
+        done: 'capire explains that the Migration Table artifact type uses explicit versioning and migration tasks, which saves the cost of an internal table-copy operation. Stick to .hdbtable during (early) development.' },
     ],
     run: (v) => simulate(v),
     onRun(r) {
@@ -307,6 +307,12 @@ export function mountHana(stage) {
       why: '<code>@cds.persistence.exists</code> tells CDS that the object already exists on the database and must not be generated.' },
     { q: 'What database name does the plain entity <code>data.model.Bookshop.Books</code> map to?', options: ['DATA_MODEL_BOOKSHOP_BOOKS', 'data.model::Bookshop.Books', 'Books'], answer: 0,
       why: 'With plain names, the database name is converted to uppercase and all dots are replaced by underscores.' },
+    { q: 'A facade entity stands for an existing calculation view. What do you add next to <code>@cds.persistence.exists</code>?', options: ['@cds.persistence.calcview', '@cds.persistence.udf', 'Nothing else'], answer: 0,
+      why: '<code>@cds.persistence.calcview</code> is the hint for a calculation view, <code>@cds.persistence.udf</code> for a user-defined function; parameters are then rendered as <code>PLACEHOLDER."$$name$$"</code> or as ordinary parameters.' },
+    { q: 'By default, what SQL type does <code>cds</code> map a UUID to?', options: ['VARBINARY(16)', 'nvarchar(36)', 'BIGINT'], answer: 1,
+      why: 'capire: by default, <code>cds</code> maps UUIDs to <code>nvarchar(36)</code> in SQL databases, in line with SAP HANA\'s recommendation to avoid handling binary arrays on the client side.' },
+    { q: 'You shorten <code>String(100)</code> to <code>String(50)</code> on a <code>@cds.persistence.journal</code> entity. What does <code>cds build</code> do with <code>"enable-drop"</code> at its default?', options: ['Renders the DROP and ADD as comments for manual resolution', 'Drops and re-adds the column right away'], answer: 0,
+      why: 'The default of <code>"enable-drop"</code> is <code>false</code>: changes that would lose data are only added as comments starting with <code>&gt;&gt;&gt;&gt;</code>, and <code>cds build</code> fails until you resolve them.' },
   ], { href: H });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

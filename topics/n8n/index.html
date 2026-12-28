@@ -89,7 +89,7 @@
     <article class="doc">
       <section id="n8n">
         <h2>Annotations and the n8n service</h2>
-        <p>Trigger workflows declaratively through annotations:</p>
+        <p>Trigger workflows declaratively through the <code>@n8n.process.start</code> annotation:</p>
 <pre class="code-static">annotate AdminService.Books with @n8n.process.start: {
   on: 'CREATE',
   path: 'book-created'
@@ -107,7 +107,7 @@
 
       <section id="quick-start">
         <h2>Quick start</h2>
-        <p>The README uses the bookshop sample: <code>npm add @cap-js/n8n</code>, annotate <code>AdminService.Authors</code> with <code>path: 'author-created'</code> and <code>on: 'CREATE'</code>, run <code>cds watch</code> and create an author. During local development, the plugin logs the webhook path and payload instead of sending requests:</p>
+        <p>The README's requirements: Node.js 22 or newer, <code>@sap/cds</code> 9 or newer, and an n8n instance when using real webhooks or n8n's workflow and execution APIs. It uses the bookshop sample: <code>npm add @cap-js/n8n</code>, annotate <code>AdminService.Authors</code> with <code>path: 'author-created'</code> and <code>on: 'CREATE'</code>, run <code>cds watch</code> and create an author. During local development, the plugin logs the webhook path and payload instead of sending requests:</p>
 <pre class="code-static">[odata] - POST /admin/Authors
 [n8n] - Triggering n8n workflow {
   method: 'POST',
@@ -128,7 +128,8 @@
           </tbody>
         </table>
         <p>Connection settings live under <code>cds.requires.n8n.credentials</code>: a BTP <code>destination</code> wins outright, otherwise the inline <code>url</code> and <code>apiKey</code>; an operation fails when neither is set. The API key is sent as <code>X-N8N-API-KEY</code> on <code>/api/v1</code> requests only. Webhook nodes are authenticated separately with <code>webhookAuth</code> (<code>basic</code>, <code>header</code> or <code>bearer</code>), and <code>useTestWebhook</code> sends triggers to <code>/webhook-test</code> instead of <code>/webhook</code>.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#connect-to-n8n" rel="noopener">Connect to n8n</a>, <a href="https://github.com/cap-js/n8n#webhook-requests" rel="noopener">Webhook requests</a></p>
+        <p>For a local n8n (started with <code>npx n8n</code> or Docker), run <code>cds watch --profile hybrid</code>; the hybrid profile already supplies the URL. Credentials can also come from <code>.cdsrc-private.json</code>, a bound user-provided service (<code>cf create-user-provided-service n8n ...</code>, then <code>cds bind n8n --to n8n</code>) or <code>cds_requires_n8n_credentials_*</code> environment variables. An API key is optional for webhook delivery if the webhook accepts the request without it. To use real webhooks in the development profile, override its service kind with <code>"kind": "n8n-to-rest"</code> and a <code>url</code>.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#connect-to-n8n" rel="noopener">Connect to n8n</a>, <a href="https://github.com/cap-js/n8n#local-n8n" rel="noopener">Local n8n</a>, <a href="https://github.com/cap-js/n8n#credential-resolution" rel="noopener">Credential resolution</a>, <a href="https://github.com/cap-js/n8n#test-webhooks" rel="noopener">Test webhooks</a>, <a href="https://github.com/cap-js/n8n#webhook-requests" rel="noopener">Webhook requests</a></p>
       </section>
 
       <section id="annotations">
@@ -151,9 +152,10 @@ entity Orders as projection on my.Orders;</pre>
 
       <section id="delivery">
         <h2>Delivery behavior</h2>
-        <p>Annotation-driven triggers are queued with the CAP business transaction and delivered asynchronously after it succeeds. A later network or n8n response failure does not roll back the committed business change; validation and queueing failures can still fail the request. Don't assume exactly-once or ordered delivery: include a stable business identifier in the payload. Non-successful responses from n8n are reported as <code>502</code> errors.</p>
-        <p>The <code>n8n</code> service also manages workflows and executions through n8n's <code>/api/v1</code> API, for example <code>n8n.run(SELECT.from(WorkflowDefinitions))</code> or <code>n8n.publishWorkflow({ id })</code>.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#delivery-behavior" rel="noopener">Delivery behavior</a>, <a href="https://github.com/cap-js/n8n#programmatic-api" rel="noopener">Programmatic API</a></p>
+        <p>Annotation-driven triggers are queued with the CAP business transaction and delivered asynchronously after it succeeds. A later network or n8n response failure does not roll back the committed business change; validation and queueing failures can still fail the request. Queue persistence and retries follow the application's CAP queue configuration; persistent delivery requires a configured database and a deployed CAP outbox model. Don't assume exactly-once or ordered delivery: include a stable business identifier in the payload. Non-successful responses from n8n are reported as <code>502</code> errors.</p>
+        <p>In <code>n8n.trigger({ path, payload })</code>, <code>path</code> is required and must be a relative webhook path; absolute URLs, protocol-relative URLs, newline characters and <code>..</code> segments are rejected. <code>payload</code> is optional; without it, <code>{}</code> is sent. Await the call to detect validation or queueing failures, but never use its resolved value as the workflow result. When commit or rollback coupling is required, call it from a CAP request or transaction context. The service is not exposed as an HTTP endpoint.</p>
+        <p>The <code>n8n</code> service also manages workflows and executions through n8n's <code>/api/v1</code> API, for example <code>n8n.run(SELECT.from(WorkflowDefinitions))</code> or <code>n8n.publishWorkflow({ id })</code>. Only a subset of <code>cds.ql</code> is supported: for example reads with filters on <code>id</code>, <code>active</code>, <code>name</code> and <code>limit</code>, no column projection, no UPSERT; additional predicates and ordering are not applied.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/n8n#delivery-behavior" rel="noopener">Delivery behavior</a>, <a href="https://github.com/cap-js/n8n#programmatic-api" rel="noopener">Programmatic API</a>, <a href="https://github.com/cap-js/n8n#supported-cdsql-operations" rel="noopener">Supported cds.ql operations</a></p>
         <div class="next-topics">
           <a href="../cds-queued/"><strong>cds.queued</strong><span>The outbox behind the delivery</span></a>
           <a href="../process-automation/"><strong>SAP Build Process Automation</strong><span>Start SAP processes the same way</span></a>

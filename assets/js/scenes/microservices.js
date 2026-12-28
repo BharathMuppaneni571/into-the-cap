@@ -84,7 +84,7 @@ function simulate(o) {
   const stars = Number(o.stars);
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new LabError('Give the review 1 to 5 stars.');
   const files = { layout: layoutFor(o), schema: o.db === 'shared' ? SCHEMA : '// no shared-db project:\n// each app deploys its own models to its own database', msg: one ? '// one app: no message broker needed between\n// bookstore and reviews' : MSG };
-  const kind = one ? 'Monolith' : o.db === 'shared' ? '2 apps, shared database' : 'True microservices';
+  const kind = one ? 'Monolith' : o.db === 'shared' ? '2 apps, shared database' : o.mta === 'separate' ? 'True microservices' : '2 apps, own databases, one MTA';
   const T = (x = {}) => ({ db: { rows: BOOKS, ...x } });
   const steps = [];
   const req = { title: 'HTTP request', meta: 'POST', pill: 'POST /Reviews', lines: ['POST /reviews/Reviews', `{ subject: 201, rating: ${stars} }`, one ? 'app: bookstore + reviews' : 'app: reviews'], em: [2] };
@@ -99,15 +99,15 @@ function simulate(o) {
     simple: one ? 'A note goes on the board in the same room.' : 'A note is sent across to the other building.' });
   const newRating = 4.5;
   steps.push({ at: 'on', token: { title: 'handler', meta: "on 'reviewed'", pill: 'UPDATE', lines: ['UPDATE Books', 'SET rating = <new average>', 'WHERE ID = 201'] }, ghosts: g, notes: { on: one ? 'Same app' : 'Other app' }, tables: T(), file: o.db === 'shared' ? 'schema' : 'layout', code: o.db === 'shared' ? ["using from '@capire/bookstore'"] : [],
-    cap: `The bookstore module handles <code>reviewed</code> and updates the book's average rating. ${one ? '' : 'Because the call is asynchronous, the bookstore doesn\'t need reviews to be up at the same moment.'}`,
+    cap: `The bookstore module handles <code>reviewed</code> and updates the book's average rating. ${one ? '' : 'capire prefers this loose coupling over synchronous calls: if A depends on synchronous calls to B, then if B is down, A is down as well.'}`,
     simple: 'The shop team updates the stars on the label.' });
   steps.push({ at: 'db', token: { title: 'SQL', meta: o.db === 'shared' ? 'shared database' : 'bookstore database', pill: 'UPDATE', lines: ['UPDATE Books', 'SET rating = ?', 'WHERE ID = 201'] }, ghosts: g, active: ['on'], tables: { db: { rows: BOOKS.map((b) => (b.ID === 201 ? { ...b, rating: newRating } : b)), cells: { 201: ['rating'] }, old: { 201: { rating: 4.0 } } } }, file: o.db === 'shared' ? 'schema' : 'layout', code: o.db === 'shared' ? ["using from '@capire/bookstore'"] : ['own database'],
-    cap: o.db === 'shared' ? `Books lives in the shared database that collects the models of bookstore, reviews and orders. ${one ? '' : 'Both apps see the same tables, which is fast, but any model change affects all apps directly.'}` : 'Books lives in the bookstore\'s own database. reviews can\'t read it directly: data only crosses through APIs or events.',
+    cap: o.db === 'shared' ? `Books lives in the shared database that collects the models of bookstore, reviews and orders. ${one ? '' : 'Both apps see the same tables, which is fast, but any model change affects all apps directly.'}` : 'Books lives in the bookstore\'s own database. capire lists data consistency and collecting data across databases as the drawbacks of multiple databases.',
     simple: o.db === 'shared' ? 'The label in the shared storeroom changes.' : 'The label in the shop\'s own storeroom changes.' });
   const pro = one ? 'Simple deployment; every part is accessible in memory.' : o.db === 'shared' ? 'Independent scaling and fault tolerance; fast queries across modules.' : 'Each app independent, with its own database.';
-  const con = one ? 'Scales only as a whole.' : o.db === 'shared' ? 'Model changes affect all apps; redeployments need coordination.' : 'Data consistency and fragmentation; communication overhead.';
+  const con = one ? 'One deployment unit for everything.' : o.db === 'shared' ? 'Model changes affect all apps; redeployments need coordination.' : 'Data consistency and fragmentation; communication overhead.';
   steps.push({ at: 'user:back', token: { title: 'deployment', meta: kind, pill: kind, lines: ['201 Created', `${kind}`, `+ ${pro}`, `- ${con}`], em: [1] }, ghosts: g, tables: { db: { rows: BOOKS.map((b) => (b.ID === 201 ? { ...b, rating: newRating } : b)) } }, file: 'layout', code: [o.mta === 'one' ? 'one mta.yaml' : 'one mta.yaml per app'],
-    cap: `The review is created. This cut is ${one ? 'a monolith (modulith)' : o.db === 'shared' ? 'multiple applications on a shared database' : 'true microservices: each with its own deployment unit, application and database'}, deployed with ${o.mta === 'one' ? 'one mta.yaml' : 'one mta.yaml per app'}. The code of both modules is the same in every cut.`,
+    cap: `The review is created. This cut is ${one ? 'a monolith (modulith)' : o.db === 'shared' ? 'multiple applications on a shared database' : o.mta === 'separate' ? 'true microservices: each with its own deployment unit, application and database' : 'multiple applications with their own databases, still deployed together'}, deployed with ${o.mta === 'one' ? 'one mta.yaml' : 'one mta.yaml per app'}. The code of both modules is the same in every cut.`,
     simple: 'The review is in, and the stars are updated. Only the packaging differs between the cuts.' });
   return { steps, outcome: kind, files, tone: 'ok' };
 }
@@ -142,6 +142,7 @@ export function mountMicroservices(stage) {
         { label: 'Late cut: reviews apart', values: { place: 'apart' }, expect: '2 apps, shared database', note: 'Same modules, now two apps on one database.' },
         { label: 'Separate MTAs', values: { place: 'apart', mta: 'separate' }, expect: '2 apps, shared database', note: 'Faster individual deploys, more coordination.' },
         { label: 'True microservices', values: { place: 'apart', db: 'own', mta: 'separate' }, expect: 'True microservices', note: 'Own deployment unit, app and database each.' },
+        { label: 'Own databases, one MTA', values: { place: 'apart', db: 'own' }, expect: '2 apps, own databases, one MTA', note: 'With multiple apps, you can still deploy them together as one unit.' },
       ],
       challenges: [
         { id: 'ms-cut', title: 'Cut reviews out, keep the data together',
@@ -156,6 +157,12 @@ export function mountMicroservices(stage) {
           check: () => true,
           hint: 'True microservices each consist of their own deployment unit with their own application and their own database.', solution: { place: 'apart', db: 'own', mta: 'separate' },
           done: 'It works well if they are actually independent; if they aren\'t cut well, the communication overhead leads to high performance losses.' },
+        { id: 'ms-units', title: 'Deploy the apps independently',
+          task: 'reviews runs in its own app on the shared database. Make bookstore and reviews deployable independently, keeping the shared database.',
+          start: { place: 'apart' }, outcome: '2 apps, shared database',
+          check: (v) => (v.mta === 'separate' && v.db === 'shared' ? true : 'Use one mta.yaml per app, and keep the shared database.'),
+          hint: 'Deployments can be split horizontally, each app via its own deployment unit.', solution: { place: 'apart', mta: 'separate' },
+          done: 'Multiple deployment units bring faster individual deploy times and independent deployments. With a shared database, first deploy the <code>shared-db</code> project before deploying the others.' },
       ],
       run: (v) => simulate(v),
     },

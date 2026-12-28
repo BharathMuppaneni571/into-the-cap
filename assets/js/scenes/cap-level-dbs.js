@@ -145,7 +145,7 @@ const ACTORS = [
       { id: 'sql', title: 'native SQL', code: 'per database', does: 'Translates it for the target database',
         info: { what: 'The translation for the target database. For <code>!=</code>, capire says it becomes <code>IS NOT</code> on SQLite, <code>IS DISTINCT FROM</code> in standard SQL and an equivalent polyfill on SAP HANA; the ternary <code>?:</code> becomes <code>CASE WHEN</code>, or <code>IF(...)</code> on SAP HANA.',
           like: 'The translator rewriting the list in the local dialect.',
-          capire: 'It is implemented in database by, the translation of <code>!=</code> to <code>IS NOT</code> in SQLite, or to <code>IS DISTINCT FROM</code> in standard SQL, and to an equivalent polyfill in SAP HANA.', href: `${G}#bivalent-and-operators` } },
+          capire: 'It is implemented in database by, the translation of <code>!=</code> to <code>IS NOT</code> in SQLite, or to <code>IS DISTINCT FROM</code> in standard SQL, and to an equivalent polyfill in SAP HANA.', href: `${G}#bivalent--and--operators` } },
     ] },
   { id: 'db', kind: 'db', title: 'Database', sub: 'any supported', grow: 1.9, min: 300, inCaption: 'SQL in', outCaption: 'Rows out',
     info: { what: 'SQLite in development, SAP HANA or PostgreSQL in production. The portable functions are guaranteed to work across all of them with feature parity.', like: 'Different shops, same goods.',
@@ -166,6 +166,7 @@ function arg(a, b) {
 function splitArgs(s) { const out = []; let d = 0, q = false, cur = ''; for (const c of s) { if (c === "'") q = !q; if (!q && c === '(') d++; if (!q && c === ')') d--; if (!q && !d && c === ',') { out.push(cur); cur = ''; } else cur += c; } if (cur.trim()) out.push(cur); return out; }
 function callFn(name, args, b) {
   const v = args.map((x) => arg(x, b));
+  if (v.some((x) => x === null)) throw new LabError(`${name}() meets a null value here (${b.title} has no genre). capire doesn't say what the standard functions return for null, so the picture doesn't guess: use title or price.`);
   const s = (x) => (x === null ? null : String(x));
   switch (name) {
     case 'toupper': return v[0] === null ? null : s(v[0]).toUpperCase();
@@ -263,7 +264,7 @@ function simulate(o) {
       cap2 = d === 'hana' ? 'On SAP HANA, the ternary operator becomes <code>IF(..., ..., ...)</code>.' : `In standard SQL, as on ${DB[d]}, the ternary operator becomes <code>CASE WHEN ... THEN ... ELSE ... END</code>.`;
     } else if (/\|\|/.test(expr)) {
       const parts = expr.split('||').map((x) => x.trim());
-      calc = (b) => { const v = parts.map((x) => arg(x, b)); return v.some((x) => x === null) ? null : v.join(''); };
+      calc = (b) => { const v = parts.map((x) => arg(x, b)); if (v.some((x) => x === null)) throw new LabError(`|| meets a null value here (${b.title} has no genre). capire doesn't say what concatenation returns for null, so the picture doesn't guess: use title or price.`); return v.join(''); };
       sql = [`SELECT ID, ${expr} as x`, 'FROM Books'];
       cap2 = 'CAP also supports the common <code>||</code> operator for string concatenation, same as in SQL.';
     } else {
@@ -357,6 +358,7 @@ export function mountCapLevelDbs(stage) {
       { q: 'What does the ternary operator become on SAP HANA?', options: ['CASE WHEN', 'IF(..., ..., ...)', 'DECODE'], answer: 1, why: 'The compiler translates it to <code>CASE WHEN ... THEN ... ELSE ... END</code> in standard SQL, or <code>IF(..., ..., ...)</code> in SAP HANA.' },
       { q: 'Is <code>toUpper(x)</code> a portable function?', options: ['Yes', 'No, the name is toupper'], answer: 1, why: 'Function names are case-sensitive: <code>toUpper</code> is invalid, while <code>toupper</code> is valid.' },
       { q: "What does <code>indexof('abc','x')</code> return?", options: ['0', '-1', 'null'], answer: 1, why: 'The return value of <code>indexof()</code> is zero-based; if the substring is not found, it returns <code>-1</code>.' },
+      { q: 'What does the portable <code>date(x)</code> function return?', options: ['A yyyy-MM-dd string', 'A JavaScript Date object', 'An integer'], answer: 0, why: 'capire lists <code>date(x)</code> as returning <code>yyyy-MM-dd</code> strings and <code>time(x)</code> <code>HH:mm:ss</code> strings; <code>year(x)</code> and the others return integers.' },
     ],
     quizHref: G,
   });

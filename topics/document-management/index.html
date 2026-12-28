@@ -45,7 +45,7 @@
       <code class="pkg">@cap-js/sdm</code>
       <h1>SAP Document Management Service</h1>
       <p class="lead">The SAP Document Management Service plugin lets you easily store attachments (documents) in an SAP Document Management service Repository. You extend a domain model with the predefined aspect called <code>Attachments</code>; the plugin handles upload, view, download, delete and rename.</p>
-      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">capire, CAP Plugins &amp; Enhancements, SAP Document Management Service</a>, and the <a href="https://github.com/cap-js/sdm#readme" rel="noopener">plugin's README</a> that capire links to.</p>
+      <p class="source">Source: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">capire, CAP Plugins &amp; Enhancements, SAP Document Management Service</a>, and the <a href="https://www.npmjs.com/package/@cap-js/sdm#readme" rel="noopener">plugin repository</a> that capire links to, whose README text is published with the package on <a href="https://www.npmjs.com/package/@cap-js/sdm" rel="noopener">npm</a> (version 1.11.0 read here).</p>
     </header>
   </div>
 
@@ -81,7 +81,7 @@
           <div id="sd-code"></div>
         </div>
       </div>
-      <p class="simplified">the flow uses a non-draft entity, as in the README's request examples, and both stores are drawn in one box although the attachment rows live in your app's database and the documents in the SDM repository. IDs, the user and the file names are sample values. The lab is a simulation that follows capire and the README; it does not model virus scanning, custom properties, link attachments or large files.</p>
+      <p class="simplified">the flow uses a non-draft entity, as in the README's request examples, and both stores are drawn in one box although the attachment rows live in your app's database and the documents in the SDM repository. IDs, the user and the file names are sample values. The README lists the file name checks without saying at which request each one runs; the picture checks them when the record is created or renamed. The lab is a simulation that follows capire and the README; it does not model virus scanning, custom properties, link attachments or large files.</p>
     </div>
   </section>
 
@@ -98,7 +98,7 @@
 using { Attachments } from '@cap-js/sdm';
 
 extend my.Incidents with { attachments: Composition of many Attachments }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">SAP Document Management Service</a>. In the README: <a href="https://github.com/cap-js/sdm#use-cap-jssdm-plugin" rel="noopener">Use @cap-js/sdm plugin</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">SAP Document Management Service</a>. In the README: <a href="https://www.npmjs.com/package/@cap-js/sdm#use-cap-jssdm-plugin" rel="noopener">Use @cap-js/sdm plugin</a></p>
       </section>
 
       <section id="features">
@@ -112,6 +112,7 @@ extend my.Incidents with { attachments: Composition of many Attachments }</pre>
           <li><strong>Intrinsic multitenancy handling</strong></li>
           <li><strong>Automated onboarding and offboarding of repositories:</strong> provisioning on subscription, removal on unsubscription</li>
         </ul>
+        <p>The README lists more: draft functionality, virus scanning for virus-scan-enabled repositories, custom properties (CMIS secondary type properties), links or URLs as attachments and editing them, non-draft attachments, several attachment facets on one entity, and a technical user flow. Its prerequisites include Node.js 16 or higher and the CAP Development Kit.</p>
         <p>Outlook: support for versioned repositories, and native document management features of the SAP Document Management service, such as metadata management, advanced search and audit trails.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/plugins/#@cap-js/sdm" rel="noopener">SAP Document Management Service</a></p>
       </section>
@@ -131,8 +132,8 @@ Content-Type: application/json
 {
   "filename": "report.pdf"
 }</pre>
-        <p>The plugin validates non-draft attachments: it rejects file names with restricted characters (for example <code>/</code>, <code>\</code>) and empty file names, checks that an attachment exists before an operation, and prevents duplicate file names within the same entity (the same name is allowed across different entities).</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-non-draft-attachments" rel="noopener">Support for Non-Draft Attachments</a></p>
+        <p>Optional fields in the POST are <code>mimeType</code>, <code>note</code> and custom properties; if an update includes an invalid or unsupported custom property, the whole update fails. Deleting the parent entity deletes all its attachments from both the database and SDM. The plugin validates non-draft attachments: it rejects file names with restricted characters (for example <code>/</code>, <code>\</code>) and empty file names, checks that an attachment exists before an operation, and prevents duplicate file names within the same entity (the same name is allowed across different entities).</p>
+        <p class="on-capire">In the README: <a href="https://www.npmjs.com/package/@cap-js/sdm#support-for-non-draft-attachments" rel="noopener">Support for Non-Draft Attachments</a></p>
       </section>
 
       <section id="technical-user">
@@ -142,7 +143,7 @@ Content-Type: application/json
 entity Incidents as projection on my.Incidents;
 }</pre>
         <p>To use the client-credentials flow for one composition regardless of the calling user, annotate the composition target with <code>@SDM.useClientCredential: true</code>.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-technical-user" rel="noopener">Support for Technical User</a>, <a href="https://github.com/cap-js/sdm#force-client-credentials-flow-via-annotation" rel="noopener">Force Client Credentials Flow via Annotation</a>. See also <a href="../security/">Authentication and authorization</a>.</p>
+        <p class="on-capire">In the README: <a href="https://www.npmjs.com/package/@cap-js/sdm#support-for-technical-user" rel="noopener">Support for Technical User</a>, <a href="https://www.npmjs.com/package/@cap-js/sdm#force-client-credentials-flow-via-annotation" rel="noopener">Force Client Credentials Flow via Annotation</a>. See also <a href="../security/">Authentication and authorization</a>.</p>
       </section>
 
       <section id="multitenancy">
@@ -161,14 +162,16 @@ entity Incidents as projection on my.Incidents;
         }
     }
 };</pre>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#support-for-multitenancy" rel="noopener">Support for Multitenancy</a>. See also <a href="../multitenancy/">Multitenancy</a>.</p>
+        <p class="on-capire">In the README: <a href="https://www.npmjs.com/package/@cap-js/sdm#support-for-multitenancy" rel="noopener">Support for Multitenancy</a>. See also <a href="../multitenancy/">Multitenancy</a>.</p>
       </section>
 
       <section id="restrictions">
         <h2>Known restrictions</h2>
-        <p>The plugin does not support versioned repositories. The README also lists a maximum attachment size; check it there for the version you use.</p>
+        <p>The plugin does not support versioned repositories. The README's Known Restrictions limit attachments to a maximum size of 100 MB, while its section on large file upload describes files over 400 MB being streamed to SDM in 20 MB chunks; check the README for the version you use.</p>
+        <h3 id="large-files">Large files and virus scanning</h3>
+        <p>According to that section, clients use the same <code>PUT .../content</code> request whatever the size: files up to 400 MB go through a single POST, larger ones through a chunked path, with incomplete documents cleaned up on failure. For repositories with virus scanning enabled, uploads larger than 400 MB are rejected upfront with HTTP 409, since SDM's virus scan service doesn't support files above this size.</p>
         <p>The plugin is available for Node.js (<code>@cap-js/sdm</code>) and Java.</p>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/sdm#known-restrictions" rel="noopener">Known Restrictions</a></p>
+        <p class="on-capire">In the README: <a href="https://www.npmjs.com/package/@cap-js/sdm#known-restrictions" rel="noopener">Known Restrictions</a>, <a href="https://www.npmjs.com/package/@cap-js/sdm#support-for-large-file-upload" rel="noopener">Support for Large File Upload</a></p>
         <div class="next-topics">
           <a href="../attachments/"><strong>Attachments</strong><span>The plugin that stores files in the database or an object store</span></a>
           <a href="../media-data/"><strong>Media data</strong><span>Streams and @Core.MediaType</span></a>

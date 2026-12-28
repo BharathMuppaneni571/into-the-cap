@@ -288,6 +288,8 @@ export function mountVectorEmbeddings(stage) {
       why: 'On SQLite and H2, the function is emulated using lexical character-hash vectors by default. These capture surface overlap, not meaning.' },
     { q: 'Which database has no built-in <code>vector_embedding</code> in CAP?', options: ['SAP HANA', 'SQLite', 'PostgreSQL'], answer: 2,
       why: 'For PostgreSQL, CAP provides no built-in implementation: compute embeddings in your application layer or define your own database function.' },
+    { q: 'Why use <code>l2normalize</code> on a vector?', options: ['It upper-bounds l2distance to 2.0 and improves floating-point precision', 'It reduces the number of dimensions', 'It converts the vector to text'], answer: 0,
+      why: 'capire: it normalizes the length of the vector to 1.0 while preserving the direction, which improves floating-point precision and upper-bounds the resulting <code>l2distance</code> to 2.0.' },
   ], { href: EM });
 
   if (!reducedMotion() && 'IntersectionObserver' in window) {

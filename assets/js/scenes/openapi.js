@@ -14,7 +14,6 @@ const OA = 'https://cap.cloud.sap/docs/guides/protocols/openapi';
 
 function cdsFor(o) {
   const a = [];
-  if (o.descr) a.push(`  @Core.Description: '${o.descr}'`);
   const rr = [];
   if (!o.readable) rr.push('Readable: false');
   if (o.byKey !== 'default') rr.push(`ReadByKeyRestrictions: { Readable: ${o.byKey === 'yes'} }`);
@@ -26,7 +25,7 @@ function cdsFor(o) {
 service CatalogService {
   entity Books as projection on my.Books;
 }
-${a.length ? `\nannotate CatalogService.Books with\n${a.join('\n')};` : ''}${o.min ? `\nannotate CatalogService.Books with {\n  stock @Validation.Minimum: 0;\n}` : ''}`;
+${a.length ? `\nannotate CatalogService.Books with\n${a.join('\n')};` : ''}${o.min || o.descr ? `\nannotate CatalogService.Books with {\n  stock${o.descr ? ` @Core.Description: '${o.descr}'` : ''}${o.min ? ' @Validation.Minimum: 0' : ''};\n}` : ''}`;
 }
 const cmdFor = (o) => `cds compile srv --service all -o docs --to openapi${o.diagram ? ' --openapi:diagram' : ''}${o.url ? ` --openapi:url "${o.url}"` : ''}`;
 
@@ -72,12 +71,12 @@ function simulate(o) {
   const ops = opsFor(o);
   const server = url ? url.replace('${service-path}', 'odata/v4/catalog').replace(/([^:])\/\//g, '$1/') : '/odata/v4/catalog';
   const rows = [{ k: 'servers', part: 'servers', content: `url ${server}` }, ...ops];
-  if (o.descr) rows.push({ k: 'tag', part: 'Tag Object', content: `description '${o.descr}'` });
+  if (o.descr) rows.push({ k: 'descr', part: 'schema stock', content: `description '${o.descr}'` });
   if (o.min) rows.push({ k: 'min', part: 'schema stock', content: 'minimum 0' });
   if (o.diagram) rows.push({ k: 'diagram', part: 'diagram', content: 'yuml entity-relationship diagram' });
   const T = (x = {}, r = []) => ({ out: { rows: r, empty: 'No file yet', ...x } });
   const annos = [];
-  if (o.descr) annos.push(['Core.Description', `'${o.descr}'`]);
+  if (o.descr) annos.push(['Core.Description', `stock '${o.descr}'`]);
   if (!o.readable || o.byKey !== 'default') annos.push(['ReadRestrictions', `Readable ${o.readable}${o.byKey !== 'default' ? `, by key ${o.byKey === 'yes'}` : ''}`]);
   if (!o.insertable) annos.push(['InsertRestrictions', 'Insertable false']);
   if (!o.updatable) annos.push(['UpdateRestrictions', 'Updatable false']);
@@ -157,7 +156,7 @@ export function mountOpenapi(stage) {
     summary: 'Add annotations and options, see the document change',
     intro: 'Switch operations off with Capabilities annotations, add a description and a minimum, set the CLI options, then run the compile.',
     fields: [
-      { id: 'descr', label: '<code>@Core.Description</code> on Books', type: 'text', hint: 'Empty for none' },
+      { id: 'descr', label: '<code>@Core.Description</code> on stock', type: 'text', hint: 'Empty for none' },
       { id: 'byKey', label: '<code>ReadByKeyRestrictions/Readable</code>', type: 'select', options: [['default', 'not set'], ['yes', 'true'], ['no', 'false']] },
       { id: 'url', label: '<code>--openapi:url</code>', type: 'text', hint: 'Empty for the default, the service base path' },
       { id: 'readable', label: '<code>ReadRestrictions/Readable</code> true', type: 'toggle' },
@@ -183,11 +182,11 @@ export function mountOpenapi(stage) {
         hint: 'capire\'s FAQ combines Readable with ReadByKeyRestrictions.', solution: { readable: false, byKey: 'yes' },
         done: 'Exactly capire\'s FAQ: <code>Readable: false</code> with <code>ReadByKeyRestrictions: { Readable: true }</code>.' },
       { id: 'oa-doc', title: 'Document the API',
-        task: 'Make the document carry a Tag Object description for Books and a <code>minimum</code> of 0 for <code>stock</code>.',
+        task: 'Make the document carry a <code>description</code> and a <code>minimum</code> of 0 for the <code>stock</code> property.',
         start: {}, outcome: '5 operations',
-        check: (v, r) => (r.rows.some((x) => x.k === 'tag') && r.rows.some((x) => x.k === 'min') ? true : 'Both the tag description and the minimum are needed.'),
-        hint: 'Core.Description on an entity set, Validation.Minimum on a property.', solution: { descr: 'Books in stock', min: true },
-        done: '<code>Core.Description</code> on an EntitySet maps to the <code>description</code> of the Tag Object; <code>Validation.Minimum</code> to <code>minimum</code> of the Schema Object.' },
+        check: (v, r) => (r.rows.some((x) => x.k === 'descr') && r.rows.some((x) => x.k === 'min') ? true : 'Both the description and the minimum are needed.'),
+        hint: 'One Core and one Validation annotation, both on the property.', solution: { descr: 'Books in stock', min: true },
+        done: 'On a Property, <code>Core.Description</code> maps to the <code>description</code> of the Schema Object (fallback if <code>LongDescription</code> not present), and <code>Validation.Minimum</code> to <code>minimum</code>.' },
     ],
     run: (v) => simulate(v),
     onRun(r, v) {

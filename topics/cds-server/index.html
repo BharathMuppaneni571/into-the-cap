@@ -130,13 +130,20 @@ module.exports = async function cds_server(options) {
   const port = o.port || process.env.PORT || 4004
   return app.server = app.listen (port)
 }</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-server-js" rel="noopener">Built-in server.js</a>, <a href="../cds-serve/">cds.serve()</a>, <a href="../cds-connect/">cds.connect()</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#built-in-serverjs" rel="noopener">Built-in server.js</a>, <a href="../cds-serve/">cds.serve()</a>, <a href="../cds-connect/">cds.connect()</a></p>
       </section>
 
       <section id="cds-server">
         <h2>cds.server() and cds.app</h2>
         <p><code>cds.server</code> is essentially a shortcut getter to <code>require('@sap/cds/server')</code>, that is, it loads and returns the built-in <code>server.js</code> implementation. You'd mainly use it in a custom <code>server.js</code> to delegate to the default implementation. <code>cds.app</code> is the express.js <code>app</code> constructed by the server implementation.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#cds-server" rel="noopener">cds.server()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#cds-app" rel="noopener">cds.app</a></p>
+        <h3 id="express-5">express 4 and 5</h3>
+        <p>Starting from version 9.7.0, CAP Node.js supports version 5 of <code>express</code> in addition to version 4. With <code>express^5</code> support, <code>express</code> became a standard dependency (instead of an optional peer dependency) with an open range for both major versions 4 and 5 (that is, <code>^4 || ^5</code>). If you don't require a specific version (for example, due to custom middleware), you can remove your own <code>express</code> dependency and automatically receive the latest version of <code>express</code> that is compatible with all your (transitive) dependencies. Verify the installed version(s) with <code>npm ls express</code>:</p>
+<pre class="code-static">xtravels % npm ls express
+@capire/xtravels@1.0.0
+└─┬ @sap/cds@9.7.0
+  └── express@5.2.1</pre>
+        <p>For more information, refer to the express <em>Moving to Express 5</em> migration guide.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#cds-server" rel="noopener">cds.server()</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-server#cds-app" rel="noopener">cds.app</a>, <a href="https://cap.cloud.sap/docs/node.js/cds-facade#cds-app" rel="noopener">cds.app and express 5</a></p>
       </section>
 
       <section id="custom-server-js">
@@ -153,7 +160,7 @@ module.exports = (o)=>{
   return cds.server(o) //> delegate to default server.js
 }</pre>
         <p>Note: the <code>req</code> object in your express middleware is not the same as <code>req</code> in your CDS event handlers.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#custom-server-js" rel="noopener">Custom server.js</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#custom-serverjs" rel="noopener">Custom server.js</a></p>
       </section>
 
       <section id="lifecycle-events">
@@ -181,16 +188,20 @@ cds.on('served', async (services) => {
   const { CatalogService, db } = services
   // ...
 })
-cds.on('listening', ({ server, url }) => { /* ... */ })</pre>
+cds.on('loaded', model => { /* ... */ })
+cds.on('connect', service => { /* ... */ })
+cds.on('serving', service => { /* ... */ })
+cds.on('listening', ({ server, url }) => { /* ... */ })
+cds.on('shutdown', async () => { /* ... */ })</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/cds-server#lifecycle-events" rel="noopener">Lifecycle Events</a></p>
       </section>
 
       <section id="configuration">
         <h2>Configuration</h2>
         <ul>
-          <li><strong>CORS middleware:</strong> can be enabled explicitly with <code>cds.server.cors: true</code>. By default, this is <code>false</code> if in production.</li>
+          <li><strong>CORS middleware:</strong> can be enabled explicitly with <code>cds.server.cors: true</code>. By default, this is <code>false</code> if in production. See capire's <a href="https://cap.cloud.sap/docs/node.js/best-practices#cross-origin-resource-sharing-cors" rel="noopener">best practices regarding CORS</a>.</li>
           <li><strong>Generic index page:</strong> not served if <code>NODE_ENV</code> is set to <code>production</code>. Set <code>cds.server.index: true</code> to activate it explicitly in production-like test environments, for example for deployed PoCs. You must not do this in real production environments!</li>
-          <li><strong>Maximum request body size:</strong> if the payload exceeds the configured value, the request is rejected with <em>413 - Payload too large</em>. The default limit is <em>100kb</em>, the default of the Express body parsers.</li>
+          <li><strong>Maximum request body size:</strong> can be restricted globally for all endpoints with <code>cds.server.body_parser.limit</code>, and for individual services with the annotation <code>@cds.server.body_parser.limit</code>. If the payload exceeds the configured value, the request is rejected with <em>413 - Payload too large</em>. The default limit is <em>100kb</em>, the default of the Express body parsers.</li>
         </ul>
 <pre class="code-static">{
   "cds": {
@@ -210,10 +221,21 @@ annotate AdminService with @cds.server.body_parser.limit: '1mb';</pre>
           <a href="../cds-env/"><strong>cds.env</strong><span>Where profiles and server settings come from</span></a>
         </div>
       </section>
+
+      <section id="release-notes">
+        <h2>From the release notes: Service Browser (beta)</h2>
+        <p>The <a href="https://cap.cloud.sap/docs/releases/2026/oct26" rel="noopener">October 2026 release notes</a> describe a redesigned generic index page as a beta Service Browser. During development, the CAP index page groups endpoints by service, so you can switch protocols without scanning repeated service listings:</p>
+        <ul>
+          <li>Each service has its own protocol selector, for example for OData or MCP.</li>
+          <li>Required services appear separately with their remote or mocked status.</li>
+          <li>CAP-based agents also have a dedicated section.</li>
+          <li>Entity links now open a paginated HTML table for inspecting data without reading raw JSON. You can sort columns, edit the request URL, or switch back to the JSON response.</li>
+        </ul>
+        <p>capire's Bootstrapping Servers page doesn't describe it yet.</p>
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#cli-command-cds-serve">CLI command cds serve</a></li><li><a href="#built-in-server-js">Built-in server.js</a></li><li><a href="#cds-server">cds.server() and cds.app</a></li><li><a href="#custom-server-js">Custom server.js</a></li><li><a href="#lifecycle-events">Lifecycle events</a></li><li><a href="#configuration">Configuration</a></li></ul>
+      <ul><li><a href="#cli-command-cds-serve">CLI command cds serve</a></li><li><a href="#built-in-server-js">Built-in server.js</a></li><li><a href="#cds-server">cds.server() and cds.app</a></li><li><a href="#custom-server-js">Custom server.js</a></li><li><a href="#lifecycle-events">Lifecycle events</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#release-notes">Service Browser (beta)</a></li></ul>
     </nav>
   </div>
 

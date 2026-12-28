@@ -72,11 +72,11 @@ const ACTORS = [
   { id: 'term', kind: 'app', title: 'Your terminal', sub: 'bookshop project', outCaption: 'Runs a command', inCaption: 'Log output', grow: 0.9, min: 190,
     info: { what: 'Your project and the terminal where you run <code>cds add kyma</code> once and <code>cds up -2 k8s</code> for each deployment. Docker, <code>kubectl</code>, <code>pack</code> and <code>helm</code> are installed, and your cluster\'s Kubernetes configuration is in <code>$HOME/.kube/config</code>.',
       like: 'Your workshop, where you pack the parts and write the assembly plan.',
-      capire: 'Download the Kubernetes configuration from SAP BTP and move it to <em>$HOME/.kube/config</em>.', href: `${KY}#prerequisites` } },
+      capire: 'Download the Kubernetes configuration from SAP BTP and move it to <em>$HOME/.kube/config</em>.', href: `${KY}#configure-kubernetes` } },
   { id: 'tools', kind: 'service', title: 'CAP and K8s tools', sub: '@sap/cds-dk, pack, helm', grow: 3.2,
     info: { what: 'The tools <code>cds up -2 k8s</code> runs for you: <code>cds build</code>, Cloud Native Buildpacks via <code>pack</code>, and <code>helm</code>.',
       like: 'The packing line: cut the parts, box them, then ship them with the plan.',
-      capire: 'Deploying apps on the SAP BTP Kyma Runtime requires two main artifact types: Container Images and Kubernetes Resources.', href: `${KY}#overview` },
+      capire: 'Kyma is a Kubernetes-based runtime for deploying and managing containerized applications.', href: `${KY}#overview` },
     stations: [
       { id: 'add', title: 'cds add kyma', code: 'writes chart/', does: 'Adds the CAP Helm chart',
         info: { what: 'Adds CAP\'s configurable Helm chart to a <code>chart</code> folder. You are asked for a Kyma cluster domain and your container registry name.',

@@ -356,6 +356,8 @@ export function mountLocalizedData(stage) {
         why: 'It switches off the automatic redirection to localized views; all fields are non-localized defaults.' },
       { q: 'Which association do translation UIs use to read all languages?', options: ['localized', 'texts'], answer: 1,
         why: '<code>texts</code> points to all translated texts and is independent from <code>$user.locale</code>; <code>localized</code> is narrowed to the request\'s locale.' },
+      { q: 'Where do Node.js event handlers find the user\'s normalized locale?', options: ['req.locale', 'process.env.LANG', 'cds.env.i18n.default_language'], answer: 0,
+        why: 'capire: the resulting normalized locale is available programmatically in your event handlers; in Node.js as <code>req.locale</code>.' },
     ],
     quizHref: G,
   });

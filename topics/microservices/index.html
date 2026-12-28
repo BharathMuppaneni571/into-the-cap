@@ -96,10 +96,15 @@ git init
 git submodule add https://github.com/capire/bookstore
 git submodule add https://github.com/capire/reviews
 git submodule add https://github.com/capire/orders
-git submodule update --init
-npm install
+git submodule add https://github.com/capire/common
+git submodule add https://github.com/capire/bookshop
+git submodule add https://github.com/capire/data-viewer
+git submodule update --init</pre>
+        <p>Add a <em>.gitignore</em> with <code>node_modules</code> and <code>gen</code>. The outcome looks and behaves exactly as the monorepo layout in <code>capire/samples</code>. Then test-drive locally:</p>
+<pre class="code-static">npm install
+cds w bookshop
 cds w bookstore</pre>
-        <p>Each microservice can be started independently. If you start each one in a different terminal, the connection is already established. Links between the projects are established using npm dependencies.</p>
+        <p>Each microservice can be started independently. If you start each one in a different terminal, the connection is already established. Links between the projects are established using npm dependencies. Since the root project defines workspaces, these dependencies are also found locally without the need for publishing or linking.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#create-a-solution-monorepo" rel="noopener">Create a Solution Monorepo</a></p>
       </section>
 
@@ -121,8 +126,15 @@ using from '@capire/orders';</pre>
         <h2>All-in-one deployment</h2>
         <p>All 3+1 projects can be deployed at once with a common <code>mta.yaml</code>, as <code>@capire/samples</code> already implements: a database deployer for the shared database, the applications, authentication, messaging, destinations and an App Router. The messaging service organizes asynchronous communication between the CAP services:</p>
 <pre class="code-static">cds add enterprise-messaging</pre>
-        <p>The alternative is deployment as separate MTAs, one per application, which needs the database and wiring to be configured across deployment units.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#all-in-one-deployment" rel="noopener">All-in-one Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#deployment-as-separate-mta" rel="noopener">Deployment as Separate MTA</a></p>
+        <p>The configuration starts with <code>cds add mta</code>. Before deploying you need to log in to Cloud Foundry with <code>cf login --sso</code>; then <code>cds up</code> starts the deployment and build process, and <code>cf apps</code> shows the App Router's URL, under which the bookshop, orders and reviews apps are served.</p>
+        <p>The alternative is deployment as separate MTAs, one per application. The <code>shared-db</code> project becomes its own MTA with only the database deployer, built with <code>npx cds build --production --for hana</code>. The other apps drop their own deployer and bind to the shared database as an existing service:</p>
+<pre class="code-static">resources:
+  - name: reviews-db
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: shared-db-db</pre>
+        <p>Whenever one of the projects has changes affecting the database, the database artifacts need to be deployed prior to the application deployment. With multiple deployment units, first deploy the <code>shared-db</code> project before deploying the others.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#all-in-one-deployment" rel="noopener">All-in-one Deployment</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#deployment-descriptor" rel="noopener">Deployment Descriptor</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#messaging" rel="noopener">Messaging</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#deploy" rel="noopener">Deploy</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#deployment-as-separate-mta" rel="noopener">Deployment as Separate MTA</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#binding-to-shared-database" rel="noopener">Binding to shared database</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#subsequent-updates" rel="noopener">Subsequent updates</a></p>
       </section>
 
       <section id="late-cut-microservices">
@@ -138,8 +150,9 @@ using from '@capire/orders';</pre>
             <tr><td>Databases</td><td>Depends</td><td>Data Consistency, Fragmentation</td></tr>
           </tbody>
         </table>
+        <p>Instead of just choosing between a monolith and microservices, these aspects can be combined into an architecture that fits the specific product. Since each cut not only has benefits, but also drawbacks, it's important to choose which benefits actually help the overall product and which drawbacks can be accepted.</p>
         <p>When developing a product, it may initially not be apparent where the boundaries are. The semantic separation is enforced using modules, and the deployment configuration is an independent step on top: the same application can be deployed as a monolith, as microservices with a shared database, as true microservices, or a combination of these, just via configuration change.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#late-cut-microservices" rel="noopener">Late-Cut Microservices</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#a-late-cut" rel="noopener">A Late Cut</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#late-cut-microservices" rel="noopener">Late-Cut Microservices</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#flexibility-in-deployments" rel="noopener">Flexibility in Deployments</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#a-late-cut" rel="noopener">A Late Cut</a></p>
       </section>
 
       <section id="best-practices">
@@ -158,11 +171,14 @@ using from '@capire/orders';</pre>
         <ul>
           <li><strong>Monolith or microservice:</strong> a monolith is a single deployment unit with a single application, where every part of the app is accessible in memory. A modulith separates the app into multiple CAP services inside multiple modules, but still deploys it as one application. True microservices work well if they are actually independent; if they are not cut well, the communication overhead leads to high performance losses.</li>
           <li><strong>Application instances:</strong> near unlimited scaling, no downtimes when scaling, better resilience. The app needs to be stateless.</li>
+          <li><strong>Modules:</strong> developers can work on single modules, which are later deployed and run as a single app, or as multiple apps; this choice is then independent of who is developing the module. Benefits: distributed development and a clear structure.</li>
           <li><strong>Multiple applications:</strong> resource separation, independent scaling and fault tolerance, at the cost of latency for synchronous calls. If A depends on synchronous calls to B, then if B is down, A is down as well.</li>
           <li><strong>Multiple deployment units:</strong> faster individual deploy times and independent deployments, but coordination for updates with dependencies and configuration wiring across units.</li>
-          <li><strong>Multiple databases:</strong> polyglot persistence, or several databases of the same type for scalability, resource separation, tenant isolation or semantic separation. Drawbacks: data consistency and collecting data across databases, which may need data federation.</li>
+          <li><strong>Multiple databases:</strong> polyglot persistence, or several databases of the same type for scalability, resource separation, tenant isolation or semantic separation. Drawbacks: data consistency and collecting data across databases, which may need data federation: fetching on demand (with caching), HANA synonyms, or data replication.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#appendix" rel="noopener">Appendix</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#appendix" rel="noopener">Appendix</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#modules" rel="noopener">Modules</a>, <a href="https://cap.cloud.sap/docs/guides/deploy/microservices#data-federation" rel="noopener">Data Federation</a></p>
+        <h3>From the release notes</h3>
+        <p>April 2026 (<code>@sap/cds</code> 9.9.0): support for <code>cds.appid</code> for isolating microservices in shared HDI scenarios. capire doesn't describe it yet. <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">Changelog 2026</a></p>
         <div class="next-topics">
           <a href="../remote-authentication/"><strong>Outbound authentication</strong><span>Calls between co-located services</span></a>
           <a href="../messaging/"><strong>Events and messaging</strong><span>How the reviewed event travels</span></a>

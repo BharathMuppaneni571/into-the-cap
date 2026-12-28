@@ -14,7 +14,7 @@ import { mountQuiz } from '../quiz.js';
 const HC = 'https://cap.cloud.sap/docs/guides/deploy/health-checks';
 const BP = 'https://cap.cloud.sap/docs/node.js/best-practices#availability-checks';
 const SRV = 'https://cap.cloud.sap/docs/node.js/cds-server';
-const HELP404 = 'https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get';
+const HELP404 = 'https://cap.cloud.sap/docs/get-started/get-help#why-do-i-get-404-cannot-get-';
 
 const SERVER = `module.exports = async function cds_server(options) {
 
@@ -54,7 +54,7 @@ const ACTORS = [
   { id: 'srv', kind: 'service', title: 'CAP server', sub: 'built-in server.js', grow: 2.7,
     info: { what: 'The built-in <code>server.js</code> of CAP Node.js. It sets up an express app, emits <code>bootstrap</code>, then mounts its own middlewares, among them <code>/health</code>.',
       like: 'The front desk of a building: some doors are opened before the shop itself opens.',
-      capire: 'The built-in <code>server.js</code> constructs an express.js app, and bootstraps all CAP services using <code>cds.connect</code> and <code>cds.serve</code>.', href: `${SRV}#built-in-server-js` },
+      capire: 'The built-in <code>server.js</code> constructs an express.js app, and bootstraps all CAP services using <code>cds.connect</code> and <code>cds.serve</code>.', href: `${SRV}#built-in-serverjs` },
     stations: [
       { id: 'boot', title: 'bootstrap', code: "cds.on('bootstrap')", does: 'Your own routes, registered first',
         info: { what: 'Your handler for the <code>bootstrap</code> event. Routes you add here come before any middleware CAP adds, so your own <code>/health</code> overrides the default one.',
@@ -122,7 +122,7 @@ function simulate(v) {
   } else {
     station = 'health';
     S.push({ at: 'health', ghosts: g, dim: ['boot', 'index'], notes: { boot: 'No override', health: v.db ? 'Answers' : 'Answers anyway' }, token: { title: 'response', meta: 'out of the box', pill: '200 UP', lines: ['status 200', "{ status: 'UP' }"], em: [1] }, tables: { inst: { rows: ROW('', 'in rotation') } }, file: 'server', code: [10],
-      cap: v.db ? 'The out-of-the-box endpoint answers with status code 200 and the body <code>{ status: \'UP\' }</code>.' : 'The database is unreachable, but the out-of-the-box endpoint still answers 200 and <code>{ status: \'UP\' }</code>: it\'s an anonymous ping with the least overhead possible, not a database check.',
+      cap: v.db ? 'The out-of-the-box endpoint answers with status code 200 and the body <code>{ status: \'UP\' }</code>.' : 'The database is unreachable. capire describes <code>/health</code> as an anonymous ping with the least overhead possible: requests that reach it are answered with 200 and <code>{ status: \'UP\' }</code>. capire names database availability as a more sophisticated check, so the picture shows the ping answering as usual.',
       simple: v.db ? 'The app answers: I\'m up.' : 'The app answers "I\'m up" even though the database is down: this check doesn\'t look at the database.' });
     ok = true; body = ['200', "{ status: 'UP' }"];
   }

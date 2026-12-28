@@ -82,7 +82,7 @@ const ACTORS = [
       like: 'The building management office.',
       capire: 'The <em>ExtensibilityService</em> allows to add and activate tenant-specific extensions at runtime.', href: `${MTXS}#extensibilityservice` },
     stations: [
-      { id: 'ext', title: 'ExtensibilityService', code: 'PUT Extensions/<ID>', does: 'Stores the extension for the tenant',
+      { id: 'ext', title: 'ExtensibilityService', code: '/-/cds/extensibility', does: 'Stores the extension for the tenant',
         info: { what: 'Receives the pushed extension. It needs the role <code>cds.ExtensionDeveloper</code>, which is tenant-scoped: the extension goes to the user\'s own tenant.',
           like: 'The clerk who files the approved plans under your flat number.',
           capire: '<code>cds.ExtensionDeveloper</code>: reading the base model and pushing, activating, and deleting a tenant\'s own extensions. This is the role that <code>cds pull</code> and <code>cds push</code> require. It is <strong>tenant-scoped</strong>.', href: `${MTXS}#roles` } },
@@ -155,13 +155,13 @@ function simulate(o) {
     cap: `The build compiles the extension and checks it: every new element starts with <code>${prefix}</code>, and ${pushed.length} new field${pushed.length === 1 ? '' : 's'} on <code>sap.capire.travels</code> entities stay within <code>new-fields: ${limit}</code>.`, simple: 'The plans follow the house rules.' });
 
   if (o.user === 'alice') {
-    steps.push({ at: 'ext', token: { title: 'PUT Extensions', meta: 'role check', pill: 'Forbidden', lines: ['needs cds.ExtensionDeveloper', 'alice has: admin'] }, ghosts: g, notes: { ext: 'Fails: role missing' }, tables: T(), file: 'ext', code: [],
+    steps.push({ at: 'ext', token: { title: 'ExtensibilityService', meta: 'role check', pill: 'Forbidden', lines: ['needs cds.ExtensionDeveloper', 'alice has: admin'] }, ghosts: g, notes: { ext: 'Fails: role missing' }, tables: T(), file: 'ext', code: [],
       cap: 'The ExtensibilityService needs <code>cds.ExtensionDeveloper</code>, the role that <code>cds pull</code> and <code>cds push</code> require. alice only has <code>admin</code>.', simple: 'Only the tenant\'s appointed developers may file plans.' });
     steps.push({ at: 'dev:back', route: 'direct', token: { title: 'terminal', meta: 'rejected', pill: 'Forbidden', lines: ['push rejected:', 'missing cds.ExtensionDeveloper'] }, ghosts: g, dim: ['deploy'], notes: { deploy: 'Not run' }, tables: T(), file: 'ext', code: [],
       cap: 'The push is rejected; the tenant is unchanged.', simple: 'The plans are sent back unfiled.' });
     return { steps, outcome: 'Forbidden', files, tone: 'fail' };
   }
-  steps.push({ at: 'ext', token: { title: 'PUT Extensions', meta: tenant, pill: 'stored', lines: [`tenant ${tenant}`, 'csn: [extension CSN]', `${o.user}: cds.ExtensionDeveloper`] }, ghosts: g, notes: { ext: `Stored for ${tenant}` }, tables: T(), file: 'ext', code: [],
+  steps.push({ at: 'ext', token: { title: 'ExtensibilityService', meta: tenant, pill: 'stored', lines: [`tenant ${tenant}`, 'csn: [extension CSN]', `${o.user}: cds.ExtensionDeveloper`] }, ghosts: g, notes: { ext: `Stored for ${tenant}` }, tables: T(), file: 'ext', code: [],
     cap: `The ExtensibilityService receives the extension for tenant <code>${tenant}</code>. ${o.user} has <code>cds.ExtensionDeveloper</code>, which is tenant-scoped. Each extension is stored under a tag in <code>cds.xt.Extensions</code>; pushing the same tag replaces it.`,
     simple: `The office files the plans under flat ${tenant}.` });
 
@@ -178,7 +178,7 @@ function simulate(o) {
   steps.push({ at: 'deploy', token: { title: 'activation', meta: 'recompile', pill: 'deploy', lines: ['base model + extensions', ...ddl.map((d) => d.replace('ADD COLUMN ', '+ '))] }, ghosts: g, notes: { ext: 'Stored', deploy: 'Deploys tenant model' }, tables: T(), file: 'ext', code: pushed.includes('x_priority') ? ["default 'medium'"] : [],
     cap: 'Every push recompiles the whole tenant model from the base plus all active extensions and deploys it. New elements become new columns.', simple: 'The workers build what the plans say.' });
   steps.push({ at: 'db', token: { title: 'DDL', meta: tenant, pill: 'ALTER', lines: ['ALTER TABLE Travels', ...ddl] }, ghosts: g, active: ['deploy'], tables: T(cols, { cells: Object.fromEntries(TRAVELS.map((r) => [r.ID, cols])) }), file: 'ext', code: pushed.includes('x_priority') ? ["default 'medium'"] : [],
-    cap: pushed.some((f) => f === 'x_priority' || f === 'x_CostCenter') ? 'The defaults are applied as <code>ADD COLUMN … DEFAULT …</code>, which also fills the column for every existing travel. A <code>default</code> on an association sets its foreign key, <code>x_CostCenter_code</code>.' : 'The new column is added; without a default it stays empty for existing travels.',
+    cap: pushed.some((f) => f === 'x_priority' || f === 'x_CostCenter') ? 'The defaults are applied as <code>ADD COLUMN … DEFAULT …</code>, which also fills the column for every existing travel. A <code>default</code> on an association sets its foreign key, <code>x_CostCenter_code</code>.' : 'The new column is added. This simulated field has no <code>default</code>, so no value is filled in for existing travels.',
     simple: 'The new columns appear, already filled with sensible values.' });
   steps.push({ at: 'dev:back', token: { title: 'terminal', meta: 'done', pill: 'activated', lines: [`extension activated`, `in tenant ${tenant}`] }, ghosts: g, tables: T(cols), file: 'ext', code: [],
     cap: `The extension is active in tenant <code>${tenant}</code> only. ${tenant === 't1-ext' ? 'After all tests, verifications and approvals, the same push as carol activates it in production tenant <code>t1</code>.' : 'This is the production tenant.'}`, simple: 'The shelf is up, in this flat only.' });
@@ -232,13 +232,19 @@ export function mountExtendingSaas(stage) {
           start: { fields: 'x_priority, x_CostCenter, x_region' }, outcome: 'Activated in t1-ext',
           check: (v) => (/x_region/.test(v.fields) && v.user === 'bob' ? true : 'Keep all three fields and bob.'),
           hint: 'The limit is the provider\'s, in the sidecar\'s <code>extension-allowlist</code>.', solution: { fields: 'x_priority, x_CostCenter, x_region', newFields: 3 },
-          done: '<code>new-fields</code> specifies the maximum number of fields that can be added, per allowlist entry.' },
+          done: '<code>new-fields</code> specifies the maximum number of fields that can be added. The provider sets it in the sidecar\'s <code>extension-allowlist</code>.' },
         { id: 'xs-rename', title: 'Get priority through',
           task: 'The field <code>priority</code> fails the build. Change only the provider restrictions so that it gets activated.',
           start: { fields: 'priority' }, outcome: 'Activated in t1-ext',
           check: (v) => (v.fields.trim() === 'priority' ? true : 'Keep the field named priority.'),
           hint: 'Which restriction does the name break?', solution: { fields: 'priority', prefix: 'p' },
-          done: '<code>element-prefix</code> restricts field names to a prefix, to avoid naming conflicts with the base app. capire recommends keeping a prefix like <code>x_</code>.' },
+          done: '<code>element-prefix</code> restricts field names to a prefix. capire\'s provider uses <code>x_</code>: all new elements have to start with it, to avoid naming conflicts.' },
+        { id: 'xs-prod', title: 'Activate it in production',
+          task: 'alice is rejected. Without changing the extension or the restrictions, get the two fields activated in the production tenant <code>t1</code>.',
+          start: { user: 'alice' }, outcome: 'Activated in t1',
+          check: (v) => (v.fields.replace(/\s/g, '') === 'x_priority,x_CostCenter' && Number(v.newFields) === 2 && v.prefix.trim() === 'x_' ? true : 'Keep the extension and the provider restrictions as they are.'),
+          hint: 'Which pre-defined mock user of tenant t1 has <code>cds.ExtensionDeveloper</code>?', solution: { user: 'carol' },
+          done: 'In capire\'s local setup, carol\'s pushes go to the production tenant <code>t1</code>. <code>cds.ExtensionDeveloper</code> is the role that <code>cds pull</code> and <code>cds push</code> require, and it is tenant-scoped.' },
       ],
       run: (v) => simulate(v),
     },

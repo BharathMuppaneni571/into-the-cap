@@ -94,7 +94,7 @@
           <li>With varying implementations → <em>evolution w/o disruption</em></li>
           <li>Extensible through event handlers → <em>intrinsic extensibility</em></li>
         </ol>
-        <p>The teaser needs no model at all: with the bookshop running, <code>cds.connect</code> builds a remote proxy from the URL alone:</p>
+        <p>The teaser is <em>model free</em>: with the bookshop running, the consumer side has no API or service definitions at all, only the URL endpoint and the protocols served. <code>cds.connect</code> constructs the remote proxy:</p>
 <pre class="code-static">cats = await cds.connect.to ('http://localhost:4004/hcql/admin')
 await cats.read `Authors {
   ID, name, books {
@@ -102,6 +102,59 @@ await cats.read `Authors {
   }
 }`</pre>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi" rel="noopener">CAP-Level Service Integration</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#teaser" rel="noopener">Teaser</a></p>
+      </section>
+
+      <section id="providing-cap-level-apis">
+        <h2>Providing CAP-level APIs</h2>
+        <p>On the provider side, as for <code>@capire/xflights</code>, you define CAP services for all inbound interfaces: (private) interfaces to your application's UIs, as well as public APIs to any other remote consumers.</p>
+        <h3 id="defining-service-apis">Defining service APIs</h3>
+<pre class="code-static">using sap.capire.flights as x from '../db/schema';
+namespace sap.capire.flights;
+
+@odata @hcql service FlightsService {
+  @readonly entity Flights as projection on x.Flights {flights.*,*};
+  @readonly entity Airlines as projection on x.Airlines;
+  @readonly entity Airports as projection on x.Airports;
+}</pre>
+        <p>This declares a CAP service named <code>FlightsService</code>, served over OData and HCQL, which exposes <code>Flights</code>, <code>Airlines</code> and <code>Airports</code> as readonly projections, with <code>Flights</code> as a denormalized view. The actual definition of that view flattens the association to <code>FlightConnection</code> and keeps <code>flight.ID</code> and <code>date</code> as keys, because OData disallows entities without keys:</p>
+<pre class="code-static">@readonly entity Flights as projection on x.Flights {
+  *,                          // all fields from Flights
+  flight.{*} excluding {ID},  // all fields from FlightConnection
+  key flight.ID,              // with flight ID preserved as key
+  key date,                   // with date preserved as key
+} excluding { flight };       // which we flattened above</pre>
+        <h3 id="exporting-apis">Exporting APIs</h3>
+        <p>Use <code>cds export</code> to generate APIs for given service definitions:</p>
+<pre class="code-static">cds export srv/data-service.cds
+
+Exporting APIs to apis/data-service ...
+
+  &gt; apis/data-service/services.csn
+  &gt; apis/data-service/index.cds
+  &gt; apis/data-service/package.json
+
+/done.</pre>
+        <p>By default, it outputs to an <code>./apis/&lt;service&gt;</code> subfolder, where <code>&lt;service&gt;</code> is the <code>.cds</code> file's basename; <code>--to</code> picks a different folder. The essential part is <code>services.csn</code>: a cleansed, <em>interface-only</em> version of your service definition. It includes the inferred element signatures of served entities but removes all projections to underlying entities and their dependencies. <code>cds export srv/data-service.cds --dry</code> shows what is kept and skipped. The generated <code>index.cds</code> and <code>package.json</code> are yours to modify; <code>cds export</code> won't overwrite them on subsequent runs (capire renamed the package to <code>@capire/xflights-data</code>).</p>
+        <h3 id="packaged-apis">Packaged APIs</h3>
+        <p>The generated output is a complete CAP package. You can add models in <code>.cds</code> files, data in <code>.csv</code> files, i18n bundles or even <code>.js</code> files with custom logic for consumers. Options add more:</p>
+<pre class="code-static">cds export srv/data-service.cds --texts    # i18n bundles in _i18n/
+cds export srv/data-service.cds --data     # .csv data for the exposed entities
+cds export srv/data-service.cds --plugin   # cds-plugin.js + cds.requires in package.json</pre>
+        <p>The <code>.csv</code> data comes from the source application's initial data, filtered and transformed for the exposed entities, including denormalizations and calculated fields. With <code>--plugin</code>, the package becomes a CAP plugin with plug &amp; play configuration in consuming apps:</p>
+<pre class="code-static">{
+  "name": "@capire/xflights-data",
+  "version": "0.1.13",
+  "cds": {
+    "requires": {
+      "sap.capire.flights.FlightsService": true
+    }
+  }
+}</pre>
+        <h3 id="publishing-apis">Publishing APIs</h3>
+        <p>The output of <code>cds export</code> is a valid npm package, which can be published to any npm-compatible registry, public or private:</p>
+<pre class="code-static">npm publish ./apis/data-service</pre>
+        <p>Without a registry, <code>npm pack ./apis/data-service</code> creates an installable archive you can share any other way. capire warns that not using package registries also means losing their support for semver-based dependency management.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#providing-cap-level-apis" rel="noopener">Providing CAP-level APIs</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#defining-service-apis" rel="noopener">Defining Service APIs</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#exporting-apis" rel="noopener">Exporting APIs</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#packaged-apis" rel="noopener">Packaged APIs</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#publishing-apis" rel="noopener">Publishing APIs</a></p>
       </section>
 
       <section id="importing-apis">
@@ -115,20 +168,82 @@ await cats.read `Authors {
 ├── API_BUSINESS_PARTNER.csn
 └── API_BUSINESS_PARTNER.edmx</pre>
         <p><code>cds import</code> works the same way for SAP data products, OpenAPI, AsyncAPI, or ABAP RFC: <code>--data-product</code>, <code>--odata</code>, <code>--openapi</code>, <code>--asyncapi</code>, <code>--rfc</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#importing-apis" rel="noopener">Importing APIs</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#importing-apis" rel="noopener">Importing APIs</a></p>        <h3 id="reuse-packages">Reuse packages</h3>
+        <p>If you import the same APIs in every new project, create a package that imports them once and reuse it. capire's <code>@capire/s4</code> package imports the Business Partner EDMX, configures the service in its <code>package.json</code>, and adds a tag file and entry points:</p>
+<pre class="code-static">{
+  "name": "@capire/s4",
+  "version": "1.0.0",
+  "cds": {
+    "requires": {
+      "sap.capire.s4.business-partner": {
+        "service": "API_BUSINESS_PARTNER",
+        "kind": "odata-v2"
+      }
+    }
+  }
+}</pre>
+<pre class="code-static">// cds-plugin.js
+// just a tag file for plug &amp; play configuration in consuming apps
+
+// srv/business-partners.cds
+using from './srv/external/API_BUSINESS_PARTNER';
+annotate API_BUSINESS_PARTNER with @cds.external:2;
+
+// index.cds
+// Entry point to allow imports like: using from '@capire/s4';
+using from './srv/business-partners';</pre>
+        <p>Initial data comes from <code>cds add data -o ./srv/external/data -f A_BusinessPartner</code>, then <code>npm publish</code>. Consumers simply run <code>npm add @capire/s4</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#reuse-packages" rel="noopener">Reuse Packages</a></p>
+
       </section>
 
       <section id="cds-import">
         <h2>cds.import()</h2>
-        <p>As an alternative to the <code>cds import</code> command, you can convert OData (EDMX / XML), OpenAPI (JSON) or AsyncAPI (JSON) files to CSN from JavaScript:</p>
+        <p>As an alternative to the <code>cds import</code> command, you can convert OData (EDMX / XML), OpenAPI (JSON) or AsyncAPI (JSON) specification files to CSN from JavaScript:</p>
 <pre class="code-static">const csn = await cds.import(file, options)
 const csn = await cds.import.from.edmx(ODATA_EDMX_file, options)
-const csn = await cds.import.from.openapi(OpenAPI_JSON_file)</pre>
+const csn = await cds.import.from.openapi(OpenAPI_JSON_file)
+const csn = await cds.import.from.asyncapi(AsyncAPI_JSON_file)</pre>
+        <p><code>cds.import</code> is available in the CDS development tool kit version 4.3.1 onwards; capire's example takes <code>cds</code> from <code>require('@sap/cds-dk')</code>.</p>
         <ul>
           <li><code>options.keepNamespace</code>, OData only: <code>true</code> keeps the original namespace from the EDMX content, <code>false</code> takes the filename as namespace. If not defined, the namespace is the EDMX filename.</li>
           <li><code>options.includeNamespaces</code>, OData only: a list of namespaces whose attributes are retained, or <code>"*"</code> for all. For OData V2, attributes with the namespaces <code>sap</code> and <code>m</code> are captured by default.</li>
         </ul>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a></p>
+        <h3 id="odata-type-mappings">OData type mappings</h3>
+        <p>During the import of an external service API, these OData types map to CDS types:</p>
+        <table>
+          <thead><tr><th>OData</th><th>CDS Type</th></tr></thead>
+          <tbody>
+            <tr><td>Edm.Single</td><td><code>cds.Double</code> + <code>@odata.Type: 'Edm.Single'</code></td></tr>
+            <tr><td>Edm.Byte</td><td><code>cds.Integer</code> + <code>@odata.Type: 'Edm.Byte'</code></td></tr>
+            <tr><td>Edm.SByte</td><td><code>cds.Integer</code> + <code>@odata.Type: 'Edm.SByte'</code></td></tr>
+            <tr><td>Edm.Stream</td><td><code>cds.LargeBinary</code> + <code>@odata.Type: 'Edm.Stream'</code></td></tr>
+            <tr><td>Edm.DateTimeOffset, Precision: Microsecond</td><td><code>cds.Timestamp</code> + <code>@odata.Type:'Edm.DateTimeOffset'</code> + <code>@odata.Precision:&lt;&gt;</code></td></tr>
+            <tr><td>Edm.DateTimeOffset, Precision: Second</td><td><code>cds.DateTime</code> + <code>@odata.Type:'Edm.DateTimeOffset'</code> + <code>@odata.Precision:0</code></td></tr>
+            <tr><td>Edm.DateTime, Precision: Microsecond (OData V2 only)</td><td><code>cds.Timestamp</code> + <code>@odata.Type:'Edm.DateTime'</code> + <code>@odata.Precision:&lt;&gt;</code></td></tr>
+            <tr><td>Edm.DateTime, Precision: Second (OData V2 only)</td><td><code>cds.DateTime</code> + <code>@odata.Type:'Edm.DateTime'</code> + <code>@odata.Precision:0</code></td></tr>
+          </tbody>
+        </table>
+        <h3 id="openapi-to-cds-odata-csn-conversion-mapping">OpenAPI to CDS mapping</h3>
+        <p>An OpenAPI import maps the specification to OData-style CSN. Some of capire's rows:</p>
+        <table>
+          <thead><tr><th>OpenAPI</th><th>OData Equivalent</th></tr></thead>
+          <tbody>
+            <tr><td><code>info.title</code></td><td><code>serviceName</code>, <code>@Core.Description</code></td></tr>
+            <tr><td><code>info.version</code></td><td><code>@Core.SchemaVersion</code></td></tr>
+            <tr><td><code>paths.{path}.{method}</code></td><td><code>function</code> (GET) or <code>action</code> (others)</td></tr>
+            <tr><td><code>parameters[].in</code></td><td><code>@openapi.in</code></td></tr>
+            <tr><td><code>parameters[].required</code></td><td><code>@openapi.required</code></td></tr>
+            <tr><td><code>requestBody.content.application/json.schema</code></td><td><code>params.body</code></td></tr>
+            <tr><td><code>responses["2XX"].content.application/json</code></td><td><code>returns</code></td></tr>
+            <tr><td><code>components.schemas</code> / <code>definitions</code></td><td>Named <code>types</code></td></tr>
+            <tr><td><code>enum</code></td><td><code>enum</code>, <code>@assert.range</code></td></tr>
+            <tr><td><code>pattern</code></td><td><code>@assert.format</code></td></tr>
+            <tr><td><code>allOf</code>, <code>anyOf</code>, <code>oneOf</code></td><td><code>@openapi.allOf</code>, <code>@openapi.anyOf</code>, <code>@openapi.oneOf</code></td></tr>
+            <tr><td><code>required</code> (on properties)</td><td><code>@mandatory</code></td></tr>
+          </tbody>
+        </table>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/tools/apis/cds-import" rel="noopener">CDS Import API</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#cdsimportfromasyncapi" rel="noopener">cds.import.from.asyncapi()</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#odata-type-mappings" rel="noopener">OData Type Mappings</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#openapi-to-cds-odata-csn-conversion-mapping" rel="noopener">OpenAPI to CDS (OData CSN) Conversion Mapping</a></p>
       </section>
 
       <section id="consumption-views">
@@ -144,6 +259,38 @@ namespace sap.capire.s4;
 } where BusinessPartnerCategory == 1; // 1 = Person</pre>
         <p>They map names to match your domain, use namespaces that avoid clashes, and carry <code>@federated</code> for automated data federation. Depending on the provider and protocols, limitations apply: OData doesn't support the denormalization capire uses for its <code>Flights</code> view.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#consumption-views" rel="noopener">Consumption Views</a></p>
+      </section>
+
+      <section id="integrating-models">
+        <h2>Integrating models</h2>
+        <p>With imported APIs and consumption views in place, you use them in your own models <em>as if they were local</em>, creating mashups of imported and local definitions. With the integrated models you can already run the application, because CAP mocks integrations automatically; real integration needs custom code.</p>
+        <h3 id="associations">Associations</h3>
+<pre class="code-static">using { sap.capire.xflights as x } from '../apis/capire/xflights';
+
+entity Bookings { // ...
+  Flight : Association to x.Flights;
+}
+
+extend x.Flights with columns {
+  Bookings : Association to many Bookings on Bookings.Flight = $self
+}</pre>
+        <p>Each booking references a flight from the external xflights service; the extension adds a backlink from <code>Flights</code> to <code>Bookings</code>. Extensions to remote entities are only possible for elements that would not require changes to the remote service's actual data: <em>virtual</em> elements, <em>calculated</em> fields and <strong>unmanaged</strong> associations, as all foreign keys are local. Not for regular elements or managed associations.</p>
+        <h3 id="constraints">Constraints</h3>
+<pre class="code-static">annotate TravelService.Bookings with { ...
+  Flight @mandatory {
+    date @assert: (case
+      when date not between $self.Travel.BeginDate and $self.Travel.EndDate
+      then 'ASSERT_BOOKING_IN_TRAVEL_PERIOD'
+    end);
+  };
+}</pre>
+        <p>The constraint ensures that the date of a booked flight falls within the travel period.</p>
+        <h3 id="serving-uis">Serving UIs</h3>
+<pre class="code-static">@fiori service TravelService { ...
+  @readonly entity Flights as projection on x.Flights;
+}</pre>
+        <p>Exposing <code>Flights</code> is required, as associations to non-exposed entities would be cut off. On top of the mashed up models you add Fiori annotations as usual, for example <code>@Common.Text</code> and <code>@Common.ValueList</code> on <code>Customer</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#integrating-models" rel="noopener">Integrating Models</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#associations" rel="noopener">Associations</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#constraints" rel="noopener">Constraints</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#serving-uis" rel="noopener">Serving UIs</a></p>
       </section>
 
       <section id="mocked-out-of-the-box">
@@ -200,8 +347,82 @@ await s4.read (Customers) .limit (3)
   '$select': 'BusinessPartner,PersonFullName,LastChangeDate',
   '$top': '3'
 }</pre>
-        <p>Even when accessing remote services directly, always prefer doing so via consumption views. Queries are first-class CQN objects, so you can also inspect and modify them before forwarding; always <code>cds.ql.clone</code> them first.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#testing-with-cds-repl" rel="noopener">Testing with cds repl</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#modifying-cqns" rel="noopener">Modifying CQNs</a></p>
+        <p>You can also CRUD data in the remote entity, still via the consumption view:</p>
+<pre class="code-static">await s4.insert ({ ID: '123', Name: 'Sherlock' }) .into (Customers)
+await s4.create (Customers, { ID: '456', Name: 'Holmes' })
+await s4.read`ID, Name` .from (Customers) .where`length(ID) &lt;= 3`
+await s4.update (Customers,'123') .with ({ modifiedAt: '2026-01-01' })
+await s4.delete (Customers,'123')
+await s4.delete (Customers) .where`ID = ${'456'}`</pre>
+        <p>Even when accessing remote services directly, always prefer doing so via consumption views. They map the remote definitions to your domain, and allow CAP to automatically translate queries accordingly.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#testing-with-cds-repl" rel="noopener">Testing with cds repl</a></p>
+      </section>
+
+      <section id="modifying-cqns">
+        <h2>Modifying CQNs</h2>
+        <p>Queries are first-class CQN objects, so you can inspect and modify them before forwarding them to the target service. Clone first, then change the clone:</p>
+<pre class="code-static">q1 = SELECT`ID, Name`.from (Customers) .where`length(ID) &lt;= 3`
+q2 = cds.ql.clone (q1) // get a clone to keep q1 intact
+q2.SELECT.where = cds.ql.predicate`contains (Name,'Astrid')`
+q2.orderBy `Name asc`
+await s4.run (q2)</pre>
+        <p>capire's warning: always <code>cds.ql.clone</code> CQNs before modifying them, as they are shared across the entire request processing pipeline, and CAP runtimes can only optimize for <em>immutable</em> CQNs.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#modifying-cqns" rel="noopener">Modifying CQNs</a></p>
+      </section>
+
+      <section id="data-federation">
+        <h2>Data federation</h2>
+        <p>When remote data must be joined with your own data, live calls per row are not an option. Data federation makes the data required in close access available locally. A basic implementation turns the consumption view into a table and replicates updates:</p>
+<pre class="code-static">// db/schema.cds: turn into table to persist replicated data
+annotate x.Flights with @cds.persistence.table;</pre>
+<pre class="code-static">const xflight = await cds.connect.to ('sap.capire.flights.FlightsService')
+const {Flights} = cds.entities ('sap.capire.xflights')
+let {latest} = await SELECT.one`max(modifiedAt) as latest`.from (Flights)
+let touched = await xflight.read (Flights).where`modifiedAt &gt; ${latest||0}`
+if (touched.length) await UPSERT (touched).into (Flights)</pre>
+        <p>xtravels uses a generic solution instead, which kicks in on any entity tagged <code>@federated</code>, like the consumption views above. See <a href="../data-federation/">Data federation</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#data-federation" rel="noopener">Data Federation</a></p>
+      </section>
+
+      <section id="delegation">
+        <h2>Delegation</h2>
+        <p>Some requests still go to the remote service on demand, value helps being a prime example. xtravels delegates <code>READ</code> requests for <code>Customers</code> to the connected S/4 service:</p>
+<pre class="code-static">this.on ('READ', Customers, req =&gt; s4.run (req.query))</pre>
+        <p>The incoming query targets <code>TravelService.Customers</code>, a view on <code>sap.capire.s4.Customers</code>, which is a view on the remote <code>A_BusinessPartner</code>. Because CAP has the CDS models, the generic handlers translate the delegated query into a valid query on <code>A_BusinessPartner</code>, column references included, and transform the results back to the structure of the original target:</p>
+<pre class="code-static">[odata] - GET /odata/v4/s4-business-partner/A_BusinessPartner {
+  '$select': 'BusinessPartner,PersonFullName',
+  '$top': '3'
+}</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#delegation" rel="noopener">Delegation</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#automatic-query-translation" rel="noopener">Automatic Query Translation</a></p>
+      </section>
+
+      <section id="navigation">
+        <h2>Navigation and expands</h2>
+        <p>Automatic translation has limitations when navigations and expands are involved. <code>SELECT.from (Bookings) .where`Flight.origin like '%Ken%'`</code> works with data federation (if all flight data had been replicated); without it, it fails with a runtime error. Cross-service, you split the query and correlate the results yourself:</p>
+<pre class="code-static">const flights = await xflights.read`ID`.from`Flights`.where`origin.name like '%Ken%'`
+const flightIDs = flights.map (f =&gt; f.ID)
+await SELECT.from (Bookings) .where`Flight.ID in ${flightIDs}`</pre>
+        <p>The same goes for expands that can't be served from federated data: fetch the nested data from the remote service for each row and fill it into the outer results:</p>
+<pre class="code-static">await SELECT.from(Bookings).columns`Flight_ID, Flight_date`.limit(3)
+.then (all =&gt; Promise.all (all.map (async b =&gt; ({
+  Flight: await xflights.read`ID, date, destination.name as destination`
+    .from`Flights`.where`ID = ${b.Flight_ID} and date = ${b.Flight_date}`
+}))))</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#navigation" rel="noopener">Navigation</a>, <a href="https://cap.cloud.sap/docs/guides/integration/calesi#expands" rel="noopener">Expands</a></p>
+      </section>
+
+      <section id="outboxed-emits">
+        <h2>Outboxed emits</h2>
+        <p>Use the transactional outbox for write operations that must take place reliably, but whose results you don't need in the current execution context:</p>
+<pre class="code-static">const xflights_ = cds.outboxed (xflights)
+this.after ('SAVE', Travels, ({ Bookings=[] }) =&gt; {
+  return Promise.all (Bookings.map (booking =&gt; {
+    let { Flight_ID: flight, Flight_date: date } = booking
+    return xflights_.send ('POST', 'ReserveSeats', { flight, date })
+  }))
+})</pre>
+        <p>The events are stored in a local outbox table within the same transaction as the <code>SAVE</code> on <code>Travels</code>. A separate process forwards them reliably to the xflights service, retrying in case of failures. See <a href="../cds-queued/">Event queues</a>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/integration/calesi#outboxed-emits" rel="noopener">Outboxed Emits</a></p>
       </section>
 
       <section id="http-client">
@@ -211,8 +432,9 @@ await s4.read (Customers) .limit (3)
           <li><strong>SAP Cloud SDK:</strong> if <code>@sap-cloud-sdk/http-client</code> is installed, CAP uses it by default. It provides full support for all SAP BTP Destination service features including on-premise connectivity.</li>
           <li><strong>Native fetch client</strong> (beta): uses the native Node.js <code>fetch</code> API, including resolving named destinations. It supports only proxy type <code>Internet</code> and authentication types <code>NoAuthentication</code>, <code>BasicAuthentication</code>, and <code>OAuth2ClientCredentials</code>.</li>
         </ul>
+        <p>You don't need the SAP Cloud SDK for local development. For production, it is only required if you use authentication types or proxy configurations not yet supported by the native client; other authentication types are resolved on a best-effort basis via the native destination client.</p>
         <p>The client selection follows this priority: explicit configuration with <code>cds.remote.native_fetch</code> set to <code>true</code> or <code>false</code> comes first; otherwise CAP uses native fetch when you haven't installed <code>@sap-cloud-sdk/http-client</code>.</p>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a></p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#http-client" rel="noopener">HTTP Client</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#native-fetch" rel="noopener">Native Fetch Client</a></p>
       </section>
 
       <section id="csrf-token-handling">
@@ -229,6 +451,16 @@ await s4.read (Customers) .limit (3)
 }</pre>
         <p><code>csrf: true</code> is a preset; <code>csrf: { method, url }</code> customizes the HTTP method (default <code>head</code>) and the URL (default: the resource path without parameters) for fetching the token. <code>requestTimeout</code> in the service's <code>credentials</code> sets the maximum duration in milliseconds to wait for a response, default 60000.</p>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/node.js/remote-services#csrf-token-handling" rel="noopener">CSRF-Token Handling</a>, <a href="https://cap.cloud.sap/docs/node.js/remote-services#timeout-handling" rel="noopener">Timeout Handling</a></p>
+      </section>
+
+      <section id="from-the-release-notes">
+        <h2>From the release notes</h2>
+        <ul>
+          <li><strong>April 2026:</strong> remote service proxies in <code>@sap/cds</code> use Node's native Fetch API, so the SAP Cloud SDK is no longer a mandatory dependency for remote communication in development scenarios; at that time it was still required for production or hybrid tests.</li>
+          <li><strong>June 2026 (cds 10):</strong> the remote client proxies also contain outbound adapters for HCQL; <code>@hcql</code> is automatically chosen when available, over <code>@odata</code> or <code>@rest</code>. Consumer code does not need to change when a service moves from in-process to remote.</li>
+          <li><strong>September 2026:</strong> destinations without the Cloud SDK (beta): the native fetch client can now resolve SAP BTP destinations. Install <code>@sap-cloud-sdk/http-client</code> to have it used automatically instead.</li>
+        </ul>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/apr26" rel="noopener">April 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/jun26" rel="noopener">June 2026</a>, <a href="https://cap.cloud.sap/docs/releases/2026/sep26" rel="noopener">September 2026</a> release notes</p>
         <div class="next-topics">
           <a href="../cds-connect/"><strong>cds.connect()</strong><span>How required services are configured and bound</span></a>
           <a href="../cds-service/"><strong>Core Services</strong><span>The uniform API remote proxies share</span></a>
@@ -237,7 +469,7 @@ await s4.read (Customers) .limit (3)
     </article>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul><li><a href="#calesi">The 'Calesi' pattern</a></li><li><a href="#importing-apis">Importing APIs</a></li><li><a href="#cds-import">cds.import()</a></li><li><a href="#consumption-views">Consumption views</a></li><li><a href="#mocked-out-of-the-box">Mocked out of the box</a></li><li><a href="#connecting-to-remote-services">Connecting to remote services</a></li><li><a href="#uniform-agnostic-apis">Uniform, agnostic APIs</a></li><li><a href="#testing-with-cds-repl">Testing with cds repl</a></li><li><a href="#http-client">HTTP client</a></li><li><a href="#csrf-token-handling">CSRF and timeouts</a></li></ul>
+      <ul><li><a href="#calesi">The 'Calesi' pattern</a></li><li><a href="#providing-cap-level-apis">Providing CAP-level APIs</a></li><li><a href="#importing-apis">Importing APIs</a></li><li><a href="#cds-import">cds.import()</a></li><li><a href="#consumption-views">Consumption views</a></li><li><a href="#integrating-models">Integrating models</a></li><li><a href="#mocked-out-of-the-box">Mocked out of the box</a></li><li><a href="#connecting-to-remote-services">Connecting to remote services</a></li><li><a href="#uniform-agnostic-apis">Uniform, agnostic APIs</a></li><li><a href="#testing-with-cds-repl">Testing with cds repl</a></li><li><a href="#modifying-cqns">Modifying CQNs</a></li><li><a href="#data-federation">Data federation</a></li><li><a href="#delegation">Delegation</a></li><li><a href="#navigation">Navigation and expands</a></li><li><a href="#outboxed-emits">Outboxed emits</a></li><li><a href="#http-client">HTTP client</a></li><li><a href="#csrf-token-handling">CSRF and timeouts</a></li><li><a href="#from-the-release-notes">From the release notes</a></li></ul>
     </nav>
   </div>
 

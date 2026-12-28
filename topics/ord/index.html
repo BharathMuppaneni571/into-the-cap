@@ -102,7 +102,7 @@
           <li><strong>Open:</strong> no authentication, the default when nothing else is configured</li>
           <li><strong>Basic:</strong> HTTP Basic Authentication with bcrypt-hashed passwords</li>
           <li><strong>CF mTLS:</strong> Cloud Foundry mutual TLS authentication</li>
-          <li><strong>DwC mTLS:</strong> mutual TLS authentication for DwC</li>
+          <li><strong>DwC mTLS:</strong> Data Warehouse Cloud mutual TLS authentication, when a gateway forwards the verified client certificate in the <code>DwC-Forwarded-Client-Cert</code> header</li>
         </ul>
         <p>When any secure method is configured, open authentication is automatically disabled. With several methods, the plugin tries each one in order until one succeeds, and the ORD document lists all active ones in its <code>accessStrategies</code>.</p>
 <pre class="code-static">{
@@ -118,7 +118,8 @@
     }
   }
 }</pre>
-        <p class="on-capire">In the README: <a href="https://github.com/cap-js/ord#authentication" rel="noopener">Authentication</a></p>
+        <p>Instead of <code>.cdsrc.json</code>, basic credentials can come from the environment variable <code>BASIC_AUTH='{"admin":"$2y$05$..."}'</code>. Generate the bcrypt hash with <code>htpasswd -Bnb &lt;user&gt; &lt;password&gt;</code> and use only the part starting with <code>$2y$</code>. For CF mTLS, set <code>"cfMtls": true</code> and configure trusted certificates or UCL endpoints in the <code>CF_MTLS_TRUSTED_CERTS</code> environment variable; the plugin then adds <code>"sap:cmp-mtls:v1"</code> to the document's <code>accessStrategies</code>. Missing certificate headers give 401, an untrusted certificate pair or root CA 403.</p>
+        <p class="on-capire">In the README: <a href="https://github.com/cap-js/ord#authentication" rel="noopener">Authentication</a>. In the plugin's docs: <a href="https://github.com/cap-js/ord/blob/main/docs/ord.md#cf-mtls-authentication" rel="noopener">CF mTLS Authentication</a></p>
       </section>
 
       <section id="usage">
@@ -129,7 +130,7 @@ require("@cap-js/ord");
 
 const csn = cds.context?.model || cds.model;
 const ord = cds.compile.to.ord(csn);</pre>
-        <p>From the command line, <code>cds build --for ord</code> builds the ORD document and the services' resource files into <code>gen/ord</code>, for example <code>gen/ord/ord-document.json</code> and <code>AdminService.edmx</code> and <code>AdminService.oas3.json</code> under <code>sap.sample:apiResource:AdminService:v1</code>. <code>cds compile &lt;path to srv folder&gt; --to ord</code> compiles only the ORD document.</p>
+        <p>From the command line, <code>cds build --for ord</code> builds the ORD document and the services' resource files into <code>gen/ord</code>, for example <code>gen/ord/ord-document.json</code> and <code>AdminService.edmx</code> and <code>AdminService.oas3.json</code> under <code>sap.sample:apiResource:AdminService:v1</code>. <code>cds compile &lt;path to srv folder&gt; --to ord</code> compiles only the ORD document. The build option <code>workers</code> sets the maximum number of workers, for example <code>cds build --for ord --opts 'workers=2'</code>; the default is one worker per two CPU cores (<code>workers=0.5C</code>).</p>
         <p>At runtime, run <code>cds watch</code> and check the relative paths <code>/.well-known/open-resource-discovery</code> and <code>/ord/v1/documents/ord-document</code>.</p>
         <p class="on-capire">In the README: <a href="https://github.com/cap-js/ord#usage" rel="noopener">Usage</a></p>
       </section>
@@ -146,7 +147,7 @@ const ord = cds.compile.to.ord(csn);</pre>
     lineOfBusiness: ['Sales'],
     extensible: { supported: 'no' }
 };</pre>
-        <p>Override priority: <code>customOrdContent &gt; ORD.Extensions Annotations &gt; CAP Annotations &gt; Plugin Defaults</code>. Further options include <code>defaultVisibility</code> (<code>"public"</code>, <code>"internal"</code> or <code>"private"</code>) and <code>internalNamespace</code>, which strips a CDS namespace prefix from ORD IDs.</p>
+        <p>Custom ORD content comes from a file set with <code>customOrdContentFile</code> in <code>.cdsrc.json</code>. Override priority: <code>customOrdContent &gt; ORD.Extensions Annotations &gt; CAP Annotations &gt; Plugin Defaults</code>. Further options include <code>defaultVisibility</code> (<code>"public"</code>, <code>"internal"</code> or <code>"private"</code>) and <code>internalNamespace</code>, which strips a CDS namespace prefix from ORD IDs.</p>
         <p class="on-capire">In the plugin's docs: <a href="https://github.com/cap-js/ord/blob/main/docs/ord.md" rel="noopener">CAP-JS ORD Plugin Documentation</a></p>
       </section>
 

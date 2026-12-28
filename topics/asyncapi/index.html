@@ -112,7 +112,9 @@ const doc = compile(csn)</pre>
         <h2>Importing AsyncAPI</h2>
         <p>Use <code>cds import</code> to convert an AsyncAPI document into a CDS service definition:</p>
 <pre class="code-static">cds import --asyncapi ~/Downloads/BookStore_AsyncAPI.json</pre>
-        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#import" rel="noopener">Importing AsyncAPI</a></p>
+        <p>The same works from code: <code>cds.import.from.asyncapi()</code> converts the AsyncAPI specification file (JSON) into CSN:</p>
+<pre class="code-static">const csn = await cds.import.from.asyncapi(AsyncAPI_JSON_file)</pre>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#import" rel="noopener">Importing AsyncAPI</a>, <a href="https://cap.cloud.sap/docs/tools/apis/cds-import#from-asyncapi" rel="noopener">cds.import.from.asyncapi()</a></p>
       </section>
 
       <section id="presets">
@@ -194,6 +196,8 @@ service CatalogService {
             <tr><td><code>Integer</code></td><td><code>{ "type": "integer" }</code></td></tr>
             <tr><td><code>Integer64</code></td><td><code>{ "type": "string", "format": "int64" }</code></td></tr>
             <tr><td><code>Decimal</code>, <code>{precision, scale}</code></td><td><code>{ "type": "string", "format": "decimal", "x-sap-precision": &lt;precision&gt;, "x-sap-scale": &lt;scale&gt; }</code></td></tr>
+            <tr><td><code>Decimal</code>, without scale</td><td><code>{ "type": "string", "format": "decimal", "x-sap-precision": &lt;precision&gt; }</code></td></tr>
+            <tr><td><code>Decimal</code>, without precision and scale</td><td><code>{ "type": "string", "format": "decimal" }</code></td></tr>
             <tr><td><code>Double</code></td><td><code>{ "type": "number" }</code></td></tr>
             <tr><td><code>Date</code>, <code>Time</code></td><td><code>{ "type": "string", "format": "date" }</code>, <code>"format": "partial-time"</code></td></tr>
             <tr><td><code>DateTime</code>, <code>Timestamp</code></td><td><code>{ "type": "string", "format": "date-time" }</code></td></tr>
@@ -202,6 +206,12 @@ service CatalogService {
           </tbody>
         </table>
         <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/guides/protocols/asyncapi#mapping" rel="noopener">Type Mapping</a></p>
+      </section>
+
+      <section id="release-notes">
+        <h2>From the release notes</h2>
+        <p>Since <code>@sap/cds-dk</code> 10.1 (September 2026), <code>cds compile -2 asyncapi</code> and <code>cds import --asyncapi</code> are provided by <code>@cap-js/asyncapi</code> as a CDS plugin. That is why capire's first step is <code>npm add -D @cap-js/asyncapi</code>.</p>
+        <p class="on-capire">On capire: <a href="https://cap.cloud.sap/docs/releases/2026/changelog" rel="noopener">2026 changelog</a></p>
         <div class="next-topics">
           <a href="../messaging/"><strong>Events and messaging</strong><span>Where these events are emitted</span></a>
           <a href="../openapi/"><strong>Publishing to OpenAPI</strong><span>The same idea for services</span></a>
@@ -218,6 +228,7 @@ service CatalogService {
         <li><a href="#annotations">Annotations</a></li>
         <li><a href="#extensions">Extensions</a></li>
         <li><a href="#mapping">Type mapping</a></li>
+        <li><a href="#release-notes">From the release notes</a></li>
       </ul>
     </nav>
   </div>
