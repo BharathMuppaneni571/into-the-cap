@@ -138,6 +138,7 @@ export const PATH = [
     ['joule-studio', 'Joule Studio'],
     ['joule-studio-cli', 'Joule Studio CLI'],
     ['joule-skills', 'Custom Skills in Joule Work'],
+    ['joule-skill-classic', 'Your First Joule Skill in SAP Build'],
   ] },
 ];
 

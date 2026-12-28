@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-topic="joule-skill-classic" data-root="../../" data-src="SAP">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2443D6">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+<title>Your First Joule Skill in SAP Build (Into the CAP)</title>
+<meta name="description" content="Follow SAP's CreateBadge tutorial for Joule Studio, classic edition: create a Joule skill, define inputs and outputs, add two actions and a Send Message, release, deploy and test it in the standalone assistant.">
+<script>try{var t=localStorage.getItem('itc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/site.js"></script>
+<script type="module">
+  import { mountJouleSkillClassic } from '../../assets/js/scenes/joule-skill-classic.js';
+  mountJouleSkillClassic(document.getElementById('jb-stage'));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">Into the CAP</a>
+    <div class="header-actions">
+      <button class="btn search-trigger" type="button" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">Search</span><kbd aria-hidden="true">/</kbd><span class="visually-hidden">Search the CAP library</span></button>
+      <a class="header-link wide" href="https://help.sap.com/docs/joule" rel="noopener">SAP Help</a>
+      <button class="btn install-btn" type="button" data-install hidden>Install app</button>
+      <button class="btn icon-btn" type="button" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+<dialog class="search-dialog" aria-label="Search">
+  <button class="btn icon-btn close" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="search" role="search">
+    <label for="dq">Search the CAP library</label>
+    <div class="search-field"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="cuid, @cds.on.insert, srv.before"></div>
+    <p role="status" class="visually-hidden"></p>
+    <ul class="results"></ul>
+  </div>
+</dialog>
+
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../../#joule-h">Joule</a><span aria-hidden="true">/</span><span>Joule Skill Tutorial</span></nav>
+    <header class="topic-head">
+      <code class="pkg">Joule Studio, classic edition</code>
+      <h1>Your First Joule Skill in SAP Build</h1>
+      <p class="lead">Joule Studio classic in SAP Build is the design time focused on developing AI capabilities. It gives SAP customers and partners the possibility to develop AI capabilities, such as custom Joule skills and custom AI agents.</p>
+      <p class="source">Source: <a href="https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/create-joule-skill" rel="noopener">SAP Help Portal, Joule Studio, classic edition, Create a Joule Skill</a> and SAP's developer tutorial <a href="https://developers.sap.com/tutorials/joulestudio-skill-create" rel="noopener">Use Joule Studio, Classic Edition to Create and Deploy a Joule Skill</a>, which needs a product license to follow. This is SAP's product documentation for Joule, not part of capire.</p>
+    </header>
+  </div>
+
+  <section class="stage" id="jb-stage" aria-labelledby="jb-h" tabindex="-1">
+    <div class="wrap">
+      <div class="stage-head">
+        <div>
+          <h2 id="jb-h">SAP's CreateBadge skill, step by step</h2>
+          <p>Pick a case. The yellow card follows SAP's tutorial: a skill that reads an employee from SAP S/4HANA, creates a badge and tells you in Joule. The table at the bottom holds the skill's inputs and outputs.</p>
+        </div>
+      </div>
+      <div class="stage-form">
+        <div class="field">
+          <span class="legend" id="jb-ch-l">Case</span>
+          <div class="flow-choices" id="jb-choices" role="group" aria-labelledby="jb-ch-l">
+            <button type="button" data-sc="std" aria-pressed="true">SAP's tutorial</button>
+            <button type="button" data-sc="gen" aria-pressed="false">Joule writes the reply</button>
+            <button type="button" data-sc="noid" aria-pressed="false">Prompt without the ID</button>
+            <button type="button" data-sc="sub" aria-pressed="false">Called by another skill</button>
+          </div>
+        </div>
+      </div>
+      <div class="flow-stage">
+        <div id="jb-flow"></div>
+        <ul class="flow-legend" aria-label="Legend">
+          <li><span class="sw" aria-hidden="true"></span>Path wire</li>
+          <li><span class="sw dash" aria-hidden="true"></span>Way back</li>
+          <li><span class="sw on" aria-hidden="true"></span>In play now</li>
+          <li><span class="sw tok" aria-hidden="true"></span>What travels</li>
+        </ul>
+        <div class="flow-under">
+          <div data-player></div>
+          <div id="jb-code"></div>
+        </div>
+      </div>
+      <p class="simplified">Some mappings in SAP's tutorial are shown only in screenshots ("map the fields as shown"), so the picture names what is mapped where the text says it. The tutorial depends on two earlier ones that set up destinations and action projects. The newer way to extend Joule is a SKILL.md skill in Joule Work, on its own page.</p>
+    </div>
+  </section>
+
+  <div class="wrap topic-body">
+    <article class="doc">
+      <section id="create-a-joule-skill">
+        <h2>Create a Joule skill</h2>
+        <p>You need a Joule Studio, classic edition project. In the Overview Artifacts tab, choose Create, Joule Skill, and enter a name and a meaningful description.</p>
+        <ul>
+        <li><em>Joule uses the description to accurately identify and trigger the skill during runtime.</em></li>
+        <li>Write the description in English, even if users talk to Joule in another language; requests are translated in the background.</li>
+        <li>Explain clearly and precisely what the skill does, with all relevant key words. SAP's example for a weather skill: <em>Get today's local weather forecast.</em></li>
+        </ul>
+        <p>A new browser tab opens with the skill editor.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/create-joule-skill" rel="noopener">Create a Joule Skill</a></p>
+      </section>
+
+      <section id="parameters">
+        <h2>Inputs and outputs</h2>
+        <p>In the side panel, Parameters: Configure beside Skill Inputs, Add Input with a name and a meaningful description, then Apply. The same for Skill Outputs.</p>
+        <ul>
+        <li><strong>Required input:</strong> if users don't provide it, Joule asks for it.</li>
+        <li><strong>Required output:</strong> Joule must display it to the user. <strong>List</strong> shows the output as a list.</li>
+        <li>Output parameters are mandatory in skills that another Joule skill calls.</li>
+        </ul>
+        <p>Two settings in the side panel: <strong>Allow Joule to generate a response</strong> is on by default; turn it off and you configure the response with Send Message. <strong>Allow skill to be started directly by a user</strong> is on by default; turn it off and only another skill triggers it. Skills users start directly take string inputs only, no lists.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/create-joule-skill" rel="noopener">Create a Joule Skill, Procedure</a></p>
+      </section>
+
+      <section id="activities">
+        <h2>Activities</h2>
+        <p>You add activities with the <strong>+</strong> between Trigger and End, as many as you need, in the order you choose: an action, a process, an automation, another skill, a condition, a response with Send Message, or variables.</p>
+        <p class="on-capire">On SAP Help Portal: <a href="https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/add-activities-to-skill" rel="noopener">Add Activities to the Skill</a></p>
+      </section>
+
+      <section id="tutorial">
+        <h2>SAP's tutorial: CreateBadge</h2>
+        <p>Beginner, about 30 minutes, part of the group <em>Build Your First Joule Skill in Joule Studio, Classic Edition</em>. You need a tenant set up for Joule and Joule Studio, classic edition, destinations to the OData services, and the action projects from the earlier tutorials.</p>
+        <ol>
+        <li><strong>Create a Joule Skill:</strong> SAP Build Lobby, Create, Joule Skill: <code>CreateBadge</code>, <em>Create a badge for an employee given the employee's ID</em>.</li>
+        <li><strong>Inputs and outputs:</strong> turn off Allow Joule to generate a response; inputs EmployeeID (required), Status, CommunityID; outputs Badge, Employee ID, Employee Name.</li>
+        <li><strong>First action:</strong> Call Action, GET business partner data by business partner number, destination variable <code>S4HANA_MOCK</code>, BusinessPartner mapped to EmployeeID.</li>
+        <li><strong>Second action:</strong> Call Action, POST invoke action createBadge, destination variable <code>Badge_Service</code>.</li>
+        <li><strong>Send Message:</strong> title <em>Badge Request</em>, text <em>Badge has been created for</em> with badgeId and firstname, an illustration and a button.</li>
+        <li><strong>End:</strong> map the data to the skill outputs.</li>
+        <li><strong>Release and deploy:</strong> Release, Show Project Version, Deploy to your environment with the destinations.</li>
+        <li><strong>Test:</strong> SAP Build Lobby, Control Tower, Environments, your environment, Joule, Launch, and send the tutorial's request.</li>
+        </ol>
+        <p class="on-capire">On SAP Help Portal: <a href="https://developers.sap.com/tutorials/joulestudio-skill-create" rel="noopener">developers.sap.com, the CreateBadge tutorial</a></p>
+      </section>
+
+      <section id="more-tutorials">
+        <h2>More tutorials from SAP</h2>
+        <p>SAP's developer center has further tutorials in this group and beyond, each needing a product license:</p>
+        <ul>
+        <li><a href="https://developers.sap.com/tutorials/joulestudio-skill-action-create" rel="noopener">Create Action Projects</a></li>
+        <li><a href="https://developers.sap.com/tutorials/joulestudio-skill-action-filter" rel="noopener">Create a Filter in an Action Project</a></li>
+        <li><a href="https://developers.sap.com/tutorials/joulestudio-skill-process" rel="noopener">Consume an Automated Process in a Joule Skill</a></li>
+        </ul>
+        <p class="on-capire">On SAP Help Portal: <a href="https://developers.sap.com/tutorials/joulestudio-skill-create" rel="noopener">developers.sap.com, Joule Studio tutorials</a></p>
+        <div class="next-topics">
+          <a href="../joule-skills/"><strong>Custom Skills in Joule Work</strong><span>SKILL.md skills, the newer way</span></a>
+          <a href="../joule-studio/"><strong>Joule Studio</strong><span>Agents from your intent</span></a>
+          <a href="../joule-overview/"><strong>What Is Joule?</strong><span>The four capability types</span></a>
+        </div>
+      </section>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#create-a-joule-skill">Create a Joule skill</a></li>
+        <li><a href="#parameters">Inputs and outputs</a></li>
+        <li><a href="#activities">Activities</a></li>
+        <li><a href="#tutorial">The tutorial</a></li>
+        <li><a href="#more-tutorials">More tutorials</a></li>
+      </ul>
+    </nav>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Based on the <a href="https://help.sap.com/docs/joule" rel="noopener">SAP Help Portal</a>: Joule and Joule Studio documentation, read December 2026.</strong></p>
+    <p>An unofficial learning aid. Not affiliated with or endorsed by SAP. Wording is taken from SAP's public help pages; where a picture simplifies, it says so. When in doubt, the SAP Help Portal is the reference.</p>
+  </div>
+</footer>
+</body>
+</html>
