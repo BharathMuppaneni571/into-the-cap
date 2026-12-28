@@ -676,9 +676,12 @@ export class Flow {
     const direct = st.route === 'direct';
     const failBack = direct && FAIL.test(`${st.token?.title || ''} ${st.token?.meta || ''} ${st.token?.pill || ''}`);
     const from = this.prevAt;
+    // while the card is still on its way, the stretch ahead stays faint: the yellow
+    // trail draws it, so the wire never shows the way before the card has gone it
+    const pending = this.flying;
     const curEdges = new Set();
-    if (!direct && from && at && this.chain.indexOf(from) < idx) for (let k = this.chain.indexOf(from); k < idx; k++) curEdges.add(k);
-    const doneUpTo = direct ? this.chain.indexOf(this.directFrom ?? from) : idx;
+    if (!pending && !direct && from && at && this.chain.indexOf(from) < idx) for (let k = this.chain.indexOf(from); k < idx; k++) curEdges.add(k);
+    const doneUpTo = direct || pending ? this.chain.indexOf(this.directFrom ?? from) : idx;
     for (let k = 0; k < this.chain.length - 1; k++) {
       const a = this.chain[k], b = this.chain[k + 1];
       const pts = this.snakeEdge(a, b);
@@ -688,7 +691,7 @@ export class Flow {
       const cls = curEdges.has(k) ? 'is-cur' : done ? 'is-done' : 'is-faint';
       html += `<path class="fl-w ${back ? 'fl-w-back' : ''} ${cls}" data-from="${a}" data-to="${b}" d="${pathD(pts)}" marker-end="url(#${m}-${done || curEdges.has(k) ? 'd' : 'f'})"/>`;
     }
-    if (direct && this.directFrom && at) {
+    if (direct && !pending && this.directFrom && at) {
       const pts = this.route(this.directFrom, at, 'direct');
       if (pts.length > 1) html += `<path class="fl-w fl-w-back is-done ${failBack ? 'is-fail' : ''}" d="${pathD(pts)}" marker-end="url(#${m}-${failBack ? 'x' : 'd'})"/>`;
     }
@@ -823,7 +826,7 @@ export class Flow {
       if (moving) {
         this.flying = true;
         this.fx.querySelector('.fl-pill.is-rest')?.remove();
-        // light the way being travelled before the card moves
+        // the way ahead stays faint until the card has travelled it
         this.state = { ...state, token: null };
         this.drawSnake();
         const pts = this.route(prev.at, state.at, state.route);
