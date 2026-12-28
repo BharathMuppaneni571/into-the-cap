@@ -65,4 +65,35 @@ if (toc && 'IntersectionObserver' in window) {
   }, { rootMargin: '-20% 0px -70% 0px' });
   links.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 }
+// Offline use and installing as an app. sw.js saves the site for offline reading;
+// after a change on the site, the saved copy is refreshed in the background.
+const siteRoot = html.dataset.root || './';
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register(`${siteRoot}sw.js`).then(async (reg) => {
+    try {
+      const { version } = await (await fetch(`${siteRoot}offline-files.json`, { cache: 'no-store' })).json();
+      if (localStorage.getItem('itc-offline') !== version) {
+        // the first install saves everything itself; later versions are refreshed here
+        if (reg.active) reg.active.postMessage('refresh-offline');
+        localStorage.setItem('itc-offline', version);
+      }
+    } catch { /* offline right now: keep the saved copy */ }
+  }).catch(() => {});
+}
+// Chrome offers to install the site; show an Install button in the header while it can
+let installEvt = null;
+const installBtn = document.querySelector('[data-install]');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvt = e;
+  if (installBtn) installBtn.hidden = false;
+});
+installBtn?.addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice.catch(() => {});
+  installEvt = null;
+  installBtn.hidden = true;
+});
+window.addEventListener('appinstalled', () => { if (installBtn) installBtn.hidden = true; });
 import './topic.js';

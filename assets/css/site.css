@@ -159,6 +159,9 @@ p code, li code, td code, .inline-code {
 .header-actions { display: flex; gap: 8px; align-items: center; }
 .header-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 15px; color: var(--muted); text-decoration: none; }
 .header-link:hover { color: var(--ink); text-decoration: underline; }
+/* shown only while the browser offers to install the site as an app */
+.install-btn { font-size: 14px; white-space: nowrap; }
+.install-btn[hidden] { display: none; }
 .icon-btn { padding: 0; width: 44px; }
 .search-trigger { color: var(--muted); padding: 0 14px 0 12px; }
 .search-trigger kbd { border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; font-size: 12px; margin-left: 4px; }
