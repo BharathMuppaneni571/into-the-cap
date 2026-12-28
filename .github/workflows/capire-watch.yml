@@ -1,0 +1,39 @@
+# Once a week, compare capire's source with the snapshot the site was last checked
+# against (tools/capire-snapshot.json). When capire has new, removed or changed
+# non-Java pages, open an issue listing them, or add a comment to the open one.
+name: capire change watch
+
+on:
+  schedule:
+    - cron: '30 3 * * 1'   # Mondays 03:30 UTC (9:00 in India)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get capire's source
+        run: git clone --depth 1 https://github.com/cap-js/docs.git "$RUNNER_TEMP/capire"
+      - name: Compare with the snapshot
+        id: cmp
+        run: node tools/capire-watch.mjs "$RUNNER_TEMP/capire"
+      - name: Open or update the issue
+        if: steps.cmp.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="capire changed since the last check"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file capire-watch-report.md
+          else
+            gh issue create --title "$title" --body-file capire-watch-report.md
+          fi
